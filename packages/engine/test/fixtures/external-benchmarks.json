@@ -302,6 +302,37 @@
       "modelSimplification": "The hole is a cylinder of Mason 2006's size at the shield's reference heat, its cross-section grown as the plug shield that covers it, max(1, Q / QshieldRefKwt)^nShield, at a fixed depth, and dug at the regolith's bulk density by the plant's own excavation fleet before it strips the first overburden. It delays the first product only if digging and stripping outlast commissioning. Not charged: the energy to dig it, a berm, the crew-assisted installation, and the hole's spoil as feedstock. FSP 2008's shallower 2 m hole is the alternative the depth input covers."
     },
     {
+      "id": "mason-2025-power-strings",
+      "kind": "calibration",
+      "quantity": "Mass each fission power string carries whatever its power, from NASA's power-string trade, and the Stirling/Brayton crossover it sets",
+      "inputs": {
+        "userPowerKwe": 40,
+        "separationKm": 1,
+        "cableVoltsAc": 3000,
+        "braytonHotK": 1100,
+        "braytonColdK": 390,
+        "stirlingHotK": 1050,
+        "stirlingColdK": 420,
+        "braytonTwoStringSaving": 0.12,
+        "stirlingTwoStringSaving": 0.07,
+        "braytonFourBy50Increase": 0.18,
+        "stirlingFourBy50Increase": 0.3,
+        "braytonTwoBy100Increase": 0.07,
+        "stirlingTwoBy100Increase": 0.23,
+        "crossoverKwe": 90,
+        "mason2025Brayton10KweT": 3.4,
+        "mason2025Stirling10KweT": 2.7,
+        "mason2001Brayton10KweKgPerKwe": 341,
+        "mason2001Stirling10KweKgPerKwe": 295
+      },
+      "expected": 0.12,
+      "unit": "1",
+      "source": "Mason 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, NETS 2025; Mason 2001, NASA/TM-2001-210593",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20250000841",
+      "sourceLocator": "Mason 2025, Sec. III: a 12% system mass decrease for the GC-Brayton in going from 4x25% strings to 2x50% strings, whereas the HP-Stirling sees only a 7% decrease; the 4x50% configuration results in an 18% mass increase for the GC-Brayton and 30% for the HP-Stirling; 2x100% yields 7% and 23%; the Brayton benefits more from fewer units of larger size due to the favorable economies of scale of its turbomachinery; Table II: 1100/390 K Brayton, 1050/420 K Stirling, 4x25% strings, 3 kVac over 1 km; Table V: 3.4 t and 2.7 t at 10 kWe with 20% margin, crossover around 90 kWe. Mason 2001, Table 3: 341 and 295 kg/kWe at 10 kWe, three engines with two needed",
+      "modelSimplification": "Each string carries a fixed mass whatever its power (mStringBraytonKg, mStringStirlingKg), fitted so two 50% strings save Mason's 12% and 7% against four 25% strings at Mason 2025's 40 kWe design points. Spare capacity carries its own conversion and radiator. Not fitted: the 4x50% and 2x100% increases (+22% and +10% Brayton, +31% and +24% Stirling, against 18%, 7%, 30%, and 23%), the crossover (93 kWe against about 90), and the Stirling's edge at 10 kWe (0.87 against Mason 2025's 0.79 and Mason 2001's 0.86). The model's absolute masses are lighter than Mason 2025's near-term systems (3.9 t against 6.25 t at 40 kWe before margin): its slope is calibrated to Mason 2001's megawatt-class marginal masses."
+    },
+    {
       "id": "mason-2008-fsp-emplaced-shield",
       "kind": "calibration",
       "quantity": "Shield mass for a fission reactor buried in an excavated hole, and how older studies compare it with an on-board shield",

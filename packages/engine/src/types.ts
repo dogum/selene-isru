@@ -9,6 +9,7 @@ export type IlmeniteFeed = "soil" | "basalt";
 export type FissionConverter = "brayton" | "stirling";
 export type FissionSiting = "surface" | "buried";
 export type CableForm = "dc" | "ac";
+export type PowerStrings = "4x25" | "2x50" | "4x50" | "2x100" | "3x50" | "1x100";
 export type WarningSeverity = "info" | "caution" | "alarm";
 export type StorageStreamSelection = "auto" | "lox" | "water-ice" | "liquid-water" | "lh2" | "lch4" | "co2-feed" | "custom";
 export type ResolvedStorageStream = Exclude<StorageStreamSelection, "auto">;
@@ -357,6 +358,7 @@ export interface SimParams {
   fissionConverter: FissionConverter;
   fissionSiting: FissionSiting;
   cableForm: CableForm;
+  powerStrings: PowerStrings;
   /** Stirling efficiency as a fraction of Carnot [1] */
   fCarnotStirling: number;
   /** [kg/kW] */
@@ -381,6 +383,10 @@ export interface SimParams {
   nShield: number;
   nShieldDistance: number;
   MshieldBuriedKg: number;
+  /** [kg] */
+  mStringBraytonKg: number;
+  /** [kg] */
+  mStringStirlingKg: number;
   /** [m] */
   dReactorHoleM: number;
   /** [m] */
@@ -837,6 +843,8 @@ export interface SimResult {
     cableRadiusToSkinDepth: number;
     /** regolith dug for a buried reactor's hole; 0 on the surface [kg] */
     reactorHoleKg: number;
+    /** mass each power conversion string carries whatever its power, times the strings, part of nuclearMassKg [kg] */
+    stringFixedKg: number;
     /** the cable's line-to-line voltage (RMS for AC): the lightest for its power, capped by VCableMaxV [V] */
     cableVoltageV: number;
     /** line-of-sight horizon between the reactor's core and the outpost over a smooth Moon [km] */

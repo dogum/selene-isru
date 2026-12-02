@@ -258,8 +258,13 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
           )}
           {group.id === "campaign" && showMode("deploymentManifest") && <CampaignModeControls />}
           {group.id === "refuel" && showMode("refuelDemand") && <RefuelModeControls />}
-          {group.id === "power" && (showMode("fissionConverter") || showMode("fissionSiting") || showMode("cableForm")) && (
-            <FissionConverterControls converter={showMode("fissionConverter")} siting={showMode("fissionSiting")} cable={showMode("cableForm")} />
+          {group.id === "power" && (showMode("fissionConverter") || showMode("fissionSiting") || showMode("cableForm") || showMode("powerStrings")) && (
+            <FissionConverterControls
+              converter={showMode("fissionConverter")}
+              siting={showMode("fissionSiting")}
+              cable={showMode("cableForm")}
+              strings={showMode("powerStrings")}
+            />
           )}
           {group.id === "power" && site === "polar" && showMode("polarProfileMode") && <PolarSiteProfileControls />}
           {defs.map((def) => {
@@ -314,9 +319,11 @@ function StorageModeControls({ stream: showStream, heat: showHeat }: { stream: b
 function FissionConverterControls({
   converter: showConverter,
   siting: showSiting,
-  cable: showCable
-}: { converter: boolean; siting: boolean; cable: boolean }): React.JSX.Element {
+  cable: showCable,
+  strings: showStrings
+}: { converter: boolean; siting: boolean; cable: boolean; strings: boolean }): React.JSX.Element {
   const converter = useStore((s) => s.params.fissionConverter);
+  const strings = useStore((s) => s.params.powerStrings);
   const siting = useStore((s) => s.params.fissionSiting);
   const cableForm = useStore((s) => s.params.cableForm);
   const setParam = useStore((s) => s.setParam);
@@ -355,6 +362,17 @@ function FissionConverterControls({
         <select value={cableForm} onChange={(event) => setParam("cableForm", event.target.value as typeof cableForm)}>
           <option value="ac">THREE-PHASE AC</option>
           <option value="dc">BIPOLAR DC</option>
+        </select>
+      </label>}
+      {showStrings && <label>
+        <span>POWER STRINGS</span>
+        <select value={strings} onChange={(event) => setParam("powerStrings", event.target.value as typeof strings)}>
+          <option value="4x25">4 × 25% (NASA BASELINE)</option>
+          <option value="2x50">2 × 50%</option>
+          <option value="1x100">1 × 100%</option>
+          <option value="3x50">3 × 50%, ONE SPARE</option>
+          <option value="4x50">4 × 50%, FULL POWER AFTER A FAILURE</option>
+          <option value="2x100">2 × 100%, FULL POWER AFTER A FAILURE</option>
         </select>
       </label>}
     </div>

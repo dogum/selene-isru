@@ -227,9 +227,10 @@ const BRAYTON_ONLY = new Set<keyof SimParams>([
   "fPressureLoss",
   "dTGasCoolerK",
   "etaAlternator",
-  "kConversionKgPerKwe"
+  "kConversionKgPerKwe",
+  "mStringBraytonKg"
 ]);
-const STIRLING_ONLY = new Set<keyof SimParams>(["fCarnotStirling", "kConversionStirlingKgPerKwe", "bStirlingScale"]);
+const STIRLING_ONLY = new Set<keyof SimParams>(["fCarnotStirling", "kConversionStirlingKgPerKwe", "bStirlingScale", "mStringStirlingKg"]);
 
 /** Whether a fission input belongs to the converter this case runs; the other converter's inputs are inert. */
 export function readsFissionConverter(key: keyof SimParams, params: Pick<SimParams, "fissionConverter">): boolean {
@@ -382,7 +383,7 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
   "oxygen-process": ["equatorialProcess", "ilmFeed"],
   "extraction-sub": ["polarProduct"],
   cryo: ["storageStream", "cryoControlMode"],
-  power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm"],
+  power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings"],
   sabatier: ["enableSabatier"],
   campaign: ["deploymentManifest"],
   refuel: ["refuelDemand"]
@@ -397,7 +398,7 @@ export function railModeParamsForGroup(
   params: Pick<SimParams, "site" | "enableSabatier" | "polarProduct" | "equatorialProcess">
 ): Array<keyof SimParams> {
   // The illumination profile belongs to the pole; the converter and siting to both sites.
-  if (group.id === "power" && params.site !== "polar") return ["fissionConverter", "fissionSiting", "cableForm"];
+  if (group.id === "power" && params.site !== "polar") return ["fissionConverter", "fissionSiting", "cableForm", "powerStrings"];
   // The feed choice belongs to the ilmenite plant.
   if (group.id === "oxygen-process" && params.equatorialProcess !== "ilmenite") return ["equatorialProcess"];
   if (group.id === "refuel" && !makesLanderPropellant(params)) return [];

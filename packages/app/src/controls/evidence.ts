@@ -253,6 +253,28 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Both sites · nuclear architecture · Stirling",
     defaultUncertainty: 0.08
   },
+  powerStrings: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. III, power string number and size",
+    validity: "How the plant's conversion is split into strings, each a converter with its own radiator loop and power channel. 4 x 25% is NASA's baseline: no less than 75% of the power after any single failure. 2 x 50% is lighter but loses half the power to a failure; 1 x 100% is Mason 2006's single unit. 4 x 50% and 2 x 100% keep full power after a failure by installing twice the conversion and radiator, and 3 x 50% is Mason 2001's three engines with two needed. Each string carries a fixed mass (mStringBraytonKg or mStringStirlingKg), so fewer strings are lighter, the Brayton's most: Mason 2025 finds two 50% strings save 12% of a 40 kWe Brayton system and 7% of a Stirling. Spare capacity costs the default 1 MWe plant about 17 t. One reactor feeds every string; a second reactor is not modelled.",
+    applicability: "Both sites · nuclear architecture"
+  },
+  mStringBraytonKg: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. III, power string number and size",
+    rangeRationale: "From no fixed mass, a converter that scales down freely, to 2 t a string.",
+    validity: "The mass each Brayton string carries whatever its power: turbomachinery, recuperator and gas loop that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 12% against four 25% strings at its 40 kWe GC-Brayton design point; not fitted, the same mass gives 4 x 50% and 2 x 100% within a few points of Mason's +18% and +7%. Four strings add 0.94 t to the default plant. With the Stirling's lighter strings it makes a Stirling lighter below about 93 kWe, against Mason 2025's 90 kWe and Mason 2001's 10 kWe edge.",
+    applicability: "Both sites · nuclear architecture · Brayton",
+    defaultUncertainty: 0.4
+  },
+  mStringStirlingKg: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. III, power string number and size",
+    rangeRationale: "From no fixed mass to 2 t a string.",
+    validity: "The mass each Stirling string carries whatever its power: convertor housings and controllers that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 7% against four 25% strings at its 40 kWe HP-Stirling design point; not fitted, 4 x 50% and 2 x 100% land within a point of Mason's +30% and +23%. Lighter than a Brayton string, since free-piston convertors scale down better than turbomachinery.",
+    applicability: "Both sites · nuclear architecture · Stirling",
+    defaultUncertainty: 0.4
+  },
   kConversionStirlingKgPerKwe: {
     rangeRationale: "From advanced convertors to small heavy units; NASA FSP's Stirling design carries 22.6 kg/kW of conversion and power management.",
     validity: "Stirling convertors, power conditioning, and distribution per kW of electrical output, quoted at QscaleRefKwt and scaled by bStirlingScale. Set so the model's Stirling marginal mass from 100 to 500 kWe is Mason 2001's 36.2 kg/kWe at Mason 2006's 1,050/500 K Stirling design point; within 4% of FSP's own.",
@@ -716,7 +738,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   kRadiatorKgPerM2: {
     rangeRationale: "Lunar fission radiator concepts span about 5–11 kg/m^2 per panel; NASA's 40 kWe design charges its whole heat-rejection subsystem at 3.9 kg per m^2 of radiating area, panels radiating from both faces.",
-    validity: "Charged per m^2 of radiating area, which the model sizes from the waste heat, the radiator temperature span, its environment, emissivity, and fin efficiency. Includes pumps, coolant loops, and deployment. Calibrated to NASA's 615 kg heat-rejection subsystem for 159 m^2 before its 10% area margin; a hotter radiator than that design's 380 K would need different heat pipes.",
+    validity: "Charged per m^2 of radiating area, which the model sizes from the waste heat, the radiator temperature span, its environment, emissivity, and fin efficiency. Includes pumps, coolant loops, and deployment. Calibrated to NASA's 615 kg heat-rejection subsystem for 159 m^2 before its 10% area margin; a hotter radiator than that design's 380 K would need different heat pipes. Held constant with size: NASA's current design builds every radiator from one common 2 m by 2.5 m panel (Mason 2025), and Oleson 2022 scales radiator mass linearly with area, so a larger plant adds panels rather than lighter ones. Spare power strings carry their own radiators (v0.31).",
     applicability: "Both sites · nuclear architecture",
     defaultUncertainty: 0.3
   },

@@ -21,6 +21,7 @@ export interface PowerOutput {
   converterLossW: number;
   cableRadiusToSkinDepth: number;
   reactorHoleKg: number;
+  stringFixedKg: number;
   cableVoltageV: number;
   horizonKm: number;
   fissionThermalW: number;
@@ -470,14 +471,46 @@ export function conversionKgPerKwe(params: SimParams, thermalKw: number): number
   return params.kConversionKgPerKwe * fissionScaleFactor(params, thermalKw);
 }
 
-/** Per delivered kW: reactor, conversion, and radiator, all sized on the sent power. */
+export const POWER_STRINGS: Record<SimParams["powerStrings"], { strings: number; capacity: number }> = {
+  "4x25": { strings: 4, capacity: 1 },
+  "2x50": { strings: 2, capacity: 1 },
+  "4x50": { strings: 4, capacity: 2 },
+  "2x100": { strings: 2, capacity: 2 },
+  "3x50": { strings: 3, capacity: 1.5 },
+  "1x100": { strings: 1, capacity: 1 }
+};
+
+/**
+ * The plant's power conversion strings: how many, and the installed capacity
+ * over what it needs [1, 1]. Mason 2025's 4 x 25% carries 100% of the power in
+ * four strings; 4 x 50% and 2 x 100% carry 200%, so the plant keeps full power
+ * after a failure; Mason 2001's three engines, two needed, carry 150%.
+ */
+export function powerStrings(params: SimParams): { strings: number; capacity: number } {
+  return POWER_STRINGS[params.powerStrings];
+}
+
+/**
+ * Mass each power string carries whatever its power, times the strings [kg]: a
+ * Brayton's turbomachinery loses its economy of scale in small units, a
+ * Stirling's convertors much less.
+ */
+export function stringFixedKg(params: SimParams): number {
+  const perString = params.fissionConverter === "stirling" ? params.mStringStirlingKg : params.mStringBraytonKg;
+  return powerStrings(params).strings * perString;
+}
+
+/**
+ * Per delivered kW: reactor, conversion, and radiator, all sized on the sent
+ * power; conversion and radiator on the installed capacity, spare strings included.
+ */
 function specificKgPerKwe(params: SimParams, eta: number, radiatorKgPerKwe: number, kwe: number): number {
   const line = lineEfficiency(params);
   const heatKw = kwe / line / eta;
+  const { capacity } = powerStrings(params);
   const perSentKwe =
     (params.kReactorKgPerKwt / eta) * fissionScaleFactor(params, heatKw) +
-    conversionKgPerKwe(params, heatKw) +
-    radiatorKgPerKwe;
+    capacity * (conversionKgPerKwe(params, heatKw) + radiatorKgPerKwe);
   return perSentKwe / line;
 }
 
@@ -498,11 +531,12 @@ function massCurve(params: SimParams): (kwe: number, tYears: number) => number {
   const eta = fissionEfficiency(params);
   const line = lineEfficiency(params);
   const radiatorKgPerKwe = params.kRadiatorKgPerM2 * radiatorM2PerKwAt(params, eta);
+  const strings = stringFixedKg(params);
   return (kwe, tYears) => {
     const shield = fissionShieldKg(params, kwe / line / eta);
     const cable = cableMassKg(params, cableInputKw(params, kwe));
     const specific = specificKgPerKwe(params, eta, radiatorKgPerKwe, kwe);
-    return shield + cable + nuclearSlopeAtYear(specific, params.dNuclear, tYears) * kwe;
+    return shield + cable + strings + nuclearSlopeAtYear(specific, params.dNuclear, tYears) * kwe;
   };
 }
 
@@ -595,7 +629,9 @@ export function simulatePower(
   const Qfission = Psent / etaTherm;
   const Qreject = Qfission - Psent;
   const radiatorFlux = radiatorFluxWPerM2(params);
-  const radiatorM2 = Qreject / Math.max(1e-9, radiatorFlux);
+  // Spare strings carry their own converters and radiators (Mason 2001: each engine has its own radiator).
+  const { capacity } = powerStrings(params);
+  const radiatorM2 = (capacity * Qreject) / Math.max(1e-9, radiatorFlux);
   const radiatorColdK = radiatorTemperaturesK(params).coldK;
   const radiatorEffectiveK =
     radiatorFlux > 0
@@ -616,9 +652,10 @@ export function simulatePower(
   const nuclearMassKg =
     shieldKg +
     params.kReactorKgPerKwt * (Qfission / 1000) * scale +
-    conversionKgPerKwe(params, Qfission / 1000) * (Psent / 1000) +
+    capacity * conversionKgPerKwe(params, Qfission / 1000) * (Psent / 1000) +
     radiatorMassKg +
-    cableKg;
+    cableKg +
+    stringFixedKg(params);
   const alphaWithRadiator = nuclearSpecificKgPerKw(params, Pgrid / 1000);
   const architecture = strategy === "auto"
     ? solarMassKg <= nuclearMassKg ? "solar" : "nuclear"
@@ -743,6 +780,7 @@ export function simulatePower(
     converterLossW: Psent - Pcable + (PcableOut - Pgrid),
     cableRadiusToSkinDepth: design.radiusToSkinDepth,
     reactorHoleKg: reactorHoleKg(params, Qfission / 1000),
+    stringFixedKg: stringFixedKg(params),
     cableVoltageV,
     horizonKm: horizon,
     fissionThermalW: Qfission,

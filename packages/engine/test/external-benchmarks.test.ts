@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
+import type { SimParams } from "../src/types";
 import { cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorHoleKg, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
@@ -113,11 +114,16 @@ describe("external analytical benchmarks (separate from implementation parity)",
     // v0.27: the cable designed for its power; 2.46 t.
     // v0.28: the cable's fixed mass refitted to Mason 2025's 3 kVac cable; 2.53 t.
     // v0.30: the converters at each end of the cable, and AC by default; 2.49 t.
+    // v0.31: four power strings at 234 kg each; 1.56 t. Under Mason's own three engines, two needed,
+    // the model's marginal mass is 38.1 kg/kWe, 30% above Mason's: its 1,150/400 K radiator is larger
+    // than Mason's 1,300 K one, and the calibration at the default layout absorbs the spare engine.
     const modelKg = (kwe: number) => nuclearMassAtKwe(DEFAULTS, kwe);
     const modelMarginal = (modelKg(i.power500Kwe!) - modelKg(i.power100Kwe!)) / (i.power500Kwe! - i.power100Kwe!);
     expectRelative2(modelMarginal, marginal, 0.001);
-    expectRelative2(mass100 - modelKg(i.power100Kwe!), 2496, 0.01);
-    expectRelative2(mass500 - modelKg(i.power500Kwe!), 2496, 0.01);
+    expectRelative2(mass100 - modelKg(i.power100Kwe!), 1560, 0.01);
+    expectRelative2(mass500 - modelKg(i.power500Kwe!), 1560, 0.01);
+    const masonLayout = { ...DEFAULTS, powerStrings: "3x50" as const };
+    expectRelative2((nuclearMassAtKwe(masonLayout, 500) - nuclearMassAtKwe(masonLayout, 100)) / 400, 38.14, 0.002);
   });
 
   test("fission economy of scale from NASA's spacecraft Brayton systems, 0.1 to 10 MWe (v0.22)", () => {
@@ -180,7 +186,8 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const fsp = (i.fspConversionKg! + i.fspPowerManagementKg!) / i.fspGrossPowerKwe!;
     expectRelative2(DEFAULTS.kConversionStirlingKgPerKwe, fsp, 0.06);
     // Stirling is heavier than Brayton at megawatt scale, as Mason 2001 finds above 50 kWe.
-    expectRelative2(nuclearMassAtKwe(stirling, 500) / nuclearMassAtKwe(DEFAULTS, 500), 1.2, 0.01);
+    // v0.31: 1.17, with the Brayton's heavier strings (Mason 2001: 1.15).
+    expectRelative2(nuclearMassAtKwe(stirling, 500) / nuclearMassAtKwe(DEFAULTS, 500), 1.168, 0.005);
   });
 
   test("fission shield and cable against separation, from NASA's 40 kWe surface power design (v0.25)", () => {
@@ -213,6 +220,37 @@ describe("external analytical benchmarks (separate from implementation parity)",
       if (system(k / 100) < system(best)) best = k / 100;
     }
     expectRelative2(best, i.optimumSeparationKm!, 0.05);
+  });
+
+  test("a fixed mass per power string, from NASA's power-string trade (v0.31)", () => {
+    const item = benchmark("mason-2025-power-strings");
+    expect(item.kind).toBe("calibration");
+    const i = item.inputs as Record<string, number>;
+    const mason = { ...DEFAULTS, cableForm: "ac" as const, VCableMaxV: 2 * i.cableVoltsAc! * Math.sqrt(2 / 3), dSeparationKm: i.separationKm! };
+    const brayton = { ...mason, fissionConverter: "brayton" as const, Tsource: i.braytonHotK!, Tsink: i.braytonColdK! };
+    const stirling = { ...mason, fissionConverter: "stirling" as const, Tsource: i.stirlingHotK!, Tsink: i.stirlingColdK! };
+    const change = (p: typeof brayton | typeof stirling, layout: SimParams["powerStrings"]) =>
+      nuclearMassAtKwe({ ...p, powerStrings: layout }, i.userPowerKwe!) / nuclearMassAtKwe(p, i.userPowerKwe!) - 1;
+    // Fitted: two 50% strings save Mason's 12% (Brayton) and 7% (Stirling) against four 25% strings.
+    expectRelative2(-change(brayton, "2x50"), i.braytonTwoStringSaving!, 0.01);
+    expectRelative2(-change(stirling, "2x50"), i.stirlingTwoStringSaving!, 0.01);
+    // Not fitted: spare capacity, carrying its own conversion and radiator.
+    expectRelative2(change(brayton, "4x50"), i.braytonFourBy50Increase!, 0.25);
+    expectRelative2(change(stirling, "4x50"), i.stirlingFourBy50Increase!, 0.05);
+    expectRelative2(change(brayton, "2x100"), i.braytonTwoBy100Increase!, 0.45);
+    expectRelative2(change(stirling, "2x100"), i.stirlingTwoBy100Increase!, 0.05);
+    // Not fitted: the Stirling is lighter below about 90 kWe and heavier above.
+    let lo = 10;
+    let hi = 500;
+    for (let k = 0; k < 60; k++) {
+      const mid = (lo + hi) / 2;
+      if (nuclearMassAtKwe(stirling, mid) < nuclearMassAtKwe(brayton, mid)) lo = mid;
+      else hi = mid;
+    }
+    expectRelative2(lo, i.crossoverKwe!, 0.05);
+    const at10 = nuclearMassAtKwe(stirling, 10) / nuclearMassAtKwe(brayton, 10);
+    expect(at10).toBeLessThan(1);
+    expectRelative2(at10, i.mason2001Stirling10KweKgPerKwe! / i.mason2001Brayton10KweKgPerKwe!, 0.02);
   });
 
   test("the converters at each end of the cable, from NASA's surface power designs (v0.30)", () => {
@@ -338,11 +376,13 @@ describe("external analytical benchmarks (separate from implementation parity)",
     // Since v0.24 it rejects less heat than Mason's system, so sizes 126 m^2 against 140.
     const areaM2 = radiatorM2PerKw(DEFAULTS) * i.outputKwe!;
     expectRelative2(areaM2, i.radiatorAreaWithMarginM2! / (1 + i.areaMargin!), 0.15);
-    const massKg = nuclearMassAtKwe(DEFAULTS, i.outputKwe!);
+    // v0.31: Mason's Brayton is one unit carrying the whole output.
+    const massKg = nuclearMassAtKwe({ ...DEFAULTS, powerStrings: "1x100" }, i.outputKwe!);
     expectRelative2(i.systemMassWithMarginKg! / (1 + i.massMargin!), item.expected as number, 0.001);
     // v0.21: 3.0 t against 3.49 t, 14% light (10% before the shield scaled with power).
     // v0.22: 3.09 t, 12% light, with the small reactor's diseconomy of scale.
     // v0.24: 3.11 t, 11% light, with the radiator over the gas span.
+    // v0.31: 3.41 t, 2.5% light, as one unit with its fixed string mass.
     expectRelative2(massKg, item.expected as number, 0.15);
     expect(massKg).toBeLessThan(item.expected as number);
   });
@@ -381,7 +421,8 @@ describe("external analytical benchmarks (separate from implementation parity)",
         conversionKgPerKwe({ ...DEFAULTS, ...fsp }, run.power.fissionThermalW / 1000) *
           ((run.energy.gridPowerW + run.power.cableLossW + run.power.converterLossW) / 1000) +
         run.power.radiatorMassKg +
-        run.power.cableMassKg,
+        run.power.cableMassKg +
+        run.power.stringFixedKg,
       1e-12
     );
   });

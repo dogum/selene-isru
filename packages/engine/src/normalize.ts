@@ -1,4 +1,5 @@
 import { DEFAULTS, PARAM_META } from "./constants";
+import { POWER_STRINGS } from "./modules/power";
 import type { SimParams, Warning } from "./types";
 
 export interface NormalizedParams {
@@ -129,6 +130,16 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
         assign("cableForm", raw);
       } else {
         assign("cableForm", DEFAULTS.cableForm);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
+    if (key === "powerStrings") {
+      if (typeof raw === "string" && raw in POWER_STRINGS) {
+        assign("powerStrings", raw as SimParams["powerStrings"]);
+      } else {
+        assign("powerStrings", DEFAULTS.powerStrings);
         warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
       }
       continue;

@@ -26,8 +26,8 @@ afterEach(() => {
 
 describe("fission converter (v0.23)", () => {
   it("offers the converter at both sites, beside the polar illumination profile", () => {
-    expect(railModeParamsForGroup(power, brayton)).toEqual(["fissionConverter", "fissionSiting", "cableForm"]);
-    expect(railModeParamsForGroup(power, { ...brayton, site: "polar" })).toEqual(["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm"]);
+    expect(railModeParamsForGroup(power, brayton)).toEqual(["fissionConverter", "fissionSiting", "cableForm", "powerStrings"]);
+    expect(railModeParamsForGroup(power, { ...brayton, site: "polar" })).toEqual(["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings"]);
   });
 
   it("shows only the chosen converter's inputs, and the hidden ones are inert", () => {
@@ -92,6 +92,33 @@ describe("fission converter (v0.23)", () => {
     expect(serializeParams(DEFAULTS)).not.toContain("cableForm");
     expect(parseParams("cableForm=dc")).toEqual({ cableForm: "dc" });
     expect(parseParams("cableForm=hvdc")).toEqual({});
+  });
+
+  it("splits the plant into power strings from the rail, and round-trips the layout (v0.31)", () => {
+    expect(DEFAULTS.powerStrings).toBe("4x25");
+    const spare: SimParams = { ...DEFAULTS, powerStrings: "2x100" };
+    const stirling: SimParams = { ...DEFAULTS, fissionConverter: "stirling" };
+    // Each converter's string mass shows only with that converter.
+    expect(shown(brayton)).toContain("mStringBraytonKg");
+    expect(shown(brayton)).not.toContain("mStringStirlingKg");
+    expect(shown(stirling)).toContain("mStringStirlingKg");
+    expect(shown(stirling)).not.toContain("mStringBraytonKg");
+    expect(inputActivity(stirling, "mStringBraytonKg").activity).toBe("no-effect");
+    expect(inputActivity(brayton, "mStringBraytonKg").changed).toContain("power.stringFixedKg");
+    render(<ControlGroups />);
+    fireEvent.click(screen.getByRole("button", { name: /^\W*Power$/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: /POWER STRINGS/ }), { target: { value: "2x100" } });
+    expect(useStore.getState().params.powerStrings).toBe("2x100");
+    expect(useStore.getState().result.power.nuclearMassKg).toBe(simulate(spare).power.nuclearMassKg);
+    expect(serializeParams(spare)).toContain("powerStrings=2x100");
+    expect(parseParams("powerStrings=2x100")).toEqual({ powerStrings: "2x100" });
+    expect(parseParams("powerStrings=3x33")).toEqual({});
+    for (const key of ["powerStrings", "mStringBraytonKg", "mStringStirlingKg"] as const) {
+      const meta = PARAM_META[key];
+      const evidence = evidenceForParam({ key, group: meta.group, source: meta.source, min: "min" in meta ? meta.min : 0, max: "max" in meta ? meta.max : 0, unit: meta.unit });
+      expect(evidence.sourceUrl).toContain("ntrs.nasa.gov");
+      expect(evidence.validity.length).toBeGreaterThan(100);
+    }
   });
 
   it("shows each transmission and siting input only where it acts (v0.30)", () => {

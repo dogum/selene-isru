@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-excavation-converters-v030.md`](model-excavation-converters-v030.md)), plus the
+[`model-power-strings-v031.md`](model-power-strings-v031.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -21,14 +21,14 @@ Size: **S** a day or less, **M** a phase like v0.9, **L** more than one phase.
 | # | Item | Size | Source in hand | From |
 |---|---|---|---|---|
 | 1 | **Terrain attenuation, and the converters' mass and heat.** A dose credit for terrain beyond the line-of-sight horizon, which v0.29 computes and notes but does not credit; the converters' own mass by form and their radiators, the outpost's control power and auxiliary loads; and the hole's digging energy and spoil. | M | terrain attenuation unsourced; Mason 2006 (NASA/TM-2006-214120) PMAD radiators at 333 K and 500 W control power; Oleson 2022 (NASA/TM-20220012395) Metcalf converter masses | v0.29, v0.30 |
-| 2 | **Fission unit size, small-reactor fixed masses, and radiator economy of scale.** Whole reactors and converters (the step to a second unit, redundancy at a crewed site); reactor and shield masses that do not shrink with power, which would let Stirling's efficiency pay below 100 kWe as Mason 2001 finds; and a radiator areal mass that falls with panel size. | M | Mason 2001 (NASA/TM-2001-210593) unit counts and 10 kWe systems; Mason 2025 (NETS 2025) multiple-unit trade | v0.22, v0.23 |
-| 3 | **Stirling efficiency with temperature, and thermoelectric conversion.** A Stirling fraction of Carnot that falls as the cold end warms (moving the model's optimum toward Mason's 460–500 K), and Mason 2006's third converter. | S | Mason 2006 (NASA/TM-2006-214120), Table 1 and Fig. 7 | v0.23 |
-| 4 | **A Brayton converter designed once, and the gas cooler and radiator by temperature.** A design-point pressure ratio the converter then runs off-design from; a gas cooler sized by its effectiveness and mass in place of the fitted 50 K approach; and a radiator areal mass that rises above about 400 K, where heat pipes change working fluid. | M | Fuller 2010 (NASA/CR-2010-215673) off-design maps; Mason 2006 (NASA/TM-2006-214120) | v0.24 |
+| 2 | **Stirling efficiency with temperature, and thermoelectric conversion.** A Stirling fraction of Carnot that falls as the cold end warms (moving the model's optimum toward Mason's 460–500 K), and Mason 2006's third converter. | S | Mason 2006 (NASA/TM-2006-214120), Table 1 and Fig. 7 | v0.23 |
+| 3 | **A Brayton converter designed once, and the gas cooler and radiator by temperature.** A design-point pressure ratio the converter then runs off-design from; a gas cooler sized by its effectiveness and mass in place of the fitted 50 K approach; and a radiator areal mass that rises above about 400 K, where heat pipes change working fluid. | M | Fuller 2010 (NASA/CR-2010-215673) off-design maps; Mason 2006 (NASA/TM-2006-214120) | v0.24 |
 
 ## Model depth, larger
 
 | Item | Size | From |
 |---|---|---|
+| A second fission reactor, convertor unit-size limits (a megawatt Stirling needs many convertors per string), and NASA's heavier near-term 10–100 kWe masses | M | v0.31 |
 | Polar ridge-and-tanker architecture (NASA's: process on the lit ridge, haul water from the crater) beside today's beamed-power crater plant | L | v0.4, v0.6 |
 | Phased start-up: production as each modular train lands, and on the first exposed face while stripping continues | M | v0.5, v0.15 |
 | Lander reuse: delivery landers refuelled with ISRU propellant lower `M0leo` after the first landing | M | v0.5, v0.7 |

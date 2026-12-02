@@ -60,6 +60,7 @@ const LABELS: Record<string, string> = {
   "power.converterLossW": "converter loss",
   "power.cableRadiusToSkinDepth": "conductor radius over skin depth",
   "power.reactorHoleKg": "reactor hole",
+  "power.stringFixedKg": "power strings' fixed mass",
   "excavation.reactorHoleDays": "days digging the reactor hole",
   "power.fissionThermalW": "reactor heat",
   "power.nuclearSpecificKgPerKw": "fission specific mass",

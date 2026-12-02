@@ -308,6 +308,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "cableVoltageV": power["cableVoltageV"],
             "cableRadiusToSkinDepth": power["cableRadiusToSkinDepth"],
             "reactorHoleKg": power["reactorHoleKg"],
+            "stringFixedKg": power["stringFixedKg"],
             "horizonKm": power["horizonKm"],
             "fissionThermalW": power["fissionThermalW"],
             "nuclearSpecificKgPerKw": power["nuclearSpecificKgPerKw"],

@@ -205,6 +205,11 @@ Screenshot: [the scaling exponent's evidence over the power panel](screenshots/e
 
 - **Economy of scale in the radiator.** The radiator is charged per m² at one
   areal mass; large panels and shared loops would lower it with size.
+  *(v0.31: closed without a model change: NASA builds its radiators from one
+  common panel and scales their mass linearly with area; see [`model-power-strings-v031.md`](model-power-strings-v031.md).)*
 - **Unit size.** A plant needs whole reactors and converters. The model scales
   one continuous unit, so it does not see the step where a second unit is
   needed, or the redundancy a crewed site would carry.
+  *(v0.31: power strings with a fixed mass each and spare capacity, from
+  Mason 2025's string trade; a second reactor is still not modelled; see
+  [`model-power-strings-v031.md`](model-power-strings-v031.md).)*

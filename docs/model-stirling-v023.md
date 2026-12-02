@@ -217,6 +217,9 @@ Screenshots: [the converter select under Stirling, with its note](screenshots/st
 - **Small-reactor fixed masses.** A reactor and shield that do not shrink with
   power would let Stirling's efficiency pay at low power, as in Mason 2001. The
   model's per-kW reactor misses it.
+  *(v0.31: the power strings' fixed masses, a Brayton's heavier than a
+  Stirling's, make the Stirling lighter below about 93 kWe and 0.87 of a
+  Brayton at 10 kWe, against Mason's 0.86; see [`model-power-strings-v031.md`](model-power-strings-v031.md).)*
 - **Stirling efficiency with temperature.** A fraction of Carnot that falls as
   the cold end warms would move the model's optimum toward Mason's.
 - **Thermoelectric conversion,** Mason 2006's third option, for small or

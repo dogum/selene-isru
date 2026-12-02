@@ -347,14 +347,32 @@ def conversion_kg_per_kwe(params: dict[str, Any], thermal_kw: float) -> float:
     return params["kConversionKgPerKwe"] * fission_scale_factor(params, thermal_kw)
 
 
+POWER_STRINGS = {"4x25": (4, 1.0), "2x50": (2, 1.0), "4x50": (4, 2.0), "2x100": (2, 2.0), "3x50": (3, 1.5), "1x100": (1, 1.0)}
+
+
+def power_strings(params: dict[str, Any]) -> tuple[int, float]:
+    """The plant's power conversion strings: how many, and the installed capacity over what it needs [1, 1].
+
+    Mason 2025's 4 x 25% carries 100% of the power in four strings; 4 x 50% and 2 x 100% carry 200%, so the plant
+    keeps full power after a failure; Mason 2001's three engines, two needed, carry 150%."""
+    return POWER_STRINGS[params["powerStrings"]]
+
+
+def string_fixed_kg(params: dict[str, Any]) -> float:
+    """Mass each power string carries whatever its power, times the strings [kg]: a Brayton's turbomachinery
+    loses its economy of scale in small units, a Stirling's convertors much less."""
+    per_string = params["mStringStirlingKg"] if params["fissionConverter"] == "stirling" else params["mStringBraytonKg"]
+    return power_strings(params)[0] * per_string
+
+
 def _specific_kg_per_kwe(params: dict[str, Any], eta: float, radiator_kg_per_kwe: float, kwe: float) -> float:
-    """Per delivered kW: reactor, conversion, and radiator, all sized on the sent power."""
+    """Per delivered kW: reactor, conversion, and radiator, all sized on the sent power; conversion and radiator
+    on the installed capacity, spare strings included."""
     line = line_efficiency(params)
     heat_kw = kwe / line / eta
-    per_sent_kwe = (
-        params["kReactorKgPerKwt"] / eta * fission_scale_factor(params, heat_kw)
-        + conversion_kg_per_kwe(params, heat_kw)
-        + radiator_kg_per_kwe
+    capacity = power_strings(params)[1]
+    per_sent_kwe = params["kReactorKgPerKwt"] / eta * fission_scale_factor(params, heat_kw) + capacity * (
+        conversion_kg_per_kwe(params, heat_kw) + radiator_kg_per_kwe
     )
     return per_sent_kwe / line
 
@@ -373,12 +391,13 @@ def _mass_curve(params: dict[str, Any]):
     eta = fission_efficiency(params)
     line = line_efficiency(params)
     radiator_kg_per_kwe = params["kRadiatorKgPerM2"] * _radiator_m2_per_kw_at(params, eta)
+    strings = string_fixed_kg(params)
 
     def mass(kwe: float, t_years: float) -> float:
         shield = fission_shield_kg(params, kwe / line / eta)
         cable = cable_mass_kg(params, cable_input_kw(params, kwe))
         specific = _specific_kg_per_kwe(params, eta, radiator_kg_per_kwe, kwe)
-        return shield + cable + nuclear_slope_at_year(specific, params["dNuclear"], t_years) * kwe
+        return shield + cable + strings + nuclear_slope_at_year(specific, params["dNuclear"], t_years) * kwe
 
     return mass
 
@@ -450,7 +469,9 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     q_fission = p_sent / eta_therm
     q_reject = q_fission - p_sent
     radiator_flux = radiator_flux_w_per_m2(params)
-    radiator_m2 = q_reject / max(1e-9, radiator_flux)
+    # Spare strings carry their own converters and radiators (Mason 2001: each engine has its own radiator).
+    _, capacity = power_strings(params)
+    radiator_m2 = capacity * q_reject / max(1e-9, radiator_flux)
     radiator_cold_k, _ = radiator_temperatures_k(params)
     radiator_effective_k = (
         (radiator_flux / (params["etaRad"] * params["epsRad"] * c("sigma")) + params["Tenv"] ** 4) ** 0.25
@@ -469,9 +490,10 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     nuclear_mass_kg = (
         shield_kg
         + params["kReactorKgPerKwt"] * (q_fission / 1000) * scale
-        + conversion_kg_per_kwe(params, q_fission / 1000) * (p_sent / 1000)
+        + capacity * conversion_kg_per_kwe(params, q_fission / 1000) * (p_sent / 1000)
         + radiator_mass_kg
         + cable_kg
+        + string_fixed_kg(params)
     )
     alpha_with_radiator = nuclear_specific_kg_per_kw(params, p_grid / 1000)
     architecture = "solar" if solar_mass_kg <= nuclear_mass_kg else "nuclear"
@@ -516,6 +538,7 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
         "cableVoltageV": cable_voltage_v,
         "cableRadiusToSkinDepth": design["radiusToSkinDepth"],
         "reactorHoleKg": reactor_hole_kg(params, q_fission / 1000),
+        "stringFixedKg": string_fixed_kg(params),
         "horizonKm": horizon,
         "fissionThermalW": q_fission,
         "nuclearSpecificKgPerKw": alpha_with_radiator,
