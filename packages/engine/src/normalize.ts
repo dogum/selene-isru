@@ -136,7 +136,8 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
     }
 
     if (key === "powerStrings") {
-      if (typeof raw === "string" && raw in POWER_STRINGS) {
+      // Own keys only: "toString" or "__proto__" must not pass as a layout.
+      if (typeof raw === "string" && Object.prototype.hasOwnProperty.call(POWER_STRINGS, raw)) {
         assign("powerStrings", raw as SimParams["powerStrings"]);
       } else {
         assign("powerStrings", DEFAULTS.powerStrings);

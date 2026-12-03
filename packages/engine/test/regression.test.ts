@@ -384,6 +384,12 @@ describe("regression anchors", () => {
     const reset = simulate({ powerStrings: "3x33" } as unknown as Partial<SimParams>);
     expect(reset.power.stringFixedKg).toBe(base.power.stringFixedKg);
     expect(warningIds(reset).has("param-clamped")).toBe(true);
+    // Inherited object keys are not layouts either.
+    for (const inherited of ["toString", "constructor", "__proto__"]) {
+      const run = simulate({ powerStrings: inherited } as unknown as Partial<SimParams>);
+      expect(run.logistics.totalInfraMassKg).toBe(base.logistics.totalInfraMassKg);
+      expect(warningIds(run).has("param-clamped")).toBe(true);
+    }
   });
 
   test("the reactor's excavation and the transmission converters (v0.30)", () => {

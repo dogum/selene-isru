@@ -424,6 +424,11 @@ def test_power_strings_v031() -> None:
     reset = simulate({"powerStrings": "3x33"})
     assert reset["power"]["stringFixedKg"] == base["power"]["stringFixedKg"]
     assert "param-clamped" in warning_ids(reset)
+    # Inherited object keys are not layouts either.
+    for inherited in ("toString", "constructor", "__proto__"):
+        run = simulate({"powerStrings": inherited})
+        assert run["logistics"]["totalInfraMassKg"] == base["logistics"]["totalInfraMassKg"]
+        assert "param-clamped" in warning_ids(run)
 
 
 def test_excavation_and_transmission_converters_v030() -> None:

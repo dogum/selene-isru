@@ -237,7 +237,7 @@ Screenshots:
   - the link
   - each string mass's visibility, activity and evidence
 - **Parity:** 222 golden vectors.
-- **Size budget:** the engine is 241,681 B, within 240 KiB.
+- **Size budget:** the engine is 241,718 B, within 240 KiB.
 
 ## Left for later
 
