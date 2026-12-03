@@ -101,6 +101,8 @@ export {
   cableInputKw,
   converterEfficiencies,
   reactorHoleKg,
+  powerStrings,
+  stringFixedKg,
   shieldDistanceFactor,
   siteCycleHours,
   solarSlopeAtYear
@@ -460,6 +462,7 @@ export function simulate(
       converterLossW: power.converterLossW,
       cableRadiusToSkinDepth: power.cableRadiusToSkinDepth,
       reactorHoleKg: power.reactorHoleKg,
+      stringFixedKg: power.stringFixedKg,
       horizonKm: power.horizonKm,
       fissionThermalW: power.fissionThermalW,
       nuclearSpecificKgPerKw: power.nuclearSpecificKgPerKw,

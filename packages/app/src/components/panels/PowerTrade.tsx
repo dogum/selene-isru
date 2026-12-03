@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { fissionCrossoverKw, nuclearMassAtKwe, solarSlopeAtYear } from "@selene-isru/engine";
+import type { SimParams } from "@selene-isru/engine";
 import { scaleLog } from "d3-scale";
 import { line as d3line } from "d3-shape";
 import { useSize } from "../../lib/hooks";
@@ -7,6 +8,15 @@ import { formatQty, formatQtyText } from "../../lib/format";
 import { timeseriesCsv } from "../../analysis/panelExports";
 import { useStore } from "../../state/store";
 import { ExportButton } from "./ExportButton";
+
+const STRING_LABELS: Record<SimParams["powerStrings"], string> = {
+  "4x25": "4 × 25%",
+  "2x50": "2 × 50%",
+  "4x50": "4 × 50%",
+  "2x100": "2 × 100%",
+  "3x50": "3 × 50%",
+  "1x100": "1 × 100%"
+};
 
 /**
  * §4.3 — solar vs nuclear mass trade on log-log axes, driven only by
@@ -215,6 +225,9 @@ export function PowerTrade(): React.JSX.Element {
         </div>
         <div>
           CABLE <b className="num">{formatQtyText(params.dSeparationKm, "km")} · {formatQtyText(result.power.cableVoltageV, "V")} {params.cableForm === "ac" ? "AC" : "DC"} · {formatQtyText(result.power.cableMassKg, "kg")} · {formatQtyText(result.power.cableLossW, "W")} lost</b>
+        </div>
+        <div>
+          STRINGS <b className="num">{STRING_LABELS[params.powerStrings]} · {formatQtyText(result.power.stringFixedKg, "kg")} fixed</b>
         </div>
         <div>
           CONVERTERS <b className="num">{formatQtyText(result.power.converterLossW, "W")} lost at the two ends</b>

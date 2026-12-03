@@ -306,6 +306,10 @@ The v0.30 excavation and converters (the transformers and DC converters at each
 end of the cable, which make AC the lighter default as in NASA's current design,
 and the buried reactor's hole dug by the plant's own fleet) are in
 [`docs/model-excavation-converters-v030.md`](docs/model-excavation-converters-v030.md).
+The v0.31 power strings (the plant's conversion split into NASA's power strings,
+each carrying a fixed mass, with spare capacity for redundancy, so a Stirling is
+lighter than a Brayton below about 90 kWe) are in
+[`docs/model-power-strings-v031.md`](docs/model-power-strings-v031.md).
 
 ## Architecture
 

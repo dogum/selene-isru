@@ -87,6 +87,10 @@ export function parseParams(query: string): Partial<SimParams> {
       if (raw === "dc" || raw === "ac") {
         patch[key] = raw;
       }
+    } else if (key === "powerStrings") {
+      if (raw === "4x25" || raw === "2x50" || raw === "4x50" || raw === "2x100" || raw === "3x50" || raw === "1x100") {
+        patch[key] = raw;
+      }
     } else if (key === "fissionSiting") {
       if (raw === "surface" || raw === "buried") {
         patch[key] = raw;

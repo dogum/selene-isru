@@ -79,6 +79,8 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["fissionConverter"] = "stirling" if i % 6 == 4 else "brayton"
         params["fissionSiting"] = "buried" if i % 7 == 3 else "surface"
         params["cableForm"] = "dc" if i % 5 == 2 else "ac"
+        layouts = ["2x50", "4x50", "2x100", "3x50", "1x100"]
+        params["powerStrings"] = layouts[(i // 9) % len(layouts)] if i % 9 == 5 else "4x25"
         samples.append(params)
 
     return samples
@@ -137,6 +139,7 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("fission-stirling-lithium", {"fissionConverter": "stirling", "Tsource": 1050, "Tsink": 500}))
     scenarios.append(("fission-buried-100m", {"fissionSiting": "buried", "dSeparationKm": 0.1}))
     scenarios.append(("fission-cable-dc", {"cableForm": "dc"}))
+    scenarios.append(("fission-strings-2x100", {"powerStrings": "2x100"}))
     scenarios.append(
         (
             "equatorial-ilmenite-unconcentrated-refuel",

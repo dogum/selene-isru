@@ -108,13 +108,19 @@ def test_fission_slope_from_nasa_surface_brayton_scaling_v019() -> None:
     # v0.27: the cable designed for its power; 2.46 t.
     # v0.28: the cable's fixed mass refitted to Mason 2025's 3 kVac cable; 2.53 t.
     # v0.30: the converters at each end of the cable, and AC by default; 2.49 t.
+    # v0.31: four power strings at 234 kg each; 1.56 t. Under Mason's own three engines, two needed,
+    # the model's marginal mass is 38.1 kg/kWe, 30% above Mason's: its 1,150/400 K radiator is larger
+    # than Mason's 1,300 K one, and the calibration at the default layout absorbs the spare engine.
     def model_kg(kwe: float) -> float:
         return nuclear_mass_at_kwe(DEFAULTS, kwe)
 
     model_marginal = (model_kg(i["power500Kwe"]) - model_kg(i["power100Kwe"])) / (i["power500Kwe"] - i["power100Kwe"])
     assert model_marginal == pytest.approx(marginal, rel=0.001)
-    assert mass_100 - model_kg(i["power100Kwe"]) == pytest.approx(2496, rel=0.01)
-    assert mass_500 - model_kg(i["power500Kwe"]) == pytest.approx(2496, rel=0.01)
+    assert mass_100 - model_kg(i["power100Kwe"]) == pytest.approx(1560, rel=0.01)
+    assert mass_500 - model_kg(i["power500Kwe"]) == pytest.approx(1560, rel=0.01)
+    mason_layout = {**DEFAULTS, "powerStrings": "3x50"}
+    mason_marginal = (nuclear_mass_at_kwe(mason_layout, 500) - nuclear_mass_at_kwe(mason_layout, 100)) / 400
+    assert mason_marginal == pytest.approx(38.14, rel=0.002)
 
 
 def test_fission_economy_of_scale_from_nasa_spacecraft_brayton_v022() -> None:
@@ -202,6 +208,39 @@ def test_cable_voltage_from_nasa_transmission_studies_v027() -> None:
     assert oleson["voltageV"] / 2 == pytest.approx(i["olesonOptimumVoltsToNeutral"], rel=0.12)
     mass = (oleson["conductorKgPerKm"] + oleson["insulationKgPerKm"] + oleson["jacketKgPerKm"]) * i["olesonLengthKm"]
     assert mass == pytest.approx(i["olesonCableMassKg"], rel=0.15)
+
+
+def test_power_string_fixed_mass_v031() -> None:
+    row = item("mason-2025-power-strings")
+    assert row["kind"] == "calibration"
+    i = row["inputs"]
+    mason = {**DEFAULTS, "cableForm": "ac", "VCableMaxV": 2 * i["cableVoltsAc"] * math.sqrt(2 / 3), "dSeparationKm": i["separationKm"]}
+    brayton = {**mason, "fissionConverter": "brayton", "Tsource": i["braytonHotK"], "Tsink": i["braytonColdK"]}
+    stirling = {**mason, "fissionConverter": "stirling", "Tsource": i["stirlingHotK"], "Tsink": i["stirlingColdK"]}
+
+    def change(p: dict, layout: str) -> float:
+        return nuclear_mass_at_kwe({**p, "powerStrings": layout}, i["userPowerKwe"]) / nuclear_mass_at_kwe(p, i["userPowerKwe"]) - 1
+
+    # Fitted: two 50% strings save Mason's 12% (Brayton) and 7% (Stirling) against four 25% strings.
+    assert -change(brayton, "2x50") == pytest.approx(i["braytonTwoStringSaving"], rel=0.01)
+    assert -change(stirling, "2x50") == pytest.approx(i["stirlingTwoStringSaving"], rel=0.01)
+    # Not fitted: spare capacity, carrying its own conversion and radiator.
+    assert change(brayton, "4x50") == pytest.approx(i["braytonFourBy50Increase"], rel=0.25)
+    assert change(stirling, "4x50") == pytest.approx(i["stirlingFourBy50Increase"], rel=0.05)
+    assert change(brayton, "2x100") == pytest.approx(i["braytonTwoBy100Increase"], rel=0.45)
+    assert change(stirling, "2x100") == pytest.approx(i["stirlingTwoBy100Increase"], rel=0.05)
+    # Not fitted: the Stirling is lighter below about 90 kWe and heavier above.
+    lo, hi = 10.0, 500.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if nuclear_mass_at_kwe(stirling, mid) < nuclear_mass_at_kwe(brayton, mid):
+            lo = mid
+        else:
+            hi = mid
+    assert lo == pytest.approx(i["crossoverKwe"], rel=0.05)
+    at_10 = nuclear_mass_at_kwe(stirling, 10) / nuclear_mass_at_kwe(brayton, 10)
+    assert at_10 < 1
+    assert at_10 == pytest.approx(i["mason2001Stirling10KweKgPerKwe"] / i["mason2001Brayton10KweKgPerKwe"], rel=0.02)
 
 
 def test_converters_at_each_end_of_the_cable_v030() -> None:
@@ -307,7 +346,8 @@ def test_fission_design_point_and_50_kwe_cross_check_v019() -> None:
     # Not calibrated: the model rejects less heat at 50 kWe, so sizes 126 m^2 against 140.
     area_m2 = radiator_m2_per_kw(DEFAULTS) * i["outputKwe"]
     assert area_m2 == pytest.approx(i["radiatorAreaWithMarginM2"] / (1 + i["areaMargin"]), rel=0.15)
-    mass_kg = nuclear_mass_at_kwe(DEFAULTS, i["outputKwe"])
+    # v0.31: Mason's Brayton is one unit carrying the whole output.
+    mass_kg = nuclear_mass_at_kwe({**DEFAULTS, "powerStrings": "1x100"}, i["outputKwe"])
     assert i["systemMassWithMarginKg"] / (1 + i["massMargin"]) == pytest.approx(row["expected"], rel=0.001)
     # v0.21: 3.0 t against 3.49 t, 14% light (10% before the shield scaled with power).
     # v0.22: 3.09 t, 12% light, with the small reactor's diseconomy of scale.
@@ -503,4 +543,6 @@ def test_stirling_mass_from_nasa_stirling_scaling_v023() -> None:
     fsp = (i["fspConversionKg"] + i["fspPowerManagementKg"]) / i["fspGrossPowerKwe"]
     assert DEFAULTS["kConversionStirlingKgPerKwe"] == pytest.approx(fsp, rel=0.06)
     # Stirling is heavier than Brayton at megawatt scale, as Mason 2001 finds above 50 kWe.
-    assert nuclear_mass_at_kwe(stirling, 500) / nuclear_mass_at_kwe(DEFAULTS, 500) == pytest.approx(1.20, rel=0.01)
+    # v0.31: 1.17, with the Brayton's heavier strings (Mason 2001: 1.15).
+    ratio = nuclear_mass_at_kwe(stirling, 500) / nuclear_mass_at_kwe(DEFAULTS, 500)
+    assert ratio == pytest.approx(1.168, rel=0.005)
