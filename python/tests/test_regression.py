@@ -322,6 +322,15 @@ def test_sabatier_plant_mass_on_methane_v013() -> None:
     assert_rel(simulate({})["logistics"]["totalInfraMassKg"] / 1000, 51.43, 0.001)  # v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
 
 
+def test_stirling_fraction_held_below_carnot_v032() -> None:
+    # At the box's edge the line would reach 1.375 of Carnot; it is held at Carnot itself.
+    edge = {"fissionConverter": "stirling", "Tsource": 1600, "Tsink": 300, "fCarnotStirling": 0.75, "dfCarnotStirling": 2}
+    assert_rel(fission_efficiency({**DEFAULTS, **edge}), 1 - 300 / 1600, 1e-12)
+    result = simulate(edge)
+    assert result["power"]["radiatorM2"] > 0
+    assert result["power"]["nuclearMassKg"] > 0
+
+
 def test_stirling_converter_v023() -> None:
     # New and deliberate: a Stirling converter at 0.59 of Carnot with its own conversion mass.
     # Brayton stays the default, and the default plant does not move.

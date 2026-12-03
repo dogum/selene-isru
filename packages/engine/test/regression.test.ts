@@ -285,6 +285,15 @@ describe("regression anchors", () => {
     expectRel(simulate({}).logistics.totalInfraMassKg / 1000, 51.43, 0.001);  // v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
   });
 
+  test("the Stirling's fraction of Carnot never passes Carnot (v0.32)", () => {
+    // At the box's edge the line would reach 1.375 of Carnot; it is held at Carnot itself.
+    const edge = { fissionConverter: "stirling" as const, Tsource: 1600, Tsink: 300, fCarnotStirling: 0.75, dfCarnotStirling: 2 };
+    expectRel(fissionEfficiency({ ...DEFAULTS, ...edge }), 1 - 300 / 1600, 1e-12);
+    const result = simulate(edge);
+    expect(result.power.radiatorM2).toBeGreaterThan(0);
+    expect(result.power.nuclearMassKg).toBeGreaterThan(0);
+  });
+
   test("a Stirling converter (v0.23)", () => {
     // New and deliberate: a Stirling converter at 0.59 of Carnot with its own conversion mass.
     // Brayton stays the default, and the default plant does not move.

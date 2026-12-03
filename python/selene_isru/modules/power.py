@@ -295,7 +295,8 @@ def fission_efficiency(params: dict[str, Any]) -> float:
     (sqrt(1 + ZT) - 1) / (sqrt(1 + ZT) + Tcold / Thot)."""
     carnot = 1 - params["Tsink"] / params["Tsource"]
     if params["fissionConverter"] == "stirling":
-        fraction = max(0.0, params["fCarnotStirling"] + params["dfCarnotStirling"] * (carnot - 0.5))
+        # Between nothing and Carnot itself: the line extrapolated past Mason's designs must not beat Carnot.
+        fraction = min(1.0, max(0.0, params["fCarnotStirling"] + params["dfCarnotStirling"] * (carnot - 0.5)))
         return max(1e-9, carnot * fraction)
     if params["fissionConverter"] == "thermoelectric":
         root = math.sqrt(1 + params["zTThermoelectric"])

@@ -402,7 +402,8 @@ export function braytonCycle(params: SimParams): BraytonCycle {
 export function fissionEfficiency(params: SimParams): number {
   const carnot = 1 - params.Tsink / params.Tsource;
   if (params.fissionConverter === "stirling") {
-    const fraction = Math.max(0, params.fCarnotStirling + params.dfCarnotStirling * (carnot - 0.5));
+    // Between nothing and Carnot itself: the line extrapolated past Mason's designs must not beat Carnot.
+    const fraction = Math.min(1, Math.max(0, params.fCarnotStirling + params.dfCarnotStirling * (carnot - 0.5)));
     return Math.max(1e-9, carnot * fraction);
   }
   if (params.fissionConverter === "thermoelectric") {

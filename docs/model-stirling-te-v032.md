@@ -65,7 +65,7 @@ v0.23 left two converter items open:
 
 ```
 Stirling:        C  = 1 - Tsink / Tsource
-                 f  = fCarnotStirling + dfCarnotStirling · (C - 0.5)    (not below 0)
+                 f  = fCarnotStirling + dfCarnotStirling · (C - 0.5)    (held between 0 and 1)
                  η  = f · C
 Thermoelectric:  η  = C · (sqrt(1 + ZT) - 1) / (sqrt(1 + ZT) + Tsink / Tsource)
                  conversion = kConversionThermoelectricKgPerKwe · kWe   (linear)
