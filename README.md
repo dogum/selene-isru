@@ -310,6 +310,12 @@ The v0.31 power strings (the plant's conversion split into NASA's power strings,
 each carrying a fixed mass, with spare capacity for redundancy, so a Stirling is
 lighter than a Brayton below about 90 kWe) are in
 [`docs/model-power-strings-v031.md`](docs/model-power-strings-v031.md).
+The v0.32 converters (a Stirling whose fraction of Carnot rises with its
+temperature ratio, which moves its lightest radiator toward Mason's 460–500 K,
+and a static thermoelectric as NASA's third option, with the string masses refit
+at Mason 2025's own efficiencies and the Stirling/Brayton crossover disclosed at
+148 kWe against NASA's 90) are in
+[`docs/model-stirling-te-v032.md`](docs/model-stirling-te-v032.md).
 
 ## Architecture
 

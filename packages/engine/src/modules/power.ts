@@ -81,8 +81,13 @@ export function fissionShieldKg(params: SimParams, thermalKw: number): number {
  */
 export function converterEfficiencies(params: SimParams): { sending: number; receiving: number } {
   const ac = params.cableForm === "ac";
+  // Thermoelectric output is already DC: one switching stage, an inverter or a DC-DC converter.
   const sending =
-    ac && params.fissionConverter === "brayton" ? params.etaTransformer : params.etaRectifier * params.etaDcDcConverter;
+    ac && params.fissionConverter === "brayton"
+      ? params.etaTransformer
+      : params.fissionConverter === "thermoelectric"
+        ? params.etaDcDcConverter
+        : params.etaRectifier * params.etaDcDcConverter;
   const receiving = (ac ? params.etaTransformer : params.etaDcDcConverter) * params.etaPowerDistribution;
   return { sending, receiving };
 }
@@ -390,12 +395,20 @@ export function braytonCycle(params: SimParams): BraytonCycle {
  * Fission conversion efficiency, electrical output over reactor heat [1].
  * Brayton: the cycle's net work over its heat input at its best pressure
  * ratio, times the alternator and power conditioning efficiency. Stirling: a
- * fixed fraction of Carnot between the hot and cold ends, which suits a cycle
- * whose ideal is Carnot's.
+ * fraction of Carnot that rises with the Carnot efficiency, fCarnotStirling at
+ * 0.5 and dfCarnotStirling per unit (Mason 2006's two Stirlings).
+ * Thermoelectric: Carnot times (sqrt(1 + ZT) - 1) / (sqrt(1 + ZT) + Tcold / Thot).
  */
 export function fissionEfficiency(params: SimParams): number {
+  const carnot = 1 - params.Tsink / params.Tsource;
   if (params.fissionConverter === "stirling") {
-    return Math.max(1e-9, (1 - params.Tsink / params.Tsource) * params.fCarnotStirling);
+    // Between nothing and Carnot itself: the line extrapolated past Mason's designs must not beat Carnot.
+    const fraction = Math.min(1, Math.max(0, params.fCarnotStirling + params.dfCarnotStirling * (carnot - 0.5)));
+    return Math.max(1e-9, carnot * fraction);
+  }
+  if (params.fissionConverter === "thermoelectric") {
+    const root = Math.sqrt(1 + params.zTThermoelectric);
+    return Math.max(1e-9, (carnot * (root - 1)) / (root + params.Tsink / params.Tsource));
   }
   const cycle = braytonCycle(params);
   if (cycle.netWorkK <= 0 || cycle.heatInK <= 0) {
@@ -407,10 +420,10 @@ export function fissionEfficiency(params: SimParams): number {
 /**
  * Radiator coolant's cold and hot ends [K]. Brayton: the gas cools from the gas
  * cooler inlet to the compressor inlet, and the radiator loop runs
- * dTGasCoolerK below it. Stirling: rejects at its cold end.
+ * dTGasCoolerK below it. Stirling and thermoelectric: reject at the cold end.
  */
 export function radiatorTemperaturesK(params: SimParams): { coldK: number; hotK: number } {
-  if (params.fissionConverter === "stirling") {
+  if (params.fissionConverter === "stirling" || params.fissionConverter === "thermoelectric") {
     return { coldK: params.Tsink, hotK: params.Tsink };
   }
   const cycle = braytonCycle(params);
@@ -468,6 +481,10 @@ export function conversionKgPerKwe(params: SimParams, thermalKw: number): number
     const stirlingScale = (Math.max(thermalKw, 1e-9) / params.QscaleRefKwt) ** (params.bStirlingScale - 1);
     return params.kConversionStirlingKgPerKwe * stirlingScale;
   }
+  if (params.fissionConverter === "thermoelectric") {
+    // Modular couples, no economy of scale.
+    return params.kConversionThermoelectricKgPerKwe;
+  }
   return params.kConversionKgPerKwe * fissionScaleFactor(params, thermalKw);
 }
 
@@ -496,7 +513,12 @@ export function powerStrings(params: SimParams): { strings: number; capacity: nu
  * Stirling's convertors much less.
  */
 export function stringFixedKg(params: SimParams): number {
-  const perString = params.fissionConverter === "stirling" ? params.mStringStirlingKg : params.mStringBraytonKg;
+  const perString =
+    params.fissionConverter === "stirling"
+      ? params.mStringStirlingKg
+      : params.fissionConverter === "brayton"
+        ? params.mStringBraytonKg
+        : 0;
   return powerStrings(params).strings * perString;
 }
 

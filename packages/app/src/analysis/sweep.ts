@@ -56,6 +56,7 @@ export const FRONTIER_PARAMS: SweepParam[] = [
   { key: "kReactorKgPerKwt", label: "Reactor kg/kWt", min: 1, max: 15, log: true },
   { key: "kConversionKgPerKwe", label: "Conversion kg/kW", min: 3, max: 60, log: true, converter: "brayton" },
   { key: "kConversionStirlingKgPerKwe", label: "Conversion kg/kW", min: 3, max: 60, log: true, converter: "stirling" },
+  { key: "kConversionThermoelectricKgPerKwe", label: "Conversion kg/kW", min: 2, max: 60, log: true, converter: "thermoelectric" },
   { key: "Nmli", label: "MLI layers", min: 10, max: 80 },
   { key: "Vcell", label: "MRE cell voltage", min: 3.5, max: 5, site: "equatorial", process: "mre" },
   { key: "etaCurrent", label: "Current efficiency", min: 0.5, max: 0.95, site: "equatorial", process: "mre" },

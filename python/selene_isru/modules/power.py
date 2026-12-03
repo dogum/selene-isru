@@ -40,6 +40,9 @@ def converter_efficiencies(params: dict[str, Any]) -> tuple[float, float]:
     ac = params["cableForm"] == "ac"
     if ac and params["fissionConverter"] == "brayton":
         sending = params["etaTransformer"]
+    elif params["fissionConverter"] == "thermoelectric":
+        # Thermoelectric output is already DC: one switching stage, an inverter or a DC-DC converter.
+        sending = params["etaDcDcConverter"]
     else:
         sending = params["etaRectifier"] * params["etaDcDcConverter"]
     receiving = (params["etaTransformer"] if ac else params["etaDcDcConverter"]) * params["etaPowerDistribution"]
@@ -287,9 +290,17 @@ def fission_efficiency(params: dict[str, Any]) -> float:
     """Fission conversion efficiency, electrical output over reactor heat [1].
 
     Brayton: the cycle's net work over its heat input at its best pressure ratio, times the alternator
-    and power conditioning efficiency. Stirling: a fixed fraction of Carnot between the hot and cold ends."""
+    and power conditioning efficiency. Stirling: a fraction of Carnot that rises with the Carnot efficiency,
+    fCarnotStirling at 0.5 and dfCarnotStirling per unit. Thermoelectric: Carnot times
+    (sqrt(1 + ZT) - 1) / (sqrt(1 + ZT) + Tcold / Thot)."""
+    carnot = 1 - params["Tsink"] / params["Tsource"]
     if params["fissionConverter"] == "stirling":
-        return max(1e-9, (1 - params["Tsink"] / params["Tsource"]) * params["fCarnotStirling"])
+        # Between nothing and Carnot itself: the line extrapolated past Mason's designs must not beat Carnot.
+        fraction = min(1.0, max(0.0, params["fCarnotStirling"] + params["dfCarnotStirling"] * (carnot - 0.5)))
+        return max(1e-9, carnot * fraction)
+    if params["fissionConverter"] == "thermoelectric":
+        root = math.sqrt(1 + params["zTThermoelectric"])
+        return max(1e-9, carnot * (root - 1) / (root + params["Tsink"] / params["Tsource"]))
     cycle = brayton_cycle(params)
     if cycle["netWorkK"] <= 0 or cycle["heatInK"] <= 0:
         return 1e-9
@@ -300,8 +311,8 @@ def radiator_temperatures_k(params: dict[str, Any]) -> tuple[float, float]:
     """Radiator coolant's cold and hot ends [K].
 
     Brayton: the gas cools from the gas cooler inlet to the compressor inlet, and the radiator loop runs
-    dTGasCoolerK below it. Stirling: rejects at its cold end."""
-    if params["fissionConverter"] == "stirling":
+    dTGasCoolerK below it. Stirling and thermoelectric: reject at the cold end."""
+    if params["fissionConverter"] in ("stirling", "thermoelectric"):
         return params["Tsink"], params["Tsink"]
     cycle = brayton_cycle(params)
     cold = params["Tsink"] - params["dTGasCoolerK"]
@@ -344,6 +355,9 @@ def conversion_kg_per_kwe(params: dict[str, Any], thermal_kw: float) -> float:
     if params["fissionConverter"] == "stirling":
         stirling_scale = (max(thermal_kw, 1e-9) / params["QscaleRefKwt"]) ** (params["bStirlingScale"] - 1)
         return params["kConversionStirlingKgPerKwe"] * stirling_scale
+    if params["fissionConverter"] == "thermoelectric":
+        # Modular couples, no economy of scale.
+        return params["kConversionThermoelectricKgPerKwe"]
     return params["kConversionKgPerKwe"] * fission_scale_factor(params, thermal_kw)
 
 
@@ -361,7 +375,9 @@ def power_strings(params: dict[str, Any]) -> tuple[int, float]:
 def string_fixed_kg(params: dict[str, Any]) -> float:
     """Mass each power string carries whatever its power, times the strings [kg]: a Brayton's turbomachinery
     loses its economy of scale in small units, a Stirling's convertors much less."""
-    per_string = params["mStringStirlingKg"] if params["fissionConverter"] == "stirling" else params["mStringBraytonKg"]
+    per_string = {"brayton": params["mStringBraytonKg"], "stirling": params["mStringStirlingKg"]}.get(
+        params["fissionConverter"], 0.0
+    )
     return power_strings(params)[0] * per_string
 
 

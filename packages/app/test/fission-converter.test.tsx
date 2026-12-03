@@ -17,7 +17,9 @@ const brayton: SimParams = { ...DEFAULTS };
 const stirling: SimParams = { ...DEFAULTS, fissionConverter: "stirling" };
 const shown = (params: SimParams) => railParamsForGroup(power, params).map((def) => String(def.key));
 const BRAYTON_KEYS = ["etaCompressor", "etaTurbine", "epsRecuperator", "fPressureLoss", "dTGasCoolerK", "etaAlternator", "kConversionKgPerKwe"];
-const STIRLING_KEYS = ["fCarnotStirling", "kConversionStirlingKgPerKwe", "bStirlingScale"];
+const STIRLING_KEYS = ["fCarnotStirling", "dfCarnotStirling", "kConversionStirlingKgPerKwe", "bStirlingScale"];
+const THERMOELECTRIC_KEYS = ["zTThermoelectric", "kConversionThermoelectricKgPerKwe"];
+const thermoelectric: SimParams = { ...DEFAULTS, fissionConverter: "thermoelectric" };
 
 afterEach(() => {
   cleanup();
@@ -51,7 +53,7 @@ describe("fission converter (v0.23)", () => {
     fireEvent.change(select, { target: { value: "stirling" } });
     expect(useStore.getState().params.fissionConverter).toBe("stirling");
     expect(useStore.getState().result.power.nuclearMassKg).toBe(simulate(stirling).power.nuclearMassKg);
-    expect(screen.getByText(/fixed fraction of Carnot with modular convertors/)).toBeTruthy();
+    expect(screen.getByText(/larger fraction of Carnot as its temperature ratio widens/)).toBeTruthy();
     const meta = PARAM_META.fCarnotStirling;
     const evidence = evidenceForParam({ key: "fCarnotStirling", group: meta.group, source: meta.source, min: meta.min, max: meta.max, unit: meta.unit });
     expect(evidence.validity).toMatch(/Mason 2006's two Stirling converters/);
@@ -180,5 +182,42 @@ describe("fission converter (v0.23)", () => {
     const levels = new Set(candidates.map((candidate) => candidate.params.kConversionStirlingKgPerKwe));
     expect(levels.size).toBeGreaterThan(1);
     expect(new Set(candidates.map((candidate) => candidate.params.kConversionKgPerKwe))).toEqual(new Set([DEFAULTS.kConversionKgPerKwe]));
+  });
+
+  it("offers a static thermoelectric converter with only its own inputs (v0.32)", () => {
+    expect(shown(thermoelectric)).toEqual(expect.arrayContaining(THERMOELECTRIC_KEYS));
+    for (const key of [...BRAYTON_KEYS, ...STIRLING_KEYS, "mStringBraytonKg", "mStringStirlingKg"]) {
+      expect(shown(thermoelectric)).not.toContain(key);
+      expect(inputActivity(thermoelectric, key as keyof SimParams).activity).toBe("no-effect");
+    }
+    for (const key of THERMOELECTRIC_KEYS) {
+      expect(shown(brayton)).not.toContain(key);
+      expect(shown(stirling)).not.toContain(key);
+      expect(inputActivity(brayton, key as keyof SimParams).activity).toBe("no-effect");
+      expect(inputActivity(thermoelectric, key as keyof SimParams).activity).toBe("drives-results");
+    }
+    // The Stirling's slope with temperature acts only on a Stirling.
+    expect(inputActivity(stirling, "dfCarnotStirling").activity).toBe("drives-results");
+    expect(shown(brayton)).not.toContain("dfCarnotStirling");
+    render(<ControlGroups />);
+    fireEvent.click(screen.getByRole("button", { name: /^\W*Power$/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: /FISSION CONVERTER/ }), { target: { value: "thermoelectric" } });
+    expect(useStore.getState().params.fissionConverter).toBe("thermoelectric");
+    expect(useStore.getState().result.power.nuclearMassKg).toBe(simulate(thermoelectric).power.nuclearMassKg);
+    expect(screen.getByText(/Thermoelectric couples have no moving parts/)).toBeTruthy();
+    expect(serializeParams(thermoelectric)).toContain("fissionConverter=thermoelectric");
+    expect(parseParams("fissionConverter=thermoelectric")).toEqual({ fissionConverter: "thermoelectric" });
+    for (const key of ["dfCarnotStirling", "zTThermoelectric", "kConversionThermoelectricKgPerKwe"] as const) {
+      const meta = PARAM_META[key];
+      const evidence = evidenceForParam({ key, group: meta.group, source: meta.source, min: meta.min, max: meta.max, unit: meta.unit });
+      expect(evidence.sourceUrl).toBe("https://ntrs.nasa.gov/citations/20060011236");
+      expect(evidence.validity.length).toBeGreaterThan(100);
+    }
+    // The analysis tools vary the thermoelectric conversion mass on a thermoelectric case.
+    const axes = FRONTIER_PARAMS.filter((param) => appliesToCase(param, thermoelectric)).map((param) => param.key);
+    expect(axes).toContain("kConversionThermoelectricKgPerKwe");
+    expect(axes).not.toContain("kConversionKgPerKwe");
+    const { all: candidates } = optimize(thermoelectric, GOALS[0]!.constraints);
+    expect(new Set(candidates.map((candidate) => candidate.params.kConversionThermoelectricKgPerKwe)).size).toBeGreaterThan(1);
   });
 });

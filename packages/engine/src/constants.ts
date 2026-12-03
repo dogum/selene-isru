@@ -1659,7 +1659,7 @@ export const PARAM_META = {
     "unit": "mode",
     "kind": "parameter",
     "group": "power",
-    "description": "Fission power converter: closed Brayton turbine, or free-piston Stirling",
+    "description": "Fission power converter: closed Brayton turbine, free-piston Stirling, or static thermoelectric",
     "source": "model switch; Mason 2006, NASA/TM-2006-214120: Brayton, Stirling, and thermoelectric lunar fission options"
   },
   "fissionSiting": {
@@ -1687,17 +1687,27 @@ export const PARAM_META = {
     "source": "model switch; Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, Sec. III: four strings at 25% (baseline), two at 50%, four at 50%, or two at 100%; Mason 2001, NASA/TM-2001-210593: three engines, two needed for full power; Mason 2006, NASA/TM-2006-214120, Table 1: one Brayton unit"
   },
   "fCarnotStirling": {
-    "value": 0.59,
+    "value": 0.595,
     "min": 0.3,
     "max": 0.75,
     "unit": "1",
     "kind": "parameter",
     "group": "power",
-    "description": "Stirling converter efficiency as a fraction of Carnot",
-    "source": "Mason 2006, NASA/TM-2006-214120, Table 1: Stirling converters at 25.9% between 850 and 460 K and 32.1% between 1050 and 500 K, 0.565 and 0.613 of Carnot"
+    "description": "Stirling converter efficiency as a fraction of Carnot, at a Carnot efficiency of 0.5",
+    "source": "Mason 2006, NASA/TM-2006-214120, Table 1: Stirling converters at 25.9% between 850 and 460 K and 32.1% between 1050 and 500 K, 0.564 and 0.613 of Carnot; a line through both gives 0.595 at a Carnot efficiency of 0.5"
+  },
+  "dfCarnotStirling": {
+    "value": 0.75,
+    "min": 0,
+    "max": 2,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Rise in the Stirling's fraction of Carnot per unit of Carnot efficiency: a Stirling loses more than Carnot's share as its cold end warms",
+    "source": "Mason 2006, NASA/TM-2006-214120, Table 1: 0.564 of Carnot at a Carnot efficiency of 0.459 and 0.613 at 0.524, (0.613 - 0.564) / (0.524 - 0.459) = 0.75; Fig. 7(a): the 850 K Stirling's reactor power from 370 to 550 K cold ends follows the same slope"
   },
   "kConversionStirlingKgPerKwe": {
-    "value": 17.74,
+    "value": 18.17,
     "min": 2,
     "max": 60,
     "unit": "kg/kW",
@@ -1707,24 +1717,24 @@ export const PARAM_META = {
     "source": "Mason 2001, NASA/TM-2001-210593, Table 3: surface Stirling systems add 36.2 kg per kWe from 100 to 500 kWe (74.7 and 43.9 kg/kWe); after the reactor, radiator, shield, and 1 km cable at its designed voltage with the converters at each end, at Mason 2006's 1050/500 K Stirling design point"
   },
   "mStringBraytonKg": {
-    "value": 234,
+    "value": 261,
     "min": 0,
     "max": 2000,
     "unit": "kg",
     "kind": "parameter",
     "group": "power",
     "description": "Mass each Brayton power string carries whatever its power: turbomachinery, heat exchangers, its radiator loop and power channel",
-    "source": "Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, Sec. III: two 50% strings in place of four 25% strings save 12% of the 40 kWe GC-Brayton's system mass, 'due to the favorable economies-of-scale with the turbomachinery'"
+    "source": "Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, Sec. III: two 50% strings in place of four 25% strings save 12% of the 40 kWe GC-Brayton's system mass (at its 46.7 kWe gross from 230 kWt), 'due to the favorable economies-of-scale with the turbomachinery'"
   },
   "mStringStirlingKg": {
-    "value": 129,
+    "value": 137,
     "min": 0,
     "max": 2000,
     "unit": "kg",
     "kind": "parameter",
     "group": "power",
     "description": "Mass each Stirling power string carries whatever its power: convertor housing, controller, its radiator loop and power channel",
-    "source": "Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, Sec. III: two 50% strings in place of four 25% strings save 7% of the 40 kWe HP-Stirling's system mass"
+    "source": "Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, Sec. III: two 50% strings in place of four 25% strings save 7% of the 40 kWe HP-Stirling's system mass (at its 50.4 kWe gross from 175 kWt)"
   },
   "bStirlingScale": {
     "value": 1,
@@ -1735,6 +1745,26 @@ export const PARAM_META = {
     "group": "power",
     "description": "Exponent of Stirling conversion mass with reactor thermal power",
     "source": "Mason 2001, NASA/TM-2001-210593, Table 4: Stirling systems of 31.0, 21.8 and 20.7 kg/kWe at 0.1, 1 and 10 MWe fit a fixed 1.0 t plus mass growing as power^0.996"
+  },
+  "zTThermoelectric": {
+    "value": 0.62,
+    "min": 0.2,
+    "max": 2,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Thermoelectric figure of merit ZT, averaged over the converter's hot and cold ends",
+    "source": "Mason 2006, NASA/TM-2006-214120, Table 1: SiGe thermoelectrics at 5.8% between 1250 and 750 K give ZT = 0.62; PbTe/TAGS at 7.5% between 850 and 530 K give 0.97"
+  },
+  "kConversionThermoelectricKgPerKwe": {
+    "value": 11.63,
+    "min": 2,
+    "max": 60,
+    "unit": "kg/kW",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Thermoelectric power conversion and power management mass per kW of electrical output",
+    "source": "Mason 2006, NASA/TM-2006-214120, Fig. 8: the 50 kWe thermoelectric systems' power conversion and PMAD are about 0.64 of the Stirling systems' per kWe for both the stainless (PbTe/TAGS) and refractory (SiGe) reactors; 0.64 of this model's Stirling conversion mass"
   },
   "etaCompressor": {
     "value": 0.84,
@@ -2859,11 +2889,14 @@ export const DEFAULTS = {
   "fissionSiting": "surface",
   "cableForm": "ac",
   "powerStrings": "4x25",
-  "fCarnotStirling": 0.59,
-  "kConversionStirlingKgPerKwe": 17.74,
-  "mStringBraytonKg": 234,
-  "mStringStirlingKg": 129,
+  "fCarnotStirling": 0.595,
+  "dfCarnotStirling": 0.75,
+  "kConversionStirlingKgPerKwe": 18.17,
+  "mStringBraytonKg": 261,
+  "mStringStirlingKg": 137,
   "bStirlingScale": 1,
+  "zTThermoelectric": 0.62,
+  "kConversionThermoelectricKgPerKwe": 11.63,
   "etaCompressor": 0.84,
   "etaTurbine": 0.87,
   "epsRecuperator": 0.9,

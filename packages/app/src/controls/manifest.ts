@@ -230,11 +230,23 @@ const BRAYTON_ONLY = new Set<keyof SimParams>([
   "kConversionKgPerKwe",
   "mStringBraytonKg"
 ]);
-const STIRLING_ONLY = new Set<keyof SimParams>(["fCarnotStirling", "kConversionStirlingKgPerKwe", "bStirlingScale", "mStringStirlingKg"]);
+const STIRLING_ONLY = new Set<keyof SimParams>([
+  "fCarnotStirling",
+  "dfCarnotStirling",
+  "kConversionStirlingKgPerKwe",
+  "bStirlingScale",
+  "mStringStirlingKg"
+]);
+const THERMOELECTRIC_ONLY = new Set<keyof SimParams>(["zTThermoelectric", "kConversionThermoelectricKgPerKwe"]);
+const CONVERTER_ONLY: Record<SimParams["fissionConverter"], Set<keyof SimParams>> = {
+  brayton: BRAYTON_ONLY,
+  stirling: STIRLING_ONLY,
+  thermoelectric: THERMOELECTRIC_ONLY
+};
 
-/** Whether a fission input belongs to the converter this case runs; the other converter's inputs are inert. */
+/** Whether a fission input belongs to the converter this case runs; the other converters' inputs are inert. */
 export function readsFissionConverter(key: keyof SimParams, params: Pick<SimParams, "fissionConverter">): boolean {
-  return !(params.fissionConverter === "stirling" ? BRAYTON_ONLY : STIRLING_ONLY).has(key);
+  return Object.entries(CONVERTER_ONLY).every(([converter, keys]) => converter === params.fissionConverter || !keys.has(key));
 }
 
 /** Shield inputs that only act on one siting; the other siting hides them. */
