@@ -164,7 +164,9 @@ export function optimize(base: SimParams, constraints: MissionConstraints): Opti
                   // The lever is the conversion mass the case's converter reads.
                   ...(base.fissionConverter === "stirling"
                     ? { kConversionStirlingKgPerKwe: conversionKgPerKwe }
-                    : { kConversionKgPerKwe: conversionKgPerKwe }),
+                    : base.fissionConverter === "thermoelectric"
+                      ? { kConversionThermoelectricKgPerKwe: conversionKgPerKwe }
+                      : { kConversionKgPerKwe: conversionKgPerKwe }),
                   enableSabatier,
                   // The equatorial levers are MRE's, so its candidates run MRE.
                   ...(site === "equatorial" ? { equatorialProcess: "mre" as const, Vcell: a, etaCurrent: b } : { chiIce: a, cpRegCold: b })

@@ -335,12 +335,21 @@ function FissionConverterControls({
         <select value={converter} onChange={(event) => setParam("fissionConverter", event.target.value as typeof converter)}>
           <option value="brayton">CLOSED BRAYTON</option>
           <option value="stirling">FREE-PISTON STIRLING</option>
+          <option value="thermoelectric">STATIC THERMOELECTRIC</option>
         </select>
       </label>}
       {showConverter && converter === "stirling" && (
         <p className="rail-mode-note">
-          Stirling runs at a fixed fraction of Carnot with modular convertors that gain no economy of scale. NASA&apos;s
-          lunar Stirling designs run hot ends of 850–1,050 K and cold ends of 460–500 K; set the temperatures to match.
+          Stirling reaches a larger fraction of Carnot as its temperature ratio widens, with modular convertors that
+          gain no economy of scale. NASA&apos;s lunar Stirling designs run hot ends of 850–1,050 K and cold ends of
+          420–500 K; set the temperatures to match.
+        </p>
+      )}
+      {showConverter && converter === "thermoelectric" && (
+        <p className="rail-mode-note">
+          Thermoelectric couples have no moving parts but convert only a few percent of the reactor&apos;s heat, so the
+          reactor and radiator grow. NASA&apos;s 2006 lunar study ran SiGe at 1,250 K hot and 750 K cold; set the
+          temperatures to match.
         </p>
       )}
       {showSiting && <label>

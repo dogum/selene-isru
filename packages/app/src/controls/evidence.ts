@@ -236,7 +236,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     defaultUncertainty: 0.4
   },
   fissionConverter: {
-    validity: "Brayton is a closed gas turbine whose efficiency comes from its cycle; Stirling is a set of free-piston convertors at a fixed fraction of Carnot. Both share the reactor, shield, radiator, and temperatures; only the chosen converter's own inputs act. NASA finds Stirling lighter below about 50 kWe and Brayton above (Mason 2001); the model's Stirling is heavier at every power, close to Mason at 500 kWe and not below 100 kWe.",
+    validity: "Brayton is a closed gas turbine whose efficiency comes from its cycle; Stirling is a set of free-piston convertors at a fraction of Carnot that rises with the temperature ratio; thermoelectric is static couples whose efficiency follows from a figure of merit ZT. All three share the reactor, shield, radiator, and temperatures; only the chosen converter's own inputs act. NASA finds Stirling lighter below about 90 kWe and Brayton above (Mason 2025); with its strings at Mason's efficiencies the model puts that edge at 148 kWe, since its Stirling radiator is smaller than Mason's. Thermoelectrics convert 5-8% of the reactor's heat, so they need four to six times a Stirling's reactor: at NASA's 1,250/750 K SiGe temperatures the default plant lands 76.9 t, against 51.4 t for the Brayton. Mason 2006 found them 1.2 to 1.6 times as heavy as a Stirling at 50 kWe.",
     applicability: "Both sites · nuclear architecture"
   },
   cableForm: {
@@ -248,10 +248,39 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Both sites · nuclear architecture"
   },
   fCarnotStirling: {
-    rangeRationale: "From poor convertors (0.3) to the best free-piston Stirling (0.75); NASA's lunar designs run 0.56-0.61.",
-    validity: "Stirling efficiency is this fraction of the Carnot efficiency between the hot and cold ends. The default 0.59 reproduces Mason 2006's two Stirling converters (25.9% at 850/460 K, 32.1% at 1,050/500 K) within 5%. Held fixed, so the model's lightest Stirling radiator runs about 40 K warmer than Mason's design points.",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20060011236",
+    sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Table 1",
+    rangeRationale: "From poor convertors (0.3) to the best free-piston Stirling (0.75); NASA's lunar designs run 0.48-0.61.",
+    validity: "Stirling efficiency is a fraction of the Carnot efficiency between the hot and cold ends; this is the fraction at a Carnot efficiency of 0.5, and dfCarnotStirling raises it as Carnot widens. The default 0.595 passes through Mason 2006's two Stirling converters (25.9% at 850/460 K, 32.1% at 1,050/500 K). NASA's later designs run lower, 0.51 of Carnot for FSP 2008 and 0.48 for Mason 2025, behind heat-pipe interfaces the model does not charge.",
     applicability: "Both sites · nuclear architecture · Stirling",
     defaultUncertainty: 0.08
+  },
+  dfCarnotStirling: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20060011236",
+    sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Table 1 and Fig. 7(a)",
+    rangeRationale: "0 holds one fraction of Carnot at every temperature, as v0.23 to v0.31 did; 2 is a steep fall as the cold end warms.",
+    validity: "How fast the Stirling's fraction of Carnot rises with the Carnot efficiency. Mason 2006's two converters give 0.75, and his Fig. 7(a) 850 K Stirling, whose reactor heat for 50 kWe rises from about 190 kWt at a 370 K cold end to 410 kWt at 550 K, follows it within 4% without being fitted. With it, the default plant's lightest Stirling radiator runs at 480 K for a 1,050 K hot end and 450 K for 850 K, against Mason's 500 K and 460 K (v0.31: 545 K and 500 K). Evidence spans Carnot efficiencies of 0.35 to 0.57.",
+    applicability: "Both sites · nuclear architecture · Stirling",
+    defaultUncertainty: 0.3
+  },
+  zTThermoelectric: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20060011236",
+    sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Table 1 and Fig. 7(a)",
+    rangeRationale: "From poor couples near 0.2 to advanced skutterudite and nanostructured materials near 2.",
+    validity: "Thermoelectric efficiency is Carnot times (sqrt(1 + ZT) - 1) / (sqrt(1 + ZT) + Tcold / Thot), the ideal couple at one average figure of merit. 0.62 reproduces Mason 2006's SiGe at 5.8% between 1,250 and 750 K; his PbTe/TAGS at 7.5% between 850 and 530 K needs 0.97. Along Fig. 7(a)'s 850 K curve the model's efficiency moves within 12% of Mason's, flatter than his because a real couple's ZT changes with temperature. Contact and lead losses are taken inside ZT.",
+    applicability: "Both sites · nuclear architecture · thermoelectric",
+    defaultUncertainty: 0.2
+  },
+  kConversionThermoelectricKgPerKwe: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20060011236",
+    sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Fig. 8",
+    rangeRationale: "From advanced lightweight couples to heavy early modules.",
+    validity: "Thermoelectric converters, power conditioning, and distribution per kW of electrical output, linear in power: couples are added, not enlarged, and there is no fixed mass per string. Set at 0.64 of the Stirling's, the ratio of Mason 2006's Fig. 8 bars for both reactors. The model's whole thermoelectric systems against its Stirlings come to 1.53 and 1.37, against Mason's 1.19 and 1.58, because the model charges the reactor per kWt and a thermoelectric needs four to six times a Stirling's heat.",
+    applicability: "Both sites · nuclear architecture · thermoelectric",
+    defaultUncertainty: 0.3
   },
   powerStrings: {
     sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
@@ -263,7 +292,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     maturity: "SIMPLIFIED CORRELATION",
     sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. III, power string number and size",
     rangeRationale: "From no fixed mass, a converter that scales down freely, to 2 t a string.",
-    validity: "The mass each Brayton string carries whatever its power: turbomachinery, recuperator and gas loop that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 12% against four 25% strings at its 40 kWe GC-Brayton design point; not fitted, the same mass gives 4 x 50% and 2 x 100% within a few points of Mason's +18% and +7%. Four strings add 0.94 t to the default plant. With the Stirling's lighter strings it makes a Stirling lighter below about 93 kWe, against Mason 2025's 90 kWe and Mason 2001's 10 kWe edge.",
+    validity: "The mass each Brayton string carries whatever its power: turbomachinery, recuperator and gas loop that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 12% against four 25% strings at its 40 kWe GC-Brayton design point, run at Mason's own 46.7 kWe gross from 230 kWt; not fitted, the same mass gives 4 x 50% and 2 x 100% +23% and +11%, against Mason's +18% and +7%. Four strings add 1.04 t to the default plant. With the Stirling's lighter strings it makes a Stirling lighter below 148 kWe, against Mason 2025's 90 kWe: the model's Stirling radiator, with no heat-pipe drop, is smaller than Mason's.",
     applicability: "Both sites · nuclear architecture · Brayton",
     defaultUncertainty: 0.4
   },
@@ -271,13 +300,13 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     maturity: "SIMPLIFIED CORRELATION",
     sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. III, power string number and size",
     rangeRationale: "From no fixed mass to 2 t a string.",
-    validity: "The mass each Stirling string carries whatever its power: convertor housings and controllers that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 7% against four 25% strings at its 40 kWe HP-Stirling design point; not fitted, 4 x 50% and 2 x 100% land within a point of Mason's +30% and +23%. Lighter than a Brayton string, since free-piston convertors scale down better than turbomachinery.",
+    validity: "The mass each Stirling string carries whatever its power: convertor housings and controllers that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 7% against four 25% strings at its 40 kWe HP-Stirling design point, run at Mason's own 50.4 kWe gross from 175 kWt; not fitted, 4 x 50% and 2 x 100% land at +32% and +25%, against Mason's +30% and +23%. A thermoelectric carries no string mass: its couples scale down without one. Lighter than a Brayton string, since free-piston convertors scale down better than turbomachinery.",
     applicability: "Both sites · nuclear architecture · Stirling",
     defaultUncertainty: 0.4
   },
   kConversionStirlingKgPerKwe: {
     rangeRationale: "From advanced convertors to small heavy units; NASA FSP's Stirling design carries 22.6 kg/kW of conversion and power management.",
-    validity: "Stirling convertors, power conditioning, and distribution per kW of electrical output, quoted at QscaleRefKwt and scaled by bStirlingScale. Set so the model's Stirling marginal mass from 100 to 500 kWe is Mason 2001's 36.2 kg/kWe at Mason 2006's 1,050/500 K Stirling design point; within 4% of FSP's own.",
+    validity: "Stirling convertors, power conditioning, and distribution per kW of electrical output, quoted at QscaleRefKwt and scaled by bStirlingScale. Set so the model's Stirling marginal mass from 100 to 500 kWe is Mason 2001's 36.2 kg/kWe at Mason 2006's 1,050/500 K Stirling design point; 3% under FSP's own per gross kWe. Thermoelectric conversion is charged at 0.64 of this.",
     applicability: "Both sites · nuclear architecture · Stirling",
     defaultUncertainty: 0.3
   },

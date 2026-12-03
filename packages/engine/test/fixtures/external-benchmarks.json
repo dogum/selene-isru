@@ -179,14 +179,18 @@
         "nakEfficiency": 0.259,
         "lithiumHotK": 1050,
         "lithiumColdK": 500,
-        "lithiumEfficiency": 0.321
+        "lithiumEfficiency": 0.321,
+        "fig7aHotK": 850,
+        "fig7aKwtAt370K": 190,
+        "fig7aKwtAt460K": 263,
+        "fig7aKwtAt550K": 410
       },
       "expected": 0.588,
       "unit": "1",
       "source": "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications, NASA/TM-2006-214120",
       "sourceUrl": "https://ntrs.nasa.gov/citations/20060011236",
       "sourceLocator": "Table 1 (50 kWe design points): NaK Stirling 850/460 K converter hot/cold end, 25.9% converter efficiency; lithium Stirling 1050/500 K, 32.1%; text: minimum-mass Stirling cold end 460 K",
-      "modelSimplification": "The two converters run at 0.565 and 0.613 of Carnot; the model takes one fraction, 0.59 (their geometric mean 0.588, rounded), within 5% of both. A real Stirling's fraction rises with its hot end, which the model holds fixed."
+      "modelSimplification": "The two converters run at 0.564 and 0.613 of Carnot. Since v0.32 the model's fraction rises linearly with the Carnot efficiency, through both: 0.595 at a Carnot efficiency of 0.5, rising 0.75 per unit (v0.23 to v0.31 held one fraction, 0.59). Not fitted: Fig. 7(a)'s 850 K Stirling, whose reactor power for 50 kWe rises from about 190 kWt at a 370 K cold end through 263 kWt at 460 K to about 410 kWt at 550 K (read from the figure), follows the line within 4%. The line is evidence across Carnot efficiencies of 0.35 to 0.57; NASA's later designs run lower fractions (FSP 2008 0.51, Mason 2025 0.48, with heat-pipe interfaces), so the level is a design choice."
     },
     {
       "id": "mason-2001-stirling-scaling",
@@ -320,6 +324,10 @@
         "braytonTwoBy100Increase": 0.07,
         "stirlingTwoBy100Increase": 0.23,
         "crossoverKwe": 90,
+        "braytonGrossKwe": 46.7,
+        "braytonReactorKwt": 230,
+        "stirlingGrossKwe": 50.4,
+        "stirlingReactorKwt": 175,
         "mason2025Brayton10KweT": 3.4,
         "mason2025Stirling10KweT": 2.7,
         "mason2001Brayton10KweKgPerKwe": 341,
@@ -330,7 +338,34 @@
       "source": "Mason 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, NETS 2025; Mason 2001, NASA/TM-2001-210593",
       "sourceUrl": "https://ntrs.nasa.gov/citations/20250000841",
       "sourceLocator": "Mason 2025, Sec. III: a 12% system mass decrease for the GC-Brayton in going from 4x25% strings to 2x50% strings, whereas the HP-Stirling sees only a 7% decrease; the 4x50% configuration results in an 18% mass increase for the GC-Brayton and 30% for the HP-Stirling; 2x100% yields 7% and 23%; the Brayton benefits more from fewer units of larger size due to the favorable economies of scale of its turbomachinery; Table II: 1100/390 K Brayton, 1050/420 K Stirling, 4x25% strings, 3 kVac over 1 km; Table V: 3.4 t and 2.7 t at 10 kWe with 20% margin, crossover around 90 kWe. Mason 2001, Table 3: 341 and 295 kg/kWe at 10 kWe, three engines with two needed",
-      "modelSimplification": "Each string carries a fixed mass whatever its power (mStringBraytonKg, mStringStirlingKg), fitted so two 50% strings save Mason's 12% and 7% against four 25% strings at Mason 2025's 40 kWe design points. Spare capacity carries its own conversion and radiator. Not fitted: the 4x50% and 2x100% increases (+22% and +10% Brayton, +31% and +24% Stirling, against 18%, 7%, 30%, and 23%), the crossover (93 kWe against about 90), and the Stirling's edge at 10 kWe (0.87 against Mason 2025's 0.79 and Mason 2001's 0.86). The model's absolute masses are lighter than Mason 2025's near-term systems (3.9 t against 6.25 t at 40 kWe before margin): its slope is calibrated to Mason 2001's megawatt-class marginal masses."
+      "modelSimplification": "Each string carries a fixed mass whatever its power (mStringBraytonKg, mStringStirlingKg), fitted so two 50% strings save Mason's 12% and 7% against four 25% strings at Mason 2025's 40 kWe design points, each converter run at Mason's own efficiency (46.7 kWe gross from 230 kWt, 50.4 kWe from 175 kWt; since v0.32). Spare capacity carries its own conversion and radiator. Not fitted: the 4x50% and 2x100% increases (+23% and +11% Brayton, +32% and +25% Stirling, against 18%, 7%, 30%, and 23%) and the Stirling's edge at 10 kWe (0.85 against Mason 2001's 0.86). Disclosed miss: the crossover is 148 kWe against Mason's 90, because the model's Stirling radiator rejects at the cold end with no heat-pipe drop and comes to 89 m^2 at 40 kWe against Mason's 140 m^2. The model's absolute masses are lighter than Mason 2025's near-term systems: its slope is calibrated to Mason 2001's megawatt-class marginal masses."
+    },
+    {
+      "id": "mason-2006-thermoelectric",
+      "kind": "calibration",
+      "quantity": "Thermoelectric conversion efficiency from a figure of merit, and its conversion mass against a Stirling's",
+      "inputs": {
+        "sigeHotK": 1250,
+        "sigeColdK": 750,
+        "sigeEfficiency": 0.058,
+        "pbteHotK": 850,
+        "pbteColdK": 530,
+        "pbteEfficiency": 0.075,
+        "fig7aKwtAt420K": 750,
+        "fig7aKwtAt530K": 1159,
+        "fig7aKwtAt600K": 1780,
+        "conversionToStirlingRatio": 0.64,
+        "sigeSystemKg": 5556,
+        "lithiumStirlingSystemKg": 4674,
+        "pbteSystemKg": 8364,
+        "nakStirlingSystemKg": 5309
+      },
+      "expected": 0.62,
+      "unit": "1",
+      "source": "Mason 2006, NASA/TM-2006-214120",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20060011236",
+      "sourceLocator": "Table 1: refractory-reactor SiGe thermoelectrics at 5.8% between 1250 and 750 K, stainless-reactor PbTe/TAGS at 7.5% between 850 and 530 K; 50 kWe system masses 5,556 kg (SiGe), 4,674 kg (lithium Stirling), 8,364 kg (PbTe/TAGS), 5,309 kg (NaK Stirling); Fig. 7(a): the 850 K thermoelectric's reactor power for 50 kWe from about 750 kWt at a 420 K cold end through 1,159 kWt at 530 K to about 1,780 kWt at 600 K; Fig. 8: thermoelectric power conversion and PMAD about 0.64 of the Stirling's per kWe for both reactors",
+      "modelSimplification": "Efficiency is Carnot times (sqrt(1 + ZT) - 1) / (sqrt(1 + ZT) + Tcold / Thot) with one figure of merit: 0.62 reproduces SiGe exactly and 0.97 PbTe/TAGS. Not fitted: along Fig. 7(a)'s 850 K curve the model's efficiency changes within 12% of Mason's, flatter than his because a real ZT varies with temperature. Conversion and power management are charged at 0.64 of the Stirling's per kWe, read from Fig. 8's bars. Disclosed: the model's thermoelectric systems against its Stirlings come to 1.53 (SiGe against lithium) and 1.37 (PbTe/TAGS against NaK), against Mason's 1.19 and 1.58: the model charges the reactor per kWt, and a thermoelectric needs four to six times a Stirling's reactor heat. No fixed mass per string; thermoelectric output is DC, so it needs one switching stage at the cable (Mason 2006's 95% control module)."
     },
     {
       "id": "mason-2008-fsp-emplaced-shield",

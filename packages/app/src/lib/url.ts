@@ -80,7 +80,7 @@ export function parseParams(query: string): Partial<SimParams> {
         patch[key] = raw;
       }
     } else if (key === "fissionConverter") {
-      if (raw === "brayton" || raw === "stirling") {
+      if (raw === "brayton" || raw === "stirling" || raw === "thermoelectric") {
         patch[key] = raw;
       }
     } else if (key === "cableForm") {

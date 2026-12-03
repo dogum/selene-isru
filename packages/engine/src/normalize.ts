@@ -116,7 +116,7 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
     }
 
     if (key === "fissionConverter") {
-      if (raw === "brayton" || raw === "stirling") {
+      if (raw === "brayton" || raw === "stirling" || raw === "thermoelectric") {
         assign("fissionConverter", raw);
       } else {
         assign("fissionConverter", DEFAULTS.fissionConverter);

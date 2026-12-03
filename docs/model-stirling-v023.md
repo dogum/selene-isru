@@ -224,3 +224,7 @@ Screenshots: [the converter select under Stirling, with its note](screenshots/st
   the cold end warms would move the model's optimum toward Mason's.
 - **Thermoelectric conversion,** Mason 2006's third option, for small or
   long-life systems.
+  *(v0.32: both done. The Stirling's fraction of Carnot rises with the Carnot
+  efficiency through Mason 2006's two converters, moving its optimum to 480 K
+  at a 1,050 K hot end, and a static thermoelectric is a third converter; see
+  [`model-stirling-te-v032.md`](model-stirling-te-v032.md).)*

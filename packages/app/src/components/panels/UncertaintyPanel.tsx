@@ -37,6 +37,7 @@ const OPTIONS: UncertaintyOption[] = [
   { key: "kReactorKgPerKwt", label: "Fission reactor mass per kWt", rel: 0.3 },
   { key: "kConversionKgPerKwe", label: "Fission conversion mass per kW", rel: 0.3, converter: "brayton" },
   { key: "kConversionStirlingKgPerKwe", label: "Fission conversion mass per kW", rel: 0.3, converter: "stirling" },
+  { key: "kConversionThermoelectricKgPerKwe", label: "Fission conversion mass per kW", rel: 0.3, converter: "thermoelectric" },
   { key: "Vcell", label: "MRE cell voltage", rel: 0.08, site: "equatorial", process: "mre" },
   { key: "etaCurrent", label: "MRE current efficiency", rel: 0.12, site: "equatorial", process: "mre" },
   { key: "xO2", label: "Regolith O₂ fraction", rel: 0.12, site: "equatorial", process: "mre" },

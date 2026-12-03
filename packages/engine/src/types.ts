@@ -6,7 +6,7 @@ export type PolarProduct = "water" | "propellant";
 export type RefuelDemand = "none" | "lander";
 export type EquatorialProcess = "mre" | "ilmenite";
 export type IlmeniteFeed = "soil" | "basalt";
-export type FissionConverter = "brayton" | "stirling";
+export type FissionConverter = "brayton" | "stirling" | "thermoelectric";
 export type FissionSiting = "surface" | "buried";
 export type CableForm = "dc" | "ac";
 export type PowerStrings = "4x25" | "2x50" | "4x50" | "2x100" | "3x50" | "1x100";
@@ -361,6 +361,12 @@ export interface SimParams {
   powerStrings: PowerStrings;
   /** Stirling efficiency as a fraction of Carnot [1] */
   fCarnotStirling: number;
+  /** [1] */
+  dfCarnotStirling: number;
+  /** [1] */
+  zTThermoelectric: number;
+  /** [kg/kW] */
+  kConversionThermoelectricKgPerKwe: number;
   /** [kg/kW] */
   kConversionStirlingKgPerKwe: number;
   /** Exponent of Stirling conversion mass with reactor heat [1] */

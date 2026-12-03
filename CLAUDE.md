@@ -153,7 +153,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (222 vectors) plus
+`packages/engine/test/golden_vectors.json` (223 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -260,7 +260,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~242 KB of ~246 KB. A ratchet
+The current build sits at ~244 KB of ~246 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -469,6 +469,7 @@ in `assets/ASSET_LICENSES.md`.
 | Sabatier plant mass on methane, NASA Mars block calibration, reactor-alone cross-check | v0.13 anchors in `regression.test.ts` / `test_regression.py`, `kleinhenz-paz-2017-sabatier-block` in `external-benchmarks.test.ts` |
 | Electrolysis balance of plant, NASA electrolyzer calibration, DOE PEM cross-check | v0.14 anchors in `regression.test.ts` / `test_regression.py`, `doe-pem-electrolysis-bop` in `external-benchmarks.test.ts` |
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
+| Stirling fraction of Carnot with temperature, thermoelectric converter, string masses refit at Mason 2025's efficiencies, crossover disclosure | v0.32 anchors in `regression.test.ts` / `test_regression.py`, `mason-2006-lunar-stirling`, `mason-2006-thermoelectric` and `mason-2025-power-strings` in `external-benchmarks.test.ts`, `fission-converter.test.tsx` |
 | Power strings: layout switch, fixed mass per string by converter, spare capacity with its radiator, Stirling/Brayton crossover | v0.31 anchors in `regression.test.ts` / `test_regression.py`, `mason-2025-power-strings` in `external-benchmarks.test.ts`, `fission-converter.test.tsx` |
 | Transmission converters by form and converter, AC default, Mason 2001 refit, buried reactor's hole in fleet time, skin-depth note | v0.30 anchors in `regression.test.ts` / `test_regression.py`, `nasa-fsp-pmad-chain` and `mason-2006-reactor-excavation` in `external-benchmarks.test.ts`, `fission-converter.test.tsx`, `campaign-panel.test.tsx` |
 | Reactor's line-of-sight horizon: outpost and core heights, info note beyond it, no mass moves | v0.29 anchors in `regression.test.ts` / `test_regression.py`, `barth-pike-2022-lunar-horizon` in `external-benchmarks.test.ts`, `fission-converter.test.tsx` |
@@ -552,7 +553,7 @@ script run on a clean checkout at all.
   `model-shield-separation-v025.md` → `model-shield-burial-v026.md` →
   `model-cable-voltage-v027.md` → `model-ac-transmission-v028.md` →
   `model-siting-horizon-v029.md` → `model-excavation-converters-v030.md` →
-  `model-power-strings-v031.md`) is
+  `model-power-strings-v031.md` → `model-stirling-te-v032.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -661,6 +662,10 @@ script run on a clean checkout at all.
 - [`docs/model-power-strings-v031.md`](docs/model-power-strings-v031.md) —
   the plant's conversion in NASA's power strings, a fixed mass per string that
   makes a Stirling lighter below about 90 kWe, and what redundancy costs.
+- [`docs/model-stirling-te-v032.md`](docs/model-stirling-te-v032.md) — a
+  Stirling whose fraction of Carnot rises with its temperature ratio, a static
+  thermoelectric converter, the string masses refit at Mason 2025's own
+  efficiencies, and the crossover that refit discloses.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),
