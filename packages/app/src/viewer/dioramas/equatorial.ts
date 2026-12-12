@@ -24,9 +24,6 @@ import type { TweenManager } from "../tween";
 import {
   disposeObject,
   flatMat,
-  makeEarthSphere,
-  makeGlowTexture,
-  makePowerLine,
   makeScuffedRegolith,
   makeTerrain,
   makeTrackLoop,
@@ -37,6 +34,9 @@ import {
   materialsOf,
   roundedBox
 } from "./shared";
+import { facetHeight } from "./geology";
+import { PlantHardware, haulLoad, landingSector, placeChassis } from "./plantHardware";
+import { CryoVapor, DustBurst } from "./plantParticles";
 import { enableBloom } from "../layers";
 import type { Diorama } from "./types";
 import { MreReactorAsset } from "../assets/MreReactorAsset";
@@ -48,6 +48,10 @@ import {
 const TRENCH_CENTER = new THREE.Vector3(-45, 0, 0);
 const TRENCH_RX = 6;
 const TRENCH_RZ = 2.6;
+// Keep the pickup outside the bucket sweep and the drop outside the MRE plinth.
+const HAUL_PICKUP = -32.25;
+const HAUL_DROPOFF = -27.55;
+const HAUL_LANE = 4.4;
 const REACTOR_POS = new THREE.Vector3(-20, 0, 0);
 const YARD_POS = new THREE.Vector3(-5, 0, 14);
 const PAD_POS = new THREE.Vector3(30, 0, -18);
@@ -56,121 +60,6 @@ const STATION_POS = new THREE.Vector3(-30, 0, -22);
 const HABITAT_POS = new THREE.Vector3(18, 0, 16);
 const PAD_TILES = 16;
 const SLAG_DROP_CAP = 18;
-
-/** Ballistic lunar dust puff on rover movement (§3.2.2). */
-class DustBurst {
-  readonly group = new THREE.Group();
-  private sprites: THREE.Sprite[] = [];
-  private velocities: THREE.Vector3[] = [];
-  private life = 0;
-
-  constructor(texture: THREE.Texture, count: number) {
-    for (let i = 0; i < count; i++) {
-      const sprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: texture,
-          color: SCENE_COLORS.regolith,
-          transparent: true,
-          opacity: 0,
-          depthWrite: false
-        })
-      );
-      sprite.scale.setScalar(0.55 + (i % 5) * 0.12);
-      this.group.add(sprite);
-      this.sprites.push(sprite);
-      this.velocities.push(new THREE.Vector3());
-    }
-  }
-
-  emit(at: THREE.Vector3): void {
-    this.life = 1.35;
-    const count = Math.max(1, this.sprites.length);
-    this.sprites.forEach((s, i) => {
-      s.position.copy(at);
-      const a = (i / count) * Math.PI * 2 + Math.sin(i * 12.9898) * 0.25;
-      const speed = 1.05 + (i % 7) * 0.18;
-      this.velocities[i].set(Math.cos(a) * speed, 0.24 + (i % 5) * 0.12, Math.sin(a) * speed);
-    });
-  }
-
-  tick(dt: number): boolean {
-    if (this.life <= 0) {
-      return false;
-    }
-    this.life -= dt;
-    const u = Math.max(0, this.life / 1.35);
-    this.sprites.forEach((s, i) => {
-      s.position.addScaledVector(this.velocities[i], dt);
-      this.velocities[i].y -= 1.62 * dt;
-      s.material.opacity = 0.28 * u;
-    });
-    return this.life > 0;
-  }
-}
-
-/** Low-cost cryogenic vapor driven by the calculated boil-off rate. */
-class CryoVapor {
-  readonly group = new THREE.Group();
-  private puffs: THREE.Mesh[] = [];
-  private rate = 0;
-  private count = 1;
-
-  constructor(count: number) {
-    for (let i = 0; i < count; i++) {
-      const puff = new THREE.Mesh(
-        new THREE.SphereGeometry(0.34, 8, 6),
-        new THREE.MeshBasicMaterial({
-          color: 0xb8e9ff,
-          transparent: true,
-          opacity: 0,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending
-        })
-      );
-      puff.scale.setScalar(0.38 + (i % 4) * 0.1);
-      this.group.add(puff);
-      this.puffs.push(puff);
-    }
-  }
-
-  setState(count: number, rate: number): void {
-    this.count = Math.max(1, Math.min(8, count));
-    this.rate = THREE.MathUtils.clamp(rate, 0, 1);
-  }
-
-  tick(t: number, reduced: boolean): boolean {
-    const tankXZ = [
-      [-4.6, 2.25],
-      [-1.55, 2.25],
-      [1.55, 2.25],
-      [4.6, 2.25],
-      [-4.6, -2.25],
-      [-1.55, -2.25],
-      [1.55, -2.25],
-      [4.6, -2.25]
-    ];
-    this.puffs.forEach((puff, i) => {
-      const tank = i % this.count;
-      const visible = this.rate > 0.015 && i < Math.max(1, Math.round(this.rate * this.puffs.length * 0.28));
-      puff.visible = visible;
-      if (!visible) {
-        return;
-      }
-      const phase = reduced ? 0.35 : (t * (0.12 + this.rate * 0.2) + i * 0.137) % 1;
-      const [x, z] = tankXZ[tank]!;
-      puff.position.set(
-        x + Math.sin(i * 2.17) * 0.2 + Math.sin(t * 0.45 + i) * 0.12,
-        4.15 + phase * 2.3,
-        z + Math.cos(i * 1.71) * 0.2
-      );
-      const material = puff.material as THREE.MeshBasicMaterial;
-      material.opacity = this.rate * Math.sin(phase * Math.PI) * 0.085;
-      const scale = 0.42 + phase * 0.42;
-      puff.scale.setScalar(scale);
-    });
-    return !reduced && this.rate > 0.015;
-  }
-}
 
 export class EquatorialDiorama implements Diorama {
   readonly group = new THREE.Group();
@@ -190,13 +79,16 @@ export class EquatorialDiorama implements Diorama {
   private bricks: THREE.InstancedMesh;
   private slagDrops: THREE.InstancedMesh;
   private padTiles: THREE.InstancedMesh;
-  private flags: THREE.Mesh[] = [];
+  private flags: THREE.InstancedMesh;
   private landerPlume: THREE.Mesh;
   private landerPlumeMat: THREE.MeshBasicMaterial;
   private cryoVapor: CryoVapor;
   private lines: THREE.Mesh[] = [];
+  private hardware: THREE.InstancedMesh;
+  private hotLine = new THREE.Group();
   private dust: DustBurst;
   private sampleTerrain: (x: number, z: number) => number;
+  private sampleTriangles: (x: number, z: number) => number;
   private slagStart = new THREE.Vector3();
   private slagEnd = new THREE.Vector3();
 
@@ -220,7 +112,6 @@ export class EquatorialDiorama implements Diorama {
   constructor(quality: QualityProfile, onAssetReady: () => void = () => undefined) {
     this.brickCap = quality.brickCap;
     this.panelCap = quality.panelCap;
-    const glowTex = makeGlowTexture();
     const detail = quality.detailLevel;
 
     // Terrain and all equipment use the same deterministic height function. Every
@@ -232,7 +123,7 @@ export class EquatorialDiorama implements Diorama {
       { position: PAD_POS, radius: 10.2, y: ungradedHeight(PAD_POS.x, PAD_POS.z) },
       { position: TANKS_POS, radius: 8.0, y: ungradedHeight(TANKS_POS.x, TANKS_POS.z) },
       { position: STATION_POS, radius: 10.2, y: ungradedHeight(STATION_POS.x, STATION_POS.z) },
-      { position: HABITAT_POS, radius: 7.4, y: ungradedHeight(HABITAT_POS.x, HABITAT_POS.z) }
+      { position: HABITAT_POS, radius: 9.8, y: ungradedHeight(HABITAT_POS.x, HABITAT_POS.z) }
     ];
     const terrainOpts = {
       segments: quality.terrainSegments,
@@ -240,7 +131,7 @@ export class EquatorialDiorama implements Diorama {
         const e = Math.hypot((x - TRENCH_CENTER.x) / TRENCH_RX, (z - TRENCH_CENTER.z) / TRENCH_RZ);
         const d = Math.abs(e - 1);
         if (d < 0.45) {
-          h -= 0.8 * (1 - d / 0.45);
+          h -= 0.34 * (1 - d / 0.45);
         }
         for (const grade of grades) {
           const distance = Math.hypot(x - grade.position.x, z - grade.position.z);
@@ -253,6 +144,7 @@ export class EquatorialDiorama implements Diorama {
       }
     };
     this.sampleTerrain = makeTerrainHeightSampler(terrainOpts);
+    this.sampleTriangles = facetHeight(this.sampleTerrain, quality.terrainSegments);
     const groundAt = (position: THREE.Vector3): number => this.sampleTerrain(position.x, position.z);
     const reactorGroundY = groundAt(REACTOR_POS);
     const yardGroundY = groundAt(YARD_POS);
@@ -284,16 +176,21 @@ export class EquatorialDiorama implements Diorama {
     const yardScuff = makeScuffedRegolith(18, 12, 66, 0.36);
     yardScuff.position.set(YARD_POS.x - 0.5, 0.1, YARD_POS.z + 1.4);
     this.group.add(yardScuff);
-    this.group.add(makeEarthSphere());
     this.group.add(
       makeRockScatter({
-        count: Math.round(quality.rockCap * 0.42),
-        center: new THREE.Vector3(-24, 0.12, 2),
-        radiusX: 46,
-        radiusZ: 24,
+        segments: quality.terrainSegments,
+        count: quality.rockCap,
+        center: new THREE.Vector3(-8, 0, 0),
+        radiusX: 72,
+        radiusZ: 59,
         seed: 24,
         sampleHeight: this.sampleTerrain,
-        exclude: (x, z) => grades.some(grade => Math.hypot(x-grade.position.x, z-grade.position.z) < grade.radius-1)
+        exclude: (x, z) =>
+          grades.some((grade) => Math.hypot(x - grade.position.x, z - grade.position.z) < grade.radius + 1.4) ||
+          (x > -56 && x < -23 && Math.abs(z) < 8) ||
+          (x > -27 && x < -3 && z > -18 && z < 0) ||
+          (x > -21 && x < -5 && Math.abs(z - (x + 15) * 1.38) < 3) ||
+          (x > -10 && x < 10 && Math.abs(z - YARD_POS.z) < 6)
       })
     );
 
@@ -303,28 +200,21 @@ export class EquatorialDiorama implements Diorama {
     };
 
     /* 1. excavation fleet — original Blender assets with named articulation. */
-    this.excavator = new EquatorialEquipmentAsset("excavator", equipmentReady);
+    this.excavator = new EquatorialEquipmentAsset("excavator", equipmentReady, quality.detailLevel);
     this.group.add(this.excavator.group);
     this.assets.excavator = this.excavator.group;
 
     /* 2. hauler */
-    this.hauler = new EquatorialEquipmentAsset("hauler", equipmentReady);
-    this.haulerLoad = new THREE.Mesh(
-      roundedBox(2.25, 0.52, 1.42, 0.09, 1),
-      flatMat(SCENE_COLORS.regolithDark, {
-        ...materialMaps("regolith"),
-        roughness: 1,
-        normalScale: 0.55,
-        envMapIntensity: 0.12
-      })
-    );
-    this.haulerLoad.position.set(0, 0.18, 0);
-    this.haulerLoad.visible = false;
+    this.hauler = new EquatorialEquipmentAsset("hauler", equipmentReady, quality.detailLevel);
+    this.haulerLoad = haulLoad(detail);
+    // Reduced motion skips the animation loop entirely. Initialise at its t=0 poses.
+    this.positionExcavator(0);
+    this.positionHauler(0);
     this.group.add(this.hauler.group);
     this.assets.hauler = this.hauler.group;
 
     /* 3. MRE reactor: reproducible Blender asset with grounded service area. */
-    this.reactor = new MreReactorAsset(onAssetReady);
+    this.reactor = new MreReactorAsset(onAssetReady, quality.detailLevel);
     this.reactor.group.position.set(REACTOR_POS.x, reactorGroundY + 0.015, REACTOR_POS.z);
     this.group.add(this.reactor.group);
     this.assets.reactor = this.reactor.group;
@@ -332,20 +222,24 @@ export class EquatorialDiorama implements Diorama {
     reactorShadow.position.set(REACTOR_POS.x, reactorGroundY + 0.025, REACTOR_POS.z);
     this.group.add(reactorShadow);
 
-    // glowing slag channel reactor → casting yard
-    const channelDir = new THREE.Vector3().subVectors(YARD_POS, REACTOR_POS);
-    const channelLen = channelDir.length() - 6;
+    // Transfer from MRE_SlagTap onto the inclined refractory conveyor.
+    const hardware = new PlantHardware(this.sampleTriangles, detail);
+    hardware.plinth(YARD_POS, 9.4, 6.8);
+    hardware.plinth(TANKS_POS, 12.8, 7.8);
+    hardware.plinth(STATION_POS, 17, 11.5);
+    hardware.plinth(HABITAT_POS, 11.2, 8.4);
+    this.slagStart.set(REACTOR_POS.x + 3.18, reactorGroundY + 0.73, REACTOR_POS.z + 1.65);
+    this.slagEnd.set(YARD_POS.x - 2.65, yardGroundY + 2.34, YARD_POS.z + 0.45);
+    const channelLen = this.slagStart.distanceTo(this.slagEnd);
     const channel = new THREE.Mesh(
       roundedBox(channelLen, 0.16, 0.7, 0.045, 1),
       flatMat(SCENE_COLORS.meltDeep, { emissive: SCENE_COLORS.meltDeep, emissiveIntensity: 1.1 })
     );
-    channel.position
-      .copy(REACTOR_POS)
-      .add(channelDir.multiplyScalar(0.5))
-      .setY((reactorGroundY + yardGroundY) * 0.5 + 0.32);
-    channel.rotation.y = -Math.atan2(YARD_POS.z - REACTOR_POS.z, YARD_POS.x - REACTOR_POS.x);
+    channel.position.lerpVectors(this.slagStart, this.slagEnd, 0.5);
+    channel.quaternion.copy(hardware.conveyor(this.slagStart, this.slagEnd));
     enableBloom(channel);
-    this.group.add(channel);
+    this.hotLine.add(channel);
+    this.group.add(this.hotLine);
 
     this.heatRibbonMat = new THREE.ShaderMaterial({
       uniforms: {
@@ -377,9 +271,10 @@ export class EquatorialDiorama implements Diorama {
       `
     });
     const heatRibbon = new THREE.Mesh(new THREE.PlaneGeometry(channelLen, 1.2, 48, 2), this.heatRibbonMat);
-    heatRibbon.position.copy(channel.position).setY(0.82);
-    heatRibbon.rotation.y = channel.rotation.y;
-    this.group.add(heatRibbon);
+    heatRibbon.position.copy(channel.position);
+    heatRibbon.position.y += 0.5;
+    heatRibbon.quaternion.copy(channel.quaternion);
+    this.hotLine.add(heatRibbon);
 
     this.slagDrops = new THREE.InstancedMesh(
       new THREE.SphereGeometry(0.18, 8, 6),
@@ -392,19 +287,18 @@ export class EquatorialDiorama implements Diorama {
     );
     this.slagDrops.count = SLAG_DROP_CAP;
     enableBloom(this.slagDrops);
-    this.group.add(this.slagDrops);
-
-    this.slagStart.set(REACTOR_POS.x + 2.8, reactorGroundY + 0.42, REACTOR_POS.z + 1.6);
-    this.slagEnd.set(YARD_POS.x - 3.2, yardGroundY + 0.78, YARD_POS.z - 1.4);
+    this.hotLine.add(this.slagDrops);
+    this.updateSlagStream(0);
 
     /* 4. casting yard — generated process machinery plus instanced output. */
-    this.castingAsset = new EquatorialEquipmentAsset("castingYard", equipmentReady);
+    this.castingAsset = new EquatorialEquipmentAsset("castingYard", equipmentReady, quality.detailLevel);
     this.castingAsset.group.position.set(YARD_POS.x, yardGroundY + 0.015, YARD_POS.z);
     this.group.add(this.castingAsset.group);
     this.assets.castingYard = this.castingAsset.group;
     const brickGeo = roundedBox(1.1, 0.45, 0.55, 0.055, 1);
+    const grit = materialMaps("regolith");
     const brickMat = flatMat(0xffffff, {
-      ...materialMaps("regolith"),
+      normalMap: grit.normalMap, roughnessMap: grit.roughnessMap,
       roughness: 0.88,
       metalness: 0,
       normalScale: 0.42,
@@ -413,23 +307,24 @@ export class EquatorialDiorama implements Diorama {
     this.bricks = new THREE.InstancedMesh(brickGeo, brickMat, quality.brickCap);
     this.bricks.castShadow = true;
     const m = new THREE.Matrix4();
-    const cols = 12;
+    const decks = hardware.coolingRacks(YARD_POS);
     const hot = new THREE.Color(SCENE_COLORS.meltDeep);
-    const cold = new THREE.Color(0x55524e);
+    const cold = new THREE.Color(0x686360);
     const c = new THREE.Color();
     for (let i = 0; i < quality.brickCap; i++) {
-      const col = i % cols;
-      const row = Math.floor(i / cols) % 10;
-      const layer = Math.floor(i / (cols * 10));
+      // A complete layer on each rack holds two columns by six rows.
+      const deck = decks[Math.floor(i / 12) % decks.length];
+      const layer = Math.floor(i / (12 * decks.length));
       m.makeTranslation(
-        YARD_POS.x - 6 + col * 1.25 + (row % 2) * 0.3,
-        yardGroundY + 0.48 + layer * 0.5,
-        YARD_POS.z - 3 + row * 0.75
+        deck.x + (i % 2 ? 0.56 : -0.56),
+        deck.y + 0.225 + layer * 0.45,
+        deck.z + (Math.floor(i / 2) % 6 - 2.5) * 0.575
       );
       this.bricks.setMatrixAt(i, m);
-      c.copy(hot).lerp(cold, Math.min(1, row / 4 + layer * 0.4));
-      this.bricks.setColorAt(i, c);
+      this.bricks.setColorAt(i, c.copy(hot).lerp(cold, Math.min(1, i / 10)));
     }
+    this.bricks.receiveShadow = true;
+    this.bricks.computeBoundingSphere();
     this.bricks.count = 0;
     this.bricks.instanceMatrix.needsUpdate = true;
     if (this.bricks.instanceColor !== null) {
@@ -441,29 +336,28 @@ export class EquatorialDiorama implements Diorama {
     this.group.add(yardShadow);
 
     /* 5. landing system — generated lander/core apron + scalable tile ring. */
-    const tileGeo = roundedBox(3.2, 0.28, 2.4, 0.09, 1);
-    const tileMat = flatMat(0x6e6a64, {
-      ...materialMaps("regolith"),
+    const tileGeo = landingSector(PAD_TILES);
+    const tileMat = flatMat(0xffffff, {
+      vertexColors: true,
+      normalMap: grit.normalMap,
+      roughnessMap: grit.roughnessMap,
       roughness: 0.84,
       normalScale: 0.45,
       envMapIntensity: 0.14
     });
     this.padTiles = new THREE.InstancedMesh(tileGeo, tileMat, PAD_TILES);
-    const tilePos = new THREE.Vector3();
-    const tileQ = new THREE.Quaternion();
-    const one = new THREE.Vector3(1, 1, 1);
+    this.padTiles.receiveShadow = true;
     for (let i = 0; i < PAD_TILES; i++) {
       const a = (i / PAD_TILES) * Math.PI * 2;
-      tilePos.set(PAD_POS.x + Math.cos(a) * 7.1, padGroundY + 0.2, PAD_POS.z + Math.sin(a) * 7.1);
-      tileQ.setFromEuler(new THREE.Euler(0, -a, 0));
-      m.compose(tilePos, tileQ, one);
+      m.makeRotationY(-a).setPosition(PAD_POS.x, padGroundY, PAD_POS.z);
       this.padTiles.setMatrixAt(i, m);
     }
+    this.padTiles.computeBoundingSphere();
     this.padTiles.count = 0;
     this.padTiles.instanceMatrix.needsUpdate = true;
     this.group.add(this.padTiles);
 
-    this.landingAsset = new EquatorialEquipmentAsset("pad", equipmentReady);
+    this.landingAsset = new EquatorialEquipmentAsset("pad", equipmentReady, quality.detailLevel);
     this.landingAsset.group.position.set(PAD_POS.x, padGroundY + 0.015, PAD_POS.z);
     this.group.add(this.landingAsset.group);
     this.assets.pad = this.landingAsset.group;
@@ -482,41 +376,23 @@ export class EquatorialDiorama implements Diorama {
     padShadow.position.set(PAD_POS.x, padGroundY + 0.025, PAD_POS.z);
     this.group.add(padShadow);
 
-    const flagGeo = roundedBox(0.06, 1.6, 0.06, 0.018, 1);
-    const bannerGeo = new THREE.PlaneGeometry(0.7, 0.4);
-    const flagMat = flatMat(SCENE_COLORS.metal, {
-      ...materialMaps("metal"),
-      metalness: 0.42,
-      roughness: 0.52
-    });
-    const bannerMat = flatMat(SCENE_COLORS.melt, { emissive: SCENE_COLORS.melt, emissiveIntensity: 0.3 });
-    bannerMat.side = THREE.DoubleSide;
-    for (let i = 0; i < MISSION_FLAG_CAP; i++) {
-      const a = (i / MISSION_FLAG_CAP) * Math.PI * 2;
-      const flag = new THREE.Mesh(flagGeo, flagMat);
-      flag.position.set(PAD_POS.x + Math.cos(a) * 9.4, padGroundY + 0.8, PAD_POS.z + Math.sin(a) * 9.4);
-      const banner = new THREE.Mesh(bannerGeo, bannerMat);
-      banner.position.set(0.36, 0.55, 0);
-      flag.add(banner);
-      flag.visible = false;
-      this.group.add(flag);
-      this.flags.push(flag);
-    }
+    this.flags = hardware.missionMarkers(PAD_POS, MISSION_FLAG_CAP);
+    this.group.add(this.flags);
 
     /* 6. cryogenic farm — eight individually addressable tanks and valves. */
-    this.cryoAsset = new EquatorialEquipmentAsset("tanks", equipmentReady);
+    this.cryoAsset = new EquatorialEquipmentAsset("tanks", equipmentReady, quality.detailLevel);
     this.cryoAsset.group.position.set(TANKS_POS.x, tanksGroundY + 0.015, TANKS_POS.z);
     this.group.add(this.cryoAsset.group);
     this.assets.tanks = this.cryoAsset.group;
-    this.cryoVapor = new CryoVapor(Math.max(10, Math.round(quality.effectCap * 0.18)));
-    this.cryoVapor.group.position.set(TANKS_POS.x, tanksGroundY, TANKS_POS.z);
-    this.group.add(this.cryoVapor.group);
+    this.cryoVapor = new CryoVapor(Math.max(10, Math.round(quality.effectCap * 0.18)), false);
+    this.cryoVapor.position.set(TANKS_POS.x, tanksGroundY, TANKS_POS.z);
+    this.group.add(this.cryoVapor);
     const tankShadow = makeContactShadow(12, 6.5, 0.3);
     tankShadow.position.set(TANKS_POS.x, tanksGroundY + 0.025, TANKS_POS.z);
     this.group.add(tankShadow);
 
     /* 7. power hub — one authored system with solar and nuclear branches. */
-    this.powerAsset = new EquatorialEquipmentAsset("station", equipmentReady);
+    this.powerAsset = new EquatorialEquipmentAsset("station", equipmentReady, quality.detailLevel);
     this.powerAsset.group.position.set(STATION_POS.x, stationGroundY + 0.015, STATION_POS.z);
     this.group.add(this.powerAsset.group);
     this.assets.station = this.powerAsset.group;
@@ -525,7 +401,7 @@ export class EquatorialDiorama implements Diorama {
     this.group.add(stationShadow);
 
     /* 8. pressure habitat with simulator-scaled regolith shielding. */
-    this.habitatAsset = new EquatorialEquipmentAsset("habitat", equipmentReady);
+    this.habitatAsset = new EquatorialEquipmentAsset("habitat", equipmentReady, quality.detailLevel);
     this.habitatAsset.group.position.set(HABITAT_POS.x, habitatGroundY + 0.015, HABITAT_POS.z);
     this.group.add(this.habitatAsset.group);
     this.assets.habitat = this.habitatAsset.group;
@@ -544,20 +420,22 @@ export class EquatorialDiorama implements Diorama {
     };
 
     /* 9. power lines station → reactor → cryo */
-    const lineY = 0.5;
-    const lift = (a: THREE.Vector3, b: THREE.Vector3): THREE.Vector3[] => [
-      new THREE.Vector3(a.x, lineY, a.z),
-      new THREE.Vector3((a.x + b.x) / 2, lineY + 1.4, (a.z + b.z) / 2),
-      new THREE.Vector3(b.x, lineY, b.z)
-    ];
-    this.lines.push(makePowerLine(lift(STATION_POS, REACTOR_POS), SCENE_COLORS.melt));
-    this.lines.push(makePowerLine(lift(REACTOR_POS, TANKS_POS), SCENE_COLORS.melt));
+    this.lines.push(
+      hardware.feeder([
+        [STATION_POS.x + 5.2, STATION_POS.z + 5.7], [-24.8, -13.6], [-21.4, -8.2], [REACTOR_POS.x - 1.4, -4.25]
+      ], SCENE_COLORS.melt),
+      hardware.feeder([
+        [REACTOR_POS.x + 4.1, -2], [-12.8, -4.5], [-7.3, -14.5], [TANKS_POS.x - 6.35, TANKS_POS.z]
+      ], SCENE_COLORS.melt)
+    );
+    this.hardware = hardware.mesh();
+    this.group.add(this.hardware);
     for (const line of this.lines) {
       this.group.add(line);
     }
 
-    this.dust = new DustBurst(glowTex, Math.max(14, Math.round(quality.effectCap * 0.28)));
-    this.group.add(this.dust.group);
+    this.dust = new DustBurst(Math.max(14, Math.round(quality.effectCap * 0.28)), false);
+    this.group.add(this.dust);
   }
 
   apply(result: SimResult, params: SimParams, tweens: TweenManager, reduced: boolean): void {
@@ -577,6 +455,7 @@ export class EquatorialDiorama implements Diorama {
       this.glow = v;
     });
     this.reactor.apply(result, params, gridGlowIntensity(result.energy.gridPowerW));
+    this.hotLine.visible = result.construction.slagPerYearT > 0;
 
     tweens.add(
       "eq.bricks",
@@ -600,9 +479,7 @@ export class EquatorialDiorama implements Diorama {
 
     this.landerVisible = isLanderPresent(result.logistics.nMissions);
     const visibleFlags = missionFlagCount(result.logistics.nMissions);
-    this.flags.forEach((flag, i) => {
-      flag.visible = i < visibleFlags;
-    });
+    this.flags.count = visibleFlags * (this.flags.instanceMatrix.count / MISSION_FLAG_CAP);
 
     this.currentTankCount = tankCount(params, result);
     this.currentTankFill = tankFillFraction(result);
@@ -669,24 +546,11 @@ export class EquatorialDiorama implements Diorama {
     if (!reduced) {
       // excavator closed loop in the trench
       const a = ((t % this.loopPeriod) / this.loopPeriod) * Math.PI * 2;
-      const excavatorX = TRENCH_CENTER.x + Math.cos(a) * TRENCH_RX;
-      const excavatorZ = TRENCH_CENTER.z + Math.sin(a) * TRENCH_RZ;
-      this.excavator.group.position.set(excavatorX, this.sampleTerrain(excavatorX, excavatorZ) + 0.045, excavatorZ);
-      this.excavator.group.rotation.y = -a - Math.PI / 2;
-      const digStroke = Math.max(0, Math.cos(a));
-      const boom = this.excavator.node("Excavator_BoomPivot");
-      const bucket = this.excavator.node("Excavator_BucketPivot");
-      if (boom !== null) {
-        boom.rotation.z = -0.08 - digStroke * 0.23 + Math.sin(t * 4.5) * 0.018;
-      }
-      if (bucket !== null) {
-        bucket.rotation.z = 0.1 + digStroke * 0.28;
-      }
+      this.positionExcavator(a);
       const pass = Math.floor(t / this.loopPeriod);
-      if (a < 0.18 && pass !== this.digPass) {
-        this.digPass = pass;
-        this.dust.emit(this.excavator.group.position.clone().setY(0.35));
-      }
+      const digging = a < 0.18 && pass !== this.digPass;
+      this.aimBucket(Math.max(0, Math.cos(a)), t, digging);
+      if (digging) this.digPass = pass;
 
       // hauler shuttle trench → reactor with end pauses
       const cycle = Math.max(10, this.loopPeriod * 0.5);
@@ -700,23 +564,18 @@ export class EquatorialDiorama implements Diorama {
         s = (u - PAUSE) / (0.5 - PAUSE);
         if (!this.departed) {
           this.departed = true;
-          this.dust.emit(this.hauler.group.position.clone().setY(0.4));
+          this.dust.emit(this.hauler.group.localToWorld(new THREE.Vector3(-1.55, 0.25, 0)));
         }
       } else if (u < 0.5 + PAUSE) {
         s = 1;
       } else {
         s = 1 - (u - 0.5 - PAUSE) / (0.5 - PAUSE);
       }
-      const from = new THREE.Vector3(TRENCH_CENTER.x + TRENCH_RX + 1.5, 0, 3);
-      const to = new THREE.Vector3(REACTOR_POS.x - 4.5, 0, 3);
-      this.hauler.group.position.lerpVectors(from, to, s);
-      this.hauler.group.position.y = this.sampleTerrain(this.hauler.group.position.x, this.hauler.group.position.z) + 0.045;
-      this.hauler.group.rotation.y = u < 0.5 + PAUSE ? 0 : Math.PI;
+      this.positionHauler(s);
       const loadFill =
         u < PAUSE ? u / PAUSE : u < 0.5 ? 1 : u < 0.5 + PAUSE ? 1 - (u - 0.5) / PAUSE : 0;
       this.haulerLoad.visible = loadFill > 0.04;
       this.haulerLoad.scale.set(1, Math.max(0.08, loadFill), 1);
-      this.haulerLoad.position.y = 0.12 + loadFill * 0.18;
       const bed = this.hauler.node("Hauler_BedPivot");
       if (bed !== null) {
         const dump = u >= 0.5 && u < 0.5 + PAUSE ? Math.sin(((u - 0.5) / PAUSE) * Math.PI) : 0;
@@ -753,7 +612,38 @@ export class EquatorialDiorama implements Diorama {
     return active;
   }
 
+  private positionExcavator(a: number): void {
+    const yaw = -Math.atan2(TRENCH_RZ * Math.cos(a), -TRENCH_RX * Math.sin(a));
+    placeChassis(this.excavator.group, this.sampleTriangles,
+      TRENCH_CENTER.x + TRENCH_RX * Math.cos(a), TRENCH_CENTER.z + TRENCH_RZ * Math.sin(a),
+      yaw, 1.35, 1.15, 0.045);
+  }
+
+  private aimBucket(stroke: number, t: number, emit: boolean): void {
+    const boom = this.excavator.node("Excavator_BoomPivot");
+    const bucket = this.excavator.node("Excavator_BucketPivot");
+    if (!boom || !bucket) return;
+    // Surface-relative stroke. Correct the boom for the height under the
+    // bucket, several metres ahead of the chassis on the uneven trench rim.
+    bucket.rotation.z = 0.1 + stroke * 0.16;
+    boom.rotation.z = 0;
+    const tip = new THREE.Vector3();
+    for (let i = 0; i < 2; i++) {
+      bucket.localToWorld(tip.set(1.12, -1.76, 0));
+      const target = this.sampleTriangles(tip.x, tip.z) + 0.43 - 0.48 * stroke + 0.02 * Math.sin(t * 4.5);
+      boom.rotation.z = THREE.MathUtils.clamp(boom.rotation.z + (target - tip.y) / 3.12, -0.44, 0.58);
+    }
+    if (emit) this.dust.emit(bucket.localToWorld(tip.set(1.12, -1.61, 0)));
+  }
+
+  private positionHauler(s: number): void {
+    // Reverse along the same lane on the empty leg instead of snapping 180°.
+    placeChassis(this.hauler.group, this.sampleTriangles,
+      THREE.MathUtils.lerp(HAUL_PICKUP, HAUL_DROPOFF, s), HAUL_LANE, 0, 1.55, 1.18, 0.045);
+  }
+
   private bindLoadedEquipment(): void {
+    this.aimBucket(1, 0, false);
     const loadAnchor = this.hauler?.node("Hauler_LoadAnchor");
     if (loadAnchor !== null && loadAnchor !== undefined && this.haulerLoad.parent !== loadAnchor) {
       loadAnchor.add(this.haulerLoad);
@@ -847,7 +737,7 @@ export class EquatorialDiorama implements Diorama {
     for (let i = 0; i < SLAG_DROP_CAP; i++) {
       const u = ((t * 0.18 + i / SLAG_DROP_CAP) % 1 + 1) % 1;
       p.lerpVectors(this.slagStart, this.slagEnd, u);
-      p.y += Math.sin(u * Math.PI) * 0.16 + Math.sin(t * 3 + i) * 0.018;
+      p.y += 0.085 + Math.sin(t * 3 + i) * 0.018;
       q.setFromEuler(new THREE.Euler(t * 0.7 + i, u * Math.PI * 2, Math.sin(t + i) * 0.35));
       const scale = 0.58 + Math.sin(u * Math.PI) * 0.62;
       s.set(scale * (1 + 0.18 * Math.sin(t * 2 + i)), scale * 0.76, scale * 0.82);
@@ -863,7 +753,7 @@ export class EquatorialDiorama implements Diorama {
       return;
     }
     const hot = new THREE.Color(SCENE_COLORS.meltDeep);
-    const cold = new THREE.Color(0x55524e);
+    const cold = new THREE.Color(0x686360);
     const c = new THREE.Color();
     const lead = Math.floor(t * 1.6) % count;
     for (let i = 0; i < count; i++) {
@@ -904,6 +794,11 @@ export class EquatorialDiorama implements Diorama {
     for (const asset of Object.values(this.equipment)) {
       asset.dispose();
     }
+    this.hardware.dispose();
+    this.flags.dispose();
+    this.bricks.dispose();
+    this.padTiles.dispose();
+    this.slagDrops.dispose();
     disposeObject(this.group);
   }
 }

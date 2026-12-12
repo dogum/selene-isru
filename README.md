@@ -30,8 +30,13 @@ rim power towers, nuclear station, and occupied habitat.
 
 | Equatorial MRE industry | Shackleton ice industry |
 |---|---|
-| [![Equatorial lunar ISRU site with MRE reactor, excavation, power, landing, cryogenic, and habitat systems](docs/screenshots/equatorial-assets/base-overview-after-desktop.png)](https://dogum.github.io/selene-isru/) | [![Polar lunar ISRU site with ice excavation, beam receiver, Sabatier plant, cryogenics, power, and habitat systems](docs/screenshots/polar-assets/base-overview-after-desktop.png)](https://dogum.github.io/selene-isru/?site=polar) |
+| [![Equatorial lunar ISRU site with MRE reactor, excavation, power, landing, cryogenic, and habitat systems](docs/screenshots/lunar-hardware/equatorial-plant.jpg)](https://dogum.github.io/selene-isru/) | [![Polar lunar ISRU site with ice excavation, beam receiver, Sabatier plant, cryogenics, power, and habitat systems](docs/screenshots/lunar-hardware/polar-camp.jpg)](https://dogum.github.io/selene-isru/?site=polar) |
 | Molten-regolith electrolysis, casting, surface power, and reusable logistics. | Ice excavation, sublimation, beamed power, and cryogenic storage, delivering water, LOX/LH₂ propellant, or Sabatier methane. |
+
+Use **Assets** to focus on a machine, or **Menu** on a phone. Medium and
+higher graphics tiers add close-range fittings to all 15 models. The
+[hardware gallery and inventory](docs/visual-milestone.md#in-simulator-hardware-and-landscape-pass)
+shows the moving assemblies, surface finishes and procedural landscapes.
 
 ## Build a custom lunar site
 

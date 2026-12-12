@@ -33,7 +33,6 @@ import {
   type GraphicsTier,
   qualityProfile,
   severityColor,
-  SCENE_COLORS,
   type CameraPose,
   type QualityProfile
 } from "./bindings";
@@ -59,6 +58,8 @@ import {
   setProceduralTextureAnisotropy,
   type ProceduralEnvironment
 } from "./textures";
+import { frameEquipment } from "./framing";
+import { Sky } from "./sky";
 import { TweenManager } from "./tween";
 
 const IDLE_ORBIT_DELAY_MS = 30_000;
@@ -188,8 +189,10 @@ export class Viewer {
   private controls!: OrbitControls;
   private sun!: THREE.DirectionalLight;
   private hemi!: THREE.HemisphereLight;
+  private rim!: THREE.DirectionalLight;
   private fill!: THREE.AmbientLight;
   private lastLight: { point: TimeseriesPoint; site: SiteMode; cycleHours: number } | null = null;
+  private sky!: Sky;
   private stars!: THREE.Object3D;
   private diorama: Diorama | null = null;
   private environment: ProceduralEnvironment | null = null;
@@ -354,7 +357,7 @@ export class Viewer {
       powerPreference: "high-performance",
       preserveDrawingBuffer: true
     });
-    this.renderer.setClearColor(SCENE_COLORS.space, 1);
+    this.renderer.setClearColor(0x010205, 1);
     this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -379,6 +382,8 @@ export class Viewer {
     this.renderer.domElement.addEventListener("contextmenu", this.onContextMenu);
 
     this.scene = new THREE.Scene();
+    this.sky = new Sky();
+    this.scene.add(this.sky.group);
     this.stars = makeStarfield(this.quality.starCount);
     this.scene.add(this.stars);
 
@@ -391,13 +396,17 @@ export class Viewer {
     this.sun.shadow.camera.bottom = -70;
     this.sun.shadow.camera.near = 10;
     this.sun.shadow.camera.far = 400;
-    this.sun.shadow.bias = -0.00008;
-    this.sun.shadow.normalBias = 0.025;
+    this.sun.shadow.bias = -0.000045;
+    this.sun.shadow.normalBias = 0.019;
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
 
-    this.hemi = new THREE.HemisphereLight(SCENE_COLORS.earthshine, SCENE_COLORS.ground, 0.35);
+    this.hemi = new THREE.HemisphereLight(0x94b3d9, 0x756e65, 0.35);
     this.scene.add(this.hemi);
+    // Art-directed grazing fill in inspection lighting, especially in the pit.
+    this.rim = new THREE.DirectionalLight(0xbad9ff, 0);
+    this.rim.position.set(-55, 25, -38);
+    this.scene.add(this.rim);
 
     // uniform fill so the scene stays legible for exploring; strength depends
     // on the "bright lighting" pref (§ friendly-illumination mode)
@@ -405,7 +414,7 @@ export class Viewer {
     this.scene.add(this.fill);
 
     const aspect = Math.max(0.1, this.container.clientWidth / Math.max(1, this.container.clientHeight));
-    this.perspectiveCamera = new THREE.PerspectiveCamera(42, aspect, 0.5, 1400);
+    this.perspectiveCamera = new THREE.PerspectiveCamera(42, aspect, 0.18, 1400);
     this.plannerCamera = new THREE.OrthographicCamera(
       -54 * aspect,
       54 * aspect,
@@ -441,9 +450,9 @@ export class Viewer {
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.minPolarAngle = (15 * Math.PI) / 180;
-    controls.maxPolarAngle = (80 * Math.PI) / 180;
-    controls.minDistance = 18;
-    controls.maxDistance = 180;
+    controls.maxPolarAngle = (86 * Math.PI) / 180;
+    controls.minDistance = 4;
+    controls.maxDistance = 250; // wide tower arrays beside a tablet inspector
     controls.enablePan = camera instanceof THREE.OrthographicCamera;
     controls.enableRotate = camera instanceof THREE.PerspectiveCamera;
     controls.screenSpacePanning = camera instanceof THREE.OrthographicCamera;
@@ -466,6 +475,7 @@ export class Viewer {
       this.diorama.dispose();
     }
     this.disposeEnvironment();
+    this.sky.dispose();
     disposeObject(this.scene);
     this.post.dispose();
     this.renderer.dispose();
@@ -601,6 +611,19 @@ export class Viewer {
     this.wake();
   }
 
+  private overview(site: SiteMode): CameraPose {
+    const pose = CAMERA_POSES[site].overview;
+    const aspect = this.container.clientWidth / Math.max(1, this.container.clientHeight);
+    if (aspect >= 1.15) return pose;
+    // Sight along the plant on tall screens, with the floor above the KPI drawer.
+    if (aspect < 0.7) return site === "equatorial"
+      ? { position: [162, 55, 15], target: [-4, -1, -4] }
+      : { position: [14, 88, 126], target: [2, -3, -21] };
+    const target = new THREE.Vector3(...pose.target);
+    const position = new THREE.Vector3(...pose.position).sub(target).multiplyScalar(1.15 / aspect).add(target);
+    return { position: position.toArray(), target: pose.target };
+  }
+
   /** fly the camera (1s) to a named pose for the current site */
   flyTo(key: string): void {
     if (this.lastResult === null) {
@@ -672,43 +695,12 @@ export class Viewer {
       return;
     }
     const poses = CAMERA_POSES[this.lastResult.site];
-    const pose = poses[key] ?? poses.overview;
-    const position = new THREE.Vector3(...pose.position);
-    const target = new THREE.Vector3(...pose.target);
-    const offset = position.clone().sub(target);
-    const inspector = document.querySelector(".asset-inspector");
-    const coveredWidth = !this.mobile && inspector !== null ? inspector.getBoundingClientRect().width : 0;
+    const pose = key === "overview" ? this.overview(this.lastResult.site) : poses[key] ?? poses.overview;
     const asset = this.diorama?.assets[key];
-    if (key !== "overview" && asset !== undefined) {
-      // Fit the currently visible assembly, including moving vehicles, rather
-      // than aiming at a stale bookmark or an invisible power alternative.
-      const bounds = new THREE.Box3();
-      asset.updateWorldMatrix(true, true);
-      asset.traverseVisible(object => {
-        const mesh = object as THREE.Mesh;
-        if (!mesh.isMesh) return;
-        if (mesh.geometry.boundingBox === null) mesh.geometry.computeBoundingBox();
-        bounds.union(mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld));
-      });
-      if (!bounds.isEmpty()) {
-        const radius = bounds.getBoundingSphere(new THREE.Sphere()).radius;
-        const aspect = Math.max(0.25, (this.container.clientWidth-coveredWidth)/Math.max(1, this.container.clientHeight));
-        const halfFov = THREE.MathUtils.degToRad(this.perspectiveCamera.fov/2);
-        const fitAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov)*aspect));
-        offset.setLength(Math.max(offset.length(), radius/Math.sin(fitAngle)*1.08));
-        bounds.getCenter(target);
-        position.copy(target).add(offset);
-      }
-    }
-    if (!this.mobile && key !== "overview" && inspector !== null) {
-      // Center the equipment in the unobscured canvas area. Translate camera
-      // and target together to retain the bookmark's direction and scale.
-      const shift = coveredWidth / Math.max(1, this.container.clientHeight) * offset.length() * Math.tan(THREE.MathUtils.degToRad(this.perspectiveCamera.fov / 2));
-      const right = new THREE.Vector3(0, 1, 0).cross(offset).normalize().multiplyScalar(shift);
-      position.add(right);
-      target.add(right);
-    }
-    const framedPose: CameraPose = { position: position.toArray(), target: target.toArray() };
+    const framedPose = key === "overview" || asset === undefined ? pose : frameEquipment(
+      asset, pose, this.perspectiveCamera.fov, this.container.clientWidth, this.container.clientHeight,
+      this.selectedAssetKey !== null && !document.body.classList.contains("selene-photo-mode"), this.mobile
+    );
     this.flyToPose(framedPose, this.reducedMotion ? 0 : 1000);
     this.lastInputAt = performance.now();
   }
@@ -750,7 +742,7 @@ export class Viewer {
     this.controls.update();
     this.updateLearningOverlay();
     this.updateCustomLabels();
-    this.post.render(dt);
+    this.renderFrame(dt);
     this.needsRender = false;
   }
 
@@ -910,6 +902,7 @@ export class Viewer {
     if (this.graphicsPrefs.brightLighting) {
       this.hemi.intensity = Math.max(this.hemi.intensity, site === "equatorial" ? 0.72 : 0.5);
     }
+    this.rim.intensity = this.graphicsPrefs.brightLighting ? (site === "polar" ? 0.94 : 0.32) : 0;
     this.sun.target.position.set(0, 0, 0);
 
     this.applyWorkspaceCamera();
@@ -951,14 +944,15 @@ export class Viewer {
       const r = 240;
       this.sun.position.set(Math.cos(az) * Math.cos(elev) * r, Math.sin(elev) * r, Math.sin(az) * Math.cos(elev) * r);
       this.sun.intensity = 0.45 + 2.85 * illumination;
-      this.hemi.intensity = 0.07 + 0.07 * illumination;
+      this.hemi.intensity = 0.16 + 0.12 * illumination;
     }
+    this.rim.intensity = this.graphicsPrefs.brightLighting ? (site === "polar" ? 0.94 : 0.32) : 0;
     this.sun.target.position.set(0, 0, 0);
 
     // friendly-illumination floor: keep the whole scene legible even at night
     // or under low sun, without erasing the day/night direction & shadows
     if (this.graphicsPrefs.brightLighting) {
-      const hemiFloor = site === "equatorial" ? 0.65 : 0.5;
+      const hemiFloor = site === "equatorial" ? 0.48 : 0.98;
       this.hemi.intensity = Math.max(this.hemi.intensity, lightPoint.daylight ? hemiFloor : hemiFloor * 0.82);
     }
     this.lastLight = { point, site, cycleHours };
@@ -968,7 +962,7 @@ export class Viewer {
   private applyLightingMode(): void {
     const bright = this.graphicsPrefs.brightLighting;
     this.renderer.toneMappingExposure = bright ? 1.25 : 1.05;
-    this.fill.intensity = bright ? 0.48 : 0.02;
+    this.fill.intensity = bright ? 0.29 : 0.03;
     if (this.lastLight !== null) {
       this.applyCycleLighting(this.lastLight.point, this.lastLight.site, this.lastLight.cycleHours);
     }
@@ -1000,7 +994,7 @@ export class Viewer {
           this.applyToDiorama(this.lastResult, this.lastParams, true);
         }
         // dolly in from slightly out while fading back
-        const pose = CAMERA_POSES[site].overview;
+        const pose = this.overview(site);
         const dir = new THREE.Vector3(...pose.position)
           .sub(new THREE.Vector3(...pose.target))
           .normalize();
@@ -1093,7 +1087,7 @@ export class Viewer {
     if (this.workspaceMode === "custom") {
       const distance = Math.max(42, Math.min(160, customSpan * 1.55));
       const position = customCenter.clone().add(
-        new THREE.Vector3(distance, distance * 0.68, distance)
+        new THREE.Vector3(distance, distance * 0.42, distance)
       );
       this.flyToPose(
         {
@@ -1104,7 +1098,7 @@ export class Viewer {
       );
       return;
     } else {
-      const pose = CAMERA_POSES[site].overview;
+      const pose = this.overview(site);
       this.perspectiveCamera.position.set(...pose.position);
       this.controls.target.set(...pose.target);
     }
@@ -1543,7 +1537,7 @@ export class Viewer {
 
     const rendered = active || this.needsRender;
     if (rendered) {
-      this.post.render(dt);
+      this.renderFrame(dt);
       this.needsRender = false;
       this.updateFrameStats(dt, now);
     }
@@ -2110,6 +2104,7 @@ export class Viewer {
         this.diorama = null;
       }
       this.disposeEnvironment();
+      this.sky.dispose();
       disposeObject(this.scene);
       this.post.dispose();
       this.renderer.domElement.remove();
@@ -2301,7 +2296,7 @@ export class Viewer {
     this.renderer.setPixelRatio(photoDpr);
     this.renderer.setSize(w, h, false);
     this.post.setSize(w, h, photoDpr);
-    this.post.render(0);
+    this.renderFrame(0);
     this.renderer.domElement.toBlob((blob) => {
       if (blob === null) {
         this.resize();
@@ -2318,11 +2313,16 @@ export class Viewer {
     }, "image/png");
   }
 
+  private renderFrame(dt: number): void {
+    this.sky.frame(this.camera, this.sun, this.stars, this.activeSite === "polar");
+    this.post.render(dt);
+  }
+
   private setEnvironment(site: SiteMode): void {
     this.disposeEnvironment();
     this.environment = makeProceduralEnvironment(this.renderer, site);
     this.scene.environment = this.environment.texture;
-    this.scene.environmentIntensity = site === "equatorial" ? 0.38 : 0.2;
+    this.scene.environmentIntensity = site === "equatorial" ? 0.66 : 0.54;
   }
 
   private disposeEnvironment(): void {

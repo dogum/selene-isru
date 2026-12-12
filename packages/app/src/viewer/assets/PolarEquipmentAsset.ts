@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { attachHardware, finishEquipment, type DetailLevel } from "./detail";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import polarCryogenicFarmUrl from "../../assets/models/polar-cryogenic-farm.glb?url";
@@ -51,7 +52,7 @@ export class PolarEquipmentAsset {
   private loaded = false;
   private disposed = false;
 
-  constructor(key: PolarEquipmentKey, onReady: () => void) {
+  constructor(key: PolarEquipmentKey, onReady: () => void, detailLevel: DetailLevel) {
     this.key = key;
     this.group.name = LABELS[key];
     this.group.userData.assetKey = key;
@@ -82,6 +83,8 @@ export class PolarEquipmentAsset {
             }
           }
         });
+        finishEquipment(scene, detailLevel);
+        attachHardware(scene, detailLevel);
         this.scene = scene;
         this.group.add(scene);
         this.loaded = true;

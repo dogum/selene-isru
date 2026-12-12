@@ -323,10 +323,10 @@ export interface CameraPose {
 
 export const CAMERA_POSES: Record<SiteMode, Record<string, CameraPose>> = {
   equatorial: {
-    overview: { position: [49, 38, 74], target: [-5, 1, -3] },
-    excavator: { position: [-60, 13, 20], target: [-45, 0, 0] },
-    hauler: { position: [-44, 9, 18], target: [-32, 1, 2] },
-    reactor: { position: [-37, 14, 26], target: [-20, 2.7, 0] },
+    overview: { position: [55, 23, 76], target: [1, 5, -3] },
+    excavator: { position: [-60, 7, 20], target: [-45, 0, 0] },
+    hauler: { position: [-19, 6, 20], target: [-32, 1, 2] },
+    reactor: { position: [-37, 11, 26], target: [-20, 2.7, 0] },
     castingYard: { position: [3, 10, 28], target: [-5, 1, 14] },
     pad: { position: [42, 13, -5], target: [30, 1, -18] },
     tanks: { position: [14, 9, -3], target: [5, 2, -16] },
@@ -334,15 +334,15 @@ export const CAMERA_POSES: Record<SiteMode, Record<string, CameraPose>> = {
     habitat: { position: [27, 10, 29], target: [18, 2, 16] }
   },
   polar: {
-    overview: { position: [48, 36, 68], target: [0, 0, -18] },
+    overview: { position: [24, 33, 62], target: [1, 3.5, -14] },
     towers: { position: [22, 26, -24], target: [0, 16, -56] },
     beam: { position: [28, 8, -16], target: [0, -6, -14] },
     receiver: { position: [14, 0, 12], target: [0, -8, -6] },
-    tents: { position: [17, 1, 12], target: [6, -8, 1] },
-    excavator: { position: [-1, -1, 0], target: [-11, -9, -10] },
-    tanks: { position: [29, 1, 15], target: [17, -8, 5] },
+    tents: { position: [16, 1, 15], target: [5, -8, 4.5] },
+    excavator: { position: [-4.5, -1, 0], target: [-14.5, -9, -10] },
+    tanks: { position: [32, 1, 15], target: [20, -8, 5] },
     station: { position: [33, 27, -31], target: [30, 18, -49] },
-    habitat: { position: [-29, 1, 15], target: [-17, -8, 5] }
+    habitat: { position: [-6, -2, 20], target: [-17, -8, 5] }
   }
 };
 

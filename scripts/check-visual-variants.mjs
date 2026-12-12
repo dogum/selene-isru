@@ -26,8 +26,11 @@ try {
       localStorage.clear();
       localStorage.setItem('selene.graphics', JSON.stringify({ tier: item.tier, brightLighting: !item.dark, daylightLock: true, bloom: true, hud: true }));
     }, item);
-    await page.goto(`http://127.0.0.1:4173/selene-isru/?site=${item.site}&demo=1&${item.query ?? ''}`, { waitUntil: 'networkidle0', timeout: 60000 });
-    await page.waitForFunction(() => window.__SELENE_DEMO__?.ready(), { timeout: 60000 });
+    await page.goto(`http://127.0.0.1:4173/selene-isru/?site=${item.site}&demo=1&${item.query ?? ''}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    // Network idleness is unreliable while a software renderer is continuously
+    // animating. Wait for the actual site assets and fonts used in the frame.
+    await page.waitForFunction(() => window.__SELENE_DEMO__?.ready(), { timeout: 120000 });
+    await page.evaluate(() => document.fonts.ready);
     if (item.asset) {
       await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim().startsWith('ASSETS'))?.click());
       const found = await page.evaluate(label => {

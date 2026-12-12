@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { attachHardware, finishEquipment, type DetailLevel } from "./detail";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -22,7 +23,7 @@ export class MreReactorAsset {
   private loaded = false;
   private disposed = false;
 
-  constructor(onReady: () => void) {
+  constructor(onReady: () => void, detailLevel: DetailLevel) {
     this.group.name = "Equatorial MRE reactor and service foundation";
     this.group.userData.assetKey = "reactor";
 
@@ -56,6 +57,8 @@ export class MreReactorAsset {
             }
           }
         });
+        finishEquipment(scene, detailLevel);
+        attachHardware(scene, detailLevel);
         this.feedGate = scene.getObjectByName("MRE_FeedGate") ?? null;
         this.tapValve = scene.getObjectByName("MRE_TapValve") ?? null;
         this.gaugeNeedle = scene.getObjectByName("MRE_GaugeNeedle") ?? null;
