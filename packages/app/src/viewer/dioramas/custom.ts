@@ -204,6 +204,7 @@ export class CustomSiteDiorama implements Diorama {
   private readonly connections = new Map<string, RuntimeConnection>();
   private readonly planningAids = new THREE.Group();
   private readonly onReady: () => void;
+  private readonly detailLevel: QualityProfile["detailLevel"];
   private readonly detailAssetCap: number;
   private plannerMode = true;
   private currentDesign: SiteDesignDocument | null = null;
@@ -220,6 +221,7 @@ export class CustomSiteDiorama implements Diorama {
     onReady: () => void = () => undefined
   ) {
     this.onReady = onReady;
+    this.detailLevel = quality.detailLevel;
     this.detailAssetCap = quality.customModelCap;
     const terrainOpts: TerrainOpts = {
       noiseAmp: environment === "polar" ? 0.72 : 0.5,
@@ -287,7 +289,8 @@ export class CustomSiteDiorama implements Diorama {
         const model = new CustomAssetModel(
           asset.kind,
           this.onReady,
-          this.instances.size < this.detailAssetCap
+          this.instances.size < this.detailAssetCap,
+          this.detailLevel
         );
         model.group.userData.assetId = asset.id;
         const ports = new THREE.Group();

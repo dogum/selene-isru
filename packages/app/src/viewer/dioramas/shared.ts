@@ -4,6 +4,7 @@ import { SCENE_COLORS } from "../bindings";
 import { enableBloom } from "../layers";
 import { Simplex2 } from "../simplex";
 import { getMaterialTextures } from "../textures";
+import { facetHeight, fractureGeometry, makeEjecta, makeHorizonGeometry, surfaceColors } from "./geology";
 
 /* ---------------- materials ---------------- */
 
@@ -34,10 +35,10 @@ export function materialMaps(kind: "regolith" | "metal" | "panel"): Pick<
 export function pbrMat(color: number, opts: MatOpts = {}): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     color,
-    map: opts.map,
-    normalMap: opts.normalMap,
-    roughnessMap: opts.roughnessMap,
-    aoMap: opts.aoMap,
+    map: opts.map ?? null,
+    normalMap: opts.normalMap ?? null,
+    roughnessMap: opts.roughnessMap ?? null,
+    aoMap: opts.aoMap ?? null,
     aoMapIntensity: opts.aoMapIntensity ?? 0.8,
     envMapIntensity: opts.envMapIntensity ?? 0.32,
     vertexColors: opts.vertexColors ?? false,
@@ -120,7 +121,7 @@ export function makeStarfield(count: number, seed = 7): THREE.Group {
     // uniform on sphere shell, biased above horizon
     const u = rand() * 2 - 1;
     const phi = rand() * Math.PI * 2;
-    const r = 460 + rand() * 60;
+    const r = 1190 + rand() * 42;
     const sq = Math.sqrt(1 - u * u);
     positions[i * 3] = r * sq * Math.cos(phi);
     positions[i * 3 + 1] = Math.abs(r * u) - 40;
@@ -156,8 +157,8 @@ export function makeStarfield(count: number, seed = 7): THREE.Group {
         vec2 d = gl_PointCoord - vec2(0.5);
         float r = dot(d, d);
         if (r > 0.25) discard;
-        float a = smoothstep(0.25, 0.02, r);
-        gl_FragColor = vec4(vColor, a * 0.92);
+        float a = 1.0 - smoothstep(0.02, 0.25, r);
+        gl_FragColor = vec4(vColor, a * 0.57);
       }
     `
   });
@@ -166,73 +167,6 @@ export function makeStarfield(count: number, seed = 7): THREE.Group {
   const group = new THREE.Group();
   group.add(makeMilkyWay(seed + 19));
   group.add(points);
-  return group;
-}
-
-/** Procedural Earth sphere, low on the horizon (equatorial only). */
-export function makeEarthSphere(): THREE.Group {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 128;
-  const ctx = canvas.getContext("2d");
-  if (ctx !== null) {
-    const simplex = new Simplex2(421);
-    const image = ctx.createImageData(canvas.width, canvas.height);
-    for (let y = 0; y < canvas.height; y++) {
-      const v = y / canvas.height;
-      for (let x = 0; x < canvas.width; x++) {
-        const u = x / canvas.width;
-        const lat = Math.abs(v - 0.5) * 2;
-        const land =
-          simplex.fbm(u * 5.2, v * 2.8, 5) +
-          simplex.fbm((u + 8.1) * 14, (v - 3.2) * 8, 2) * 0.22;
-        const cloud = simplex.fbm((u - 2.3) * 18, (v + 4.4) * 9, 3);
-        const ice = lat > 0.78;
-        const i = (y * canvas.width + x) * 4;
-        const color = new THREE.Color(0x2b67a6);
-        if (land > 0.08) {
-          color.set(ice ? 0xf2f6ff : 0x5d7d48).lerp(new THREE.Color(0xb39f69), Math.max(0, land) * 0.45);
-        }
-        if (cloud > 0.42) {
-          color.lerp(new THREE.Color(0xf4f7ff), Math.min(0.5, (cloud - 0.42) * 1.3));
-        }
-        color.convertLinearToSRGB();
-        image.data[i] = Math.round(color.r * 255);
-        image.data[i + 1] = Math.round(color.g * 255);
-        image.data[i + 2] = Math.round(color.b * 255);
-        image.data[i + 3] = 255;
-      }
-    }
-    ctx.putImageData(image, 0, 0);
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const earth = new THREE.Mesh(
-    new THREE.SphereGeometry(10.8, 48, 28),
-    new THREE.MeshStandardMaterial({
-      map: texture,
-      roughness: 0.82,
-      metalness: 0,
-      emissive: 0x102544,
-      emissiveIntensity: 0.08
-    })
-  );
-  const atmosphere = new THREE.Mesh(
-    new THREE.SphereGeometry(11.25, 48, 28),
-    new THREE.MeshBasicMaterial({
-      color: 0x7db9ff,
-      transparent: true,
-      opacity: 0.16,
-      blending: THREE.AdditiveBlending,
-      side: THREE.BackSide,
-      depthWrite: false
-    })
-  );
-  const group = new THREE.Group();
-  group.add(atmosphere);
-  group.add(earth);
-  group.position.set(-180, 26, -420);
-  group.rotation.y = -0.8;
   return group;
 }
 
@@ -263,7 +197,7 @@ function makeMilkyWay(seed: number): THREE.Mesh {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(520, 48, 18),
+    new THREE.SphereGeometry(1240, 48, 18),
     new THREE.MeshBasicMaterial({
       map: texture,
       transparent: true,
@@ -273,6 +207,7 @@ function makeMilkyWay(seed: number): THREE.Mesh {
       blending: THREE.AdditiveBlending
     })
   );
+  mesh.material.addEventListener("dispose", () => texture.dispose());
   mesh.rotation.z = 0.38;
   mesh.frustumCulled = false;
   return mesh;
@@ -350,6 +285,7 @@ export interface RockScatterOptions {
   count: number;
   radiusX: number;
   radiusZ: number;
+  segments?: number;
   center?: THREE.Vector3;
   y?: number;
   seed?: number;
@@ -360,15 +296,21 @@ export interface RockScatterOptions {
 
 export function makeRockScatter(opts: RockScatterOptions): THREE.InstancedMesh {
   const rand = seeded(opts.seed ?? 31);
-  const geo = new THREE.DodecahedronGeometry(0.42, 0);
+  const geo = fractureGeometry(117);
   copyUvToAo(geo);
-  const mat = facetMat(opts.color ?? SCENE_COLORS.regolithDark, {
+  const tint = new THREE.Color(opts.color ?? SCENE_COLORS.regolithDark).lerp(new THREE.Color(0xffffff), 0.49);
+  const mat = facetMat(tint.getHex(), {
     ...materialMaps("regolith"),
     roughness: 1,
-    normalScale: 0.55,
+    metalness: 0,
+    vertexColors: true,
+    normalScale: 0.64,
     envMapIntensity: 0.12
   });
   const rocks = new THREE.InstancedMesh(geo, mat, opts.count);
+  const ground = opts.sampleHeight && opts.segments
+    ? facetHeight(opts.sampleHeight, opts.segments)
+    : opts.sampleHeight;
   const center = opts.center ?? new THREE.Vector3();
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -382,15 +324,26 @@ export function makeRockScatter(opts: RockScatterOptions): THREE.InstancedMesh {
       opts.y ?? center.y,
       center.z + Math.sin(a) * opts.radiusZ * r
     );
-    q.setFromEuler(new THREE.Euler(rand() * Math.PI, rand() * Math.PI, rand() * Math.PI));
-    const s = 0.35 + rand() * 0.9;
-    scale.set(s * (0.7 + rand() * 0.8), s * (0.45 + rand() * 0.45), s * (0.7 + rand() * 0.7));
-    if (opts.sampleHeight !== undefined) pos.y = opts.sampleHeight(pos.x, pos.z) + 0.03;
+    q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, rand() * 2 * Math.PI);
+    const s = 0.32 + rand() ** 1.85 * 1.48;
+    scale.set(s * (0.72 + rand() * 0.65), s * (0.54 + rand() * 0.46), s * (0.75 + rand() * 0.59));
+    rocks.setColorAt(i, new THREE.Color().setScalar(0.63 + rand() * 0.69));
+    if (ground !== undefined) pos.y = ground(pos.x, pos.z) + 0.03;
     // Keep foundations and operational benches clear; retain the instance cap.
     if (opts.exclude?.(pos.x, pos.z)) scale.setScalar(0);
     m.compose(pos, q, scale);
     rocks.setMatrixAt(i, m);
   }
+  if (ground && opts.segments && opts.count > 0) {
+    const fragments = makeEjecta(seeded((opts.seed ?? 31) + 523), ground, opts);
+    copyUvToAo(fragments);
+    const chips = new THREE.Mesh(fragments, mat);
+    chips.receiveShadow = true;
+    chips.castShadow = true;
+    chips.name = "Impact ejecta";
+    rocks.add(chips);
+  }
+  geo.addEventListener("dispose", () => rocks.dispose());
   rocks.castShadow = true;
   rocks.receiveShadow = true;
   rocks.instanceMatrix.needsUpdate = true;
@@ -698,28 +651,50 @@ export function makeTrackLoop(opts: TrackLoopOptions): THREE.InstancedMesh {
 
 export function makeCraterStrata(radii: number[], sampleHeight: TerrainHeightSampler): THREE.Group {
   const group = new THREE.Group();
-  const mat = new THREE.MeshBasicMaterial({
-    color: 0x0e1118,
-    transparent: true,
-    opacity: 0.12,
-    depthWrite: false,
-    side: THREE.DoubleSide
+  // Each interrupted stratum is a set of broken slabs embedded in the bank.
+  const geo = fractureGeometry(685);
+  copyUvToAo(geo);
+  const mat = facetMat(0xf1eff0, {
+    ...materialMaps("regolith"), metalness: 0, roughness: 1,
+    vertexColors: true, normalScale: 0.66, envMapIntensity: 0.14,
+    emissive: 0x20272d, emissiveIntensity: 0.062
   });
-  radii.forEach((radius, i) => {
-    // Interrupted, terrain-conforming outcrops, not perfect floating hoops.
-    const geometry = new THREE.RingGeometry(radius-0.1, radius+0.1, 96, 1, i*1.7, Math.PI*1.15);
-    geometry.rotateX(-Math.PI/2);
-    const position = geometry.attributes.position as THREE.BufferAttribute;
-    for (let v=0; v<position.count; v++) {
-      const x = position.getX(v), z = position.getZ(v);
-      const variation = 1 + Math.sin(Math.atan2(z,x)*7+i)*0.012;
-      position.setXYZ(v, x*variation, sampleHeight(x*variation, z*variation)+0.025, z*variation);
+  const ledges = new THREE.InstancedMesh(geo, mat, radii.length * 12);
+  ledges.name = "Rim strata";
+  const rand = seeded(505);
+  const normal = new THREE.Vector3(), tilt = new THREE.Quaternion();
+  const point = new THREE.Vector3(), scale = new THREE.Vector3();
+  const rotation = new THREE.Quaternion(), matrix = new THREE.Matrix4();
+  let index = 0;
+  for (const radius of radii) {
+    for (let run = 0; run < 3; run++) {
+      const bearing = rand() * Math.PI * 2;
+      for (let k = 0; k < 4; k++) {
+        const a = bearing + (k * 1.62 + rand() * 0.95) / radius;
+        const r = radius + (rand() - 0.5) * 2.2;
+        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        // Align the cleavage plane with the bank so its downhill edge cannot
+        // project horizontally off a cliff. The center stays below the surface.
+        const d = 0.42;
+        normal.set(
+          sampleHeight(x - d, z) - sampleHeight(x + d, z), 2 * d,
+          sampleHeight(x, z - d) - sampleHeight(x, z + d)
+        ).normalize();
+        tilt.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, normal);
+        rotation.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, Math.PI / 2 - a + (rand() - 0.5) * 0.5);
+        rotation.premultiply(tilt);
+        scale.set(1.85 + rand() * 2.5, 1.1 + 1.24 * rand(), 0.83 + rand() * 0.67);
+        const burial = 0.16 * scale.y / Math.max(0.42, normal.y);
+        point.set(x, sampleHeight(x, z) - burial, z);
+        ledges.setMatrixAt(index, matrix.compose(point, rotation, scale));
+        ledges.setColorAt(index++, new THREE.Color().setScalar(0.78 + 0.5 * rand()));
+      }
     }
-    geometry.computeVertexNormals();
-    const ring = new THREE.Mesh(geometry, mat);
-    ring.renderOrder = -1;
-    group.add(ring);
-  });
+  }
+  geo.addEventListener("dispose", () => ledges.dispose());
+  ledges.castShadow = true;
+  ledges.receiveShadow = true;
+  group.add(ledges);
   return group;
 }
 
@@ -736,23 +711,25 @@ export interface TerrainOpts {
 
 export type TerrainHeightSampler = (x: number, z: number) => number;
 
+const impactSeed = seeded(19690720);
+const impacts = Array.from({ length: 24 }, () => ({
+  x: (impactSeed() - 0.5) * 215,
+  z: (impactSeed() - 0.5) * 215,
+  radius: 3.5 + impactSeed() * 6.5
+}));
+
 /** Deterministic height function shared by terrain geometry and grounded assets. */
 export function makeTerrainHeightSampler(opts: TerrainOpts = {}): TerrainHeightSampler {
   const simplex = new Simplex2(1969);
   const amp = opts.noiseAmp ?? 1.2;
   const scale = opts.noiseScale ?? 0.018;
-  const random = seeded(19690720);
-  const impacts = Array.from({ length: 24 }, () => ({
-    x: (random()-0.5)*215,
-    z: (random()-0.5)*215,
-    radius: 3.5+random()*6.5
-  }));
   return (x: number, z: number): number => {
     let h = simplex.fbm(x * scale, z * scale, 4) * amp;
     h += simplex.fbm(x * scale * 6, z * scale * 6, 2) * amp * 0.18;
     for (const crater of impacts) {
-      const r = Math.hypot(x-crater.x, z-crater.z)/crater.radius;
-      if (r < 1.6) {
+      const dx = x - crater.x, dz = z - crater.z;
+      if (dx * dx + dz * dz < 2.56 * crater.radius * crater.radius) {
+        const r = Math.hypot(dx, dz) / crater.radius;
         const bowl = r < 1 ? -0.48*(1-r*r)**2 : 0;
         const rim = 0.14*Math.exp(-(((r-1)/0.18)**2));
         h += (bowl+rim)*amp*crater.radius/5;
@@ -767,7 +744,6 @@ export function makeTerrain(opts: TerrainOpts = {}): THREE.Mesh {
   const segments = opts.segments ?? 200;
   const geo = new THREE.PlaneGeometry(240, 240, segments, segments);
   geo.rotateX(-Math.PI / 2);
-  copyUvToAo(geo);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -776,22 +752,8 @@ export function makeTerrain(opts: TerrainOpts = {}): THREE.Mesh {
   }
   geo.computeVertexNormals();
 
-  // Vertex colors act as a neutral slope tint; the generated albedo map carries the regolith color.
-  const base = new THREE.Color(0xe0dedb);
-  const dark = new THREE.Color(0xb2afaa);
-  const geology = new Simplex2(1972);
-  const colors = new Float32Array(pos.count * 3);
-  const normals = geo.attributes.normal as THREE.BufferAttribute;
-  const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const slope = 1 - Math.abs(normals.getY(i));
-    c.copy(base).lerp(dark, Math.min(0.62, slope * 1.7));
-    c.multiplyScalar(0.9 + geology.fbm(pos.getX(i)*0.09, pos.getZ(i)*0.09, 3)*0.14);
-    colors[i * 3] = c.r;
-    colors[i * 3 + 1] = c.g;
-    colors[i * 3 + 2] = c.b;
-  }
-  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  surfaceColors(geo, impacts);
+  copyUvToAo(geo);
   const mat = pbrMat(0xffffff, {
     ...materialMaps("regolith"),
     vertexColors: true,
@@ -804,6 +766,13 @@ export function makeTerrain(opts: TerrainOpts = {}): THREE.Mesh {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   mesh.castShadow = true;
+  const outer = makeHorizonGeometry(geo);
+  copyUvToAo(outer);
+  const horizon = new THREE.Mesh(outer, mat);
+  horizon.name = "Outer crater rims";
+  // The designer picks only the finite build surface, even for recursive rays.
+  horizon.raycast = () => undefined;
+  mesh.add(horizon);
   return mesh;
 }
 

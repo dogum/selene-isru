@@ -58,3 +58,14 @@ The checked-in generator is the primary source of truth. It rebuilds all seven e
 | Runtime format | Binary glTF 2.0, optimized with Blender's bundled meshopt exporter |
 
 The generator rebuilds the seven editable `.blend` sources, optimized runtime GLBs, and measured `asset-metrics.json`. Named pivots and material roles are part of the runtime contract. No downloaded texture, mesh, HDRI, font, paid asset, or restrictively licensed material is included.
+
+## In-simulator details and environment
+
+The 15 assets above also receive original runtime geometry from
+`packages/app/src/viewer/assets/detail/`. The viewer generates the finish maps,
+regolith and reflection texture, Earth, sky, terrain apron, rock scatter,
+utility runs, operating effects and plant fittings from code under
+`packages/app/src/viewer/`. The runtime additions are generated in the app
+and are absent from the standalone Blender and GLB files. No external image,
+terrain tile, texture or mesh was added. The viewer source follows the
+repository's MIT license.

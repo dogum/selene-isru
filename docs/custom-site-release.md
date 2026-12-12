@@ -77,27 +77,23 @@ the current six-asset versus eight-asset staged topology behavior.
 
 ## Measured release sample
 
-The checked-in
-[machine-readable result](performance/custom-site-release.json) was captured
-on 2026-09-05 UTC in Chrome 152 at 1600×900 using SwiftShader, during the
-preceding visual milestone (not the frame-stepped video run). These
-figures establish a repeatable regression baseline; they do not predict
-performance on a user's GPU.
+The [browser sample](performance/custom-site-release.json) was captured on
+2026-12-12 UTC in headless Chromium 158 at 1600×900 with SwiftShader during
+the hardware and landscape pass. These single-run values describe software
+rendering on a shared host. They are sensitive to concurrent load.
 
 | Measure | Result |
 |---|---:|
-| First canvas placement commit | 1,378.6 ms |
-| Import, validate, evaluate, and render | 79.7 ms |
-| Settled animation-frame median / p95 / max, 90 frames | 16.7 / 16.7 / 16.8 ms |
+| First canvas placement commit | 610.3 ms |
+| Import, validate, evaluate, and render | 1,285.6 ms |
+| Settled animation-frame median / p95 / max, 90 frames | 16.7 / 33.3 / 50.0 ms |
 | Settled reference design | 8 assets / 8 connections |
-| JavaScript heap / DOM nodes | 14.01 MB / 916 |
-| Production JavaScript / CSS at that milestone | 1,366,926 / 81,032 bytes |
-| Mobile review load under SwiftShader | 10,015.2 ms |
+| JavaScript heap / DOM nodes | 18.49 MB / 1,034 |
+| Production JavaScript / CSS at capture | 1,666,611 / 91,049 bytes |
+| Mobile review load under SwiftShader | 20,168.5 ms |
 
-Placement and import timings are sampled before screencast recording begins.
-Navigation, first WebGL startup, and mobile review are dominated by software
-rendering in this environment and remain available in the JSON for regression
-comparison.
+The browser check skips forced GPU context loss on SwiftShader. Video
+replacement uses a separate reviewed workflow.
 
 The deterministic stress fixture separately exercises 160 assets and 159
 routes. Rendering keeps all engineering state and selectable footprints while

@@ -1,3 +1,5 @@
+import { disposeFinishMaps } from "./assets/detail/surfaces";
+import { disposeDetailPalette } from "./assets/detail/kit";
 import * as THREE from "three";
 import { SCENE_COLORS, type SiteMode } from "./bindings";
 import { Simplex2 } from "./simplex";
@@ -41,6 +43,8 @@ export function getMaterialTextures(kind: TextureKind): MaterialTextureSet {
 }
 
 export function disposeProceduralTextures(): void {
+  disposeDetailPalette();
+  disposeFinishMaps();
   for (const set of textureCache.values()) {
     for (const texture of Object.values(set)) {
       texture.dispose();
@@ -69,23 +73,27 @@ export function makeProceduralEnvironment(
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     const rand = seeded(site === "equatorial" ? 812 : 1217);
-    for (let i = 0; i < 900; i++) {
-      const x = rand() * canvas.width;
-      const y = Math.pow(rand(), 1.7) * canvas.height * 0.78;
-      const b = 110 + rand() * 145;
-      const alpha = 0.18 + rand() * 0.5;
-      ctx.fillStyle = `rgba(${b},${b},${Math.min(255, b + 20)},${alpha})`;
-      ctx.fillRect(x, y, rand() < 0.08 ? 1.8 : 1, rand() < 0.08 ? 1.8 : 1);
+    // Give glazing and rounded metal a broken, high-contrast band of
+    // reflected terrain. Only the PMREM sees this strip, never the camera.
+    let crest = 0;
+    const lit = site === "equatorial";
+    for (let x = 0; x < canvas.width; x++) {
+      const a = 2 * Math.PI * x / canvas.width;
+      crest = 0.78 * crest + 2 * (rand() - 0.5);
+      const y = 121 + Math.round(3 * Math.sin(8*a) + 2 * Math.sin(17*a) + crest);
+      const edge = 0.5 + 0.5 * Math.sin(3*a + 0.35);
+      const value = (lit ? 115 : 75) + Math.floor((0.72*edge + 0.28*rand())*95);
+      ctx.fillStyle = 'rgb(' + value + ',' + value + ',' + (value + (lit ? -6 : 18)) + ')';
+      ctx.fillRect(x, y, 1, 141 - y);
+      ctx.fillStyle = lit ? "#756f69" : "#414657";
+      ctx.fillRect(x, y + 3 + rand() * 4, 1, 12);
     }
-
-    if (site === "equatorial") {
-      const fill = ctx.createRadialGradient(96, 164, 6, 96, 164, 94);
-      fill.addColorStop(0, "rgba(125,170,225,0.42)");
-      fill.addColorStop(0.55, "rgba(55,90,145,0.18)");
-      fill.addColorStop(1, "rgba(15,25,45,0)");
-      ctx.fillStyle = fill;
-      ctx.fillRect(0, 70, 220, 170);
-    }
+    const fill = ctx.createRadialGradient(96, 146, 5, 96, 146, 82);
+    fill.addColorStop(0, "rgba(220,235,255,0.78)");
+    fill.addColorStop(0.55, "rgba(102,138,186,0.16)");
+    fill.addColorStop(1, "rgba(15,25,45,0)");
+    ctx.fillStyle = fill;
+    ctx.fillRect(0, 64, 192, 164);
   }
 
   const source = new THREE.CanvasTexture(canvas);
@@ -103,22 +111,50 @@ export function makeProceduralEnvironment(
   };
 }
 
+/** Periodic height octaves with small impacts wrapped across tile boundaries.
+ * Larger relief, crater profiles and actual contact heights live in geology.ts. */
 function makeRegolithTextures(): MaterialTextureSet {
-  const height = makeHeightField(192, 1969, 9.5, 5);
+  const size = 384;
+  const rand = seeded(1969);
+  const height = new Float32Array(size * size).fill(0.5);
+  const grain = Float32Array.from(height, () => rand());
+  const { lerp, smoothstep, clamp } = THREE.MathUtils;
+  for (const [count, strength] of [[9, .28], [25, .22], [66, .18], [154, .14]]) {
+    const lattice = Float32Array.from({ length: count * count }, () => rand() - 0.5);
+    for (let y = 0; y < size; y++) {
+      const v = y * count / size, j = Math.floor(v);
+      const a = count * j, b = count * ((j + 1) % count);
+      const fy = smoothstep(v - j, 0, 1);
+      for (let x = 0; x < size; x++) {
+        const u = x * count / size, i = Math.floor(u), k = (i + 1) % count;
+        const fx = smoothstep(u - i, 0, 1);
+        height[y * size + x] += strength * lerp(
+          lerp(lattice[a+i], lattice[a+k], fx), lerp(lattice[b+i], lattice[b+k], fx), fy
+        );
+      }
+    }
+  }
+  for (let n = 0; n < 330; n++) {
+    const cx = Math.floor(rand()*size), cy = Math.floor(rand()*size);
+    const radius = 1.35 + 8 * rand() ** 5;
+    const extent = Math.ceil(radius * 1.45);
+    for (let y = -extent; y <= extent; y++) for (let x = -extent; x <= extent; x++) {
+      const r = Math.hypot(x, y) / radius;
+      const i = ((cy + y + size) % size) * size + (cx + x + size) % size;
+      height[i] += 0.09 * Math.exp(-24 * (r-1)**2) - 0.18 * Math.max(0, 1-r*r);
+    }
+  }
+  for (let i = 0; i < height.length; i++) height[i] = clamp(height[i] + (grain[i]-.5)*.115, 0, 1);
+  const base = new THREE.Color(SCENE_COLORS.regolith).lerp(new THREE.Color(0x676867), 0.24);
+  const dark = new THREE.Color(SCENE_COLORS.regolithDark);
   return makeSet(
     height,
-    (h, n) => {
-      const base = new THREE.Color(SCENE_COLORS.regolith).lerp(new THREE.Color(0x5f5b55), 0.28);
-      const dark = new THREE.Color(SCENE_COLORS.regolithDark);
-      const c = dark.lerp(base, 0.56 + h * 0.36 + n * 0.08);
-      // Grain is stochastic: a modular pixel pattern made diagonal dotted
-      // lines across every terrain tile under grazing light.
-      return c;
-    },
+    (h, n) => dark.clone().lerp(base, 0.42 + h * 0.62 + n * 0.18),
     (h, n) => 0.84 + h * 0.13 + n * 0.03,
     (h) => 0.72 + h * 0.22,
     20,
-    2.4
+    3.0,
+    grain
   );
 }
 
@@ -162,10 +198,10 @@ function makeSet(
   roughness: (h: number, n: number, x: number, y: number) => number,
   ao: (h: number, n: number, x: number, y: number) => number,
   repeat: number,
-  normalStrength: number
+  normalStrength: number,
+  noise = makeHeightField(Math.sqrt(height.length), 3001, 24, 2)
 ): MaterialTextureSet {
   const size = Math.sqrt(height.length);
-  const noise = makeHeightField(size, 3001, 24, 2);
   const map = imageTexture(size, THREE.SRGBColorSpace, repeat, (data, x, y, i) => {
     const h = height[i];
     const n = noise[i] - 0.5;

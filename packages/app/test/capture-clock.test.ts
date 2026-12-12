@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Viewer } from "../src/viewer/Viewer";
 
 function harness() {
-  return {
+  const state = {
     captureTime: null as number | null,
     elapsed: 99,
     needsRender: true,
@@ -13,8 +13,11 @@ function harness() {
     updatePulses: vi.fn(),
     controls: { update: vi.fn() },
     updateLearningOverlay: vi.fn(), updateCustomLabels: vi.fn(),
+    sky: { frame: vi.fn() },
     post: { render: vi.fn() }
   };
+  Object.setPrototypeOf(state, Viewer.prototype);
+  return state;
 }
 
 describe("opt-in video capture clock", () => {
@@ -24,6 +27,8 @@ describe("opt-in video capture clock", () => {
     step(0);
     step(1 / 30);
     expect(state.diorama.tick).toHaveBeenLastCalledWith(1 / 30, 1 / 30, false);
+    expect(state.sky.frame).toHaveBeenCalledTimes(2);
+    expect(state.sky.frame.mock.invocationCallOrder[1]).toBeLessThan(state.post.render.mock.invocationCallOrder[1]);
     expect(state.post.render).toHaveBeenLastCalledWith(1 / 30);
     expect(state.elapsed).toBe(1 / 30);
     expect(state.stop).toHaveBeenCalledTimes(2);

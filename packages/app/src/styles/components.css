@@ -2033,6 +2033,14 @@ input.param-input {
   }
 }
 
+/* Keep the equipment visible between the timeline and inspector. Match the
+   footprint reserved by frameEquipment even on the first selection. */
+@media (max-width: 680px) {
+  .reactor-inspector {
+    max-height: max(112px, min(430px, calc(59% - 174px - env(safe-area-inset-bottom))));
+  }
+}
+
 /* ============ progressive learning + analysis layers ============ */
 
 .topbar-btn.mode-btn.active {

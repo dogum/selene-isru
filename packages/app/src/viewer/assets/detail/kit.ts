@@ -91,7 +91,7 @@ export class DetailKit {
     const g = bevel > 0
       ? new RoundedBoxGeometry(...size, 1, Math.min(bevel, 0.46 * Math.min(...size)))
       : new THREE.BoxGeometry(...size);
-    g.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation)));
+    g.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation, "ZYX")));
     this.add(g.translate(...center), finish);
   }
 

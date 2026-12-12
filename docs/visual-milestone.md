@@ -1,5 +1,59 @@
 # Equipment and lunar environment visual milestone
 
+## In-simulator hardware and landscape pass
+
+The following views come from the production viewer, using High quality, daylight lock and reduced motion. To inspect a machine, choose **Assets** and its name. On a phone the same entries are under **Menu**. In **Custom Site**, switch from Planner to Explore and orbit down to the equipment. Zoom in to see the fittings.
+
+| Excavator and hauler | Polar digging head |
+| --- | --- |
+| ![Excavator parked at the trench with the hauler and reactor behind it](screenshots/lunar-hardware/equatorial-fleet.jpg) | ![Ice excavator with an articulated auger and tracked undercarriage](screenshots/lunar-hardware/polar-ice.jpg) |
+| ![Hub covers, grousers and triangulated wheel webs](screenshots/lunar-hardware/equatorial-hub.jpg) | ![Tower trusses in low sunlight above the crater](screenshots/lunar-hardware/polar-rim.jpg) |
+| ![Regolith reactor, raised conveyor and power station](screenshots/lunar-hardware/equatorial-plant.jpg) | ![Cold processing plant and receiver on the crater floor](screenshots/lunar-hardware/polar-camp.jpg) |
+| ![Equatorial airlock, steps, thermal shell and service lines](screenshots/lunar-hardware/equatorial-airlock.jpg) | ![The same design tools can place multiple instances of each asset](screenshots/custom-site/reference-explore-desktop.png) |
+
+[Compare the desktop views](screenshots/lunar-hardware/comparison.jpg). The left column shows `3372d2c` and the right column shows this pass. Each pair uses the same site, selection, 1200 × 830 viewport and graphics settings. The cameras change with the new framing.
+
+### Runtime inventory
+
+The [detail registry](../packages/app/src/viewer/assets/detail/index.ts) matches each GLB by its authored root name. Fittings are authored in the Blender generators’ metre-based rest frames. The builder converts each piece to its actual mount's local coordinates before the live controls run. One mesh per mount batches different finishes with vertex colors and a shared roughness and metalness palette. A tank, solar tracker, ramp or shield carries its own fittings when it moves or disappears.
+
+| GLB | Visible additions | Added triangles | Mounts |
+| --- | --- | ---: | ---: |
+| excavator | Rim webs, hub bolts, boom hoses, bucket edges and cab cameras | 15,916 | 3 |
+| hauler | Wheel hardware, skip fittings, tow points, lights and roof cooler | 16,896 | 2 |
+| mre-reactor | Flanged pipe joints, feed hardware, gauge and tap fittings | 13,264 | 4 |
+| casting-yard | Pour mechanism, drive details and service lines | 11,964 | 2 |
+| cryogenic-farm | Tank collars, handwheels, dial faces and manifolds | 14,540 | 9 |
+| power-hub | Collector contacts, switchgear, thermal panels and vessel details | 18,656 | 27 |
+| landing-system | Ramp hardware, service connections and lander fittings | 11,672 | 3 |
+| habitat | Airlock dogs, grip strips, stair feet, windows and shield fittings | 9,844 | 7 |
+| polar-excavator | Track shoes, rollers, cab sensors, boom hardware and drum tooling | 17,052 | 3 |
+| sublimation-camp | Tent plumbing, connection hardware and controls | 14,080 | 7 |
+| receiver-plant | Dish fittings, receiver pipework and Sabatier hardware | 14,388 | 4 |
+| polar-cryogenic-farm | Vessel fittings and gauges on the polar tank spacing | 14,540 | 9 |
+| polar-power-towers | Truss connections, tracker hardware and collector details | 17,736 | 6 |
+| polar-nuclear-station | Vessel hardware, cable tray, switchgear and radiator fittings | 12,668 | 2 |
+| polar-habitat | Polar hatch, stair supports, windows and sectional shielding | 9,724 | 7 |
+| **All source assemblies** | **One of each with every optional group counted** | **212,940** | **95** |
+
+The table counts index entries divided by three before visibility filtering. All 15 sets of fitments together use 16,600,772 bytes of geometry attributes and indices. Actual draw counts depend on camera range, plant configuration, clones, shadow maps and postprocessing. Custom Site shares geometry across copies and preserves per-instance materials. Low omits the added fittings. Desktop Medium, High and Ultra switch them out at 40, 56 and 85 m with 12% hysteresis. Mobile Medium and High use 40 m, and mobile Ultra uses 56 m. Higher detail levels also add generated surface maps for thermal coverings, machined parts and solar cells. All existing GLBs together still occupy 4,235,492 bytes.
+
+### Terrain, motion and interpretation
+
+- The 240 m build surface meets a stitched terrain apron and a distant ring of ridges. The outer surface is excluded from design picking. Fractured scatter, small impact rims, local grades, regolith grain and polar cliff outcrops use deterministic procedural geometry or textures.
+- Earth moves with the eye to keep its apparent size stable. Stars appear only in dark lighting. Planner hides the sky. Earth, geology and bright-mode fill are illustrative artwork. The scene does not use an orbital ephemeris or a surveyed elevation map.
+- The authored sites add cable supports, inclined slag transport, cooling racks, landing sectors, tank vents and mission markers. The receiver beam meets the offset aperture. Dust follows ballistic paths and vapor uses soft points to avoid opaque ambient-occlusion squares.
+- Reduced motion starts the vehicles at separate working positions. Animated chassis pitch and roll use local ground samples. The original baked wheel and track meshes remain rigid relative to each chassis. The added details, plant spacing and movements illustrate the process and carry no mass, power or validated vehicle-dynamics claims.
+- Equipment focus fits the visible mesh bounds into the space around the inspector. It accounts for asset position, hidden alternatives and whether the inspector sits below or beside the view.
+
+### Reproducing the review
+
+Run the normal build and serve the production app. Set `CHROME_PATH` and run `node scripts/capture-hardware.mjs http://127.0.0.1:4173/selene-isru/` against that preview to capture the seven equipment views above. The script uses the existing opt-in capture clock at time zero. It writes the WebGL canvas directly to JPEG.
+
+Run `pnpm ci` for the engineering parity checks, compressed GLB tests, camera projections, sky states, terrain seams, app tests, production build and lint. Run `node scripts/audit-visual-assets.mjs --check` for the original GLB rig audit. The [Custom Site browser evidence](performance/custom-site-release.json) covers desktop placement, import, switching views, persistence, export and mobile review. Existing videos document earlier builds.
+
+## Prior Blender export milestone
+
 Baseline: `main` at `4f21849`. Implementation branch: `codex/visuals-3d-improvements`.
 
 All 15 existing runtime equipment assets have been regenerated from their checked-in procedural Blender sources. This is an integrated rendering and asset-pipeline update, not a replacement simulation or a set of standalone showcase models. Engine equations, dimensions in the engineering catalog, equipment IDs, planner ports, connection topology, instance caps, and study formats are unchanged.

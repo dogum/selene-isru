@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { attachHardware, finishEquipment, inspectionRange, type DetailLevel } from "./detail";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -38,6 +39,9 @@ const URLS: Record<string, string> = {
 };
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// Keep one extra hierarchy per distinct equipment type. Clones share the
+// mounted geometry but own visibility, materials and LOD state.
+const detailed = new WeakMap<THREE.Group, THREE.Group>();
 const templates = new Map<string, Promise<THREE.Group | null>>();
 
 export type CustomAssetRenderStatus =
@@ -144,7 +148,8 @@ export class CustomAssetModel {
   constructor(
     kind: string,
     onReady: () => void,
-    loadDetailed = true
+    loadDetailed = true,
+    detailLevel: DetailLevel = 2
   ) {
     const placeholder = placeholderModel();
     this.placeholder = placeholder.group;
@@ -168,8 +173,21 @@ export class CustomAssetModel {
         onReady();
         return;
       }
-      const scene = cloneSkeleton(template) as THREE.Group;
+      let source = template;
+      if (detailLevel > 0) {
+        let enhanced = detailed.get(template);
+        if (!enhanced) {
+          enhanced = cloneSkeleton(template) as THREE.Group;
+          attachHardware(enhanced, 2);
+          detailed.set(template, enhanced);
+        }
+        source = enhanced;
+      }
+      const scene = cloneSkeleton(source) as THREE.Group;
       scene.traverse((object) => {
+        if (object instanceof THREE.LOD && object.name === "Inspection detail") {
+          object.levels[1].distance = inspectionRange[detailLevel];
+        }
         const mesh = object as THREE.Mesh;
         if (!mesh.isMesh) {
           return;
@@ -182,6 +200,7 @@ export class CustomAssetModel {
           this.materials.push(mesh.material);
         }
       });
+      finishEquipment(scene, detailLevel);
       this.removePlaceholder();
       this.group.add(scene);
       this.setStatus("loaded");
