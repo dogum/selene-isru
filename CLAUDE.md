@@ -494,6 +494,7 @@ in `assets/ASSET_LICENSES.md`.
 | Sabatier plant mass on methane, NASA Mars block calibration, reactor-alone cross-check | v0.13 anchors in `regression.test.ts` / `test_regression.py`, `kleinhenz-paz-2017-sabatier-block` in `external-benchmarks.test.ts` |
 | Electrolysis balance of plant, NASA electrolyzer calibration, DOE PEM cross-check | v0.14 anchors in `regression.test.ts` / `test_regression.py`, `doe-pem-electrolysis-bop` in `external-benchmarks.test.ts` |
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
+| README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
 | Moon Base ridge site: camp load on the plant's power, smaller landers, NASA phases, camp study's masses, rail, tour, scene counts | v0.38 anchors in `regression.test.ts` / `test_regression.py`, `colozza-2020-base-camp` in `external-benchmarks.test.ts`, `moon-base.test.tsx` |
 | Dust on the solar arrays: natural rate, landings by distance against NASA CR-4404, cleaning, pads stopping it, radiators left alone | v0.37 anchors in `regression.test.ts` / `test_regression.py`, `katzan-edwards-1991-landing-dust` in `external-benchmarks.test.ts`, `array-dust.test.tsx` |

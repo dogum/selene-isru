@@ -20,8 +20,9 @@ Size: **S** a day or less, **M** a phase like v0.9, **L** more than one phase.
 
 | # | Item | Size | Source in hand | From |
 |---|---|---|---|---|
-| 1 | **Terrain attenuation, and the converters' mass and heat.** A dose credit for terrain beyond the line-of-sight horizon, which v0.29 computes and notes but does not credit; the converters' own mass by form and their radiators, the outpost's control power and auxiliary loads; and the hole's digging energy and spoil. | M | terrain attenuation unsourced; Mason 2006 (NASA/TM-2006-214120) PMAD radiators at 333 K and 500 W control power; Oleson 2022 (NASA/TM-20220012395) Metcalf converter masses | v0.29, v0.30 |
-| 2 | **A Brayton converter designed once, and the gas cooler and radiator by temperature.** A design-point pressure ratio the converter then runs off-design from; a gas cooler sized by its effectiveness and mass in place of the fitted 50 K approach; and a radiator areal mass that rises above about 400 K, where heat pipes change working fluid. | M | Fuller 2010 (NASA/CR-2010-215673) off-design maps; Mason 2006 (NASA/TM-2006-214120) | v0.24 |
+| 1 | **Sources for the default plant.** The molten regolith reactor carries most of the model's uncited inputs: current efficiency, melt viscosity and conductivity, current density, heat of fusion, and reactor mass per kg/day. 96 of 258 inputs have no published source, 21 of them here. | M | named, not yet read: Schreiner 2015 (MIT thesis) and Sibille & Dominguez 2012 reactor sizing; Sirk, Sadoway & Sibille 2010 cell data | README source count, v0.2 |
+| 2 | **Terrain attenuation, and the converters' mass and heat.** A dose credit for terrain beyond the line-of-sight horizon, which v0.29 computes and notes but does not credit; the converters' own mass by form and their radiators, the outpost's control power and auxiliary loads; and the hole's digging energy and spoil. | M | terrain attenuation unsourced; Mason 2006 (NASA/TM-2006-214120) PMAD radiators at 333 K and 500 W control power; Oleson 2022 (NASA/TM-20220012395) Metcalf converter masses | v0.29, v0.30 |
+| 3 | **A Brayton converter designed once, and the gas cooler and radiator by temperature.** A design-point pressure ratio the converter then runs off-design from; a gas cooler sized by its effectiveness and mass in place of the fitted 50 K approach; and a radiator areal mass that rises above about 400 K, where heat pipes change working fluid. | M | Fuller 2010 (NASA/CR-2010-215673) off-design maps; Mason 2006 (NASA/TM-2006-214120) | v0.24 |
 
 ## Model depth, larger
 
@@ -59,7 +60,6 @@ Size: **S** a day or less, **M** a phase like v0.9, **L** more than one phase.
 | Item | From |
 |---|---|
 | MLI coefficient and unit pair benchmarked against heat-flux cases (open benchmark `mli-layer-density-units`) | v0.2, v0.3 |
-| MRE polarization and transport calibrated against cell data | v0.2, v0.3 |
 | Stream-specific tanks: pressure vessels, minimum sizes, redundancy | v0.3 |
 | Polar purification and water cleanup, heterogeneous assay, transient bed heating | v0.3, v0.6 |
 | Site-trace uncertainty and comparison of location and height alternatives | v0.3 |
