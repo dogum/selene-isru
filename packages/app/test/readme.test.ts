@@ -1,0 +1,48 @@
+// @vitest-environment node
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { PARAM_META, simulate, type SimParams } from "@selene-isru/engine";
+import { describe, expect, it } from "vitest";
+
+const root = new URL("../../../", import.meta.url);
+const readme = readFileSync(fileURLToPath(new URL("README.md", root)), "utf8").replace(/\s+/g, " ");
+const run = (params: Partial<SimParams>) => simulate(params);
+const kw = (params: Partial<SimParams>) => `${Math.round(run(params).energy.gridPowerW / 1000)} kW`;
+const tonnes = (kg: number) => `${kg >= 100_000 ? Math.round(kg / 1000) : (kg / 1000).toFixed(1)} t`;
+
+describe("README", () => {
+  it("quotes what the engine computes today", () => {
+    const equator = run({});
+    const ridge = run({ site: "ridge" });
+    const ilmenite = run({ equatorialProcess: "ilmenite" });
+    for (const claim of [
+      `draws ${kw({})}, and the power plant is ${tonnes(equator.power.nuclearMassKg)} of the ${tonnes(equator.logistics.totalInfraMassKg)} landed`,
+      `fission weighs ${tonnes(equator.power.nuclearMassKg)}`,
+      `weighs ${tonnes(equator.power.solarMassKg)} at the equator and ${tonnes(ridge.power.solarMassKg)} on the`,
+      `needs ${kw({ equatorialProcess: "ilmenite" })} but lands ${tonnes(ilmenite.logistics.totalInfraMassKg)} and a second lander`,
+      `day ${Math.ceil(equator.campaign.paybackDays!)} to day ${Math.ceil(ilmenite.campaign.paybackDays!)}`,
+      `takes ${kw({ site: "polar", chiIce: 0.1 })} where`,
+      `and ${kw({ site: "polar", chiIce: 0.01 })} where`
+    ]) {
+      expect(readme).toContain(claim);
+    }
+    expect(ilmenite.logistics.nMissions).toBe(2);
+    const blocked = (params: Partial<SimParams>) => Math.round((1 - run(params).power.arrayDustTransmittance) * 100);
+    expect(readme).toContain(`block ${blocked({ nDustLandingsPerYear: 2, dArrayLandingKm: 1 })}% of an array's light`);
+    expect(readme).toContain(`own dust blocks ${blocked({})}%`);
+  });
+
+  it("counts the inputs that have no published source", () => {
+    const sources = Object.values(PARAM_META).map((meta) => meta.source);
+    const assumed = sources.filter((source) =>
+      /^spec|assumption|engineering estimate|uncited/i.test(source) && !/NTRS|doi|AIAA|NASA\/|http/.test(source)
+    );
+    expect(readme).toContain(`${assumed.length} of the ${sources.length} are design assumptions`);
+  });
+
+  it("links only to files that exist", () => {
+    const links = [...readme.matchAll(/\]\((?!https?:|#)([^)#]+)/g)].map((match) => match[1]!);
+    expect(links.length).toBeGreaterThan(50);
+    expect(links.filter((link) => !existsSync(fileURLToPath(new URL(link, root))))).toEqual([]);
+  });
+});
