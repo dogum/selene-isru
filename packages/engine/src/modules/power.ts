@@ -28,6 +28,9 @@ export interface PowerOutput {
   nuclearSpecificKgPerKw: number;
   pCritW: number;
   pCritDynamicW: number;
+  beamHardwareKg: number;
+  beamReceiverM2: number;
+  beamLinks: number;
   beamedFloorPowerW: number | null;
   beamDeliveryMarginW: number | null;
   solarDeliveredCapacityW: number;
@@ -621,17 +624,7 @@ export function simulatePower(
   const Pgrid = gridPowerW;
   const activeProfile = profile ?? resolvePolarProfile(params).profile;
   const { dayHours, nightHours } = siteCycleHours(params, activeProfile);
-  const beamTransfer =
-    params.site === "polar"
-      ? beamEfficiency(
-          params.w0Beam,
-          params.thetaDivBeam,
-          params.zCraterDrop,
-          params.rReceiver,
-          params.etaEmitter,
-          params.etaPvReceiver
-        )
-      : 1;
+  const beamTransfer = params.site === "polar" ? beamEfficiency(params) : 1;
   const deliveryEfficiency = params.etaWire * beamTransfer;
   const Parray =
     Pgrid / deliveryEfficiency +
@@ -642,7 +635,8 @@ export function simulatePower(
   const solarArrayM2 = Parray / Math.max(1e-9, solarDenominator);
   const EstorageWh = (Pgrid * nightHours) / (params.DoD * params.etaDischarge);
   const Mstorage = EstorageWh / params.SEstorage;
-  const solarMassKg = params.Rarray * (Parray / 1000) + Mstorage;
+  const beam = params.site === "polar" ? beamHardware(params, Parray) : NO_BEAM;
+  const solarMassKg = params.Rarray * (Parray / 1000) + Mstorage + beam.massKg;
   const betaSolar = solarMassKg / (Pgrid / 1000);
 
   const etaTherm = fissionEfficiency(params);
@@ -765,17 +759,21 @@ export function simulatePower(
 
   const beamedFloorPowerW =
     params.site === "polar" && architecture === "solar"
-      ? beamedPowerW(
-          Parray,
-          params.w0Beam,
-          params.thetaDivBeam,
-          params.zCraterDrop,
-          params.rReceiver,
-          params.etaEmitter,
-          params.etaPvReceiver
-        ) * params.etaWire
+      ? Parray * beamEfficiency(params) * params.etaWire
       : null;
   const beamDeliveryMarginW = beamedFloorPowerW === null ? null : beamedFloorPowerW - Pgrid;
+
+  if (beamedFloorPowerW !== null && beam.links > 1) {
+    warnings.push({
+      id: "beam-links",
+      severity: "info",
+      module: "power",
+      message:
+        "NASA's beaming station design sends one 3 kW beam to a 1 kW user; this plant needs many such beams at once, at no economy of scale.",
+      value: beam.links,
+      limit: 1
+    });
+  }
 
   if (beamDeliveryMarginW !== null && beamDeliveryMarginW < -1e-6) {
     warnings.push({
@@ -809,6 +807,9 @@ export function simulatePower(
     nuclearSpecificKgPerKw: alphaWithRadiator,
     pCritW: pCrit === null ? 0 : pCrit * 1000,
     pCritDynamicW: pCritDynamic === null ? 0 : pCritDynamic * 1000,
+    beamHardwareKg: beam.massKg,
+    beamReceiverM2: beam.receiverM2,
+    beamLinks: beam.links,
     beamedFloorPowerW,
     beamDeliveryMarginW,
     solarDeliveredCapacityW,
@@ -820,27 +821,37 @@ export function simulatePower(
   };
 }
 
-export function beamEfficiency(
-  w0Beam: number,
-  thetaDivBeam: number,
-  zCraterDrop: number,
-  rReceiver: number,
-  etaEmitter: number,
-  etaPvReceiver: number
-): number {
-  const wBeam = w0Beam + thetaDivBeam * zCraterDrop;
-  const etaGeo = 1 - Math.exp((-2 * rReceiver ** 2) / wBeam ** 2);
-  return etaEmitter * etaGeo * etaPvReceiver;
+/**
+ * Fraction of a laser beam its receiver collects [1]. The optics focus the beam
+ * to a spot the receiver just overfills (fBeamSpotFill, which spreads the light
+ * enough for the cells to stay cool); past the range where diffraction alone
+ * is wider than that, the spot grows and more of the beam misses.
+ */
+export function beamCapture(params: SimParams): number {
+  const focused = params.rReceiver / PHYSICAL_CONSTANTS.fBeamSpotFill.value;
+  const diffraction = params.w0Beam + params.thetaDivBeam * params.zCraterDrop;
+  const spot = Math.max(focused, diffraction);
+  return 1 - Math.exp((-2 * params.rReceiver ** 2) / spot ** 2);
 }
 
-export function beamedPowerW(
-  ParrayRimW: number,
-  w0Beam: number,
-  thetaDivBeam: number,
-  zCraterDrop: number,
-  rReceiver: number,
-  etaEmitter: number,
-  etaPvReceiver: number
-): number {
-  return ParrayRimW * beamEfficiency(w0Beam, thetaDivBeam, zCraterDrop, rReceiver, etaEmitter, etaPvReceiver);
+/** Rim electrical power to crater-floor electrical power, before the floor's wiring [1]: laser × capture × cell packing × cells. */
+export function beamEfficiency(params: SimParams): number {
+  return params.etaEmitter * beamCapture(params) * params.etaCellPacking * params.etaPvReceiver;
+}
+
+const NO_BEAM = { massKg: 0, receiverM2: 0, links: 0 };
+
+/**
+ * Lasers and receivers for a rim array's output [W]. The lasers scale with the
+ * beam they emit and the receivers with the area that keeps their cells at
+ * temperature; a beam link is one receiver of radius rReceiver.
+ */
+export function beamHardware(params: SimParams, rimPowerW: number): { massKg: number; receiverM2: number; links: number } {
+  const beamW = rimPowerW * params.etaEmitter;
+  const receiverM2 = (beamW * beamCapture(params)) / params.IbeamReceiver;
+  return {
+    massKg: params.kLaserKgPerKw * (beamW / 1000) + params.kBeamReceiverKgPerM2 * receiverM2,
+    receiverM2,
+    links: Math.ceil(receiverM2 / (Math.PI * params.rReceiver ** 2) - 1e-9)
+  };
 }

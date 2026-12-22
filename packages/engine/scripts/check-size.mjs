@@ -32,7 +32,11 @@ const dist = fileURLToPath(new URL("../dist", import.meta.url));
 // radiator span, the shield against separation and burial, and the cable to
 // the outpost designed for its voltage, each with its cited inputs. Still zero
 // runtime dependencies.
-const limitBytes = 240 * 1024;
+// 240 -> 256 KiB (v0.28-v0.33 transmission, strings, and beaming): AC cables
+// and the converters at each end, power strings, thermoelectric conversion,
+// and the laser beam's hardware and receivers, each with its cited inputs.
+// Still zero runtime dependencies.
+const limitBytes = 256 * 1024;
 
 function jsSize(dir) {
   let total = 0;

@@ -132,6 +132,11 @@ export const SITE_ONLY_PARAMS: Partial<Record<keyof SimParams, SiteMode>> = {
   rReceiver: "polar",
   etaEmitter: "polar",
   etaPvReceiver: "polar",
+  etaCellPacking: "polar",
+  w0Beam: "polar",
+  kLaserKgPerKw: "polar",
+  kBeamReceiverKgPerM2: "polar",
+  IbeamReceiver: "polar",
   // Only the polar pit mine strips overburden to reach its ore.
   overburdenRatio: "polar"
 };

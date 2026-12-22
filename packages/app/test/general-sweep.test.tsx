@@ -92,7 +92,7 @@ describe("general sweep", () => {
 
   it("offers outputs this case reports as null, since a sweep can make them numeric", () => {
     // the polar reference plant: the automatic choice powers it with fission, so no beamed floor power
-    const nuclear: SimParams = polar;
+    const nuclear: SimParams = { ...polar, kLaserKgPerKw: 5 };
     const live = simulate(nuclear);
     expect(live.power.architecture).toBe("nuclear");
     expect(live.power.beamedFloorPowerW).toBeNull();
@@ -103,7 +103,7 @@ describe("general sweep", () => {
     expect(live.ilmenite).toBeNull();
     expect(paths.some((path) => path.startsWith("ilmenite."))).toBe(false);
 
-    // a small enough plant is lighter on solar, which beams power to the floor
+    // v0.33 charges the lasers, so solar needs light ones to win: a small enough plant then beams power to the floor
     const target = sweepInputs(nuclear).find((input) => input.key === "targetKgPerDay")!;
     const run = runSweep(nuclear, { ...target, log: true }, null, "power.beamedFloorPowerW");
     expect(simulate({ ...nuclear, targetKgPerDay: target.min }).power.architecture).toBe("solar");

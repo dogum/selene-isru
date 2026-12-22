@@ -12,14 +12,14 @@ describe("tour captions follow the engine", () => {
     const params = { ...DEFAULTS, site: "polar" as const };
     expect(simulate(params).power.architecture).toBe("nuclear");
     expect(caption(0, params)).toMatch(/fission plant is lighter/);
-    expect(caption(1, params)).toMatch(/solar alternative\. Beaming delivers only 24%/);
+    expect(caption(1, params)).toMatch(/solar alternative\. Beaming delivers only 17%/);
   });
 
   it("narrate rim solar when the engine selects it", () => {
-    // Free night storage and a cheap array make the solar option the lighter one.
-    const params = { ...DEFAULTS, site: "polar" as const, polarLongestShadowHours: 1, polarIlluminationFraction: 0.95, Rarray: 5, SEstorage: 1500, kConversionKgPerKwe: 60 };
+    // Free night storage, a cheap array, and light lasers make the solar option the lighter one.
+    const params = { ...DEFAULTS, site: "polar" as const, polarLongestShadowHours: 1, polarIlluminationFraction: 0.95, Rarray: 5, kLaserKgPerKw: 5, SEstorage: 1500, kConversionKgPerKwe: 60 };
     expect(simulate(params).power.architecture).toBe("solar");
     expect(caption(0, params)).toMatch(/rim solar power feeds/);
-    expect(caption(1, params)).toMatch(/beamed to the floor at 24% delivery/);
+    expect(caption(1, params)).toMatch(/beamed to the floor at 17% delivery/);
   });
 });

@@ -485,6 +485,13 @@ export const PHYSICAL_CONSTANTS = {
     "description": "Separation at which MshieldKg is quoted",
     "source": "Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, Sec. IV.B: crew habitat boundary 1 km from the reactor"
   },
+  "fBeamSpotFill": {
+    "value": 1.02,
+    "unit": "1",
+    "kind": "physical",
+    "description": "Receiver radius over the 1/e^2 radius of the beam spot focused on it",
+    "source": "Oleson et al. 2026 (NASA GRC, NTRS 20260007688), Design of a Surface-to-Surface Laser Power Transmission System for a Lunar Base: a 1.02 m receiver on a 1 m spot collects 87.5% of the beam"
+  },
   "densityFEPKgPerM3": {
     "value": 2150,
     "unit": "kg/m^3",
@@ -1542,17 +1549,17 @@ export const PARAM_META = {
     "kind": "parameter",
     "group": "power",
     "description": "Array-to-load wiring efficiency",
-    "source": "spec"
+    "source": "spec; NASA's beamed receiver assumes 95% power management (NTRS 20260007688)"
   },
   "etaRoundTrip": {
-    "value": 0.6,
-    "min": 0.3,
-    "max": 0.9,
+    "value": 0.38,
+    "min": 0.2,
+    "max": 0.95,
     "unit": "1",
     "kind": "parameter",
     "group": "power",
-    "description": "Night storage round-trip efficiency",
-    "source": "spec"
+    "description": "Night storage round-trip efficiency: a hydrogen/oxygen regenerative fuel cell with its balance of plant",
+    "source": "Smith et al. 2022 (NASA GRC, NTRS 20220010931), Lunar South Pole Regenerative Fuel Cell System Efficiency Analysis: 31.7% at 1 kW, 36.3% at 25 kW; Smith et al. 2022 (NASA/TM-20210014627), equator: 38.1% at 1,500 psi and 41.3% at 500 psi"
   },
   "etaCell": {
     "value": 0.3,
@@ -1611,8 +1618,8 @@ export const PARAM_META = {
     "unit": "Wh/kg",
     "kind": "parameter",
     "group": "power",
-    "description": "Specific energy of regenerative fuel-cell storage",
-    "source": "spec"
+    "description": "Specific energy of regenerative fuel-cell storage, before depth of discharge and discharge efficiency",
+    "source": "spec; cross-checked against NASA's regenerative fuel cells at 10-50 kW: 490-525 Wh/kg net at the pole (NTRS 20220010931) and 560-600 at the equator (NASA/TM-20210014627), where this input nets 456 after DoD and etaDischarge"
   },
   "Rarray": {
     "value": 20,
@@ -2097,24 +2104,24 @@ export const PARAM_META = {
     "source": "spec"
   },
   "w0Beam": {
-    "value": 0.05,
-    "min": 0.05,
-    "max": 0.05,
+    "value": 0.025,
+    "min": 0.01,
+    "max": 0.25,
     "unit": "m",
     "kind": "parameter",
     "group": "power",
-    "description": "Initial beam waist",
-    "source": "spec"
+    "description": "Beam radius at the transmitter's optics",
+    "source": "Oleson et al. 2026 (NASA GRC, NTRS 20260007688), Design of a Surface-to-Surface Laser Power Transmission System for a Lunar Base: 5 cm main beam diameter from a 10 cm aperture"
   },
   "thetaDivBeam": {
-    "value": 0.000005,
+    "value": 0.0000164,
     "min": 0.000001,
     "max": 0.0001,
     "unit": "rad",
     "kind": "parameter",
     "group": "power",
-    "description": "Beam divergence angle",
-    "source": "spec"
+    "description": "Diffraction-limited beam divergence half-angle: M^2 lambda / (pi w0)",
+    "source": "Oleson et al. 2026 (NASA GRC, NTRS 20260007688), Design of a Surface-to-Surface Laser Power Transmission System for a Lunar Base: M^2 = 1.2 at 1.07 um from a 5 cm beam"
   },
   "zCraterDrop": {
     "value": 4200,
@@ -2127,14 +2134,14 @@ export const PARAM_META = {
     "source": "spec"
   },
   "rReceiver": {
-    "value": 0.5,
+    "value": 0.51,
     "min": 0.1,
     "max": 5,
     "unit": "m",
     "kind": "parameter",
     "group": "power",
-    "description": "Receiver radius for beamed power capture",
-    "source": "spec"
+    "description": "Radius of one beamed-power receiver",
+    "source": "Oleson et al. 2026 (NASA GRC, NTRS 20260007688), Design of a Surface-to-Surface Laser Power Transmission System for a Lunar Base: 1.02 m receiver diameter"
   },
   "etaEmitter": {
     "value": 0.5,
@@ -2143,18 +2150,58 @@ export const PARAM_META = {
     "unit": "1",
     "kind": "parameter",
     "group": "power",
-    "description": "Beam emitter efficiency",
-    "source": "spec"
+    "description": "Laser electrical-to-optical efficiency",
+    "source": "Oleson et al. 2026 (NASA GRC, NTRS 20260007688), Design of a Surface-to-Surface Laser Power Transmission System for a Lunar Base: 50%, diode-pumped fibre laser at 1.07 um"
   },
   "etaPvReceiver": {
-    "value": 0.5,
+    "value": 0.48,
     "min": 0.3,
     "max": 0.7,
     "unit": "1",
     "kind": "parameter",
     "group": "power",
-    "description": "Beam receiver photovoltaic efficiency",
-    "source": "spec"
+    "description": "Laser receiver photovoltaic cell efficiency",
+    "source": "Oleson et al. 2026 (NASA GRC, NTRS 20260007688), Design of a Surface-to-Surface Laser Power Transmission System for a Lunar Base: 48%, InGaAs cells at 1.07 um and about 90 C"
+  },
+  "etaCellPacking": {
+    "value": 0.85,
+    "min": 0.5,
+    "max": 1,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Fraction of a beam receiver's area covered by cells",
+    "source": "Oleson et al. 2026 (NASA GRC, NTRS 20260007688), Design of a Surface-to-Surface Laser Power Transmission System for a Lunar Base: 85% packing factor"
+  },
+  "kLaserKgPerKw": {
+    "value": 98,
+    "min": 2,
+    "max": 300,
+    "unit": "kg/kW",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Laser and beam-director mass per kW of emitted beam",
+    "source": "Oleson et al. 2026 (NASA GRC, NTRS 20260007688), Design of a Surface-to-Surface Laser Power Transmission System for a Lunar Base: 293.8 kg laser system for a 3 kW beam, two lasers for single-fault tolerance, before growth"
+  },
+  "kBeamReceiverKgPerM2": {
+    "value": 30.6,
+    "min": 2,
+    "max": 100,
+    "unit": "kg/m^2",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Beam receiver mass per area: cells, structure, and gimbal",
+    "source": "Oleson et al. 2026 (NASA GRC, NTRS 20260007688), Design of a Surface-to-Surface Laser Power Transmission System for a Lunar Base: 25 kg for a 1.02 m gimballed receiver (0.817 m^2)"
+  },
+  "IbeamReceiver": {
+    "value": 3215,
+    "min": 500,
+    "max": 20000,
+    "unit": "W/m^2",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Beam power a receiver may collect per area, set by its cell temperature",
+    "source": "Oleson et al. 2026 (NASA GRC, NTRS 20260007688), Design of a Surface-to-Surface Laser Power Transmission System for a Lunar Base: 2,627 W on a 1.02 m receiver, about 3,200 W/m^2, keeps the cells near 85 C"
   },
   "M0leo": {
     "value": 1100000,
@@ -2874,7 +2921,7 @@ export const DEFAULTS = {
   "polarProfileMode": "scalar",
   "polarProfileData": "",
   "etaWire": 0.95,
-  "etaRoundTrip": 0.6,
+  "etaRoundTrip": 0.38,
   "etaCell": 0.3,
   "thetaSun": 0.262,
   "Fdegrade": 0.85,
@@ -2930,12 +2977,16 @@ export const DEFAULTS = {
   "kRadiatorKgPerM2": 3.87,
   "dSolar": 0.05,
   "dNuclear": 0.01,
-  "w0Beam": 0.05,
-  "thetaDivBeam": 0.000005,
+  "w0Beam": 0.025,
+  "thetaDivBeam": 0.0000164,
   "zCraterDrop": 4200,
-  "rReceiver": 0.5,
+  "rReceiver": 0.51,
   "etaEmitter": 0.5,
-  "etaPvReceiver": 0.5,
+  "etaPvReceiver": 0.48,
+  "etaCellPacking": 0.85,
+  "kLaserKgPerKw": 98,
+  "kBeamReceiverKgPerM2": 30.6,
+  "IbeamReceiver": 3215,
   "M0leo": 1100000,
   "dvTotal": 5900,
   "IspLander": 380,

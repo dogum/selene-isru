@@ -542,6 +542,48 @@
       "modelSimplification": "Cross-check only: grinding alone is well under the calibrated 169 kJ/kg, which also carries the fine screens, magnetic separation, and handling."
     },
     {
+      "id": "oleson-2026-laser-beaming",
+      "kind": "calibration",
+      "quantity": "End-to-end efficiency, receiver, and hardware mass of NASA's lunar laser power beaming station",
+      "inputs": {
+        "laserInputW": 6000,
+        "beamW": 3000,
+        "usableW": 1023,
+        "endToEnd": 0.167,
+        "collectedW": 2627,
+        "laserSystemKg": 293.8,
+        "receiverKg": 25,
+        "designRangeM": 25000
+      },
+      "expected": 0.1705,
+      "unit": "1",
+      "relativeTolerance": 0.006,
+      "source": "Oleson et al. 2026, Design of a Surface-to-Surface Laser Power Transmission System for a Lunar Base, NASA GRC (NTRS 20260007688)",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20260007688",
+      "sourceLocator": "Slides 9 (efficiency chain), 14 (receiver), 15-16 (laser and optics), 21 (mass list)",
+      "modelSimplification": "One 3 kW beam scaled linearly to the plant's power. The beam station's thermal control, mast, electronics, and communications are not charged, nor growth allowance. The slide's rounded chain gives 16.7%; its receiver slide's 1,023 W from 6 kW gives 17.05%."
+    },
+    {
+      "id": "smith-2022-regenerative-fuel-cell",
+      "kind": "comparison",
+      "quantity": "Round-trip efficiency and net specific energy of lunar regenerative fuel cells at 10-50 kW",
+      "inputs": {
+        "poleRoundTrip10kW": 0.348,
+        "poleRoundTrip50kW": 0.366,
+        "equatorRoundTrip500psi": 0.413,
+        "equatorRoundTrip1500psi": 0.381,
+        "goalRoundTrip": 0.55,
+        "poleNetWhPerKgLow": 490,
+        "equatorCylindricalNetWhPerKg": 400
+      },
+      "expected": "round trip within 0.348-0.413; net specific energy at or below NASA's pole figures",
+      "unit": "1",
+      "source": "Smith et al. 2022, Lunar South Pole Regenerative Fuel Cell System Efficiency Analysis (NTRS 20220010931), and Lunar Equator Regenerative Fuel Cell System Efficiency Analysis (NASA/TM-20210014627)",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20220010931",
+      "sourceLocator": "Pole Figs. 4 and 5; equator Fig. 24 and its efficiency table; specific energies read from the figures",
+      "modelSimplification": "One efficiency for both sites and every scale. NASA's analytical system models, not test data; below about 5 kW its fuel cells do worse than this default."
+    },
+    {
       "id": "mli-layer-density-units",
       "kind": "open",
       "quantity": "MLI layer-density coefficient/unit pairing",

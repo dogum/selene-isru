@@ -31,7 +31,7 @@ packages/engine              TypeScript physics engine (zero runtime deps, pure 
   src/site-design/             Custom Site: schema, catalog, connections, placement,
                                validate, evaluate (TS-only screening layer)
   scripts/gen-constants.ts     codegen + `--check` mode used by CI
-  scripts/check-size.mjs       240 KiB ratchet on built JS output (see below)
+  scripts/check-size.mjs       256 KiB ratchet on built JS output (see below)
   test/                        parity, conservation, regression, benchmarks, site-design
 packages/app                 React 18 + Three.js frontend (Vite)
   src/state/store.ts           zustand store: setParam → simulate() → render + URL sync
@@ -179,7 +179,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`beamEfficiency`, `braytonCycle`, `braytonCycleAt`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorHoleKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
+`beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorHoleKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -220,7 +220,7 @@ consume it, test the agreement — over duplicating an expression into the UI.
 
 - Zero runtime dependencies, pure ESM, strict TS (`exactOptionalPropertyTypes`,
   `noUncheckedIndexedAccess`).
-- `scripts/check-size.mjs` enforces a **240 KiB** comment/whitespace-stripped JS
+- `scripts/check-size.mjs` enforces a **256 KiB** comment/whitespace-stripped JS
   budget. See [Size budget](#the-size-budget-is-a-ratchet-not-a-ceiling) — it is
   a tripwire against accidental bulk, not a load-time target.
 - **Units are mixed and explicitly annotated — there is no SI invariant, not
@@ -249,7 +249,7 @@ consume it, test the agreement — over duplicating an expression into the UI.
 #### The size budget is a ratchet, not a ceiling
 
 `limitBytes` in `check-size.mjs` is not derived from a load-time target or any
-measurement. It has been raised ten times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 KiB —
+measurement. It has been raised eleven times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 KiB —
 each time to a round number just above what the engine then weighed, with a
 comment naming the feature that caused the growth. Nothing breaks one KiB over;
 `three.js` alone is roughly 9× the whole engine, so the engine has never been
@@ -260,7 +260,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~244 KB of ~246 KB. A ratchet
+The current build sits at ~248 KB of ~262 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -469,6 +469,7 @@ in `assets/ASSET_LICENSES.md`.
 | Sabatier plant mass on methane, NASA Mars block calibration, reactor-alone cross-check | v0.13 anchors in `regression.test.ts` / `test_regression.py`, `kleinhenz-paz-2017-sabatier-block` in `external-benchmarks.test.ts` |
 | Electrolysis balance of plant, NASA electrolyzer calibration, DOE PEM cross-check | v0.14 anchors in `regression.test.ts` / `test_regression.py`, `doe-pem-electrolysis-bop` in `external-benchmarks.test.ts` |
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
+| Storage round trip and laser beaming at NASA's designs, lasers and receivers charged, small polar plant flips to fission | v0.33 anchors in `regression.test.ts` / `test_regression.py`, `oleson-2026-laser-beaming` and `smith-2022-regenerative-fuel-cell` in `external-benchmarks.test.ts`, `tour-captions.test.ts` |
 | Stirling fraction of Carnot with temperature, thermoelectric converter, string masses refit at Mason 2025's efficiencies, crossover disclosure | v0.32 anchors in `regression.test.ts` / `test_regression.py`, `mason-2006-lunar-stirling`, `mason-2006-thermoelectric` and `mason-2025-power-strings` in `external-benchmarks.test.ts`, `fission-converter.test.tsx` |
 | Power strings: layout switch, fixed mass per string by converter, spare capacity with its radiator, Stirling/Brayton crossover | v0.31 anchors in `regression.test.ts` / `test_regression.py`, `mason-2025-power-strings` in `external-benchmarks.test.ts`, `fission-converter.test.tsx` |
 | Transmission converters by form and converter, AC default, Mason 2001 refit, buried reactor's hole in fleet time, skin-depth note | v0.30 anchors in `regression.test.ts` / `test_regression.py`, `nasa-fsp-pmad-chain` and `mason-2006-reactor-excavation` in `external-benchmarks.test.ts`, `fission-converter.test.tsx`, `campaign-panel.test.tsx` |
@@ -553,7 +554,8 @@ script run on a clean checkout at all.
   `model-shield-separation-v025.md` → `model-shield-burial-v026.md` →
   `model-cable-voltage-v027.md` → `model-ac-transmission-v028.md` →
   `model-siting-horizon-v029.md` → `model-excavation-converters-v030.md` →
-  `model-power-strings-v031.md` → `model-stirling-te-v032.md`) is
+  `model-power-strings-v031.md` → `model-stirling-te-v032.md` →
+  `model-storage-beaming-v033.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -666,6 +668,9 @@ script run on a clean checkout at all.
   Stirling whose fraction of Carnot rises with its temperature ratio, a static
   thermoelectric converter, the string masses refit at Mason 2025's own
   efficiencies, and the crossover that refit discloses.
+- [`docs/model-storage-beaming-v033.md`](docs/model-storage-beaming-v033.md) —
+  the solar option's fuel cell storage and laser beam at NASA's designs, and
+  the lasers and receivers a beamed polar plant has to land.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),
