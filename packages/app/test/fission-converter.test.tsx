@@ -82,6 +82,21 @@ describe("fission converter (v0.23)", () => {
     expect(parseParams("fissionSiting=underground")).toEqual({});
   });
 
+  it("offers a regolith berm, reading only its own shield and ring (v0.34)", () => {
+    const berm: SimParams = { ...DEFAULTS, fissionSiting: "berm", dSeparationKm: 0.15 };
+    expect(shown(berm)).toEqual(expect.arrayContaining(["MshieldBermKg", "hReactorBermM", "rReactorBermM", "nShieldDistance"]));
+    for (const key of ["MshieldKg", "MshieldBuriedKg", "dReactorHoleM"] as const) {
+      expect(shown(berm)).not.toContain(key);
+      expect(inputActivity(berm, key).activity).toBe("no-effect");
+    }
+    for (const key of ["MshieldBermKg", "hReactorBermM", "rReactorBermM"] as const) expect(shown(brayton)).not.toContain(key);
+    render(<ControlGroups />);
+    fireEvent.click(screen.getByRole("button", { name: /^\W*Power$/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: /REACTOR SITING/ }), { target: { value: "berm" } });
+    expect(screen.getByText(/A ring of heaped regolith/)).toBeTruthy();
+    expect(parseParams(serializeParams(berm))).toEqual({ fissionSiting: "berm", dSeparationKm: 0.15 });
+  });
+
   it("switches the cable between AC and DC from the rail, and round-trips it (v0.28, AC default since v0.30)", () => {
     expect(DEFAULTS.cableForm).toBe("ac");
     const dc: SimParams = { ...DEFAULTS, cableForm: "dc" };

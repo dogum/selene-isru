@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorHoleKg, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
+import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorEarthworkKg, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -372,11 +372,26 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const volume = Math.PI * (i.holeDiameterM! / 2) ** 2 * i.holeDepthM!;
     expectRelative2(volume, item.expected as number, 0.001);
     const buried = { ...DEFAULTS, fissionSiting: "buried" as const };
-    expectRelative2(reactorHoleKg(buried, i.referenceThermalKwt!), DEFAULTS.rhoReg * volume, 1e-12);
+    expectRelative2(reactorEarthworkKg(buried, i.referenceThermalKwt!), DEFAULTS.rhoReg * volume, 1e-12);
     // The default plant's fleet digs its larger hole well inside commissioning.
     const run = simulate({ fissionSiting: "buried", dSeparationKm: 0.1 });
-    expect(run.excavation.reactorHoleDays).toBeLessThan(DEFAULTS.commissioningDays);
+    expect(run.excavation.reactorEarthworkDays).toBeLessThan(DEFAULTS.commissioningDays);
     expect(run.campaign.firstProductDay).toBe(DEFAULTS.commissioningDays);
+  });
+
+  test("a reactor inside a regolith berm, from NASA's four shield layouts (v0.34)", () => {
+    const item = benchmark("nasa-2010-fsp-berm");
+    const i = item.inputs as Record<string, number>;
+    expectRelative2(i.bermShieldKg! / i.buriedShieldKg!, item.expected as number, 0.001);
+    expectRelative2(DEFAULTS.MshieldBermKg / DEFAULTS.MshieldBuriedKg, item.expected as number, 0.001);
+    expect(PHYSICAL_CONSTANTS.dBermRefKm.value).toBe(i.bermSeparationKm);
+    expect(PHYSICAL_CONSTANTS.rhoBerm.value).toBe(i.bermDensityKgPerM3);
+    expect([DEFAULTS.hReactorBermM, DEFAULTS.rReactorBermM]).toEqual([i.bermHeightM, i.bermRadiusM]);
+    // The ring is half-round: pi^2 h^2 R of regolith whatever the reactor's heat.
+    const berm = { ...DEFAULTS, fissionSiting: "berm" as const };
+    const ring = i.bermDensityKgPerM3! * Math.PI ** 2 * i.bermHeightM! ** 2 * i.bermRadiusM!;
+    expectRelative2(reactorEarthworkKg(berm, 186), ring, 1e-12);
+    expectRelative2(reactorEarthworkKg(berm, 4000), ring, 1e-12);
   });
 
   test("the lunar horizon a surface reactor hides behind, from NASA's transmission study (v0.29)", () => {

@@ -356,6 +356,7 @@ function FissionConverterControls({
         <span>REACTOR SITING</span>
         <select value={siting} onChange={(event) => setParam("fissionSiting", event.target.value as typeof siting)}>
           <option value="surface">SURFACE, OWN SHIELD</option>
+          <option value="berm">INSIDE A REGOLITH BERM</option>
           <option value="buried">BURIED IN REGOLITH</option>
         </select>
       </label>}
@@ -364,6 +365,14 @@ function FissionConverterControls({
           Regolith shields the outpost, so separation no longer sizes the shield and the reactor can sit 100 m away, as
           in NASA&apos;s 2008 emplaced design. The excavation fleet digs the hole before the first product; the
           energy to dig it and the crew-assisted installation are not charged.
+        </p>
+      )}
+      {showSiting && siting === "berm" && (
+        <p className="rail-mode-note">
+          A ring of heaped regolith blocks the outpost&apos;s line to the reactor, as in one of four layouts NASA
+          compared for a 40 kWe plant. It lets the reactor sit 200 m away without a deep hole, but its delivered shield
+          is heavier than a buried reactor&apos;s, and the default ring is several hundred tonnes for the fleet to move
+          before the first product.
         </p>
       )}
       {showCable && <label>

@@ -75,9 +75,9 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         params, grid_power_w, energy_lines, excavation["mechPowerW"], electrolysis, cryo, water_electrolysis, ilmenite
     )
     power = simulate_power(params, grid_power_w, site_profile["profile"])
-    # Before the first product, the fleet digs a buried reactor's hole, then strips the first overburden.
-    reactor_hole_days = (
-        power["reactorHoleKg"] / (excavation["excavatorCount"] * excavation["excavatorKgPerDay"])
+    # Before the first product, the fleet digs a buried reactor's hole or raises its berm, then strips the first overburden.
+    reactor_earthwork_days = (
+        power["reactorEarthworkKg"] / (excavation["excavatorCount"] * excavation["excavatorKgPerDay"])
         if power["architecture"] == "nuclear"
         else 0.0
     )
@@ -203,7 +203,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "usedKgPerDay": None if refuel is None else refuel["usedKgPerDay"],
             "sortieIntervalDays": None if refuel is None else refuel["sortieIntervalDays"],
             "initialStripDays": excavation["initialStripDays"],
-            "reactorHoleDays": reactor_hole_days,
+            "reactorEarthworkDays": reactor_earthwork_days,
         },
     )
     campaign_warnings = campaign.pop("warnings")
@@ -247,7 +247,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "excavatorTripsPerDay": excavation["excavatorTripsPerDay"],
             "excavatorKgPerDay": excavation["excavatorKgPerDay"],
             "initialStripDays": excavation["initialStripDays"],
-            "reactorHoleDays": reactor_hole_days,
+            "reactorEarthworkDays": reactor_earthwork_days,
             "soilMovedKgPerDay": excavation["soilMovedKgPerDay"],
             "overburdenKgPerDay": excavation["overburdenKgPerDay"],
         },
@@ -307,7 +307,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "converterLossW": power["converterLossW"],
             "cableVoltageV": power["cableVoltageV"],
             "cableRadiusToSkinDepth": power["cableRadiusToSkinDepth"],
-            "reactorHoleKg": power["reactorHoleKg"],
+            "reactorEarthworkKg": power["reactorEarthworkKg"],
             "stringFixedKg": power["stringFixedKg"],
             "horizonKm": power["horizonKm"],
             "fissionThermalW": power["fissionThermalW"],

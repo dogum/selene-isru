@@ -56,18 +56,20 @@ export function CampaignPanel(): React.JSX.Element {
     };
   }, [timeline, campaign.campaignEndDay, width, margin.left, margin.right, margin.top, margin.bottom]);
 
-  // The fleet digs a buried reactor's hole, then strips the first overburden; production
+  // The fleet digs a buried reactor's hole or raises its berm, then strips the first overburden; production
   // waits for that groundwork when it outlasts commissioning (the engine's firstProductDay).
-  const { initialStripDays, reactorHoleDays } = result.excavation;
+  const { initialStripDays, reactorEarthworkDays } = result.excavation;
   const groundworkDays = campaign.firstProductDay - campaign.deploymentDays;
   const groundworkSets = groundworkDays > params.commissioningDays;
+  const bermed = params.fissionSiting === "berm";
   const groundworkLabel =
-    reactorHoleDays > 0 && initialStripDays > 0 ? "DIG AND STRIP" : reactorHoleDays > 0 ? "DIG REACTOR HOLE" : "STRIP OVERBURDEN";
+    reactorEarthworkDays > 0 && initialStripDays > 0 ? "DIG AND STRIP" : reactorEarthworkDays > 0 ? (bermed ? "RAISE REACTOR BERM" : "DIG REACTOR HOLE") : "STRIP OVERBURDEN";
+  const earthwork = bermed ? "raising the reactor's berm" : "digging the reactor's hole";
   const groundworkProse =
-    reactorHoleDays > 0 && initialStripDays > 0
-      ? `${Math.round(groundworkDays)} days digging the reactor's hole and stripping the first overburden`
-      : reactorHoleDays > 0
-        ? `${Math.round(groundworkDays)} days digging the reactor's hole`
+    reactorEarthworkDays > 0 && initialStripDays > 0
+      ? `${Math.round(groundworkDays)} days ${earthwork} and stripping the first overburden`
+      : reactorEarthworkDays > 0
+        ? `${Math.round(groundworkDays)} days ${earthwork}`
         : `a ${Math.round(groundworkDays)}-day initial overburden strip`;
 
   const phases = [

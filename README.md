@@ -325,6 +325,9 @@ The v0.33 solar option (a regenerative fuel cell at NASA's 38% round trip, and a
 laser beam to the crater floor at NASA's 17%, with its lasers and receivers
 charged, so even the smallest polar plant is lighter on fission) is in
 [`docs/model-storage-beaming-v033.md`](docs/model-storage-beaming-v033.md).
+The v0.34 reactor berm (a third siting inside a ring of heaped regolith that the
+plant's own fleet raises, and that the model never finds the lightest) is in
+[`docs/model-reactor-berm-v034.md`](docs/model-reactor-berm-v034.md).
 
 ## Architecture
 

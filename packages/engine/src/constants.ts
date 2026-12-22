@@ -485,6 +485,20 @@ export const PHYSICAL_CONSTANTS = {
     "description": "Separation at which MshieldKg is quoted",
     "source": "Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, Sec. IV.B: crew habitat boundary 1 km from the reactor"
   },
+  "dBermRefKm": {
+    "value": 0.2,
+    "unit": "km",
+    "kind": "physical",
+    "description": "Separation at which a bermed reactor's shield is quoted",
+    "source": "NASA/TM-2010-216772, Fission Surface Power System Initial Concept Definition (Fission Surface Power Team 2010), Sec. 2.3, case B: 200 m, twice its buried case's 100 m, at the same dose"
+  },
+  "rhoBerm": {
+    "value": 1400,
+    "unit": "kg/m^3",
+    "kind": "physical",
+    "description": "Density of regolith heaped in a berm",
+    "source": "Gelino et al. 2026 (NTRS 20260000624), Lunar Innovation Park site plan: 1.4 g/cm^3 for berms"
+  },
   "fBeamSpotFill": {
     "value": 1.02,
     "unit": "1",
@@ -1674,8 +1688,8 @@ export const PARAM_META = {
     "unit": "mode",
     "kind": "parameter",
     "group": "power",
-    "description": "Fission reactor siting: on the surface behind its own directional shield, or buried in an excavated hole with regolith shielding the outpost",
-    "source": "model switch; Mason, Poston & Qualls 2008, NASA/TM-2008-215166: emplaced and landed configurations; Mason 2006, NASA/TM-2006-214120: excavation and on-board shields"
+    "description": "Fission reactor siting: on the surface behind its own directional shield, on the surface inside a regolith berm, or buried in an excavated hole with regolith shielding the outpost",
+    "source": "model switch; Mason, Poston & Qualls 2008, NASA/TM-2008-215166: emplaced and landed configurations; Mason 2006, NASA/TM-2006-214120: excavation and on-board shields; NASA/TM-2010-216772, Fission Surface Power System Initial Concept Definition (Fission Surface Power Team 2010): bermed configuration"
   },
   "cableForm": {
     "value": "ac",
@@ -1872,6 +1886,36 @@ export const PARAM_META = {
     "group": "power",
     "description": "Nuclear shielding mass for a buried reactor at its reference heat",
     "source": "Mason, Poston & Qualls 2008, NASA/TM-2008-215166, Table II: 1676 kg shield for a reactor emplaced in an excavated hole with lunar regolith augmentation, <2 Mrad at the Stirling converters and <5 rem/yr at 100 m in all directions"
+  },
+  "MshieldBermKg": {
+    "value": 2143,
+    "min": 300,
+    "max": 8000,
+    "unit": "kg",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Nuclear shielding mass for a reactor inside a regolith berm at its reference heat",
+    "source": "NASA/TM-2010-216772, Fission Surface Power System Initial Concept Definition (Fission Surface Power Team 2010), Sec. 2.3: its bermed shield is 1.279 times its buried one (2660 against 2080 kg) at twice the distance for the same dose; applied to MshieldBuriedKg's 1676 kg"
+  },
+  "hReactorBermM": {
+    "value": 2,
+    "min": 1,
+    "max": 5,
+    "unit": "m",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Height of the regolith berm around a reactor, half-round in section",
+    "source": "NASA/TM-2010-216772, Fission Surface Power System Initial Concept Definition (Fission Surface Power Team 2010), Fig. 2-4 case B: 2 m tall"
+  },
+  "rReactorBermM": {
+    "value": 10,
+    "min": 3,
+    "max": 40,
+    "unit": "m",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Radius of the regolith berm's ring around a reactor, to its crest",
+    "source": "NASA/TM-2010-216772, Fission Surface Power System Initial Concept Definition (Fission Surface Power Team 2010), Fig. 2-4 case B: crests 20 m apart, measured from the figure at its 2 m berm height"
   },
   "dReactorHoleM": {
     "value": 2,
@@ -2954,6 +2998,9 @@ export const DEFAULTS = {
   "epsRad": 0.85,
   "MshieldKg": 1370,
   "MshieldBuriedKg": 1676,
+  "MshieldBermKg": 2143,
+  "hReactorBermM": 2,
+  "rReactorBermM": 10,
   "dReactorHoleM": 2,
   "zReactorHoleM": 4,
   "QshieldRefKwt": 175,

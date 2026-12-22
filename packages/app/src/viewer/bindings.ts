@@ -346,6 +346,13 @@ export const CAMERA_POSES: Record<SiteMode, Record<string, CameraPose>> = {
   }
 };
 
+/** Berm crest height in scene units for a reactor inside one [scene m]; 0 hides it. */
+export function reactorBermHeight(params: SimParams, result: SimResult): number {
+  return result.power.architecture === "nuclear" && params.fissionSiting === "berm"
+    ? Math.min(3.2, Math.max(0.9, params.hReactorBermM * 0.8))
+    : 0;
+}
+
 /** rail group id → camera pose key */
 export const GROUP_CAMERA: Record<SiteMode, Record<string, string>> = {
   equatorial: {

@@ -306,6 +306,27 @@
       "modelSimplification": "The hole is a cylinder of Mason 2006's size at the shield's reference heat, its cross-section grown as the plug shield that covers it, max(1, Q / QshieldRefKwt)^nShield, at a fixed depth, and dug at the regolith's bulk density by the plant's own excavation fleet before it strips the first overburden. It delays the first product only if digging and stripping outlast commissioning. Not charged: the energy to dig it, a berm, the crew-assisted installation, and the hole's spoil as feedstock. FSP 2008's shallower 2 m hole is the alternative the depth input covers."
     },
     {
+      "id": "nasa-2010-fsp-berm",
+      "kind": "calibration",
+      "quantity": "Earth-delivered shield and heaped regolith of a fission reactor inside a berm",
+      "inputs": {
+        "reactorKwt": 186,
+        "bermShieldKg": 2660,
+        "bermSeparationKm": 0.2,
+        "buriedShieldKg": 2080,
+        "buriedSeparationKm": 0.1,
+        "bermHeightM": 2,
+        "bermRadiusM": 10,
+        "bermDensityKgPerM3": 1400
+      },
+      "expected": 1.279,
+      "unit": "bermed shield / buried shield",
+      "source": "Fission Surface Power Team 2010, NASA/TM-2010-216772; Gelino et al. 2026 (berm density)",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20100033102",
+      "sourceLocator": "Sec. 2.3 shielding options for scenario 5 (buried 2080 kg at 100 m, bermed 2660 kg at 200 m, both 3 mrem/hr) and Fig. 2-4 case B (2 m berm; its radius measured from the drawing). Density from NTRS 20260000624.",
+      "modelSimplification": "The study's buried and bermed shields share one reactor and one dose, so their ratio is applied to the model's own buried shield (FSP 2008's 1676 kg). The study says the equipment usually sets the shield, so a longer separation saves nothing. The dose against berm height and thickness is not published, so the berm's size moves only the regolith dug. Its digging energy is not charged."
+    },
+    {
       "id": "mason-2025-power-strings",
       "kind": "calibration",
       "quantity": "Mass each fission power string carries whatever its power, from NASA's power-string trade, and the Stirling/Brayton crossover it sets",

@@ -147,7 +147,7 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
     }
 
     if (key === "fissionSiting") {
-      if (raw === "surface" || raw === "buried") {
+      if (raw === "surface" || raw === "berm" || raw === "buried") {
         assign("fissionSiting", raw);
       } else {
         assign("fissionSiting", DEFAULTS.fissionSiting);

@@ -15,6 +15,7 @@ import {
   meltThermalLoad,
   padTileFraction,
   reactorActivity,
+  reactorBermHeight,
   receiverGlow,
   reserveFillFraction,
   shieldSectionCount,
@@ -32,6 +33,16 @@ import {
 } from "../src/viewer/bindings";
 
 describe("bindings clamp behavior (§3.4)", () => {
+  it("draws the reactor's berm only for a bermed fission plant (v0.34)", () => {
+    const berm = { ...DEFAULTS, fissionSiting: "berm" as const };
+    expect(reactorBermHeight(DEFAULTS, simulate(DEFAULTS))).toBe(0);
+    expect(reactorBermHeight(berm, simulate(berm))).toBeCloseTo(1.6, 6);
+    expect(reactorBermHeight({ ...berm, hReactorBermM: 5 }, simulate(berm))).toBe(3.2);
+    const solar = { ...berm, targetKgPerDay: 1, MshieldBermKg: 8000 };
+    expect(simulate(solar).power.architecture).toBe("solar");
+    expect(reactorBermHeight(solar, simulate(solar))).toBe(0);
+  });
+
   it("excavator loop period maps log [1e3,1e5] kg/day → [60,8] s and clamps", () => {
     expect(excavatorLoopPeriodS(0)).toBe(60);
     expect(excavatorLoopPeriodS(1e3)).toBe(60);

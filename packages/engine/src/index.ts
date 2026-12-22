@@ -101,7 +101,7 @@ export {
   cableEfficiency,
   cableInputKw,
   converterEfficiencies,
-  reactorHoleKg,
+  reactorEarthworkKg,
   powerStrings,
   stringFixedKg,
   shieldDistanceFactor,
@@ -230,10 +230,10 @@ export function simulate(
     siteProfile.profile,
     options.powerStrategy ?? "auto"
   );
-  // Before the first product, the fleet digs a buried reactor's hole, then strips the first overburden.
-  const reactorHoleDays =
+  // Before the first product, the fleet digs a buried reactor's hole or raises its berm, then strips the first overburden.
+  const reactorEarthworkDays =
     power.architecture === "nuclear"
-      ? power.reactorHoleKg / (excavation.excavatorCount * excavation.excavatorKgPerDay)
+      ? power.reactorEarthworkKg / (excavation.excavatorCount * excavation.excavatorKgPerDay)
       : 0;
   // Polar plants always carry the water extractor; propellant mode and the
   // Sabatier loop add the water electrolyzer, and the loop its reactor and gas
@@ -332,7 +332,7 @@ export function simulate(
     usedKgPerDay: refuelOutput === null ? null : refuelOutput.refuel.usedKgPerDay,
     sortieIntervalDays: refuelOutput === null ? null : refuelOutput.refuel.sortieIntervalDays,
     initialStripDays: excavation.initialStripDays,
-    reactorHoleDays
+    reactorEarthworkDays
   });
   const construction = simulateConstruction(params, production.slagKgPerDay);
   const materials = materialLedger(params, production, ilmenite);
@@ -402,7 +402,7 @@ export function simulate(
       excavatorTripsPerDay: excavation.excavatorTripsPerDay,
       excavatorKgPerDay: excavation.excavatorKgPerDay,
       initialStripDays: excavation.initialStripDays,
-      reactorHoleDays,
+      reactorEarthworkDays,
       soilMovedKgPerDay: excavation.soilMovedKgPerDay,
       overburdenKgPerDay: excavation.overburdenKgPerDay
     },
@@ -462,7 +462,7 @@ export function simulate(
       cableVoltageV: power.cableVoltageV,
       converterLossW: power.converterLossW,
       cableRadiusToSkinDepth: power.cableRadiusToSkinDepth,
-      reactorHoleKg: power.reactorHoleKg,
+      reactorEarthworkKg: power.reactorEarthworkKg,
       stringFixedKg: power.stringFixedKg,
       horizonKm: power.horizonKm,
       fissionThermalW: power.fissionThermalW,

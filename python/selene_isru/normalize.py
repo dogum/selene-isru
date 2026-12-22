@@ -72,7 +72,7 @@ def normalize_params(input_params: dict[str, Any] | None = None) -> tuple[dict[s
             "equatorialProcess": {"mre", "ilmenite"},
             "ilmFeed": {"soil", "basalt"},
             "fissionConverter": {"brayton", "stirling", "thermoelectric"},
-            "fissionSiting": {"surface", "buried"},
+            "fissionSiting": {"surface", "berm", "buried"},
             "cableForm": {"dc", "ac"},
             "powerStrings": {"4x25", "2x50", "4x50", "2x100", "3x50", "1x100"},
         }

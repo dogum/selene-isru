@@ -92,7 +92,7 @@ export function parseParams(query: string): Partial<SimParams> {
         patch[key] = raw;
       }
     } else if (key === "fissionSiting") {
-      if (raw === "surface" || raw === "buried") {
+      if (raw === "surface" || raw === "berm" || raw === "buried") {
         patch[key] = raw;
       }
     } else if (key === "equatorialProcess") {
