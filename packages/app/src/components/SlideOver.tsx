@@ -1,11 +1,7 @@
-import { useRef } from "react";
+import { Suspense, useRef } from "react";
 import { useDialog } from "../lib/a11y";
+import { CampaignPanel, EnergySankey, MassManifest, PowerTrade, TradeStudyPanel } from "./panels/lazyPanels";
 import { useStore, type ViewTab } from "../state/store";
-import { CampaignPanel } from "./panels/CampaignPanel";
-import { EnergySankey } from "./panels/EnergySankey";
-import { MassManifest } from "./panels/MassManifest";
-import { PowerTrade } from "./panels/PowerTrade";
-import { TradeStudyPanel } from "./panels/TradeStudyPanel";
 
 const TABS: Array<{ id: ViewTab; label: string }> = [
   { id: "site", label: "SITE" },
@@ -68,11 +64,13 @@ export function SlideOver(): React.JSX.Element | null {
         </button>
       </div>
       <div className="slideover-body">
-        {view === "energy" && <EnergySankey />}
-        {view === "mass" && <MassManifest />}
-        {view === "power" && <PowerTrade />}
-        {view === "campaign" && <CampaignPanel />}
-        {view === "study" && <TradeStudyPanel />}
+        <Suspense fallback={null}>
+          {view === "energy" && <EnergySankey />}
+          {view === "mass" && <MassManifest />}
+          {view === "power" && <PowerTrade />}
+          {view === "campaign" && <CampaignPanel />}
+          {view === "study" && <TradeStudyPanel />}
+        </Suspense>
       </div>
     </aside>
   );

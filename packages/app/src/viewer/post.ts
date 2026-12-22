@@ -33,16 +33,28 @@ export class PostPipeline {
   private gtao: GTAOPass | null = null;
   private camera: THREE.Camera;
   private bloomRenderPass: RenderPass;
+  private scene: THREE.Scene;
+  /**
+   * The same objects as `scene`, drawn for bloom. That pass sees only the bloom
+   * layer, so none of the lights: sharing one Scene made three.js count the
+   * lights as changed twice a frame and re-check every lit material each time.
+   */
+  private bloomScene = new THREE.Scene();
   private renderPass: RenderPass;
   private renderer: THREE.WebGLRenderer;
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, opts: PostOptions) {
     this.renderer = renderer;
     renderer.info.autoReset = false;
+    // Every pass draws the same shadows, so render() asks for the map once.
+    renderer.shadowMap.autoUpdate = false;
+    this.scene = scene;
+    this.bloomScene.children = scene.children;
+    this.bloomScene.matrixWorldAutoUpdate = false;
     this.camera = camera;
     this.bloomComposer = new EffectComposer(renderer);
     this.bloomComposer.renderToScreen = false;
-    this.bloomRenderPass = new RenderPass(scene, camera);
+    this.bloomRenderPass = new RenderPass(this.bloomScene, camera);
     this.bloomComposer.addPass(this.bloomRenderPass);
     this.bloom = new UnrealBloomPass(
       new THREE.Vector2(opts.width, opts.height),
@@ -143,13 +155,47 @@ export class PostPipeline {
     // Count the complete frame, including shadows and all post passes.
     this.renderer.info.reset();
     const mask = this.camera.layers.mask;
+    // One transform update serves every pass.
+    this.scene.updateMatrixWorld();
+    this.scene.matrixWorldAutoUpdate = false;
     if (this.bloomMix.enabled) {
       this.camera.layers.set(BLOOM_LAYER);
+      this.syncBloomScene();
       this.bloomComposer.render(dt);
     }
     this.camera.layers.set(0);
+    this.renderer.shadowMap.needsUpdate = true;
     this.composer.render(dt);
     this.camera.layers.mask = mask;
+    this.scene.matrixWorldAutoUpdate = true;
+  }
+
+  private syncBloomScene(): void {
+    this.bloomScene.background = this.scene.background;
+    this.bloomScene.environment = this.scene.environment;
+    this.bloomScene.environmentIntensity = this.scene.environmentIntensity;
+    this.bloomScene.environmentRotation.copy(this.scene.environmentRotation);
+    this.bloomScene.fog = this.scene.fog;
+  }
+
+  /**
+   * Starts every shader the next frame needs, for the target it draws to, and
+   * returns without waiting. `compiled()` says when a frame will not stall.
+   */
+  compile(): void {
+    const target = this.renderer.getRenderTarget();
+    const mask = this.camera.layers.mask;
+    this.renderer.setRenderTarget(this.composer.readBuffer);
+    this.camera.layers.set(0);
+    this.renderer.compile(this.scene, this.camera);
+    this.camera.layers.mask = mask;
+    this.renderer.setRenderTarget(target);
+  }
+
+  compiled(): boolean {
+    return (this.renderer.info.programs ?? []).every((program) =>
+      (program as THREE.WebGLProgram & { isReady: () => boolean }).isReady()
+    );
   }
 
   setEffects(effects: PostEffects): void {

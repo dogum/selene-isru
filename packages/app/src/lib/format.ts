@@ -7,6 +7,9 @@ export interface FormattedQty {
 
 const THIN_SPACE = " ";
 
+/** Shared: toLocaleString builds a formatter for every number it prints. */
+const GROUPED = new Intl.NumberFormat("en-US", { maximumFractionDigits: 6, useGrouping: true });
+
 function formatNumber(value: number, sig: number): string {
   if (!Number.isFinite(value)) {
     return "—";
@@ -20,10 +23,7 @@ function formatNumber(value: number, sig: number): string {
   }
   const digits = Math.max(sig, Math.floor(Math.log10(abs)) + 1);
   const rounded = Number(value.toPrecision(digits));
-  return rounded.toLocaleString("en-US", {
-    maximumFractionDigits: 6,
-    useGrouping: true
-  });
+  return GROUPED.format(rounded);
 }
 
 /**

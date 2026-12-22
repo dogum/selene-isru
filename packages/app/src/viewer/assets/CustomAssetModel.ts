@@ -1,44 +1,28 @@
 import * as THREE from "three";
 import { attachHardware, finishEquipment, inspectionRange, type DetailLevel } from "./detail";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { loadModel } from "./loadModel";
+import { MODEL_URLS } from "./modelFiles";
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
-import castingYardUrl from "../../assets/models/casting-yard.glb?url";
-import cryogenicFarmUrl from "../../assets/models/cryogenic-farm.glb?url";
-import excavatorUrl from "../../assets/models/excavator.glb?url";
-import habitatUrl from "../../assets/models/habitat.glb?url";
-import haulerUrl from "../../assets/models/hauler.glb?url";
-import landingSystemUrl from "../../assets/models/landing-system.glb?url";
-import mreReactorUrl from "../../assets/models/mre-reactor.glb?url";
-import polarCryogenicFarmUrl from "../../assets/models/polar-cryogenic-farm.glb?url";
-import polarExcavatorUrl from "../../assets/models/polar-excavator.glb?url";
-import polarHabitatUrl from "../../assets/models/polar-habitat.glb?url";
-import polarNuclearStationUrl from "../../assets/models/polar-nuclear-station.glb?url";
-import polarPowerTowersUrl from "../../assets/models/polar-power-towers.glb?url";
-import powerHubUrl from "../../assets/models/power-hub.glb?url";
-import receiverPlantUrl from "../../assets/models/receiver-plant.glb?url";
-import sublimationCampUrl from "../../assets/models/sublimation-camp.glb?url";
 import { enableBloom } from "../layers";
 
 const URLS: Record<string, string> = {
-  "equatorial.excavator": excavatorUrl,
-  "equatorial.hauler": haulerUrl,
-  "equatorial.mre-reactor": mreReactorUrl,
-  "equatorial.casting-yard": castingYardUrl,
-  "equatorial.cryo-farm": cryogenicFarmUrl,
-  "equatorial.power-hub": powerHubUrl,
-  "equatorial.landing-system": landingSystemUrl,
-  "equatorial.habitat": habitatUrl,
-  "polar.ice-excavator": polarExcavatorUrl,
-  "polar.sublimation-camp": sublimationCampUrl,
-  "polar.receiver-sabatier": receiverPlantUrl,
-  "polar.cryo-farm": polarCryogenicFarmUrl,
-  "polar.power-towers": polarPowerTowersUrl,
-  "polar.nuclear-station": polarNuclearStationUrl,
-  "polar.habitat": polarHabitatUrl
+  "equatorial.excavator": MODEL_URLS.excavator,
+  "equatorial.hauler": MODEL_URLS.hauler,
+  "equatorial.mre-reactor": MODEL_URLS.mreReactor,
+  "equatorial.casting-yard": MODEL_URLS.castingYard,
+  "equatorial.cryo-farm": MODEL_URLS.cryogenicFarm,
+  "equatorial.power-hub": MODEL_URLS.powerHub,
+  "equatorial.landing-system": MODEL_URLS.landingSystem,
+  "equatorial.habitat": MODEL_URLS.habitat,
+  "polar.ice-excavator": MODEL_URLS.polarExcavator,
+  "polar.sublimation-camp": MODEL_URLS.sublimationCamp,
+  "polar.receiver-sabatier": MODEL_URLS.receiverPlant,
+  "polar.cryo-farm": MODEL_URLS.polarCryogenicFarm,
+  "polar.power-towers": MODEL_URLS.polarPowerTowers,
+  "polar.nuclear-station": MODEL_URLS.polarNuclearStation,
+  "polar.habitat": MODEL_URLS.polarHabitat
 };
 
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 // Keep one extra hierarchy per distinct equipment type. Clones share the
 // mounted geometry but own visibility, materials and LOD state.
 const detailed = new WeakMap<THREE.Group, THREE.Group>();
@@ -59,7 +43,7 @@ function templateFor(kind: string): Promise<THREE.Group | null> {
   if (url === undefined) {
     return Promise.resolve(null);
   }
-  const pending = loader.loadAsync(url)
+  const pending = loadModel(url)
     .then((gltf) => {
       const scene = gltf.scene;
       scene.traverse((object) => {

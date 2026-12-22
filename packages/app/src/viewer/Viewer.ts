@@ -66,6 +66,8 @@ import { ridgeSunElevationRad, sunAzimuthRad } from "./bindings";
 import { SITE_NAMES } from "../lib/sites";
 
 const IDLE_ORBIT_DELAY_MS = 30_000;
+/** Longest a frame waits for shaders before it is drawn regardless. */
+const SHADER_WAIT_MS = 4_000;
 const IDLE_ORBIT_RATE = (0.4 * Math.PI) / 180; // 0.4°/s
 
 const INTERACTIVE_ASSET_LABELS: Record<SiteMode, Record<string, string>> = {
@@ -267,6 +269,10 @@ export class Viewer {
   private captureTime: number | null = null;
   private running = false;
   private needsRender = true;
+  /** New materials are in the scene and their shaders have not been started. */
+  private needsCompile = false;
+  /** Hold frames until this time or until the shaders are ready; null when idle. */
+  private compileDeadline: number | null = null;
   private reducedMotion: boolean;
   private lastInputAt = 0;
   private transitioning = false;
@@ -390,6 +396,8 @@ export class Viewer {
       powerPreference: "high-performance",
       preserveDrawingBuffer: true
     });
+    // Reading link errors back makes the page wait for the GPU process.
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.renderer.setClearColor(0x010205, 1);
     this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -871,6 +879,7 @@ export class Viewer {
         }
         this.rebuildCustomLabels();
         this.refreshSelectionOutline();
+        this.needsCompile = true;
         this.wake();
       });
       if (this.customDesign !== null) {
@@ -948,9 +957,11 @@ export class Viewer {
 
     this.applyWorkspaceCamera();
     this.needsRender = true;
+    this.needsCompile = true;
   }
 
   private markAssetReady(site: SiteMode): void {
+    this.needsCompile = true;
     this.loadedAssetCount = Math.min(this.expectedAssetCount, this.loadedAssetCount + 1);
     this.assetLoadStatus.textContent =
       `LOADING ${SITE_NAMES[site].toUpperCase()} ASSETS · ${this.loadedAssetCount}/${this.expectedAssetCount}`;
@@ -1577,8 +1588,9 @@ export class Viewer {
     this.updateLearningOverlay();
     this.updateCustomLabels();
 
-    const rendered = active || this.needsRender;
-    if (rendered) {
+    if (this.waitingForShaders(now)) {
+      this.needsRender = true;
+    } else if (active || this.needsRender) {
       this.renderFrame(dt);
       this.needsRender = false;
       this.updateFrameStats(dt, now);
@@ -1589,6 +1601,26 @@ export class Viewer {
       this.stop();
     }
   };
+
+  /**
+   * Shaders compile off the main thread; asking for a frame before they finish
+   * would freeze the page until they do. The last frame stays up meanwhile.
+   */
+  private waitingForShaders(now: number): boolean {
+    if (this.needsCompile) {
+      this.needsCompile = false;
+      this.post.compile();
+      this.compileDeadline = now + SHADER_WAIT_MS;
+    }
+    if (this.compileDeadline === null) {
+      return false;
+    }
+    if (now < this.compileDeadline && !this.post.compiled()) {
+      return true;
+    }
+    this.compileDeadline = null;
+    return false;
+  }
 
   /* ---------------- events ---------------- */
 

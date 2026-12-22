@@ -13,6 +13,7 @@ import {
 import { paramsToUrl } from "../lib/url";
 import { useMenu } from "../lib/a11y";
 import { useIsMobile } from "../lib/hooks";
+import { prefetchSiteModels } from "../viewer/assets/modelFiles";
 import { useStore } from "../state/store";
 
 const EQUATORIAL_EQUIPMENT = [
@@ -69,6 +70,7 @@ export function TopBar(): React.JSX.Element {
           role="radio"
           aria-checked={workspaceMode === "authored" && site === "equatorial"}
           className={`site-btn ${workspaceMode === "authored" && site === "equatorial" ? "active" : ""}`}
+          onPointerEnter={() => prefetchSiteModels("equatorial")}
           onClick={() => enterAuthoredSite("equatorial")}
         >
           EQUATORIAL
@@ -77,6 +79,7 @@ export function TopBar(): React.JSX.Element {
           role="radio"
           aria-checked={workspaceMode === "authored" && site === "polar"}
           className={`site-btn polar ${workspaceMode === "authored" && site === "polar" ? "active" : ""}`}
+          onPointerEnter={() => prefetchSiteModels("polar")}
           onClick={() => enterAuthoredSite("polar")}
         >
           POLAR
@@ -86,6 +89,7 @@ export function TopBar(): React.JSX.Element {
           aria-checked={workspaceMode === "authored" && site === "ridge"}
           className={`site-btn ridge ${workspaceMode === "authored" && site === "ridge" ? "active" : ""}`}
           title="A south polar ridge: soil oxygen, direct Sun, and a crew camp on the same power system"
+          onPointerEnter={() => prefetchSiteModels("ridge")}
           onClick={() => enterAuthoredSite("ridge")}
         >
           MOON BASE
