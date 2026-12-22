@@ -186,6 +186,16 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
       continue;
     }
 
+    if (key === "padMethod") {
+      if (raw === "sintered" || raw === "polymer" || raw === "gravel") {
+        assign("padMethod", raw);
+      } else {
+        assign("padMethod", DEFAULTS.padMethod);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
     if (key === "sitePrepTiming") {
       if (raw === "before" || raw === "alongside") {
         assign("sitePrepTiming", raw);

@@ -9,6 +9,8 @@ export type IlmeniteFeed = "soil" | "basalt";
 export type FissionConverter = "brayton" | "stirling" | "thermoelectric";
 /** Site works before the first product, or alongside production on the fleet's spare capacity. */
 export type SitePrepTiming = "before" | "alongside";
+/** Outer ring of a reusable landing pad; the inner disc is always sintered. */
+export type PadMethod = "sintered" | "polymer" | "gravel";
 
 export type FissionSiting = "surface" | "berm" | "buried";
 export type CableForm = "dc" | "ac";
@@ -492,6 +494,14 @@ export interface SimParams {
   dHabitatM: number;
   /** [1] */
   nPrepExcavators: number;
+  padMethod: PadMethod;
+  nLandingPads: number;
+  rPadInnerM: number;
+  rPadOuterM: number;
+  padPowerKw: number;
+  ePadInnerKwhPerM2: number;
+  ePadOuterKwhPerM2: number;
+  kPadSinterKgPerKw: number;
   refuelDemand: RefuelDemand;
   /** [1/yr] */
   sortiesPerYear: number;
@@ -985,6 +995,16 @@ export interface SitePrepResult {
   extraExcavatorKg: number;
   /** weight of the habitat's cover on its roof [Pa] */
   coverPressurePa: number;
+  /** whole reusable landing pads [1] */
+  landingPads: number;
+  /** surfaced area of one pad [m^2] */
+  padAreaM2: number;
+  /** building every pad, after the digging [day] */
+  padDays: number;
+  /** sintering energy, reported but not charged to the power plant [kWh] */
+  padEnergyKWh: number;
+  /** construction equipment and polymer landed, zero without pads [kg] */
+  padMassKg: number;
 }
 
 export interface SimulationOptions {

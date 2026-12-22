@@ -12,6 +12,7 @@ import {
   radiatorWingScale,
   habitatCoverThickness,
   landingBermHeight,
+  landingPadCount,
   landingZoneCount,
   reactorBermHeight,
   reserveFillFraction,
@@ -425,7 +426,7 @@ export class EquatorialDiorama implements Diorama {
     this.group.add(this.reactorBerm.mesh);
     this.siteWorks = new SiteWorks({
       zones: [PAD_POS, new THREE.Vector3(8, 0, -46), new THREE.Vector3(54, 0, -30)],
-      zoneRadius: 8.2, existingPads: 1, toward: REACTOR_POS,
+      zoneRadius: 8.2, existingPad: 0, padOrder: [1, 2, 0], toward: REACTOR_POS,
       habitat: { center: new THREE.Vector3(HABITAT_POS.x, groundAt(HABITAT_POS), HABITAT_POS.z), halfX: 4.6, halfZ: 3, top: 5.3, door: Math.PI / 2 },
       sampleHeight: this.sampleTriangles
     });
@@ -514,7 +515,13 @@ export class EquatorialDiorama implements Diorama {
     const berm = reactorBermHeight(params, result);
     this.reactorBerm.mesh.visible = berm > 0;
     if (berm > 0) this.reactorBerm.setHeight(berm);
-    this.siteWorks.apply(landingZoneCount(result), landingBermHeight(params), habitatCoverThickness(params));
+    this.siteWorks.apply({
+      zones: landingZoneCount(result),
+      bermHeight: landingBermHeight(params),
+      cover: habitatCoverThickness(params),
+      pads: landingPadCount(result),
+      padMethod: params.padMethod
+    });
     this.architecture = arch;
     const nuclear = this.powerAsset.node("Power_NuclearRoot");
     const solar = this.powerAsset.node("Power_SolarRoot");

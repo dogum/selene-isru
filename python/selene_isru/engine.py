@@ -18,6 +18,7 @@ from .modules.materials import material_ledger
 from .modules.power import simulate_power
 from .modules.refuel import simulate_refuel, sortie_propellant_kg
 from .modules.sabatier import simulate_sabatier, simulate_water_electrolysis
+from .modules.landing_pads import landing_pad_design, landing_pad_warnings
 from .modules.site_prep import simulate_site_prep
 from .modules.site_profile import resolve_polar_profile, sample_polar_profile
 from .modules.thermal import simulate_thermal
@@ -104,6 +105,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         product_kg_per_day = production["o2KgPerDay"] + production["ch4KgPerDay"] + production["h2KgPerDay"]
     else:
         product_kg_per_day = production["waterKgPerDay"]
+    pad = landing_pad_design(params)
     logistics = simulate_logistics(
         params,
         excavation["fleetMassKg"] + math.floor(params["nPrepExcavators"]) * params["excavatorMassKg"],
@@ -112,6 +114,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         cryo["cryoMassKg"],
         0 if ilmenite is None else ilmenite["beneficiationMassKg"],
         product_kg_per_day,
+        pad["massKg"],
     )
     # What the plant delivers: O2 at the equator, water at the pole, propellant
     # usable at the vehicle mixture ratio, or the Sabatier products, whose
@@ -196,7 +199,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         )
     # Landing zones, berms, and habitat cover: before the first product, or on the capacity mining leaves.
     site_prep = simulate_site_prep(
-        params, excavation["groundworkKgPerDay"], excavation["soilMovedKgPerDay"], logistics["nMissions"]
+        params, excavation["groundworkKgPerDay"], excavation["soilMovedKgPerDay"], logistics["nMissions"], pad
     )
     site_prep_warnings = site_prep.pop("warnings")
     campaign = simulate_campaign(
@@ -210,7 +213,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "sortieIntervalDays": None if refuel is None else refuel["sortieIntervalDays"],
             "initialStripDays": excavation["initialStripDays"],
             "reactorEarthworkDays": reactor_earthwork_days,
-            "sitePrepDays": (site_prep["days"] or 0.0) if params["sitePrepTiming"] == "before" else 0.0,
+            "sitePrepDays": (site_prep["days"] or 0.0) + site_prep["padDays"] if params["sitePrepTiming"] == "before" else 0.0,
         },
     )
     campaign_warnings = campaign.pop("warnings")
@@ -224,6 +227,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         *power["warnings"],
         *construction["warnings"],
         *site_prep_warnings,
+        *landing_pad_warnings(params, pad, grid_power_w),
         *campaign_warnings,
         *refuel_warnings,
     ]

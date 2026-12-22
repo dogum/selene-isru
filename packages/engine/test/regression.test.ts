@@ -371,6 +371,33 @@ describe("regression anchors", () => {
     expect(simulate({ ...V021_FISSION, nShield: 0 }).power.shieldMassKg).toBe(V021_FISSION.MshieldKg);
   });
 
+  test("reusable landing pads by method (v0.36)", () => {
+    // New and deliberate: one pad in each method; off by default.
+    const off = simulate({});
+    expect(off.sitePrep.padMassKg).toBe(0);
+    expect(off.logistics.manifest.some((row) => row.subsystem === "landing pad construction" && row.massKg > 0)).toBe(false);
+    const expected = { sintered: [73.7, 1675], gravel: [52.6, 2675], polymer: [17.75, 8991] } as const;
+    for (const [padMethod, [days, kg]] of Object.entries(expected)) {
+      const run = simulate({ nLandingPads: 1, padMethod: padMethod as SimParams["padMethod"] });
+      expectRel(run.sitePrep.padDays, days, 0.002);
+      expectRel(run.sitePrep.padMassKg, kg, 0.001);
+      expectRel(run.logistics.totalInfraMassKg - off.logistics.totalInfraMassKg, kg, 0.001);
+      expect(run.campaign.firstProductDay).toBe(Math.max(DEFAULTS.commissioningDays, run.sitePrep.padDays));
+    }
+    // Four times the power finishes inside commissioning, for 3.5 t more landed.
+    const fast = simulate({ nLandingPads: 1, padPowerKw: 200 });
+    expect(fast.campaign.firstProductDay).toBe(DEFAULTS.commissioningDays);
+    expectRel(fast.sitePrep.padMassKg, 5200, 0.001);
+    // Equipment is landed once; polymer is landed for every pad.
+    const two = simulate({ nLandingPads: 2 });
+    expect(two.sitePrep.padMassKg).toBe(simulate({ nLandingPads: 1 }).sitePrep.padMassKg);
+    expectRel(two.sitePrep.padDays, 2 * 73.7, 0.002);
+    // A pad takes every landing, so bare zones no longer run short.
+    const heavy = { targetKgPerDay: 10000, nLandingZones: 1 };
+    expect(warningIds(simulate({ ...heavy, nLandingPads: 1 })).has("landing-zones-short")).toBe(false);
+    expect(warningIds(simulate({ site: "polar", targetKgPerDay: 100, nLandingPads: 1, padPowerKw: 100 })).has("pad-power")).toBe(true);
+  });
+
   test("site preparation by the plant's own fleet (v0.35)", () => {
     // New and deliberate: landing zones, ejecta berms, and habitat cover; off by default.
     const off = simulate({});

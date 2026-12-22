@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-site-prep-v035.md`](model-site-prep-v035.md)), plus the
+[`model-landing-pads-v036.md`](model-landing-pads-v036.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -18,17 +18,16 @@ Size: **S** a day or less, **M** a phase like v0.9, **L** more than one phase.
 
 ## Next up
 
-The first four come from the NASA small-business awards of November 2026 and the
+The first three come from the NASA small-business awards of November 2026 and the
 solicitations and papers behind them.
 
 | # | Item | Size | Source in hand | From |
 |---|---|---|---|---|
-| 1 | **Landing pads by method:** sintered, paved, or polymer-bound beside cast slag, with their time, energy, and equipment. | M | Metzger & Autry 2022 (arXiv:2205.00378) | NASA 2026 awards |
-| 2 | **Dust on solar arrays and radiators.** | S | needs a primary source | NASA 2026 awards |
-| 3 | **A continuous auger ice extractor** beside the current one. | M | NASA's Lunar Auger Dryer ISRU (NTRS 20230013485) | NASA 2026 awards |
-| 4 | **A Moon Base site and scenarios:** a sunlit polar ridge outpost, with presets at NASA's phases and power levels. | L | NASA Moon Base User's Guide 2026; Gelino et al. 2026 | NASA 2026 awards |
-| 5 | **Terrain attenuation, and the converters' mass and heat.** A dose credit for terrain beyond the line-of-sight horizon, which v0.29 computes and notes but does not credit; the converters' own mass by form and their radiators, the outpost's control power and auxiliary loads; and the hole's digging energy and spoil. | M | terrain attenuation unsourced; Mason 2006 (NASA/TM-2006-214120) PMAD radiators at 333 K and 500 W control power; Oleson 2022 (NASA/TM-20220012395) Metcalf converter masses | v0.29, v0.30 |
-| 6 | **A Brayton converter designed once, and the gas cooler and radiator by temperature.** A design-point pressure ratio the converter then runs off-design from; a gas cooler sized by its effectiveness and mass in place of the fitted 50 K approach; and a radiator areal mass that rises above about 400 K, where heat pipes change working fluid. | M | Fuller 2010 (NASA/CR-2010-215673) off-design maps; Mason 2006 (NASA/TM-2006-214120) | v0.24 |
+| 1 | **Dust on solar arrays and radiators.** | S | needs a primary source | NASA 2026 awards |
+| 2 | **A continuous auger ice extractor** beside the current one. | M | NASA's Lunar Auger Dryer ISRU (NTRS 20230013485) | NASA 2026 awards |
+| 3 | **A Moon Base site and scenarios:** a sunlit polar ridge outpost, with presets at NASA's phases and power levels. | L | NASA Moon Base User's Guide 2026; Gelino et al. 2026 | NASA 2026 awards |
+| 4 | **Terrain attenuation, and the converters' mass and heat.** A dose credit for terrain beyond the line-of-sight horizon, which v0.29 computes and notes but does not credit; the converters' own mass by form and their radiators, the outpost's control power and auxiliary loads; and the hole's digging energy and spoil. | M | terrain attenuation unsourced; Mason 2006 (NASA/TM-2006-214120) PMAD radiators at 333 K and 500 W control power; Oleson 2022 (NASA/TM-20220012395) Metcalf converter masses | v0.29, v0.30 |
+| 5 | **A Brayton converter designed once, and the gas cooler and radiator by temperature.** A design-point pressure ratio the converter then runs off-design from; a gas cooler sized by its effectiveness and mass in place of the fitted 50 K approach; and a radiator areal mass that rises above about 400 K, where heat pipes change working fluid. | M | Fuller 2010 (NASA/CR-2010-215673) off-design maps; Mason 2006 (NASA/TM-2006-214120) | v0.24 |
 
 ## Model depth, larger
 
@@ -37,6 +36,7 @@ solicitations and papers behind them.
 | Rim solar down a cable to the crater floor instead of hundreds of laser beams; beam station overheads; fuel cell round trip by scale and site, and a battery option | M | v0.33 |
 | The Stirling's heat-pipe interfaces and later efficiency levels (FSP 2008's 0.51 and Mason 2025's 0.48 of Carnot), which would bring the Stirling/Brayton crossover from 148 kWe toward Mason's 90; a thermoelectric reactor that does not grow per kWt as fast, ZT with temperature, and thermoelectric auxiliary loads | M | v0.32 |
 | A second fission reactor, convertor unit-size limits (a megawatt Stirling needs many convertors per string), and NASA's heavier near-term 10–100 kWe masses | M | v0.31 |
+| Landing pads: paver pads once a source's time, energy, and power agree, pad size from the lander's plume, and wear and repair | M | v0.36 |
 | Site works: access roads and shared berms, bags or straps holding a habitat's cover, a free-standing heap, and radiation dose behind it | M | v0.35 |
 | Dose against berm height and thickness, a lander-mounted reactor with regolith packed around it, and the energy of the reactor's earthworks | S | v0.34 |
 | Polar ridge-and-tanker architecture (NASA's: process on the lit ridge, haul water from the crater) beside today's beamed-power crater plant | L | v0.4, v0.6 |

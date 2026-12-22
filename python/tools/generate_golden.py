@@ -80,6 +80,7 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["fissionSiting"] = "buried" if i % 7 == 3 else "berm" if i % 7 == 5 else "surface"
         params["cableForm"] = "dc" if i % 5 == 2 else "ac"
         params["sitePrepTiming"] = "alongside" if i % 3 == 1 else "before"
+        params["padMethod"] = "polymer" if i % 4 == 1 else "gravel" if i % 4 == 3 else "sintered"
         layouts = ["2x50", "4x50", "2x100", "3x50", "1x100"]
         params["powerStrings"] = layouts[(i // 9) % len(layouts)] if i % 9 == 5 else "4x25"
         samples.append(params)
@@ -142,6 +143,8 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("fission-berm-200m", {"fissionSiting": "berm", "dSeparationKm": 0.2, "site": "polar"}))
     scenarios.append(("site-prep-polar-before", {"site": "polar", "nLandingZones": 3, "tHabitatCoverM": 2.5}))
     scenarios.append(("site-prep-alongside-extra", {"nLandingZones": 1, "sitePrepTiming": "alongside", "nPrepExcavators": 4}))
+    scenarios.append(("landing-pad-sintered", {"nLandingPads": 1}))
+    scenarios.append(("landing-pad-polymer-polar", {"site": "polar", "nLandingPads": 2, "padMethod": "polymer"}))
     scenarios.append(("fission-cable-dc", {"cableForm": "dc"}))
     scenarios.append(("fission-strings-2x100", {"powerStrings": "2x100"}))
     scenarios.append(("fission-thermoelectric-sige", {"fissionConverter": "thermoelectric", "Tsource": 1250, "Tsink": 750}))

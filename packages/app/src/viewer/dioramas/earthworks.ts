@@ -1,3 +1,4 @@
+import type { PadMethod } from "@selene-isru/engine";
 import * as THREE from "three";
 import { Simplex2 } from "../simplex";
 import { makeLander, makeScuffedRegolith, materialMaps, pbrMat } from "./shared";
@@ -155,12 +156,79 @@ function moundGeometry(opts: MoundOptions, thickness: number, sampleHeight: (x: 
   return geo;
 }
 
+/** A flat ring laid just above the ground it follows. */
+function ringGeometry(center: THREE.Vector3, inner: number, outer: number, lift: number, sampleHeight: (x: number, z: number) => number): THREE.BufferGeometry {
+  const geo = new THREE.RingGeometry(inner, outer, 72, 6);
+  geo.rotateX(-Math.PI / 2);
+  const at = geo.getAttribute("position") as THREE.BufferAttribute;
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i) + center.x;
+    const z = at.getZ(i) + center.z;
+    // The outermost edge dips into the ground so the slab has no floating rim.
+    const edge = Math.hypot(at.getX(i), at.getZ(i)) > outer * 0.995 ? 0.3 : 0;
+    at.setXYZ(i, x, sampleHeight(x, z) + lift - edge, z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** A reusable pad: a glassy sintered disc inside a ring that is sintered, polymer-bound, or gravel. */
+class LandingPad {
+  readonly group = new THREE.Group();
+  private readonly ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  private readonly gravel: THREE.InstancedMesh;
+  private readonly passes: THREE.Group;
+
+  constructor(center: THREE.Vector3, radius: number, sampleHeight: (x: number, z: number) => number, seed: number) {
+    this.group.name = "Reusable landing pad";
+    const inner = radius * 0.46;
+    const { normalMap, roughnessMap } = materialMaps("regolith");
+    const surface = (color: number, roughness: number): THREE.MeshStandardMaterial =>
+      pbrMat(color, { normalMap, roughnessMap, roughness, metalness: 0.05, normalScale: 0.25, envMapIntensity: 0.35 });
+    const disc = new THREE.Mesh(ringGeometry(center, 0, inner, 0.2, sampleHeight), surface(0x3b3734, 0.5));
+    this.ring = new THREE.Mesh(ringGeometry(center, inner, radius, 0.13, sampleHeight), surface(0x55504b, 0.7));
+    disc.receiveShadow = true;
+    this.ring.receiveShadow = true;
+    // Seams left between passes of the sintering rover.
+    this.passes = new THREE.Group();
+    for (const r of [0.6, 0.73, 0.86]) {
+      this.passes.add(new THREE.Mesh(ringGeometry(center, radius * r, radius * r + 0.09, 0.15, sampleHeight), pbrMat(0x2f2c2a, { roughness: 0.9 })));
+    }
+    const count = 420;
+    this.gravel = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.17, 0), pbrMat(0x605c58, { roughness: 1, metalness: 0 }), count);
+    this.gravel.castShadow = true;
+    const place = new THREE.Object3D();
+    for (let i = 0; i < count; i++) {
+      // Golden-angle spacing covers the ring evenly; the noise breaks the pattern.
+      const a = i * 2.39996 + seed;
+      const wobble = noise.noise(i * 0.37, seed);
+      const r = Math.sqrt(inner ** 2 + ((i + 0.5) / count) * (radius ** 2 - inner ** 2)) + wobble * 0.25;
+      const x = center.x + Math.cos(a) * r;
+      const z = center.z + Math.sin(a) * r;
+      place.position.set(x, sampleHeight(x, z) + 0.14, z);
+      place.rotation.set(wobble * 3, a, wobble * 2);
+      place.scale.setScalar(0.75 + 0.5 * Math.abs(wobble));
+      place.updateMatrix();
+      this.gravel.setMatrixAt(i, place.matrix);
+    }
+    this.group.add(disc, this.ring, this.passes, this.gravel);
+  }
+
+  setMethod(method: PadMethod): void {
+    this.ring.material.color.setHex(method === "sintered" ? 0x55504b : method === "polymer" ? 0x6b5a48 : 0x716c67);
+    this.passes.visible = method === "sintered";
+    this.gravel.visible = method === "gravel";
+  }
+}
+
 export interface SiteWorksOptions {
   /** landing-zone centres, nearest first; the first may be an existing pad */
   zones: readonly THREE.Vector3[];
   zoneRadius: number;
-  /** zones that already have a surface and lander of their own */
-  existingPads?: number;
+  /** index of a zone that already has a surface and lander of its own */
+  existingPad?: number;
+  /** the order reusable pads take the zones in */
+  padOrder: readonly number[];
   /** what the berms shield */
   toward: THREE.Vector3;
   habitat: MoundOptions;
@@ -174,7 +242,8 @@ export interface SiteWorksOptions {
  */
 export class SiteWorks {
   readonly group = new THREE.Group();
-  private readonly zones: Array<{ group: THREE.Group; berm: Berm }> = [];
+  private readonly zones: Array<{ group: THREE.Group; berm: Berm } | undefined> = [];
+  private readonly pads: Array<LandingPad | undefined> = [];
   private mound: THREE.Mesh | null = null;
   private thickness = 0;
 
@@ -182,14 +251,22 @@ export class SiteWorks {
     this.group.name = "Site preparation";
   }
 
-  apply(zoneCount: number, bermHeight: number, coverThickness: number): void {
+  apply(works: { zones: number; bermHeight: number; cover: number; pads: number; padMethod: PadMethod }): void {
+    const { bermHeight, cover: coverThickness, padMethod } = works;
+    const surfaced = new Set(this.opts.padOrder.slice(0, works.pads));
+    let bare = works.zones;
     for (let i = 0; i < this.opts.zones.length; i++) {
-      if (i < zoneCount) {
-        const zone = (this.zones[i] ??= this.buildZone(i));
-        zone.berm.setHeight(bermHeight);
+      const pad = surfaced.has(i);
+      const zone = !pad && bare > 0;
+      if (zone) {
+        bare -= 1;
+        (this.zones[i] ??= this.buildZone(i)).berm.setHeight(bermHeight);
       }
-      const built = this.zones[i];
-      if (built !== undefined) built.group.visible = i < zoneCount;
+      if (pad) (this.pads[i] ??= this.buildPad(i)).setMethod(padMethod);
+      const builtZone = this.zones[i];
+      if (builtZone !== undefined) builtZone.group.visible = zone;
+      const builtPad = this.pads[i];
+      if (builtPad !== undefined) builtPad.group.visible = pad;
     }
     if (coverThickness > 0 && coverThickness !== this.thickness) {
       const geometry = moundGeometry(this.opts.habitat, coverThickness, this.opts.sampleHeight);
@@ -208,6 +285,19 @@ export class SiteWorks {
     if (this.mound !== null) this.mound.visible = coverThickness > 0;
   }
 
+  private buildPad(i: number): LandingPad {
+    const center = this.opts.zones[i]!;
+    const pad = new LandingPad(center, this.opts.zoneRadius * 1.15, this.opts.sampleHeight, 31 + i);
+    if (i !== this.opts.existingPad) {
+      const lander = makeLander();
+      lander.position.set(center.x, this.opts.sampleHeight(center.x, center.z) + 0.2, center.z);
+      lander.rotation.y = i * 1.7;
+      pad.group.add(lander);
+    }
+    this.group.add(pad.group);
+    return pad;
+  }
+
   private buildZone(i: number): { group: THREE.Group; berm: Berm } {
     const { zones, zoneRadius, toward, sampleHeight } = this.opts;
     const center = zones[i]!;
@@ -218,7 +308,7 @@ export class SiteWorks {
       center, radiusX: reach, radiusZ: reach, from: facing - 1.05, to: facing + 1.05, segments: 48, sampleHeight
     });
     group.add(berm.mesh);
-    if (i >= (this.opts.existingPads ?? 0)) {
+    if (i !== this.opts.existingPad) {
       // The cut's rim, and the raked floor inside it.
       const rim = new Berm({ center, radiusX: zoneRadius, radiusZ: zoneRadius, segments: 56, spread: 2.2, sampleHeight });
       rim.setHeight(0.34);

@@ -36,7 +36,11 @@ const dist = fileURLToPath(new URL("../dist", import.meta.url));
 // and the converters at each end, power strings, thermoelectric conversion,
 // and the laser beam's hardware and receivers, each with its cited inputs.
 // Still zero runtime dependencies.
-const limitBytes = 256 * 1024;
+// 256 -> 272 KiB (v0.34-v0.36 site works): the reactor berm, landing zones,
+// ejecta berms, habitat cover, and reusable landing pads by method, each with
+// its cited NASA and Metzger & Autry 2022 inputs. Still zero runtime
+// dependencies.
+const limitBytes = 272 * 1024;
 
 function jsSize(dir) {
   let total = 0;

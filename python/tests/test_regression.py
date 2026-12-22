@@ -412,6 +412,18 @@ def test_fission_shield_scales_with_power_v021() -> None:
     assert fixed["power"]["shieldMassKg"] == V021_FISSION["MshieldKg"]
 
 
+def test_landing_pads_v036() -> None:
+    # New and deliberate: one pad in each method; off by default.
+    off = simulate({})
+    assert off["sitePrep"]["padMassKg"] == 0
+    for method, days, kg in (("sintered", 73.7, 1675), ("gravel", 52.6, 2675), ("polymer", 17.75, 8991)):
+        run = simulate({"nLandingPads": 1, "padMethod": method})
+        assert_rel(run["sitePrep"]["padDays"], days, 0.002)
+        assert_rel(run["sitePrep"]["padMassKg"], kg, 0.001)
+        assert_rel(run["logistics"]["totalInfraMassKg"] - off["logistics"]["totalInfraMassKg"], kg, 0.001)
+    assert simulate({"nLandingPads": 1, "padPowerKw": 200})["campaign"]["firstProductDay"] == DEFAULTS["commissioningDays"]
+
+
 def test_site_preparation_v035() -> None:
     # New and deliberate: landing zones, ejecta berms, and habitat cover; off by default.
     off = simulate({})

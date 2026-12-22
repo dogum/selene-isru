@@ -12,6 +12,7 @@ import { simulateLogistics } from "./modules/logistics";
 import { materialLedger } from "./modules/materials";
 import { simulatePower } from "./modules/power";
 import { simulateSabatier, simulateWaterElectrolysis, type WaterElectrolysisOutput } from "./modules/sabatier";
+import { landingPadDesign, landingPadWarnings } from "./modules/landingPads";
 import { simulateSitePrep } from "./modules/sitePrep";
 import { resolvePolarProfile, samplePolarProfile } from "./modules/siteProfile";
 import { simulateThermal } from "./modules/thermal";
@@ -75,7 +76,7 @@ export { payloadPerMissionKg } from "./modules/logistics";
 export { refuelTimeline, sortiePropellantKg } from "./modules/refuel";
 export type { RefuelSource, RefuelTimelinePoint, SortiePropellant } from "./modules/refuel";
 export type { BraytonCycle, CableDesign } from "./modules/power";
-export type { CableForm, FissionConverter, FissionSiting } from "./types";
+export type { CableForm, FissionConverter, FissionSiting, PadMethod } from "./types";
 export {
   beamCapture,
   beamEfficiency,
@@ -111,6 +112,7 @@ export {
   siteCycleHours,
   solarSlopeAtYear
 } from "./modules/power";
+export { landingPadDesign } from "./modules/landingPads";
 export { habitatCoverKg, landingZoneGeometry } from "./modules/sitePrep";
 export { sabatierKp } from "./modules/sabatier";
 export { resolvePolarProfile, samplePolarProfile } from "./modules/siteProfile";
@@ -262,6 +264,7 @@ export function simulate(
         : params.enableSabatier
           ? production.o2KgPerDay + production.ch4KgPerDay + production.h2KgPerDay
           : production.waterKgPerDay;
+  const pad = landingPadDesign(params);
   const logistics = simulateLogistics(
     params,
     excavation.fleetMassKg + Math.floor(params.nPrepExcavators) * params.excavatorMassKg,
@@ -270,7 +273,7 @@ export function simulate(
     cryo.cryoMassKg,
     ilmenite === null ? 0 : ilmenite.beneficiationMassKg,
     productKgPerDay,
-    options.supplementalMasses
+    [{ subsystem: "landing pad construction", massKg: pad.massKg }, ...(options.supplementalMasses ?? [])]
   );
   // What the plant delivers: O2 at the equator, water at the pole, propellant
   // usable at the vehicle mixture ratio, or the Sabatier products, whose
@@ -329,7 +332,8 @@ export function simulate(
   const { warnings: sitePrepWarnings, ...sitePrep } = simulateSitePrep(
     params,
     { fleetKgPerDay: excavation.groundworkKgPerDay, miningKgPerDay: excavation.soilMovedKgPerDay },
-    logistics.nMissions
+    logistics.nMissions,
+    pad
   );
   const { warnings: campaignWarnings, ...campaign } = simulateCampaign(params, logistics, {
     productKgPerDay:
@@ -343,7 +347,7 @@ export function simulate(
     sortieIntervalDays: refuelOutput === null ? null : refuelOutput.refuel.sortieIntervalDays,
     initialStripDays: excavation.initialStripDays,
     reactorEarthworkDays,
-    sitePrepDays: params.sitePrepTiming === "before" ? (sitePrep.days ?? 0) : 0
+    sitePrepDays: params.sitePrepTiming === "before" ? (sitePrep.days ?? 0) + sitePrep.padDays : 0
   });
   const construction = simulateConstruction(params, production.slagKgPerDay);
   const materials = materialLedger(params, production, ilmenite);
@@ -355,6 +359,7 @@ export function simulate(
     ...power.warnings,
     ...construction.warnings,
     ...sitePrepWarnings,
+    ...landingPadWarnings(params, pad, gridPowerW),
     ...campaignWarnings,
     ...(refuelOutput === null ? [] : refuelOutput.warnings)
   ];

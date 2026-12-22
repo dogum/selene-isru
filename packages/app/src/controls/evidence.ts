@@ -30,6 +30,11 @@ const REPO_CONSTANTS =
 
 const SOURCE_LINKS: Array<{ match: RegExp; url: string; section: string }> = [
   {
+    match: /^(?:model switch; )?Metzger & Autry 2022/,
+    url: "https://arxiv.org/abs/2205.00378",
+    section: "Metzger & Autry 2022, The Cost of Lunar Landing Pads with a Trade Study of Construction Methods (New Space), Tables 1, 5 and 6"
+  },
+  {
     match: /^(?:model switch; )?Gelino et al\. 2026/,
     url: "https://ntrs.nasa.gov/citations/20260000624",
     section: "Gelino et al. 2026, Lunar Innovation Park: site preparation with bulk regolith features (NASA KSC, ASCE Earth & Space 2026), Industrial area design"
@@ -1023,6 +1028,48 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     validity: "Whole machines, rounded down. They speed up everything dug before the first product (site works, a buried or bermed reactor, and the overburden strip), and their mass is landed and charged. Afterwards they stand idle: the model does not count them as spares.",
     applicability: "Both sites · site preparation",
     defaultUncertainty: 0
+  },
+  padMethod: {
+    maturity: "DESIGN ASSUMPTION",
+    validity: "The outer ring only stops the plume lifting soil, so it can be sintered 2.5 cm thick, soaked with polymer, or covered in graded rock. The inner disc is always sintered 7.6 cm thick. Pavers are left out: the study gives 55.9 MWh in 21.8 days at no more than 44 kW, which do not agree. A cast-slag pad is under Construction and needs molten-regolith slag.",
+    applicability: "Both sites · site preparation"
+  },
+  nLandingPads: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "None to six; the study builds one for an outpost.",
+    validity: "Whole pads, built one after another by one set of equipment, after any digging. A pad takes any number of landings: wear, cracking, and repair are not modelled, and no such pad has been built. The study puts these methods at TRL 3-4.",
+    defaultUncertainty: 0.5
+  },
+  rPadInnerM: {
+    rangeRationale: "The study's 12 m is 5 m for a 40 t lander's plume plus 7 m for engine offset and landing error. NASA's site plan uses a 7.5 m radius for a 5 m lander.",
+    validity: "Not tied to the lander inputs. Set it from the plume of the lander you expect.",
+    defaultUncertainty: 0.3
+  },
+  rPadOuterM: {
+    rangeRationale: "The study's 27 m is where a 40 t lander's gas shear falls below the soil's erosion threshold, plus 7 m.",
+    validity: "At or inside the inner radius there is no outer ring.",
+    defaultUncertainty: 0.3
+  },
+  padPowerKw: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "From a small rover's few kW to 500 kW; the study caps Artemis-era pads at 50 kW and uses 200 kW unconstrained.",
+    validity: "Time is energy over power, and equipment grows with it. That matches the study's 91 kW and 155 kW systems within 3%. Its schedule-limited 18 and 50 kW systems take about 1.3 times longer than their energy implies, so slow pads here are optimistic. The power is reported, not charged to the plant: before production the plant's supply is idle, and a caution appears if it is too small.",
+    defaultUncertainty: 0.3
+  },
+  ePadInnerKwhPerM2: {
+    rangeRationale: "A third of to about three times the study's value.",
+    validity: "Microwave sintering at about 30% overall. The first centimetres couple poorly while the soil is cold, which is why the thin outer ring costs nearly as much per area.",
+    defaultUncertainty: 0.4
+  },
+  ePadOuterKwhPerM2: {
+    rangeRationale: "About a quarter of to three times the study's value.",
+    validity: "Only a sintered outer ring uses it.",
+    defaultUncertainty: 0.4
+  },
+  kPadSinterKgPerKw: {
+    rangeRationale: "The study's 200, 155, 91, and 18 kW systems all land 23 to 24 kg/kW.",
+    validity: "17.5 kg/kW of microwave generators plus the rovers that carry them. It assumes flight microwave hardware that does not exist yet.",
+    defaultUncertainty: 0.4
   },
   shieldDesignM: {
     rangeRationale: "Thin demonstration cover through multi-meter bulk shielding design depth.",

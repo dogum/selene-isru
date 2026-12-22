@@ -11,6 +11,7 @@ import {
   radiatorWingScale,
   habitatCoverThickness,
   landingBermHeight,
+  landingPadCount,
   landingZoneCount,
   reactorBermHeight,
   receiverGlow,
@@ -336,7 +337,7 @@ export class PolarDiorama implements Diorama {
     this.group.add(this.reactorBerm.mesh);
     this.siteWorks = new SiteWorks({
       zones: [new THREE.Vector3(20, 0, -17), new THREE.Vector3(-1, 0, -26), new THREE.Vector3(3, 0, 21)],
-      zoneRadius: 5.6, existingPads: 0, toward: TENTS_POS,
+      zoneRadius: 5.6, padOrder: [1, 0, 2], toward: TENTS_POS,
       habitat: { center: new THREE.Vector3(HABITAT_POS.x, groundAt(HABITAT_POS), HABITAT_POS.z), halfX: 4.4, halfZ: 3, top: 5.4, door: Math.PI / 2 },
       sampleHeight: this.sampleTriangles
     });
@@ -365,7 +366,13 @@ export class PolarDiorama implements Diorama {
     const berm = reactorBermHeight(params, result);
     this.reactorBerm.mesh.visible = berm > 0;
     if (berm > 0) this.reactorBerm.setHeight(berm);
-    this.siteWorks.apply(landingZoneCount(result), landingBermHeight(params), habitatCoverThickness(params));
+    this.siteWorks.apply({
+      zones: landingZoneCount(result),
+      bermHeight: landingBermHeight(params),
+      cover: habitatCoverThickness(params),
+      pads: landingPadCount(result),
+      padMethod: params.padMethod
+    });
 
     const radius = beamRadius(result.power.beamedFloorPowerW);
     this.setBeamState(radius > 0, radius, ms, tweens);

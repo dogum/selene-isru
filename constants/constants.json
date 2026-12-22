@@ -1990,6 +1990,55 @@
     "description": "Ejecta angle expected from a lander's plume",
     "source": "Immer et al. 2011, Icarus 214(1):46-52, Apollo video photogrammetry, as used by Gelino et al. 2026"
   },
+  "padGradeM2PerDay": {
+    "value": 2900,
+    "unit": "m^2/day",
+    "kind": "physical",
+    "description": "Pad area one rover grades and compacts in a day",
+    "source": "Metzger & Autry 2022, Table 1, 0.79 days over 2290 m2"
+  },
+  "mPadGradeKg": {
+    "value": 500,
+    "unit": "kg",
+    "kind": "physical",
+    "description": "Grading and compacting attachments, beside the shared rover",
+    "source": "Metzger & Autry 2022, Table 1 less one 300 kg rover each"
+  },
+  "kPadPolymerKgPerM2": {
+    "value": 3.92,
+    "unit": "kg/m^2",
+    "kind": "physical",
+    "description": "Polymer landed per area of outer ring",
+    "source": "Metzger & Autry 2022, Table 5, 7.2 t over 1838 m2"
+  },
+  "mPadPolymerKg": {
+    "value": 112,
+    "unit": "kg",
+    "kind": "physical",
+    "description": "Polymer application equipment",
+    "source": "Metzger & Autry 2022, Table 5"
+  },
+  "padPolymerM2PerDay": {
+    "value": 3280,
+    "unit": "m^2/day",
+    "kind": "physical",
+    "description": "Outer ring bound with polymer in a day",
+    "source": "Metzger & Autry 2022, Table 1, 0.56 days over 1838 m2"
+  },
+  "mPadGravelKg": {
+    "value": 1000,
+    "unit": "kg",
+    "kind": "physical",
+    "description": "Rock rakes and sorters, beside the shared rovers",
+    "source": "Metzger & Autry 2022, Table 1, 1.6 t less two 300 kg rovers"
+  },
+  "padGravelM2PerDay": {
+    "value": 51.9,
+    "unit": "m^2/day",
+    "kind": "physical",
+    "description": "Outer ring raked, sorted, and laid in gravel in a day",
+    "source": "Metzger & Autry 2022, Table 1, 35.4 days over 1838 m2"
+  },
   "fBeamSpotFill": {
     "value": 1.02,
     "unit": "1",
@@ -2474,6 +2523,84 @@
     "group": "sitePrep",
     "description": "Extra excavators landed for the site works",
     "source": "model switch"
+  },
+  "padMethod": {
+    "value": "sintered",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Outer ring of a reusable landing pad: microwave sintered, polymer-bound, or gravel; the inner disc is always sintered",
+    "source": "model switch; Metzger & Autry 2022, Table 2"
+  },
+  "nLandingPads": {
+    "value": 0,
+    "min": 0,
+    "max": 6,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Reusable landing pads built",
+    "source": "Metzger & Autry 2022, one pad per outpost"
+  },
+  "rPadInnerM": {
+    "value": 12,
+    "min": 3,
+    "max": 30,
+    "unit": "m",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Radius of the pad's inner disc, which takes the plume's heat and pressure",
+    "source": "Metzger & Autry 2022, Fig. 1, 40 t lander"
+  },
+  "rPadOuterM": {
+    "value": 27,
+    "min": 3,
+    "max": 60,
+    "unit": "m",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Radius to which the plume can still erode bare soil",
+    "source": "Metzger & Autry 2022, Fig. 1, 40 t lander"
+  },
+  "padPowerKw": {
+    "value": 50,
+    "min": 5,
+    "max": 500,
+    "unit": "kW",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Power given to microwave sintering",
+    "source": "Metzger & Autry 2022, Table 6 power limit"
+  },
+  "ePadInnerKwhPerM2": {
+    "value": 43.5,
+    "min": 15,
+    "max": 120,
+    "unit": "kWh/m^2",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Energy to sinter the 7.6 cm inner disc",
+    "source": "Metzger & Autry 2022, Table 1, 19.7 MWh over 452 m2"
+  },
+  "ePadOuterKwhPerM2": {
+    "value": 36.9,
+    "min": 10,
+    "max": 120,
+    "unit": "kWh/m^2",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Energy to sinter the 2.5 cm outer ring",
+    "source": "Metzger & Autry 2022, Table 1, 67.8 MWh over 1838 m2"
+  },
+  "kPadSinterKgPerKw": {
+    "value": 23.5,
+    "min": 5,
+    "max": 60,
+    "unit": "kg/kW",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Microwave generators and the rovers that carry them, per kW",
+    "source": "Metzger & Autry 2022, Table 1, 4.7 t at 200 kW"
   },
   "refuelDemand": {
     "value": "none",

@@ -306,6 +306,29 @@
       "modelSimplification": "The hole is a cylinder of Mason 2006's size at the shield's reference heat, its cross-section grown as the plug shield that covers it, max(1, Q / QshieldRefKwt)^nShield, at a fixed depth, and dug at the regolith's bulk density by the plant's own excavation fleet before it strips the first overburden. It delays the first product only if digging and stripping outlast commissioning. Not charged: the energy to dig it, a berm, the crew-assisted installation, and the hole's spoil as feedstock. FSP 2008's shallower 2 m hole is the alternative the depth input covers."
     },
     {
+      "id": "metzger-autry-2022-landing-pads",
+      "kind": "comparison",
+      "quantity": "Construction time of two optimised landing-pad systems not used to set the rates",
+      "inputs": {
+        "innerRadiusM": 12,
+        "outerRadiusM": 27,
+        "sinteredPowerKw": 91.4,
+        "sinteredEquipmentKg": 2133,
+        "polymerPowerKw": 155,
+        "polymerDays": 6.8,
+        "polymerEquipmentKg": 3611,
+        "polymerKg": 7200,
+        "scheduleLimitedPowerKw": 18,
+        "scheduleLimitedDays": 270
+      },
+      "expected": 41.6,
+      "unit": "day",
+      "source": "Metzger & Autry 2022, The Cost of Lunar Landing Pads",
+      "sourceUrl": "https://arxiv.org/abs/2205.00378",
+      "sourceLocator": "Table 5, $1M/kg and $100K/kg columns (rovers plus sintering hardware, construction time); Table 6, $1M/kg column",
+      "modelSimplification": "Rates are from Table 1's 200 kW set. Time is energy over power plus grading; equipment is proportional to power. Table 6's schedule-limited systems take about 1.3 times longer than their energy implies, which the model does not reproduce."
+    },
+    {
       "id": "nasa-lunar-innovation-park",
       "kind": "independent",
       "quantity": "Landing zone and ejecta berm of NASA's Lunar Innovation Park site plan",

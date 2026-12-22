@@ -349,9 +349,14 @@ export const CAMERA_POSES: Record<SiteMode, Record<string, CameraPose>> = {
 /** Most prepared landing zones a scene has room for. */
 export const LANDING_ZONE_CAP = 3;
 
-/** Prepared landing zones drawn; the scene's caps stand in for the rest. */
+/** Reusable pads drawn; they take the scene's spots before bare zones do. */
+export function landingPadCount(result: SimResult): number {
+  return Math.min(LANDING_ZONE_CAP, result.sitePrep.landingPads);
+}
+
+/** Bare prepared zones drawn in the spots the pads leave; the cap stands in for the rest. */
 export function landingZoneCount(result: SimResult): number {
-  return Math.min(LANDING_ZONE_CAP, result.sitePrep.landingZones);
+  return Math.min(LANDING_ZONE_CAP - landingPadCount(result), result.sitePrep.landingZones);
 }
 
 /** Landing berm crest height in scene units [scene m]. */

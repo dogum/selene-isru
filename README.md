@@ -332,6 +332,9 @@ The v0.35 site preparation (landing zones, ejecta berms, and raw regolith over a
 habitat, dug by the plant's own fleet to the geometry of NASA's Lunar Innovation
 Park plan, and the days it costs before the first product) is in
 [`docs/model-site-prep-v035.md`](docs/model-site-prep-v035.md).
+The v0.36 landing pads (reusable pads with a sintered, polymer-bound, or gravel
+ring, built by any plant with power, with the days, energy, and mass each lands)
+are in [`docs/model-landing-pads-v036.md`](docs/model-landing-pads-v036.md).
 
 ## Architecture
 
