@@ -110,9 +110,10 @@ const KNOWLEDGE: Record<SimParams["site"], Record<string, AssetKnowledge>> = {
       maturity: "DESIGN ASSUMPTION"
     },
     tents: {
-      purpose: "Heat icy feedstock and recover water vapor through sublimation and condensation.",
+      purpose: "Carry icy feedstock through a heated auger and recover the water vapor through sublimation and condensation.",
       inputs: ["Icy feed", "PSR temperature", "Sublimation temperature", "Pore radius"],
       assumptions: [
+        "Mass and heater efficiency come from a NASA study's continuous auger dryer; the auger's own size, speed, and torque are not modelled.",
         "A cold-regime average heat capacity represents the regolith heating path.",
         "Knudsen transport uses a representative pore radius rather than a resolved bed model."
       ],

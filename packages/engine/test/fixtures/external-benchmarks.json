@@ -85,6 +85,24 @@
       "modelSimplification": "Calibration anchor, not independent validation: the kIceExtractorMass and etaSubHeater defaults were derived from this case, so agreement confirms the derivation. Linear scaling with regolith throughput is conservative at larger plants (the study's Fig. 9A is sub-linear)."
     },
     {
+      "id": "collins-2023-auger-dryer-heat",
+      "kind": "comparison",
+      "quantity": "heater power of NASA's breadboard auger dryer, vacuum thermal model",
+      "inputs": {
+        "wetSoilKgPerHour": 93.5,
+        "iceMassFraction": 0.05,
+        "regolithHeatCapacity": 800,
+        "startTemperatureK": 257,
+        "sublimationTemperatureK": 263
+      },
+      "expected": 4.666,
+      "unit": "kW",
+      "source": "Collins, Michel & Araghi 2023, Lunar Water Extraction via Lunar Auger Dryer ISRU (LADI)",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20230013485",
+      "sourceLocator": "Sec. IV.B, Configuration C / Vacuum (Fig. 17): 2,333.2 W in each of two heater zones, wet soil entering at 257 K and 93.5 kg/hr; Table 2 for 5 wt% water",
+      "modelSimplification": "Comparison, not calibration, and of two models: NASA stopped before analysing its thermal test. The model's thermal minimum is 81% of the heaters' power, against the 40% that etaSubHeater derives from Kleinhenz & Paz 2020. The 81% is an upper bound on a flight unit's: the breadboard's soil starts at 257 K, not 40 K, and leaves warmer than 263 K, and hopper and motor power are not in it."
+    },
+    {
       "id": "kleinhenz-paz-2020-polar-propellant",
       "kind": "calibration",
       "quantity": "electrolysis power, LOX/LH2 liquefaction power, and liquefier and electrolyzer mass for the NASA baseline propellant case",

@@ -332,11 +332,14 @@ const POLAR_CONFIG: Record<string, AssetConfig> = {
       chiIce: "Feedstock ice fraction",
       Tpsr: "PSR temperature",
       Tsub: "Sublimation temperature",
+      etaSubHeater: "Heater efficiency",
+      kIceExtractorMass: "Extractor mass factor",
       rPore: "Regolith pore radius"
     },
-    note: "Three sealed extraction tents feed a shared condenser manifold; vent activity and cold-blue status lighting follow the calculated sublimation energy demand.",
+    note: "The model charges the mass and heat of a continuous auger dryer from a NASA polar water study. Here three sealed extraction tents stand in for it, feeding a shared condenser manifold; vent activity and cold-blue status lighting follow the calculated sublimation energy demand.",
     metrics: (r, p) => [
       { label: "Sublimation SEC", value: formatQtyText((r.thermal.secSub_JPerKg ?? 0) / 3.6e6, "kWh/kg") },
+      { label: "Extractor mass", value: formatQtyText(r.thermal.extractorMassKg, "kg") },
       { label: "Ice fraction", value: `${(p.chiIce * 100).toFixed(2)}%` },
       { label: "Conductivity", value: formatQtyText(r.thermal.conductivity_WPerMK, "W/(m·K)") },
       { label: "Knudsen diffusion", value: formatQtyText(r.thermal.knudsenD_M2PerS, "m²/s") }
