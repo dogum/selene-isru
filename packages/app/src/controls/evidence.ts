@@ -30,6 +30,11 @@ const REPO_CONSTANTS =
 
 const SOURCE_LINKS: Array<{ match: RegExp; url: string; section: string }> = [
   {
+    match: /^(?:model switch; )?Gelino et al\. 2026/,
+    url: "https://ntrs.nasa.gov/citations/20260000624",
+    section: "Gelino et al. 2026, Lunar Innovation Park: site preparation with bulk regolith features (NASA KSC, ASCE Earth & Space 2026), Industrial area design"
+  },
+  {
     match: /^Smith et al\. 2022/,
     url: "https://ntrs.nasa.gov/citations/20220010931",
     section: "Smith et al. 2022, Lunar South Pole Regenerative Fuel Cell System Efficiency Analysis (NASA GRC), Figs. 4 and 5; the equatorial companion is NASA/TM-20210014627"
@@ -964,6 +969,61 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Both sites · landed payload",
     defaultUncertainty: 0.05
   },
+  sitePrepTiming: {
+    maturity: "DESIGN ASSUMPTION",
+    validity: "Before: the fleet finishes the site works, then any reactor groundwork and overburden strip, and the first product waits if that outlasts commissioning. Alongside: production starts without waiting and the fleet works with what mining leaves of its capacity, so the days shown run from the first product. Digging energy is reported but not charged to the power plant: before production the grid is idle, and alongside it is a few hundred watts.",
+    applicability: "Both sites · site preparation"
+  },
+  nLandingZones: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "None to twelve; NASA's site plan prepares six in its first phase, one per lander, because a bare regolith zone is not reused.",
+    validity: "Whole zones, rounded down. Each is a cut the lander sits in plus one berm shielding its neighbours, in the geometry of NASA's Lunar Innovation Park. That geometry, rebuilt from the plan's stated dimensions, gives a 140 m3 berm from a 141 m3 cut, the balance the plan says it was sized for. The plume's gas, secondary ejecta, and rocks are not modelled.",
+    applicability: "Both sites · site preparation",
+    defaultUncertainty: 0.2
+  },
+  dLanderM: {
+    rangeRationale: "From a 3 m commercial cargo lander to a 15 m heavy one; NASA's site plan uses 5 m.",
+    validity: "Sets the zone's diameter with the landing accuracy: 2 x accuracy + lander diameter, 15 m at the defaults. It does not change the model's delivery lander.",
+    defaultUncertainty: 0.2
+  },
+  aLandingM: {
+    rangeRationale: "From 1 m to 50 m; NASA's 5 m assumes landing aids on earlier landers.",
+    validity: "The largest miss the zone must hold. It widens the cut with the square of the zone's radius and pushes the berm farther out, so the same berm stops shallower ejecta. The site plan notes that off-centre landings can still erode a berm.",
+    defaultUncertainty: 0.5
+  },
+  zLandingZoneM: {
+    rangeRationale: "From a surface zone to 2.5 m, about the deepest cut that holds a vertical wall with a 1.5 safety factor (Lunar Sourcebook, via NASA's site plan).",
+    validity: "NASA picks 0.8 m so the cut supplies the berm's fill. The cut wall also stops shallow ejecta; the angle shown counts both.",
+    defaultUncertainty: 0.2
+  },
+  hLandingBermM: {
+    rangeRationale: "From 0.5 m to 8 m; NASA's zones use 2.5 m, the height of a stowed solar tower, and 6.1 m for a reusable pad beside deployed towers.",
+    validity: "The berm has a 1 m crest, 52 degree sides, and 20 degree end ramps. NASA's figure for its 2.5 m berm is protection to 12.0 degrees; the model gives 12.05. The 52 degree side is stable only to about 2.5 m of dumped regolith, so a taller berm would need flatter sides and more fill than shown.",
+    defaultUncertainty: 0.2
+  },
+  tHabitatCoverM: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://www.nasa.gov/sbir_sttr/",
+    sourceSection: "NASA SBIR/STTR FY26-27 BAA Appendix 26B-I, softgoods habitats with raw regolith: 2-3 m over the habitat's surface",
+    rangeRationale: "NASA's 2026 solicitation asks for 2-3 m; 5 m bounds it.",
+    validity: "A uniform layer over the whole dome, the least regolith that gives the depth everywhere. Raw regolith will not stand on a dome's steep flanks by itself: the solicitation asks for bags or straps to hold it, which are not modelled, and a free-standing heap would need several times more. No radiation dose is computed.",
+    applicability: "Both sites · site preparation",
+    defaultUncertainty: 0.3
+  },
+  dHabitatM: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "From a 3 m shelter to a 20 m dome.",
+    validity: "Only sizes the regolith cover, as a hemisphere standing on the surface. It is separate from the slag shield's roof area, and the habitat's own mass is not part of the plant.",
+    applicability: "Both sites · site preparation",
+    defaultUncertainty: 0.3
+  },
+  nPrepExcavators: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "None to fifty more of the plant's own excavator.",
+    validity: "Whole machines, rounded down. They speed up everything dug before the first product (site works, a buried or bermed reactor, and the overburden strip), and their mass is landed and charged. Afterwards they stand idle: the model does not count them as spares.",
+    applicability: "Both sites · site preparation",
+    defaultUncertainty: 0
+  },
   shieldDesignM: {
     rangeRationale: "Thin demonstration cover through multi-meter bulk shielding design depth.",
     validity: "Mass-balance depth only; radiation transport and structural penetrations are not modeled.",
@@ -999,6 +1059,7 @@ function applicabilityFor(group: string): string {
     campaign: "Both sites · deployment and operations campaign",
     refuel: "Oxygen or propellant plants · refuelling demand",
     propellant: "Polar site · water electrolysis (propellant mode or Sabatier loop)",
+    sitePrep: "Both sites · site preparation",
     construction: "Equatorial site · slag construction"
   };
   return labels[group] ?? `Model group · ${group}`;

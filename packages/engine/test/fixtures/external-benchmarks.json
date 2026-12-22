@@ -306,6 +306,30 @@
       "modelSimplification": "The hole is a cylinder of Mason 2006's size at the shield's reference heat, its cross-section grown as the plug shield that covers it, max(1, Q / QshieldRefKwt)^nShield, at a fixed depth, and dug at the regolith's bulk density by the plant's own excavation fleet before it strips the first overburden. It delays the first product only if digging and stripping outlast commissioning. Not charged: the energy to dig it, a berm, the crew-assisted installation, and the hole's spoil as feedstock. FSP 2008's shallower 2 m hole is the alternative the depth input covers."
     },
     {
+      "id": "nasa-lunar-innovation-park",
+      "kind": "independent",
+      "quantity": "Landing zone and ejecta berm of NASA's Lunar Innovation Park site plan",
+      "inputs": {
+        "landerDiameterM": 5,
+        "landingAccuracyM": 5,
+        "zoneDepthM": 0.8,
+        "bermHeightM": 2.5,
+        "bermCrestM": 1,
+        "bermSideDeg": 52,
+        "bermRampDeg": 20,
+        "zoneDiameterM": 15,
+        "zoneSpacingM": 19.9,
+        "bermBaseM": 4.9,
+        "expectedEjectaDeg": 3
+      },
+      "expected": 12.0,
+      "unit": "deg of ejecta stopped",
+      "source": "Gelino et al. 2026, Lunar Innovation Park (NASA KSC)",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20260000624",
+      "sourceLocator": "Industrial area landing zone design and berm design: 15 m zones 19.9 m apart, cut 0.8 m so the cut balances the berm's fill; 2.5 m berms with 1 m crests, 4.9 m bases, 52 deg sides and 20 deg ramps, protecting to 12.0 deg",
+      "modelSimplification": "The model builds the zone and berm from the lander, accuracy, height, depth and slopes alone. The plan's spacing, base width, protection angle, and cut and fill balance are then checks, not inputs. One berm per zone; accessways, shared berms, and the plume itself are not modelled."
+    },
+    {
       "id": "nasa-2010-fsp-berm",
       "kind": "calibration",
       "quantity": "Earth-delivered shield and heaped regolith of a fission reactor inside a berm",

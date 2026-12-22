@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorEarthworkKg, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
+import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorEarthworkKg, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -377,6 +377,22 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const run = simulate({ fissionSiting: "buried", dSeparationKm: 0.1 });
     expect(run.excavation.reactorEarthworkDays).toBeLessThan(DEFAULTS.commissioningDays);
     expect(run.campaign.firstProductDay).toBe(DEFAULTS.commissioningDays);
+  });
+
+  test("a landing zone and its berm reproduce NASA's site plan (v0.35)", () => {
+    const item = benchmark("nasa-lunar-innovation-park");
+    expect(item.kind).toBe("independent");
+    const i = item.inputs as Record<string, number>;
+    expect([DEFAULTS.dLanderM, DEFAULTS.aLandingM, DEFAULTS.zLandingZoneM, DEFAULTS.hLandingBermM])
+      .toEqual([i.landerDiameterM, i.landingAccuracyM, i.zoneDepthM, i.bermHeightM]);
+    expect(PHYSICAL_CONSTANTS.ejectaAngleDeg.value).toBe(i.expectedEjectaDeg);
+    const zone = landingZoneGeometry(DEFAULTS);
+    expect(zone.zoneDiameterM).toBe(i.zoneDiameterM);
+    expectRelative2(zone.spacingM, i.zoneSpacingM!, 0.001);
+    expectRelative2(zone.spacingM - zone.zoneDiameterM, i.bermBaseM!, 0.002);
+    expectRelative2(zone.ejectaAngleDeg, item.expected as number, 0.01);
+    // The plan sized the cut to fill the berm; nothing here was fitted to that.
+    expectRelative2(zone.bermM3, zone.cutM3, 0.01);
   });
 
   test("a reactor inside a regolith berm, from NASA's four shield layouts (v0.34)", () => {

@@ -32,7 +32,7 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
     # The fleet digs a buried reactor's hole and strips the first overburden while the plant is
     # commissioned; production waits for whichever finishes last.
     first_product_day = deployment_days + max(
-        params["commissioningDays"], flows["initialStripDays"] + flows.get("reactorEarthworkDays", 0.0)
+        params["commissioningDays"], flows["initialStripDays"] + flows.get("reactorEarthworkDays", 0.0) + flows.get("sitePrepDays", 0.0)
     )
     operating_days = params["missionYears"] * DAYS_PER_YEAR
     campaign_end_day = first_product_day + operating_days

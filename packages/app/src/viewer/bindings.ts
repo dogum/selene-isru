@@ -346,6 +346,24 @@ export const CAMERA_POSES: Record<SiteMode, Record<string, CameraPose>> = {
   }
 };
 
+/** Most prepared landing zones a scene has room for. */
+export const LANDING_ZONE_CAP = 3;
+
+/** Prepared landing zones drawn; the scene's caps stand in for the rest. */
+export function landingZoneCount(result: SimResult): number {
+  return Math.min(LANDING_ZONE_CAP, result.sitePrep.landingZones);
+}
+
+/** Landing berm crest height in scene units [scene m]. */
+export function landingBermHeight(params: SimParams): number {
+  return Math.min(3.4, Math.max(0.6, params.hLandingBermM * 0.75));
+}
+
+/** Regolith cover drawn over the habitat [scene m]; 0 leaves it bare. */
+export function habitatCoverThickness(params: SimParams): number {
+  return Math.min(2.4, params.tHabitatCoverM * 0.55);
+}
+
 /** Berm crest height in scene units for a reactor inside one [scene m]; 0 hides it. */
 export function reactorBermHeight(params: SimParams, result: SimResult): number {
   return result.power.architecture === "nuclear" && params.fissionSiting === "berm"
@@ -363,6 +381,7 @@ export const GROUP_CAMERA: Record<SiteMode, Record<string, string>> = {
     cryo: "tanks",
     power: "station",
     logistics: "pad",
+    "site-prep": "habitat",
     construction: "castingYard"
   },
   polar: {
@@ -372,7 +391,8 @@ export const GROUP_CAMERA: Record<SiteMode, Record<string, string>> = {
     sabatier: "receiver",
     cryo: "tanks",
     power: "towers",
-    logistics: "overview"
+    logistics: "overview",
+    "site-prep": "habitat"
   }
 };
 
@@ -384,6 +404,7 @@ export const MODULE_ASSET: Record<SiteMode, Record<string, string>> = {
     cryo: "tanks",
     power: "station",
     construction: "castingYard",
+    sitePrep: "pad",
     logistics: "pad"
   },
   polar: {
@@ -392,6 +413,7 @@ export const MODULE_ASSET: Record<SiteMode, Record<string, string>> = {
     sabatier: "receiver",
     cryo: "tanks",
     power: "towers",
+    sitePrep: "habitat",
     logistics: "overview"
   }
 };

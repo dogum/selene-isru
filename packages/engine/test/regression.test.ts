@@ -371,6 +371,40 @@ describe("regression anchors", () => {
     expect(simulate({ ...V021_FISSION, nShield: 0 }).power.shieldMassKg).toBe(V021_FISSION.MshieldKg);
   });
 
+  test("site preparation by the plant's own fleet (v0.35)", () => {
+    // New and deliberate: landing zones, ejecta berms, and habitat cover; off by default.
+    const off = simulate({});
+    expect(off.sitePrep.movedKg).toBe(0);
+    expect(off.sitePrep.days).toBe(0);
+    const works = { nLandingZones: 1, tHabitatCoverM: 2.5 };
+    const mre = simulate(works);
+    expectRel(mre.sitePrep.zoneCutKg / 1000, 254.5, 0.001);
+    expectRel(mre.sitePrep.landingBermKg / 1000, 196.4, 0.001);
+    expectRel(mre.sitePrep.habitatCoverKg / 1000, 617.6, 0.001);
+    // The zone's cut fills its berm and part of the cover, so the fleet moves the fill, not cut plus fill.
+    expect(mre.sitePrep.movedKg).toBe(mre.sitePrep.landingBermKg + mre.sitePrep.habitatCoverKg);
+    // Two excavators need 150 days, which delays payback; the polar plant's 17 finish inside commissioning.
+    expectRel(mre.sitePrep.days!, 149.6, 0.001);
+    expect(mre.campaign.firstProductDay).toBe(mre.sitePrep.days);
+    expectRel(mre.campaign.paybackDays!, 360.4, 0.001);
+    expect(mre.logistics.totalInfraMassKg).toBe(off.logistics.totalInfraMassKg);
+    const polar = simulate({ ...works, site: "polar" });
+    expectRel(polar.sitePrep.days!, 17.61, 0.001);
+    expect(polar.campaign.firstProductDay).toBe(DEFAULTS.commissioningDays);
+    // Ten extra 66 kg excavators buy the MRE plant's delay back for 0.66 t landed.
+    const crewed = simulate({ ...works, nPrepExcavators: 10 });
+    expect(crewed.campaign.firstProductDay).toBe(DEFAULTS.commissioningDays);
+    expectRel(crewed.logistics.totalInfraMassKg - off.logistics.totalInfraMassKg, 660, 1e-6);
+    // Alongside production only spare capacity digs, and nothing waits.
+    const alongside = simulate({ ...works, sitePrepTiming: "alongside" });
+    expect(alongside.campaign.firstProductDay).toBe(DEFAULTS.commissioningDays);
+    expectRel(alongside.sitePrep.days!, 817.6, 0.001);
+    // A large lander landing loosely needs a taller berm: 6.9 degrees for 9 m at 10 m accuracy, under the caution at 15 m.
+    expect(warningIds(simulate({ ...works, dLanderM: 9, aLandingM: 10 })).has("landing-ejecta")).toBe(false);
+    expect(warningIds(simulate({ ...works, dLanderM: 9, aLandingM: 15 })).has("landing-ejecta")).toBe(true);
+    expect(warningIds(simulate({ targetKgPerDay: 10000, nLandingZones: 1 })).has("landing-zones-short")).toBe(true);
+  });
+
   test("a reactor inside a regolith berm (v0.34)", () => {
     // New and deliberate: a third siting. Its shield stops shrinking past 200 m and grows as a surface one inside it.
     const landed = (patch: Partial<SimParams>) => simulate(patch).logistics.totalInfraMassKg / 1000;

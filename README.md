@@ -328,6 +328,10 @@ charged, so even the smallest polar plant is lighter on fission) is in
 The v0.34 reactor berm (a third siting inside a ring of heaped regolith that the
 plant's own fleet raises, and that the model never finds the lightest) is in
 [`docs/model-reactor-berm-v034.md`](docs/model-reactor-berm-v034.md).
+The v0.35 site preparation (landing zones, ejecta berms, and raw regolith over a
+habitat, dug by the plant's own fleet to the geometry of NASA's Lunar Innovation
+Park plan, and the days it costs before the first product) is in
+[`docs/model-site-prep-v035.md`](docs/model-site-prep-v035.md).
 
 ## Architecture
 

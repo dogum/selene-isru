@@ -111,6 +111,13 @@ export const GROUPS: GroupDef[] = [
     readout: (r) => ({ value: r.refuel === null ? Number.NaN : r.refuel.isruShare * 100, unit: "%" })
   },
   {
+    id: "site-prep",
+    label: "Site preparation",
+    engineGroup: "sitePrep",
+    // Regolith the fleet moves for landing zones, berms, and habitat cover.
+    readout: (r) => ({ value: r.sitePrep.movedKg, unit: "kg" })
+  },
+  {
     id: "construction",
     label: "Construction",
     engineGroup: "construction",
@@ -222,6 +229,8 @@ export type RailVisibilityParams = Pick<
   | "fissionConverter"
   | "fissionSiting"
   | "cableForm"
+  | "nLandingZones"
+  | "tHabitatCoverM"
 >;
 
 /** Fission inputs that only act on one converter; the other converter hides them. */
@@ -265,6 +274,9 @@ const SITING_INPUTS: Record<SimParams["fissionSiting"], ReadonlyArray<keyof SimP
 export function readsFissionSiting(key: keyof SimParams, params: Pick<SimParams, "fissionSiting">): boolean {
   return SITING_INPUTS[params.fissionSiting].includes(key) || !Object.values(SITING_INPUTS).some((keys) => keys.includes(key));
 }
+
+/** Dimensions of a landing zone and its berm; without zones they are hidden. */
+const LANDING_ZONE_INPUTS = new Set<keyof SimParams>(["dLanderM", "aLandingM", "zLandingZoneM", "hLandingBermM"]);
 
 /** Transmission inputs that only act on an AC line; a DC line hides them. */
 const AC_LINE_ONLY = new Set<keyof SimParams>(["fAcHz"]);
@@ -363,6 +375,12 @@ export function railParamsForGroup(
     }
     return converter;
   }
+  if (group.id === "site-prep") {
+    // A zone's or the cover's dimensions do nothing until one is asked for.
+    return all.filter((def) =>
+      (params.nLandingZones >= 1 || !LANDING_ZONE_INPUTS.has(def.key)) && (params.tHabitatCoverM > 0 || def.key !== "dHabitatM")
+    );
+  }
   if (group.id === "excavation") {
     // Only a mine that strips overburden (the polar pit, or a basalt layer
     // under its soil) has an initial strip to schedule.
@@ -406,6 +424,7 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
   power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings"],
   sabatier: ["enableSabatier"],
   campaign: ["deploymentManifest"],
+  "site-prep": ["sitePrepTiming"],
   refuel: ["refuelDemand"]
 };
 

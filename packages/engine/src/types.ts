@@ -7,6 +7,9 @@ export type RefuelDemand = "none" | "lander";
 export type EquatorialProcess = "mre" | "ilmenite";
 export type IlmeniteFeed = "soil" | "basalt";
 export type FissionConverter = "brayton" | "stirling" | "thermoelectric";
+/** Site works before the first product, or alongside production on the fleet's spare capacity. */
+export type SitePrepTiming = "before" | "alongside";
+
 export type FissionSiting = "surface" | "berm" | "buried";
 export type CableForm = "dc" | "ac";
 export type PowerStrings = "4x25" | "2x50" | "4x50" | "2x100" | "3x50" | "1x100";
@@ -472,6 +475,23 @@ export interface SimParams {
   /** [1/yr] */
   sparesFracPerYear: number;
   deploymentManifest: DeploymentManifest;
+  sitePrepTiming: SitePrepTiming;
+  /** [1] */
+  nLandingZones: number;
+  /** [m] */
+  dLanderM: number;
+  /** [m] */
+  aLandingM: number;
+  /** [m] */
+  zLandingZoneM: number;
+  /** [m] */
+  hLandingBermM: number;
+  /** [m] */
+  tHabitatCoverM: number;
+  /** [m] */
+  dHabitatM: number;
+  /** [1] */
+  nPrepExcavators: number;
   refuelDemand: RefuelDemand;
   /** [1/yr] */
   sortiesPerYear: number;
@@ -914,6 +934,8 @@ export interface SimResult {
   refuel: RefuelResult | null;
   /** null unless the equatorial plant reduces ilmenite */
   ilmenite: IlmeniteResult | null;
+  /** landing zones, ejecta berms, and habitat cover dug by the fleet; see modules/sitePrep.ts */
+  sitePrep: SitePrepResult;
   materials: {
     flows: MaterialFlow[];
     balances: ProcessBalance[];
@@ -936,6 +958,33 @@ export interface SimResult {
     daysToShieldHabitat: number;
   };
   warnings: Warning[];
+}
+
+export interface SitePrepResult {
+  /** whole prepared zones [1] */
+  landingZones: number;
+  /** [m] */
+  landingZoneDiameterM: number;
+  /** centre to centre, with a berm between [m] */
+  landingSpacingM: number;
+  /** steepest ejecta a zone's cut and berm stop, for a lander at the edge of its landing accuracy [deg] */
+  ejectaAngleDeg: number;
+  /** [kg] */
+  zoneCutKg: number;
+  /** [kg] */
+  landingBermKg: number;
+  /** [kg] */
+  habitatCoverKg: number;
+  /** the larger of cut and fill, which the fleet moves [kg] */
+  movedKg: number;
+  /** [day]; null when alongside production leaves the fleet no spare capacity */
+  days: number | null;
+  /** digging and hauling energy, reported but not charged to the power plant [kWh] */
+  energyKWh: number;
+  /** [kg] */
+  extraExcavatorKg: number;
+  /** weight of the habitat's cover on its roof [Pa] */
+  coverPressurePa: number;
 }
 
 export interface SimulationOptions {

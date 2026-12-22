@@ -21,6 +21,8 @@ export interface ExcavationOutput {
   excavatorTripsPerDay: number;
   /** [kg/day] */
   excavatorKgPerDay: number;
+  /** [kg/day] the mining fleet and any excavators landed for site works */
+  groundworkKgPerDay: number;
   /** [day] */
   initialStripDays: number;
 }
@@ -58,6 +60,7 @@ export function simulateExcavation(params: SimParams, xO2Effective?: number): Ex
   const soilMovedKgPerDay = params.targetKgPerDay * soilMovedPerKg;
   const fleet = excavatorFleet(params, soilMovedKgPerDay);
   const overburdenKgPerDay = params.targetKgPerDay * overburdenPerKg;
+  const groundworkKgPerDay = (fleet.count + Math.floor(params.nPrepExcavators)) * fleet.kgPerDayEach;
 
   return {
     cuttingForceN,
@@ -71,8 +74,9 @@ export function simulateExcavation(params: SimParams, xO2Effective?: number): Ex
     excavatorCount: fleet.count,
     excavatorTripsPerDay: fleet.tripsPerDay,
     excavatorKgPerDay: fleet.kgPerDayEach,
+    groundworkKgPerDay,
     // Before the first ore, the whole fleet strips the cover over the first
     // stripAheadDays of mining (Kleinhenz & Paz 2020 strip the whole pit).
-    initialStripDays: (params.stripAheadDays * overburdenKgPerDay) / (fleet.count * fleet.kgPerDayEach)
+    initialStripDays: (params.stripAheadDays * overburdenKgPerDay) / groundworkKgPerDay
   };
 }
