@@ -1,14 +1,7 @@
 import * as THREE from "three";
 import { attachHardware, finishEquipment, type DetailLevel } from "./detail";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import castingYardUrl from "../../assets/models/casting-yard.glb?url";
-import cryogenicFarmUrl from "../../assets/models/cryogenic-farm.glb?url";
-import excavatorUrl from "../../assets/models/excavator.glb?url";
-import habitatUrl from "../../assets/models/habitat.glb?url";
-import haulerUrl from "../../assets/models/hauler.glb?url";
-import landingSystemUrl from "../../assets/models/landing-system.glb?url";
-import powerHubUrl from "../../assets/models/power-hub.glb?url";
+import { loadModel } from "./loadModel";
+import { MODEL_URLS } from "./modelFiles";
 import { disposeObject } from "../dioramas/shared";
 import { enableBloom } from "../layers";
 
@@ -22,13 +15,13 @@ export type EquatorialEquipmentKey =
   | "habitat";
 
 const URLS: Record<EquatorialEquipmentKey, string> = {
-  excavator: excavatorUrl,
-  hauler: haulerUrl,
-  castingYard: castingYardUrl,
-  tanks: cryogenicFarmUrl,
-  station: powerHubUrl,
-  pad: landingSystemUrl,
-  habitat: habitatUrl
+  excavator: MODEL_URLS.excavator,
+  hauler: MODEL_URLS.hauler,
+  castingYard: MODEL_URLS.castingYard,
+  tanks: MODEL_URLS.cryogenicFarm,
+  station: MODEL_URLS.powerHub,
+  pad: MODEL_URLS.landingSystem,
+  habitat: MODEL_URLS.habitat
 };
 
 const LABELS: Record<EquatorialEquipmentKey, string> = {
@@ -41,7 +34,6 @@ const LABELS: Record<EquatorialEquipmentKey, string> = {
   habitat: "Shielded habitat HAB-01"
 };
 
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 /** Shared runtime wrapper for the reproducibly generated equatorial GLBs. */
 export class EquatorialEquipmentAsset {
@@ -57,9 +49,8 @@ export class EquatorialEquipmentAsset {
     this.group.name = LABELS[key];
     this.group.userData.assetKey = key;
 
-    loader.load(
-      URLS[key],
-      (gltf) => {
+    loadModel(URLS[key])
+      .then((gltf) => {
         const scene = gltf.scene;
         if (this.disposed) {
           disposeObject(scene);
@@ -89,17 +80,15 @@ export class EquatorialEquipmentAsset {
         this.group.add(scene);
         this.loaded = true;
         onReady();
-      },
-      undefined,
-      (error) => {
+      })
+      .catch((error: unknown) => {
         if (this.disposed) {
           return;
         }
         console.error(`[selene] failed to load the ${key} asset`, error);
         this.group.userData.assetLoadError = true;
         onReady();
-      }
-    );
+      });
   }
 
   get ready(): boolean {

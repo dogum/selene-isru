@@ -1,9 +1,8 @@
 import * as THREE from "three";
 import { attachHardware, finishEquipment, type DetailLevel } from "./detail";
 import type { SimParams, SimResult } from "@selene-isru/engine";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import reactorUrl from "../../assets/models/mre-reactor.glb?url";
+import { loadModel } from "./loadModel";
+import { MODEL_URLS } from "./modelFiles";
 import { meltThermalLoad, processReactorActivity } from "../bindings";
 import { disposeObject } from "../dioramas/shared";
 import { enableBloom } from "../layers";
@@ -27,11 +26,8 @@ export class MreReactorAsset {
     this.group.name = "Equatorial MRE reactor and service foundation";
     this.group.userData.assetKey = "reactor";
 
-    const loader = new GLTFLoader();
-    loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.load(
-      reactorUrl,
-      (gltf) => {
+    loadModel(MODEL_URLS.mreReactor)
+      .then((gltf) => {
         const scene = gltf.scene;
         if (this.disposed) {
           disposeObject(scene);
@@ -66,17 +62,15 @@ export class MreReactorAsset {
         this.loaded = true;
         this.updateState(0);
         onReady();
-      },
-      undefined,
-      (error) => {
+      })
+      .catch((error: unknown) => {
         if (this.disposed) {
           return;
         }
         console.error("[selene] failed to load the MRE reactor asset", error);
         this.group.userData.assetLoadError = true;
         onReady();
-      }
-    );
+      });
   }
 
   apply(result: SimResult, params: SimParams, glow: number): void {

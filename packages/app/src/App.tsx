@@ -1,14 +1,10 @@
-import { lazy, Suspense } from "react";
-import { AboutModal } from "./components/AboutModal";
+import { lazy, Suspense, useEffect } from "react";
 import { AssetInspector } from "./components/AssetInspector";
 import { ControlRail } from "./components/ControlRail";
 import { KpiStrip } from "./components/KpiStrip";
 import { KpiInspector } from "./components/KpiInspector";
 import { LearningToolbar } from "./components/LearningToolbar";
-import { MissionBrief } from "./components/MissionBrief";
 import { PhotoModeExit } from "./components/PhotoModeExit";
-import { Scene } from "./components/Scene";
-import { CustomSiteWorkspace } from "./components/site-design/CustomSiteWorkspace";
 import { SlideOver, ViewTabs } from "./components/SlideOver";
 import { TimelineStrip } from "./components/TimelineStrip";
 import { TopBar } from "./components/TopBar";
@@ -17,8 +13,23 @@ import { IntroCard } from "./components/IntroCard";
 import { WarningsDock } from "./components/WarningsDock";
 import { MobileOverlay } from "./components/mobile/MobileShell";
 import { useIsMobile } from "./lib/hooks";
+import { preloadPanels } from "./components/panels/lazyPanels";
 import { useStore } from "./state/store";
+import { prefetchSiteModels } from "./viewer/assets/modelFiles";
 
+// The 3D engine is half the code. Loaded beside the shell rather than before it,
+// the controls and results are up while it arrives (index.html preloads it).
+const Scene = lazy(async () => {
+  const { Scene } = await import("./components/Scene");
+  // Ahead of the scene, which keeps the page busy before it asks for them, but
+  // behind the engine, whose download they would otherwise slow.
+  prefetchSiteModels(useStore.getState().params.site);
+  return { default: Scene };
+});
+const loadCustomSite = () => import("./components/site-design/CustomSiteWorkspace");
+const CustomSiteWorkspace = lazy(async () => ({ default: (await loadCustomSite()).CustomSiteWorkspace }));
+const AboutModal = lazy(async () => ({ default: (await import("./components/AboutModal")).AboutModal }));
+const MissionBrief = lazy(async () => ({ default: (await import("./components/MissionBrief")).MissionBrief }));
 const CausalGraph = lazy(async () => ({ default: (await import("./components/CausalGraph")).CausalGraph }));
 const ConservationInspector = lazy(async () => ({ default: (await import("./components/ConservationInspector")).ConservationInspector }));
 
@@ -26,6 +37,21 @@ export default function App(): React.JSX.Element {
   const isMobile = useIsMobile();
   const workspaceMode = useStore((state) => state.workspaceMode);
   const custom = workspaceMode === "custom";
+
+  // Fetch what a click would need once the page is idle, so no panel waits and
+  // a tab left open across a deploy already holds this build's files.
+  useEffect(() => {
+    const load = () => {
+      preloadPanels();
+      void loadCustomSite().catch(() => undefined);
+    };
+    if (typeof window.requestIdleCallback !== "function") {
+      const timer = window.setTimeout(load, 4_000);
+      return () => window.clearTimeout(timer);
+    }
+    const handle = window.requestIdleCallback(load, { timeout: 10_000 });
+    return () => window.cancelIdleCallback(handle);
+  }, []);
 
   return (
     <>
@@ -37,9 +63,9 @@ export default function App(): React.JSX.Element {
         {!custom && !isMobile && <ControlRail />}
 
         <main className="app-stage">
-          <Scene />
+          <Suspense fallback={null}><Scene /></Suspense>
           {custom ? (
-            <CustomSiteWorkspace />
+            <Suspense fallback={null}><CustomSiteWorkspace /></Suspense>
           ) : (
             <>
               <AssetInspector />
@@ -65,10 +91,10 @@ export default function App(): React.JSX.Element {
           </div>
         )}
 
-        <AboutModal />
+        <Suspense fallback={null}><AboutModal /></Suspense>
         {!custom && (
           <>
-            <MissionBrief />
+            <Suspense fallback={null}><MissionBrief /></Suspense>
             <KpiInspector />
             <Suspense fallback={null}><CausalGraph /></Suspense>
             <Suspense fallback={null}><ConservationInspector /></Suspense>

@@ -7,16 +7,17 @@ export interface NormalizedParams {
   warnings: Warning[];
 }
 
+const KEYS = Object.keys(PARAM_META) as Array<keyof SimParams>;
+
 export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
   const params: SimParams = { ...DEFAULTS };
   const warnings: Warning[] = [];
-  const keys = Object.keys(PARAM_META) as Array<keyof SimParams>;
 
   const assign = <K extends keyof SimParams>(key: K, value: SimParams[K]): void => {
     params[key] = value;
   };
 
-  for (const key of keys) {
+  for (const key of KEYS) {
     if (!(key in input)) {
       continue;
     }

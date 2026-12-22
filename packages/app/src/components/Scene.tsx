@@ -5,7 +5,7 @@ import {
 } from "@selene-isru/engine";
 import type { SiteDesignDocument, SiteViewMode } from "@selene-isru/engine";
 import { useIsMobile } from "../lib/hooks";
-import { useStore } from "../state/store";
+import { useStore, type UiState } from "../state/store";
 import { Viewer } from "../viewer/Viewer";
 
 type DemoVector3 = readonly [number, number, number];
@@ -123,6 +123,10 @@ function customDemoDesign(stage: CustomDemoStage): SiteDesignDocument {
 export function Scene(): React.JSX.Element {
   const ref = useRef<HTMLDivElement | null>(null);
   const isMobile = useIsMobile();
+  // The last camera requests a viewer acted on. The shell is usable before the
+  // scene arrives, so whatever is newer than this on mount still has to happen;
+  // a viewer rebuilt later must not repeat what the previous one did.
+  const handled = useRef<Pick<UiState, "flyRequest" | "pulseRequest">>({ flyRequest: null, pulseRequest: null });
   const [rendererStatus, setRendererStatus] = useState<
     "ready" | "lost" | "restoring" | "failed"
   >("ready");
@@ -197,6 +201,20 @@ export function Scene(): React.JSX.Element {
       initial.timeseries.points.at(-1)?.tHours ?? 708
     );
     viewer.setLearningState(initial.ui.learningMode, initial.ui.processFlow);
+    if (initial.workspaceMode === "authored") {
+      viewer.setSelectedAsset(initial.ui.selectedAsset);
+    }
+    const answerRequests = ({ flyRequest, pulseRequest }: UiState): void => {
+      const { flyRequest: flown, pulseRequest: pulsed } = handled.current;
+      handled.current = { flyRequest, pulseRequest };
+      if (flyRequest !== flown && flyRequest !== null) {
+        viewer.flyTo(flyRequest.target);
+      }
+      if (pulseRequest !== pulsed && pulseRequest !== null) {
+        viewer.focusAsset(pulseRequest.asset, pulseRequest.severity);
+      }
+    };
+    answerRequests(initial.ui);
 
     const demoEnabled = new URLSearchParams(window.location.search).get("demo") === "1";
     const demoBridge: SeleneDemoBridge | null = demoEnabled
@@ -299,12 +317,7 @@ export function Scene(): React.JSX.Element {
           state.timeseries.points.at(-1)?.tHours ?? 708
         );
       }
-      if (state.ui.flyRequest !== prev.ui.flyRequest && state.ui.flyRequest !== null) {
-        viewer.flyTo(state.ui.flyRequest.target);
-      }
-      if (state.ui.pulseRequest !== prev.ui.pulseRequest && state.ui.pulseRequest !== null) {
-        viewer.focusAsset(state.ui.pulseRequest.asset, state.ui.pulseRequest.severity);
-      }
+      answerRequests(state.ui);
       if (
         state.workspaceMode === "authored" &&
         state.ui.selectedAsset !== prev.ui.selectedAsset

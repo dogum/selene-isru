@@ -403,6 +403,19 @@ Evidence: [`docs/custom-site-release.md`](docs/custom-site-release.md).
 - The first-visit `IntroCard` never renders when `navigator.webdriver` is set,
   which keeps every puppeteer capture's first frame unchanged. To capture the
   intro itself, override `navigator.webdriver` before navigation.
+- **Load order**: the shell (controls, results, engine) loads first; `Scene` and
+  Three.js are a dynamic import that `vite.config.ts` preloads from the page
+  head, and the panels, Brief, About, and Custom Site load after. Keep
+  `three` out of anything `App.tsx` imports statically (`viewer/bindings.ts`
+  and `viewer/assets/modelFiles.ts` are Three-free for that reason);
+  `site-loading.test.ts` checks the main paths. A new hero model goes in
+  `modelFiles.ts`, both `MODEL_URLS` and its sites in `SITE_MODELS`.
+- **Frame cost**: `PostPipeline.render` updates transforms and draws the shadow
+  map once for all passes, so a new pass must not turn either back on. New
+  materials set `needsCompile` in the `Viewer`, which holds frames while their
+  shaders compile in the background. A speed change must leave the picture
+  alone: freeze both builds with `__SELENE_DEMO__.setCaptureTime` and compare
+  pixels (the polar site's particles differ slightly between any two runs).
 - App tsconfig is strict with `noUnusedLocals`/`noUnusedParameters`; the app
   build runs `tsc --noEmit` before `vite build`.
 - **Exports** live in `src/analysis/` (`caseExport.ts`, `studyExport.ts`,
@@ -481,6 +494,7 @@ in `assets/ASSET_LICENSES.md`.
 | Sabatier plant mass on methane, NASA Mars block calibration, reactor-alone cross-check | v0.13 anchors in `regression.test.ts` / `test_regression.py`, `kleinhenz-paz-2017-sabatier-block` in `external-benchmarks.test.ts` |
 | Electrolysis balance of plant, NASA electrolyzer calibration, DOE PEM cross-check | v0.14 anchors in `regression.test.ts` / `test_regression.py`, `doe-pem-electrolysis-bop` in `external-benchmarks.test.ts` |
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
+| Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
 | Moon Base ridge site: camp load on the plant's power, smaller landers, NASA phases, camp study's masses, rail, tour, scene counts | v0.38 anchors in `regression.test.ts` / `test_regression.py`, `colozza-2020-base-camp` in `external-benchmarks.test.ts`, `moon-base.test.tsx` |
 | Dust on the solar arrays: natural rate, landings by distance against NASA CR-4404, cleaning, pads stopping it, radiators left alone | v0.37 anchors in `regression.test.ts` / `test_regression.py`, `katzan-edwards-1991-landing-dust` in `external-benchmarks.test.ts`, `array-dust.test.tsx` |
 | Reusable landing pads by method: time, energy, and landed mass against the pad study's other systems, power warning, pads and zones sharing the scene | v0.36 anchors in `regression.test.ts` / `test_regression.py`, `metzger-autry-2022-landing-pads` in `external-benchmarks.test.ts`, `site-prep.test.tsx` |

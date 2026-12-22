@@ -1,14 +1,7 @@
 import * as THREE from "three";
 import { attachHardware, finishEquipment, type DetailLevel } from "./detail";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import polarCryogenicFarmUrl from "../../assets/models/polar-cryogenic-farm.glb?url";
-import polarExcavatorUrl from "../../assets/models/polar-excavator.glb?url";
-import polarHabitatUrl from "../../assets/models/polar-habitat.glb?url";
-import polarNuclearStationUrl from "../../assets/models/polar-nuclear-station.glb?url";
-import polarPowerTowersUrl from "../../assets/models/polar-power-towers.glb?url";
-import receiverPlantUrl from "../../assets/models/receiver-plant.glb?url";
-import sublimationCampUrl from "../../assets/models/sublimation-camp.glb?url";
+import { loadModel } from "./loadModel";
+import { MODEL_URLS } from "./modelFiles";
 import { disposeObject } from "../dioramas/shared";
 import { enableBloom } from "../layers";
 
@@ -22,13 +15,13 @@ export type PolarEquipmentKey =
   | "habitat";
 
 const URLS: Record<PolarEquipmentKey, string> = {
-  excavator: polarExcavatorUrl,
-  tents: sublimationCampUrl,
-  receiver: receiverPlantUrl,
-  tanks: polarCryogenicFarmUrl,
-  towers: polarPowerTowersUrl,
-  station: polarNuclearStationUrl,
-  habitat: polarHabitatUrl
+  excavator: MODEL_URLS.polarExcavator,
+  tents: MODEL_URLS.sublimationCamp,
+  receiver: MODEL_URLS.receiverPlant,
+  tanks: MODEL_URLS.polarCryogenicFarm,
+  towers: MODEL_URLS.polarPowerTowers,
+  station: MODEL_URLS.polarNuclearStation,
+  habitat: MODEL_URLS.polarHabitat
 };
 
 const LABELS: Record<PolarEquipmentKey, string> = {
@@ -41,7 +34,6 @@ const LABELS: Record<PolarEquipmentKey, string> = {
   habitat: "Polar surface habitat PHAB-01"
 };
 
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 /** Runtime wrapper for the reproducibly generated polar-equipment GLBs. */
 export class PolarEquipmentAsset {
@@ -57,9 +49,8 @@ export class PolarEquipmentAsset {
     this.group.name = LABELS[key];
     this.group.userData.assetKey = key;
 
-    loader.load(
-      URLS[key],
-      (gltf) => {
+    loadModel(URLS[key])
+      .then((gltf) => {
         const scene = gltf.scene;
         if (this.disposed) {
           disposeObject(scene);
@@ -89,17 +80,15 @@ export class PolarEquipmentAsset {
         this.group.add(scene);
         this.loaded = true;
         onReady();
-      },
-      undefined,
-      (error) => {
+      })
+      .catch((error: unknown) => {
         if (this.disposed) {
           return;
         }
         console.error(`[selene] failed to load the polar ${key} asset`, error);
         this.group.userData.assetLoadError = true;
         onReady();
-      }
-    );
+      });
   }
 
   get ready(): boolean {

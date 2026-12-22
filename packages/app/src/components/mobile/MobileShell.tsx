@@ -1,14 +1,11 @@
+import { Suspense } from "react";
 import { groupsForSite } from "../../controls/manifest";
 import { GROUP_CAMERA } from "../../viewer/bindings";
+import { CampaignPanel, EnergySankey, MassManifest, PowerTrade, TradeStudyPanel } from "../panels/lazyPanels";
 import { useStore, type MobileTab } from "../../state/store";
 import { ControlGroups } from "../ControlRail";
 import { KpiCells } from "../KpiStrip";
 import { WarningsDock } from "../WarningsDock";
-import { EnergySankey } from "../panels/EnergySankey";
-import { MassManifest } from "../panels/MassManifest";
-import { CampaignPanel } from "../panels/CampaignPanel";
-import { PowerTrade } from "../panels/PowerTrade";
-import { TradeStudyPanel } from "../panels/TradeStudyPanel";
 import { BottomSheet } from "./BottomSheet";
 
 /** §2.1 — subsystem chips floating over the viewport: camera bookmarks. */
@@ -88,11 +85,13 @@ export function MobileSheetContent(): React.JSX.Element {
                 <ControlGroups exclusive />
               </>
             )}
-            {tab === "energy" && <EnergySankey vertical />}
-            {tab === "mass" && <MassManifest />}
-            {tab === "power" && <PowerTrade />}
-            {tab === "campaign" && <CampaignPanel />}
-            {tab === "study" && <TradeStudyPanel />}
+            <Suspense fallback={null}>
+              {tab === "energy" && <EnergySankey vertical />}
+              {tab === "mass" && <MassManifest />}
+              {tab === "power" && <PowerTrade />}
+              {tab === "campaign" && <CampaignPanel />}
+              {tab === "study" && <TradeStudyPanel />}
+            </Suspense>
           </div>
         </>
       )}
