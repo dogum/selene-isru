@@ -51,18 +51,18 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
 
-  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod } = params;
+  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear } = params;
   // Custom Site plans the MRE plant only, so its rail has no process switch.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
   const groups = useMemo(() => {
-    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod };
+    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
       .filter((group) => !(customWorkspace && group.id === "oxygen-process"))
       .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams) }));
-  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, customWorkspace, streamKey]);
+  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.

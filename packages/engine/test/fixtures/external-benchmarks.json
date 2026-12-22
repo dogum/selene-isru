@@ -306,6 +306,25 @@
       "modelSimplification": "The hole is a cylinder of Mason 2006's size at the shield's reference heat, its cross-section grown as the plug shield that covers it, max(1, Q / QshieldRefKwt)^nShield, at a fixed depth, and dug at the regolith's bulk density by the plant's own excavation fleet before it strips the first overburden. It delays the first product only if digging and stripping outlast commissioning. Not charged: the energy to dig it, a berm, the crew-assisted installation, and the hole's spoil as feedstock. FSP 2008's shallower 2 m hole is the alternative the depth input covers."
     },
     {
+      "id": "katzan-edwards-1991-landing-dust",
+      "kind": "comparison",
+      "quantity": "Dust one Apollo landing leaves 1 km away, model 2 of NASA CR-4404",
+      "inputs": {
+        "referenceDistanceKm": 0.155,
+        "referenceMgCm2": 1,
+        "distanceKm": 1,
+        "cubicGrainDustMgCm2": 3.5,
+        "cubicGrainTransmittance": 0.25,
+        "transmittanceAt1MgCm2Below": 0.7
+      },
+      "expected": 0.14,
+      "unit": "mg/cm^2",
+      "source": "Katzan & Edwards 1991, Lunar Dust Transport and Potential Interactions With Power System Components (NASA CR-4404)",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/19920002733",
+      "sourceLocator": "Table II and equation 14, with the 1 km values stated beside figure 19; figure 27 and its discussion for light lost",
+      "modelSimplification": "Rebuilt from the report's speed and angle distributions. The published curve is matched only without thinning the dust over a growing circumference, which would give 0.023 mg/cm^2 at 1 km."
+    },
+    {
       "id": "metzger-autry-2022-landing-pads",
       "kind": "comparison",
       "quantity": "Construction time of two optimised landing-pad systems not used to set the rates",

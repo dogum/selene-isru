@@ -232,6 +232,7 @@ export type RailVisibilityParams = Pick<
   | "nLandingZones"
   | "tHabitatCoverM"
   | "nLandingPads"
+  | "nDustLandingsPerYear"
   | "padMethod"
 >;
 
@@ -375,7 +376,9 @@ export function railParamsForGroup(
   }
   if (group.id === "power") {
     const converter = all.filter(
-      (def) => readsFissionConverter(def.key, params) && readsFissionSiting(def.key, params) && readsCableForm(def.key, params)
+      (def) => readsFissionConverter(def.key, params) && readsFissionSiting(def.key, params) && readsCableForm(def.key, params) &&
+        // How far the landings are matters only while landings throw dust.
+        (def.key !== "dArrayLandingKm" || (params.nDustLandingsPerYear > 0 && params.nLandingPads < 1))
     );
     if (params.site === "polar" && params.polarProfileMode === "profile") {
       return converter.filter((def) => def.key !== "polarIlluminationFraction" && def.key !== "polarLongestShadowHours");

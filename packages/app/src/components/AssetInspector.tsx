@@ -256,6 +256,7 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
       { label: "Architecture", value: r.power.architecture.toUpperCase() },
       { label: "Grid power", value: formatQtyText(r.energy.gridPowerW, "W") },
       { label: "Solar array", value: formatQtyText(r.power.solarArrayM2, "m²") },
+      { label: "Light lost to dust", value: `${(100 * (1 - r.power.arrayDustTransmittance)).toFixed(1)}%` },
       { label: "Radiator", value: `${formatQtyText(r.power.radiatorM2, "m²")} · ${formatQtyText(r.power.radiatorMassKg, "kg")}` }
     ]
   },
@@ -401,6 +402,7 @@ const POLAR_CONFIG: Record<string, AssetConfig> = {
     metrics: (r) => [
       { label: "Grid power", value: formatQtyText(r.energy.gridPowerW, "W") },
       { label: "Solar array", value: formatQtyText(r.power.solarArrayM2, "m²") },
+      { label: "Light lost to dust", value: `${(100 * (1 - r.power.arrayDustTransmittance)).toFixed(1)}%` },
       { label: "Beamed floor", value: r.power.beamedFloorPowerW === null ? "INACTIVE · NUCLEAR" : formatQtyText(r.power.beamedFloorPowerW, "W") },
       { label: "Laser beams needed", value: r.power.beamLinks.toLocaleString("en-US") },
       { label: "Lasers + receivers", value: formatQtyText(r.power.beamHardwareKg, "kg") },

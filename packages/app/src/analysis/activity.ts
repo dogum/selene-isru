@@ -47,6 +47,8 @@ const LABELS: Record<string, string> = {
   "power.pCritW": "solar/nuclear crossover",
   "power.pCritDynamicW": "aged solar/nuclear crossover",
   "power.solarArrayM2": "solar array area",
+  "power.arrayDustMgCm2": "dust on the arrays",
+  "power.arrayDustTransmittance": "light through array dust",
   "power.solarMassKg": "solar option mass",
   "power.nuclearMassKg": "nuclear option mass",
   "power.radiatorM2": "radiator area",

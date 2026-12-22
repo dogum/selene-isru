@@ -374,7 +374,7 @@ def test_fission_economy_of_scale_v022() -> None:
     p_crit = base["power"]["pCritW"] / 1000
     beta = base["power"]["solarMassKg"] / kw
     assert_rel(beta * p_crit, nuclear_mass_at_kwe(DEFAULTS, p_crit), 1e-9)
-    assert_rel(p_crit, 3.278, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs
+    assert_rel(p_crit, 3.265, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     # A 10 t/day plant gains most: 261.4 t of fission system becomes 245.5 t.
     big = simulate({"targetKgPerDay": 10000})
     assert_rel(big["power"]["nuclearMassKg"] / 1000, 247.6, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.31: four power strings, each with its fixed mass
@@ -406,7 +406,7 @@ def test_fission_shield_scales_with_power_v021() -> None:
     # v0.27: the whole cable, designed for the crossover's power.
     cable = cable_mass_kg(pinned, kw / line_efficiency(pinned))
     assert_rel(beta * kw, shield + cable + base["power"]["nuclearSpecificKgPerKw"] * kw, 1e-9)
-    assert_rel(kw, 2.346, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.33: storage and beaming at NASA's designs
+    assert_rel(kw, 2.336, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     # A fixed shield (nShield 0) is the v0.20 model's.
     fixed = simulate({**V021_FISSION, "nShield": 0})
     assert fixed["power"]["shieldMassKg"] == V021_FISSION["MshieldKg"]
@@ -478,8 +478,8 @@ def test_power_strings_v031() -> None:
     # A Stirling string carries less fixed mass than a Brayton's turbomachinery.
     assert simulate({"fissionConverter": "stirling"})["power"]["stringFixedKg"] == 4 * DEFAULTS["mStringStirlingKg"]
     # The strings' fixed mass raises the solar/nuclear crossover.
-    assert_rel(base["power"]["pCritW"] / 1000, 3.278, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs
-    assert_rel(simulate({"site": "polar"})["power"]["pCritW"] / 1000, 2.402, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs
+    assert_rel(base["power"]["pCritW"] / 1000, 3.265, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    assert_rel(simulate({"site": "polar"})["power"]["pCritW"] / 1000, 2.380, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     # An unsupported layout resets to the default and says so.
     reset = simulate({"powerStrings": "3x33"})
     assert reset["power"]["stringFixedKg"] == base["power"]["stringFixedKg"]
@@ -868,18 +868,33 @@ def test_initial_overburden_strip_runs_alongside_commissioning_v015() -> None:
     assert_rel(nasa["campaign"]["firstProductDay"], 49.04, 0.001)
 
 
+def test_dust_on_the_solar_arrays_v037() -> None:
+    # Deliberate: natural dust at Chang'e-3's rate is on by default; landings are off.
+    polar = simulate({"site": "polar"})
+    assert_rel(polar["power"]["arrayDustTransmittance"], 0.9585, 0.001)
+    assert_rel(polar["power"]["solarMassKg"] / 1000, 313.7, 0.001)
+    assert_rel(simulate({})["power"]["solarMassKg"] / 1000, 847.5, 0.001)
+    landings = {"site": "polar", "nDustLandingsPerYear": 2}
+    assert_rel(simulate(landings)["power"]["arrayDustTransmittance"], 0.534, 0.002)
+    assert_rel(simulate({**landings, "dustCleanYears": 1})["power"]["arrayDustTransmittance"], 0.882, 0.002)
+    padded = simulate({**landings, "nLandingPads": 1})
+    assert padded["power"]["arrayDustMgCm2"] == polar["power"]["arrayDustMgCm2"]
+
+
 def test_night_storage_and_laser_beaming_at_nasas_designs_v033() -> None:
     # Deliberate: the round trip falls from 60% to 38%, the beam from 24% to 17% end to end,
     # and the lasers and receivers are charged for the first time.
-    equatorial = simulate({})
+    # v0.37: without the dust that v0.37 adds.
+    clean = {"dustNaturalMgCm2Yr": 0}
+    equatorial = simulate(clean)
     assert_rel(equatorial["power"]["solarMassKg"] / 1000, 844.2, 0.001)
     assert equatorial["power"]["beamHardwareKg"] == 0
-    polar = simulate({"site": "polar"})
+    polar = simulate({**clean, "site": "polar"})
     assert_rel(polar["power"]["solarMassKg"] / 1000, 310.8, 0.001)
     assert_rel(polar["power"]["beamHardwareKg"] / 1000, 175.5, 0.001)
     assert polar["power"]["beamLinks"] == 551
     assert_rel(polar["power"]["nuclearMassKg"] / 1000, 11.15, 0.001)
-    pilot = simulate({"site": "polar", "targetKgPerDay": 10})
+    pilot = simulate({**clean, "site": "polar", "targetKgPerDay": 10})
     assert pilot["power"]["architecture"] == "nuclear"
     assert_rel(pilot["power"]["solarMassKg"], 3233, 0.001)
     beamed = simulate({"site": "polar", "targetKgPerDay": 10, "kLaserKgPerKw": 5})

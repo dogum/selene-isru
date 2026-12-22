@@ -21,6 +21,8 @@ hardware weighed nothing.
   - Both landed plants run on fission and do not move.
   - The polar solar option rises from 107.5 to 310.8 t, 176 t of it lasers and
     receivers. The equatorial one rises from 824.1 to 844.2 t.
+    *(v0.37 adds natural dust on the arrays, for 313.7 and 847.5 t; see
+    [`model-array-dust-v037.md`](model-array-dust-v037.md).)*
   - The solar/nuclear crossover falls from 3.36 to 3.28 kW at the equator and
     from 7.34 to 2.40 kW at the pole.
   - **The smallest polar plant (10 kg/day) changes from solar to fission.**

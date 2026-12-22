@@ -30,6 +30,16 @@ const REPO_CONSTANTS =
 
 const SOURCE_LINKS: Array<{ match: RegExp; url: string; section: string }> = [
   {
+    match: /^Katzan & Edwards 1991/,
+    url: "https://ntrs.nasa.gov/citations/19920002733",
+    section: "Katzan & Edwards 1991, Lunar Dust Transport and Potential Interactions With Power System Components (NASA CR-4404)"
+  },
+  {
+    match: /^Li et al\. 2019, Chang'e-3/,
+    url: "https://doi.org/10.1029/2019JE006054",
+    section: "Li et al. 2019, In Situ Measurements of Lunar Dust at the Chang'E-3 Landing Site (JGR Planets)"
+  },
+  {
     match: /^(?:model switch; )?Metzger & Autry 2022/,
     url: "https://arxiv.org/abs/2205.00378",
     section: "Metzger & Autry 2022, The Cost of Lunar Landing Pads with a Trade Study of Construction Methods (New Space), Tables 1, 5 and 6"
@@ -1028,6 +1038,39 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     validity: "Whole machines, rounded down. They speed up everything dug before the first product (site works, a buried or bermed reactor, and the overburden strip), and their mass is landed and charged. Afterwards they stand idle: the model does not count them as spares.",
     applicability: "Both sites · site preparation",
     defaultUncertainty: 0
+  },
+  dustNaturalMgCm2Yr: {
+    rangeRationale: "From none to 0.2 mg/cm2 a year. Hollick & O'Brien 2013 read about 0.1 from Apollo's dust detectors, a disputed reading five times this one.",
+    validity: "One instrument, 1.9 m above one mare site, over twelve lunar days. The poles are unmeasured. Dust from driving and digging is not included.",
+    applicability: "Both sites · solar option",
+    defaultUncertainty: 4
+  },
+  nDustLandingsPerYear: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "None to two a month. Count a launch as well as a landing; the study assumes they throw about the same dust.",
+    validity: "Off by default, because the number is a traffic plan rather than a property of the plant. A reusable landing pad sets it to nothing. The plant's own deliveries and the refuelled lander's flights are not added for you.",
+    applicability: "Both sites · solar option",
+    defaultUncertainty: 0.5
+  },
+  dArrayLandingKm: {
+    rangeRationale: "From 100 m, about where the most dust lands, to 10 km.",
+    validity: "NASA CR-4404's middle model of an Apollo-size lander, fitted to one measurement at 155 m. Its published curve does not thin the dust as it spreads over a wider circle; doing so would cut the 1 km value six times. Bigger landers would throw more.",
+    applicability: "Both sites · solar option",
+    defaultUncertainty: 1
+  },
+  dustCleanYears: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "From a few weeks to 30 years. At or past the mission's length the arrays are never cleaned.",
+    validity: "Each cleaning is assumed to be complete and harmless, with no hardware or crew time charged. NASA CR-4404 doubts arrays could be restored to clean.",
+    applicability: "Both sites · solar option",
+    defaultUncertainty: 0.5
+  },
+  kDustCm2PerMg: {
+    maturity: "SIMPLIFIED CORRELATION",
+    rangeRationale: "From half the study's value for spherical grains, 0.198, to twice its value for cubes.",
+    validity: "Exponential in dust mass, as the study measured with simulant. It expects real grains to block at least as much as cubes.",
+    applicability: "Both sites · solar option",
+    defaultUncertainty: 0.5
   },
   padMethod: {
     maturity: "DESIGN ASSUMPTION",
