@@ -7,6 +7,9 @@ from pathlib import Path
 import pytest
 
 from selene_isru import (
+    beam_capture,
+    beam_efficiency,
+    beam_hardware,
     cable_design,
     cable_input_kw,
     cable_mass_kg,
@@ -609,3 +612,23 @@ def test_stirling_mass_from_nasa_stirling_scaling_v023() -> None:
     # v0.32: 1.16, with the Stirling's efficiency rising with its Carnot fraction and the strings refit.
     ratio = nuclear_mass_at_kwe(stirling, 500) / nuclear_mass_at_kwe(DEFAULTS, 500)
     assert ratio == pytest.approx(1.162, rel=0.005)
+
+
+def test_laser_beaming_reproduces_nasas_lunar_station_v033() -> None:
+    row = item("oleson-2026-laser-beaming")
+    i = row["inputs"]
+    assert beam_efficiency(DEFAULTS) * DEFAULTS["etaWire"] == pytest.approx(row["expected"], rel=row["relativeTolerance"])
+    assert i["beamW"] * beam_capture(DEFAULTS) == pytest.approx(i["collectedW"], rel=0.002)
+    station = beam_hardware(DEFAULTS, i["laserInputW"])
+    assert station["links"] == 1
+    assert station["massKg"] == pytest.approx(i["laserSystemKg"] + i["receiverKg"], rel=0.002)
+    # Not fitted: diffraction leaves the spot alone out to NASA's 25 km design range.
+    assert beam_capture({**DEFAULTS, "zCraterDrop": i["designRangeM"]}) == beam_capture(DEFAULTS)
+    assert beam_capture({**DEFAULTS, "zCraterDrop": 30_000}) < beam_capture(DEFAULTS)
+
+
+def test_storage_sits_inside_nasas_regenerative_fuel_cells_v033() -> None:
+    i = item("smith-2022-regenerative-fuel-cell")["inputs"]
+    assert i["poleRoundTrip10kW"] < DEFAULTS["etaRoundTrip"] < i["equatorRoundTrip500psi"]
+    net = DEFAULTS["SEstorage"] * DEFAULTS["DoD"] * DEFAULTS["etaDischarge"]
+    assert i["equatorCylindricalNetWhPerKg"] < net < i["poleNetWhPerKgLow"]

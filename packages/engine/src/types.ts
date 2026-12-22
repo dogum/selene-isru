@@ -437,6 +437,13 @@ export interface SimParams {
   rReceiver: number;
   etaEmitter: number;
   etaPvReceiver: number;
+  etaCellPacking: number;
+  /** [kg/kW] per kW of emitted beam */
+  kLaserKgPerKw: number;
+  /** [kg/m^2] */
+  kBeamReceiverKgPerM2: number;
+  /** [W/m^2] */
+  IbeamReceiver: number;
   /** [kg] */
   M0leo: number;
   /** [m/s] */
@@ -863,6 +870,12 @@ export interface SimResult {
     pCritW: number;
     /** [W] */
     pCritDynamicW: number;
+    /** lasers, beam directors, and receivers that carry a polar solar plant's power to the crater floor, part of solarMassKg; 0 at the equator [kg] */
+    beamHardwareKg: number;
+    /** receiver area on the crater floor that keeps its cells inside their temperature; 0 at the equator [m^2] */
+    beamReceiverM2: number;
+    /** whole beams, one receiver of radius rReceiver each; 0 at the equator [1] */
+    beamLinks: number;
     /** [W] */
     beamedFloorPowerW: number | null;
     /** [W] */

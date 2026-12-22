@@ -26,10 +26,10 @@ describe("campaign status wording", () => {
   });
 
   it("separates a late payback, no payback, and nothing landed", () => {
-    // v0.12: the pilot lands a whole 66 kg excavator, so payback slips from day 22,182.
+    // v0.33: with its lasers charged, the solar option loses and the pilot lands a heavier fission plant, so payback slips from day 22,268.
     expect(campaignStatus(run({ site: "polar", targetKgPerDay: 10 }).result.campaign)).toMatchObject({
       payback: "NOT IN CAMPAIGN",
-      paybackDetail: expect.stringMatching(/^Would need day 22,268 \(61\.0 yr\)$/)
+      paybackDetail: expect.stringMatching(/^Would need day 25,244 \(69\.2 yr\)$/)
     });
     const outpaced = run({ site: "polar", targetKgPerDay: 10, gearRatio: 2, plantAvailability: 0.5, sparesFracPerYear: 0.3, chiIce: 0.005 });
     expect(campaignStatus(outpaced.result.campaign)).toMatchObject({

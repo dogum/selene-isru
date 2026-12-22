@@ -44,7 +44,7 @@ export const TOURS: TourDef[] = [
         cameraPose: "towers",
         caption: (result, params) => {
           const delivered = Math.round(
-            beamEfficiency(params.w0Beam, params.thetaDivBeam, params.zCraterDrop, params.rReceiver, params.etaEmitter, params.etaPvReceiver) *
+            beamEfficiency(params) *
               params.etaWire *
               100
           );

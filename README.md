@@ -321,6 +321,10 @@ and a static thermoelectric as NASA's third option, with the string masses refit
 at Mason 2025's own efficiencies and the Stirling/Brayton crossover disclosed at
 148 kWe against NASA's 90) are in
 [`docs/model-stirling-te-v032.md`](docs/model-stirling-te-v032.md).
+The v0.33 solar option (a regenerative fuel cell at NASA's 38% round trip, and a
+laser beam to the crater floor at NASA's 17%, with its lasers and receivers
+charged, so even the smallest polar plant is lighter on fission) is in
+[`docs/model-storage-beaming-v033.md`](docs/model-storage-beaming-v033.md).
 
 ## Architecture
 

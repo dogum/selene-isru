@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorHoleKg, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
+import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorHoleKg, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -253,6 +253,30 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const lithium = { ...m06, fissionConverter: "stirling" as const, Tsource: 1050, Tsink: 500, powerStrings: "2x50" as const };
     expectRelative2(nuclearMassAtKwe(sige, 50) / nuclearMassAtKwe(lithium, 50), 1.529, 0.01);
     expect(i.sigeSystemKg! / i.lithiumStirlingSystemKg!).toBeLessThan(1.2);
+  });
+
+  test("laser beaming reproduces NASA's lunar station (v0.33)", () => {
+    const item = benchmark("oleson-2026-laser-beaming");
+    const i = item.inputs as Record<string, number>;
+    // etaWire stands for the receiver's 95% power management.
+    expectRelative2(beamEfficiency(DEFAULTS) * DEFAULTS.etaWire, item.expected as number, item.relativeTolerance!);
+    expectRelative2(i.beamW! * beamCapture(DEFAULTS), i.collectedW!, 0.002);
+    const station = beamHardware(DEFAULTS, i.laserInputW!);
+    expect(station.links).toBe(1);
+    expectRelative2(station.massKg, i.laserSystemKg! + i.receiverKg!, 0.002);
+    // Not fitted: diffraction leaves the spot alone out to NASA's 25 km design range, and past about 29 km it costs light.
+    expect(beamCapture({ ...DEFAULTS, zCraterDrop: i.designRangeM! })).toBe(beamCapture(DEFAULTS));
+    expect(beamCapture({ ...DEFAULTS, zCraterDrop: 30_000 })).toBeLessThan(beamCapture(DEFAULTS));
+  });
+
+  test("storage sits inside NASA's regenerative fuel cell analyses (v0.33)", () => {
+    const i = benchmark("smith-2022-regenerative-fuel-cell").inputs as Record<string, number>;
+    expect(DEFAULTS.etaRoundTrip).toBeGreaterThan(i.poleRoundTrip10kW!);
+    expect(DEFAULTS.etaRoundTrip).toBeLessThan(i.equatorRoundTrip500psi!);
+    expect(DEFAULTS.etaRoundTrip).toBeLessThan(i.goalRoundTrip!);
+    const netWhPerKg = DEFAULTS.SEstorage * DEFAULTS.DoD * DEFAULTS.etaDischarge;
+    expect(netWhPerKg).toBeLessThan(i.poleNetWhPerKgLow!);
+    expect(netWhPerKg).toBeGreaterThan(i.equatorCylindricalNetWhPerKg!);
   });
 
   test("a fixed mass per power string, from NASA's power-string trade (v0.31)", () => {

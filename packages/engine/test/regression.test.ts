@@ -334,7 +334,7 @@ describe("regression anchors", () => {
     const pCrit = base.power.pCritW / 1000;
     const beta = base.power.solarMassKg / kw;
     expectRel(beta * pCrit, nuclearMassAtKwe(DEFAULTS, pCrit), 1e-9);
-    expectRel(pCrit, 3.361, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(pCrit, 3.278, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs
     // A 10 t/day plant gains most: 261.4 t of fission system becomes 245.5 t.
     const big = simulate({ targetKgPerDay: 10000 });
     expectRel(big.power.nuclearMassKg / 1000, 247.6, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.31: four power strings, each with its fixed mass
@@ -366,7 +366,7 @@ describe("regression anchors", () => {
     // v0.27: the whole cable, designed for the crossover's power.
     const cable = cableMassKg(pinned, kw / lineEfficiency(pinned));
     expectRel(beta * kw, shield + cable + base.power.nuclearSpecificKgPerKw * kw, 1e-9);
-    expectRel(kw, 2.405, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default
+    expectRel(kw, 2.346, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.33: storage and beaming at NASA's designs
     // A fixed shield (nShield 0) is the v0.20 model's.
     expect(simulate({ ...V021_FISSION, nShield: 0 }).power.shieldMassKg).toBe(V021_FISSION.MshieldKg);
   });
@@ -390,8 +390,8 @@ describe("regression anchors", () => {
     // A Stirling string carries less fixed mass than a Brayton's turbomachinery.
     expect(simulate({ fissionConverter: "stirling" }).power.stringFixedKg).toBe(4 * DEFAULTS.mStringStirlingKg);
     // The strings' fixed mass raises the solar/nuclear crossover.
-    expectRel(base.power.pCritW / 1000, 3.361, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    expectRel(simulate({ site: "polar" }).power.pCritW / 1000, 7.342, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(base.power.pCritW / 1000, 3.278, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs
+    expectRel(simulate({ site: "polar" }).power.pCritW / 1000, 2.402, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs
     // An unsupported layout resets to the default and says so.
     const reset = simulate({ powerStrings: "3x33" } as unknown as Partial<SimParams>);
     expect(reset.power.stringFixedKg).toBe(base.power.stringFixedKg);
@@ -448,7 +448,7 @@ describe("regression anchors", () => {
     const polar = simulate({ site: "polar", fissionSiting: "buried", dSeparationKm: 0.1, commissioningDays: 2 });
     expectRel(polar.campaign.firstProductDay, polar.excavation.reactorHoleDays + polar.excavation.initialStripDays, 1e-12);
     // A solar plant digs no hole, and a surface reactor needs none.
-    const solar = simulate({ site: "polar", targetKgPerDay: 10, fissionSiting: "buried" });
+    const solar = simulate({ site: "polar", targetKgPerDay: 10, fissionSiting: "buried", kLaserKgPerKw: 5 });
     expect(solar.power.architecture).toBe("solar");
     expect(solar.excavation.reactorHoleDays).toBe(0);
     expect(base.excavation.reactorHoleDays).toBe(0);
@@ -474,8 +474,8 @@ describe("regression anchors", () => {
     const raised = simulate({ hReactorM: 10, hOutpostM: 20 });
     expect(raised.logistics.totalInfraMassKg).toBe(base.logistics.totalInfraMassKg);
     // A solar plant has no reactor to see.
-    expect(simulate({ site: "polar", targetKgPerDay: 10 }).power.architecture).toBe("solar");
-    expect(simulate({ site: "polar", targetKgPerDay: 10, dSeparationKm: 3 }).warnings.some((w) => w.id === "outpost-beyond-horizon")).toBe(false);
+    expect(simulate({ site: "polar", targetKgPerDay: 10, kLaserKgPerKw: 5 }).power.architecture).toBe("solar");
+    expect(simulate({ site: "polar", targetKgPerDay: 10, dSeparationKm: 3, kLaserKgPerKw: 5 }).warnings.some((w) => w.id === "outpost-beyond-horizon")).toBe(false);
   });
 
   test("AC transmission (v0.28)", () => {
@@ -792,6 +792,32 @@ describe("regression anchors", () => {
     const unseparated = simulate({ equatorialProcess: "ilmenite", ilmFeed: "basalt", ilmConcentrateGrade: 0.33 });
     expectRel(unseparated.ilmenite!.soilPerKgO2, 118.1, 0.001);
     expectRel(unseparated.ilmenite!.reactorMassKg / 1000, 20.62, 0.001);
+  });
+
+  test("night storage and laser beaming at NASA's designs (v0.33)", () => {
+    // Deliberate: the round trip falls from 60% to 38%, the beam from 24% to 17% end to end,
+    // and the lasers and receivers are charged for the first time.
+    const equatorial = simulate({});
+    expectRel(equatorial.power.solarMassKg / 1000, 844.2, 0.001);
+    expect(equatorial.power.beamHardwareKg).toBe(0);
+    expect(equatorial.power.beamLinks).toBe(0);
+    const polar = simulate({ site: "polar" });
+    expectRel(polar.power.solarMassKg / 1000, 310.8, 0.001);
+    expectRel(polar.power.beamHardwareKg / 1000, 175.5, 0.001);
+    expect(polar.power.beamLinks).toBe(551);
+    // The landed plant runs on fission at both sites and does not move.
+    expectRel(polar.power.nuclearMassKg / 1000, 11.15, 0.001);
+    // The smallest polar plant changes hands: solar was the lighter before the lasers were charged.
+    const pilot = simulate({ site: "polar", targetKgPerDay: 10 });
+    expect(pilot.power.architecture).toBe("nuclear");
+    expectRel(pilot.power.solarMassKg, 3233, 0.001);
+    expectRel(pilot.power.nuclearMassKg, 2780, 0.001);
+    // A solar plant is told how many of NASA's beams it needs; its floor still gets its load.
+    const beamed = simulate({ site: "polar", targetKgPerDay: 10, kLaserKgPerKw: 5 });
+    expect(beamed.power.architecture).toBe("solar");
+    expect(warningIds(beamed).has("beam-links")).toBe(true);
+    expect(warningIds(pilot).has("beam-links")).toBe(false);
+    expect(beamed.power.beamDeliveryMarginW!).toBeGreaterThan(-1e-6);
   });
 
   test("keeps the v1 aggregate electrolysis path reachable", () => {

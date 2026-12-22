@@ -74,8 +74,9 @@ export type { RefuelSource, RefuelTimelinePoint, SortiePropellant } from "./modu
 export type { BraytonCycle, CableDesign } from "./modules/power";
 export type { CableForm, FissionConverter, FissionSiting } from "./types";
 export {
-  beamedPowerW,
+  beamCapture,
   beamEfficiency,
+  beamHardware,
   braytonCycle,
   braytonCycleAt,
   conversionKgPerKwe,
@@ -468,6 +469,9 @@ export function simulate(
       nuclearSpecificKgPerKw: power.nuclearSpecificKgPerKw,
       pCritW: power.pCritW,
       pCritDynamicW: power.pCritDynamicW,
+      beamHardwareKg: power.beamHardwareKg,
+      beamReceiverM2: power.beamReceiverM2,
+      beamLinks: power.beamLinks,
       beamedFloorPowerW: power.beamedFloorPowerW,
       beamDeliveryMarginW: power.beamDeliveryMarginW,
       solarDeliveredCapacityW: power.solarDeliveredCapacityW,

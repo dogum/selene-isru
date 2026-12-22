@@ -30,6 +30,16 @@ const REPO_CONSTANTS =
 
 const SOURCE_LINKS: Array<{ match: RegExp; url: string; section: string }> = [
   {
+    match: /^Smith et al\. 2022/,
+    url: "https://ntrs.nasa.gov/citations/20220010931",
+    section: "Smith et al. 2022, Lunar South Pole Regenerative Fuel Cell System Efficiency Analysis (NASA GRC), Figs. 4 and 5; the equatorial companion is NASA/TM-20210014627"
+  },
+  {
+    match: /^Oleson et al\. 2026/,
+    url: "https://ntrs.nasa.gov/citations/20260007688",
+    section: "Oleson et al. 2026, Design of a Surface-to-Surface Laser Power Transmission System for a Lunar Base (NASA GRC), slides 9, 13–16 and 21"
+  },
+  {
     match: /^(?:calibrated to |derived from )?Eagle Engineering 1988/,
     url: "https://ntrs.nasa.gov/citations/19890004515",
     section: "Eagle Engineering 1988, Conceptual Design of a Lunar Oxygen Pilot Plant (EEI 88-182, NASA contract NAS9-17878), Tables 6-1, 6-3 and 6-5, Appendix A"
@@ -856,11 +866,73 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
       }
     ])
   ),
+  etaRoundTrip: {
+    rangeRationale: "From a kilowatt-class fuel cell carrying its own heaters (NASA models 31.7% at 1 kW) to a lithium battery's 90–95%, which would need its own, much lower, specific energy.",
+    validity: "Electricity returned over electricity stored for a regenerative fuel cell, balance of plant included. NASA models 35–36% at the pole and 38–41% at the equator for 10–50 kW, and calls 55% its goal; the model held 60% before v0.33. It sizes the extra daytime array that recharges the store, not the store itself.",
+    applicability: "Both sites · solar architecture",
+    defaultUncertainty: 0.15
+  },
+  SEstorage: {
+    rangeRationale: "From batteries at 100–200 Wh/kg to a megawatt-hour-scale fuel cell store with light tanks.",
+    validity: "Charged on the stored energy, night load over DoD × etaDischarge, so the default nets 456 Wh/kg of delivered energy. NASA's fuel cells net 490–525 at the pole and 560–600 at the equator with spherical tanks for 10–50 kW, about 400–420 with cylindrical ones.",
+    applicability: "Both sites · solar architecture",
+    defaultUncertainty: 0.25
+  },
+  etaEmitter: {
+    rangeRationale: "From older diode-pumped lasers to beyond NASA's assumed 50%.",
+    validity: "Electricity to beam for a diode-pumped fibre laser at 1.07 µm. Commercial, not space-qualified. Pointing and gimbal power are not charged.",
+    applicability: "Polar site · beamed solar power",
+    defaultUncertainty: 0.15
+  },
+  etaPvReceiver: {
+    rangeRationale: "From silicon-class cells to the best laser cells reported.",
+    validity: "InGaAs cells matched to a 1.07 µm laser, warm at about 90 °C. A solar cell under sunlight is a different device.",
+    applicability: "Polar site · beamed solar power",
+    defaultUncertainty: 0.1
+  },
+  etaCellPacking: {
+    rangeRationale: "From widely spaced cells to a receiver with no gaps.",
+    validity: "Beam light landing between cells is lost as heat. NASA's receiver design assumes 85%.",
+    applicability: "Polar site · beamed solar power",
+    defaultUncertainty: 0.05
+  },
+  w0Beam: {
+    rangeRationale: "From a 2 cm beam to a half-metre telescope, which trades optics against divergence.",
+    validity: "The beam's 1/e² radius as it leaves the optics. Widening it narrows the divergence a perfect beam could reach, but this model holds the two as separate inputs: change thetaDivBeam with it (M²λ/πw₀).",
+    applicability: "Polar site · beamed solar power",
+    defaultUncertainty: 0.1
+  },
   thetaDivBeam: {
-    rangeRationale: "Narrow-to-diffuse beam divergence envelope for crater-floor delivery trades.",
-    validity: "Geometric beam spread only; pointing jitter and atmospheric effects are absent.",
+    rangeRationale: "From tighter than a 5 cm beam can diffract to a badly diffuse one.",
+    validity: "The diffraction limit of a 5 cm beam at 1.07 µm with M² = 1.2. At the 4.2 km default drop the spot stays inside the size NASA spreads it to, so this has no effect; it starts to cost light past about 29 km, close to NASA's 25 km design range. Pointing error is absent.",
     applicability: "Polar site · beamed solar power",
     defaultUncertainty: 0.2
+  },
+  rReceiver: {
+    rangeRationale: "From a rover-sized panel to a 10 m receiver.",
+    validity: "Radius of one receiver. The beam is focused to fill it, so size sets how many receivers the plant needs, not how much light they collect, until diffraction makes the spot wider. Their total area follows the plant's power.",
+    applicability: "Polar site · beamed solar power",
+    defaultUncertainty: 0.05
+  },
+  IbeamReceiver: {
+    rangeRationale: "From a passively cool receiver to one with active cooling well past NASA's design.",
+    validity: "NASA holds the average near 3.2 kW/m², about three suns, so passive cells stay near 85 °C. It sets the receiver area; a plant that needs hundreds of kilowatts needs hundreds of square metres.",
+    applicability: "Polar site · beamed solar power",
+    defaultUncertainty: 0.2
+  },
+  kLaserKgPerKw: {
+    maturity: "SIMPLIFIED CORRELATION",
+    rangeRationale: "From a megawatt-class laser far beyond today's to NASA's kilowatt-class design with growth.",
+    validity: "NASA's 293.8 kg laser system over its 3 kW beam. That carries two lasers for single-fault tolerance, and is before the study's 20% growth. Scaled linearly: no economy of scale is published. The station's 135 kg of thermal control, its mast, and its electronics are not charged.",
+    applicability: "Polar site · beamed solar power",
+    defaultUncertainty: 0.4
+  },
+  kBeamReceiverKgPerM2: {
+    maturity: "SIMPLIFIED CORRELATION",
+    rangeRationale: "From a bare thin-film blanket to a heavy gimballed panel.",
+    validity: "NASA's 25 kg gimballed 1.02 m receiver over its area. The battery that covers beam gaps is the plant's own storage.",
+    applicability: "Polar site · beamed solar power",
+    defaultUncertainty: 0.3
   },
   IspLander: {
     rangeRationale: "Storable-to-high-performance chemical lander propulsion envelope.",

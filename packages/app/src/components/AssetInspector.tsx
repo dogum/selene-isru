@@ -373,13 +373,17 @@ const POLAR_CONFIG: Record<string, AssetConfig> = {
       thetaSun: "Solar incidence",
       etaCell: "Cell efficiency",
       thetaDivBeam: "Beam divergence",
-      rReceiver: "Receiver radius"
+      rReceiver: "Receiver radius",
+      kLaserKgPerKw: "Laser mass per kW",
+      IbeamReceiver: "Receiver intensity limit"
     },
     note: "Three terrain-grounded lattice towers track the lunar cycle and feed a narrower, readable power column to the crater-floor receiver.",
     metrics: (r) => [
       { label: "Grid power", value: formatQtyText(r.energy.gridPowerW, "W") },
       { label: "Solar array", value: formatQtyText(r.power.solarArrayM2, "m²") },
       { label: "Beamed floor", value: r.power.beamedFloorPowerW === null ? "INACTIVE · NUCLEAR" : formatQtyText(r.power.beamedFloorPowerW, "W") },
+      { label: "Laser beams needed", value: r.power.beamLinks.toLocaleString("en-US") },
+      { label: "Lasers + receivers", value: formatQtyText(r.power.beamHardwareKg, "kg") },
       { label: "Architecture", value: r.power.architecture.toUpperCase() }
     ]
   },

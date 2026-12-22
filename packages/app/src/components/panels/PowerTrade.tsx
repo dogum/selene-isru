@@ -249,6 +249,9 @@ export function PowerTrade(): React.JSX.Element {
         )}
         {result.site === "polar" && (
           <>
+            <div>
+              LASER BEAMS <b className="num">{result.power.beamLinks.toLocaleString("en-US")} of {formatQtyText((params.IbeamReceiver * Math.PI * params.rReceiver ** 2) / 1000, "kW")} · {formatQtyText(result.power.beamHardwareKg, "kg")} · {formatQtyText(result.power.beamReceiverM2, "m^2")} receivers{result.power.architecture === "nuclear" ? " if solar" : ""}</b>
+            </div>
             <div>PROFILE <b className="num">{result.power.siteProfile.mode.toUpperCase()}</b></div>
             <div>AVG DELIVERED <b className="num">{(result.power.siteProfile.averageDeliveredFraction * 100).toFixed(1)}%</b></div>
             <div>RX OUTAGE <b className="num">{formatQtyText(result.power.siteProfile.longestReceiverOutageHours, "h")}</b></div>

@@ -455,21 +455,35 @@ def site_cycle_hours(params: dict[str, Any], profile: dict[str, Any] | None = No
     return day_hours, night_hours
 
 
-def beam_efficiency(w0_beam: float, theta_div_beam: float, z_crater_drop: float, r_receiver: float, eta_emitter: float, eta_pv_receiver: float) -> float:
-    w_beam = w0_beam + theta_div_beam * z_crater_drop
-    eta_geo = 1 - math.exp(-2 * r_receiver**2 / w_beam**2)
-    return eta_emitter * eta_geo * eta_pv_receiver
+def beam_capture(params: dict[str, Any]) -> float:
+    """Fraction of a laser beam its receiver collects; the spot is focused to fill the receiver until diffraction is wider."""
+    focused = params["rReceiver"] / c("fBeamSpotFill")
+    diffraction = params["w0Beam"] + params["thetaDivBeam"] * params["zCraterDrop"]
+    spot = max(focused, diffraction)
+    return 1 - math.exp(-2 * params["rReceiver"] ** 2 / spot**2)
 
 
-def beamed_power_w(p_array_rim_w: float, w0_beam: float, theta_div_beam: float, z_crater_drop: float, r_receiver: float, eta_emitter: float, eta_pv_receiver: float) -> float:
-    return p_array_rim_w * beam_efficiency(w0_beam, theta_div_beam, z_crater_drop, r_receiver, eta_emitter, eta_pv_receiver)
+def beam_efficiency(params: dict[str, Any]) -> float:
+    """Rim electrical power to crater-floor electrical power, before the floor's wiring."""
+    return params["etaEmitter"] * beam_capture(params) * params["etaCellPacking"] * params["etaPvReceiver"]
+
+
+def beam_hardware(params: dict[str, Any], rim_power_w: float) -> dict[str, float]:
+    """Lasers and receivers for a rim array's output: mass [kg], receiver area [m^2], and whole beams."""
+    beam_w = rim_power_w * params["etaEmitter"]
+    receiver_m2 = beam_w * beam_capture(params) / params["IbeamReceiver"]
+    return {
+        "massKg": params["kLaserKgPerKw"] * (beam_w / 1000) + params["kBeamReceiverKgPerM2"] * receiver_m2,
+        "receiverM2": receiver_m2,
+        "links": math.ceil(receiver_m2 / (math.pi * params["rReceiver"] ** 2) - 1e-9),
+    }
 
 
 def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[str, Any] | None = None) -> dict[str, Any]:
     p_grid = grid_power_w
     active_profile = resolve_polar_profile(params)["profile"] if profile is None else profile
     day_hours, night_hours = site_cycle_hours(params, active_profile)
-    beam_transfer = beam_efficiency(params["w0Beam"], params["thetaDivBeam"], params["zCraterDrop"], params["rReceiver"], params["etaEmitter"], params["etaPvReceiver"]) if params["site"] == "polar" else 1
+    beam_transfer = beam_efficiency(params) if params["site"] == "polar" else 1
     delivery_efficiency = params["etaWire"] * beam_transfer
     p_array = p_grid / delivery_efficiency + p_grid * night_hours / (day_hours * params["etaRoundTrip"] * delivery_efficiency)
     solar_delivered_capacity_w = p_array * delivery_efficiency
@@ -477,7 +491,8 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     solar_array_m2 = p_array / max(1e-9, solar_denominator)
     e_storage_wh = p_grid * night_hours / (params["DoD"] * params["etaDischarge"])
     m_storage = e_storage_wh / params["SEstorage"]
-    solar_mass_kg = params["Rarray"] * (p_array / 1000) + m_storage
+    beam = beam_hardware(params, p_array) if params["site"] == "polar" else {"massKg": 0, "receiverM2": 0, "links": 0}
+    solar_mass_kg = params["Rarray"] * (p_array / 1000) + m_storage + beam["massKg"]
     beta_solar = solar_mass_kg / (p_grid / 1000)
 
     eta_therm = fission_efficiency(params)
@@ -534,8 +549,10 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     if radiator_cold_k <= params["Tenv"]:
         warnings.append({"id": "radiator-temperature", "severity": "alarm", "module": "power", "message": "Radiator cold end must exceed its environment temperature.", "value": radiator_cold_k, "limit": params["Tenv"]})
 
-    beamed_floor_power_w = beamed_power_w(p_array, params["w0Beam"], params["thetaDivBeam"], params["zCraterDrop"], params["rReceiver"], params["etaEmitter"], params["etaPvReceiver"]) * params["etaWire"] if params["site"] == "polar" and architecture == "solar" else None
+    beamed_floor_power_w = p_array * beam_efficiency(params) * params["etaWire"] if params["site"] == "polar" and architecture == "solar" else None
     beam_delivery_margin_w = None if beamed_floor_power_w is None else beamed_floor_power_w - p_grid
+    if beamed_floor_power_w is not None and beam["links"] > 1:
+        warnings.append({"id": "beam-links", "severity": "info", "module": "power", "message": "NASA's beaming station design sends one 3 kW beam to a 1 kW user; this plant needs many such beams at once, at no economy of scale.", "value": beam["links"], "limit": 1})
     if beam_delivery_margin_w is not None and beam_delivery_margin_w < -1e-6:
         warnings.append({"id": "beam-power-shortfall", "severity": "alarm", "module": "power", "message": "Delivered beamed power is below the crater-floor load.", "value": beamed_floor_power_w, "limit": p_grid})
 
@@ -560,6 +577,9 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
         "nuclearSpecificKgPerKw": alpha_with_radiator,
         "pCritW": 0 if p_crit is None else p_crit * 1000,
         "pCritDynamicW": 0 if p_crit_dynamic is None else p_crit_dynamic * 1000,
+        "beamHardwareKg": beam["massKg"],
+        "beamReceiverM2": beam["receiverM2"],
+        "beamLinks": beam["links"],
         "beamedFloorPowerW": beamed_floor_power_w,
         "beamDeliveryMarginW": beam_delivery_margin_w,
         "solarDeliveredCapacityW": solar_delivered_capacity_w,
