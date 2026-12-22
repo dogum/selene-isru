@@ -58,7 +58,7 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
     }
 
     if (key === "site") {
-      if (raw === "equatorial" || raw === "polar") {
+      if (raw === "equatorial" || raw === "polar" || raw === "ridge") {
         assign("site", raw);
       } else {
         assign("site", DEFAULTS.site);

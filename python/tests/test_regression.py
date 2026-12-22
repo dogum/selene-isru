@@ -412,6 +412,23 @@ def test_fission_shield_scales_with_power_v021() -> None:
     assert fixed["power"]["shieldMassKg"] == V021_FISSION["MshieldKg"]
 
 
+def test_moon_base_site_v038() -> None:
+    # New and deliberate: a third site; the other two do not move.
+    base = simulate({"site": "ridge"})
+    plant = simulate({"site": "ridge", "outpostLoadKw": 0})
+    assert_rel(base["energy"]["gridPowerW"] / 1000, 1017.2, 0.001)
+    assert_rel(base["energy"]["gridPowerW"] - plant["energy"]["gridPowerW"], 28_050, 1e-9)
+    assert base["energy"]["secTotal_kWhPerKg"] == plant["energy"]["secTotal_kWhPerKg"]
+    assert base["energy"]["maxAbsResidualW"] < 1e-3
+    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 52.14, 0.001)
+    assert_rel(base["campaign"]["paybackDays"], 240.9, 0.001)
+    assert base["power"]["beamHardwareKg"] == 0
+    assert simulate({"site": "ridge", "equatorialProcess": "ilmenite"})["ilmenite"] is None
+    small = simulate({"site": "ridge", "landerPayloadKg": 8000})
+    assert small["logistics"]["nMissions"] == 8
+    assert small["logistics"]["totalInfraMassKg"] == base["logistics"]["totalInfraMassKg"]
+
+
 def test_landing_pads_v036() -> None:
     # New and deliberate: one pad in each method; off by default.
     off = simulate({})

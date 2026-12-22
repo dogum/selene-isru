@@ -7,6 +7,8 @@ import type {
 
 export interface LogisticsOutput {
   payloadPerMissionKg: number;
+  /** mass in low Earth orbit per landing [kg] */
+  launchMassPerMissionKg: number;
   /** product each landed kilogram is measured against [kg/day] */
   productKgPerDay: number;
   totalInfraMassKg: number;
@@ -16,12 +18,25 @@ export interface LogisticsOutput {
   manifest: ManifestRow[];
 }
 
-export function payloadPerMissionKg(params: SimParams): number {
+/** Payload of the lander sized by M0leo [kg]. */
+function fullLanderPayloadKg(params: SimParams): number {
   return (
     params.M0leo * Math.exp(-params.dvTotal / (params.IspLander * PHYSICAL_CONSTANTS.g0.value)) -
     params.MdryLander -
     params.MresidProp
   );
+}
+
+/** Payload one landing delivers [kg]: a smaller cargo lander's when one is set, else the full lander's. */
+export function payloadPerMissionKg(params: SimParams): number {
+  const full = fullLanderPayloadKg(params);
+  return full > 0 && params.landerPayloadKg > 0 ? params.landerPayloadKg : full;
+}
+
+/** Launch mass one landing takes [kg in LEO]. A smaller lander lands the same share of it as the full one. */
+export function launchMassPerMissionKg(params: SimParams): number {
+  const full = fullLanderPayloadKg(params);
+  return full > 0 && params.landerPayloadKg > 0 ? (params.M0leo * params.landerPayloadKg) / full : params.M0leo;
 }
 
 export function simulateLogistics(
@@ -70,6 +85,7 @@ export function simulateLogistics(
 
   return {
     payloadPerMissionKg: payload,
+    launchMassPerMissionKg: launchMassPerMissionKg(params),
     productKgPerDay,
     totalInfraMassKg,
     nMissions,

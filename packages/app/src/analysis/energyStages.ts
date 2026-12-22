@@ -20,7 +20,7 @@ const STAGE_LABELS: Record<string, string> = {
 /** Plain name for the process stage an energy line leaves. */
 export function energyStageLabel(id: string, result: Pick<SimResult, "site" | "ilmenite">): string {
   if (id === "electrolysis") {
-    return result.site === "equatorial" && result.ilmenite === null ? "Molten-regolith electrolysis" : "Water electrolysis";
+    return result.site !== "polar" && result.ilmenite === null ? "Molten-regolith electrolysis" : "Water electrolysis";
   }
   if (id === "beneficiation" && (result.ilmenite?.basaltFedKgPerDay ?? 0) > 0) return "Basalt crushing, grinding, and separation";
   return STAGE_LABELS[id] ?? id;

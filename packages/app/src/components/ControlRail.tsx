@@ -18,6 +18,7 @@ import { formatQtyProse, formatQtyText } from "../lib/format";
 import { canonicalProfileJson, parseSiteProfileText, SAMPLE_POLAR_PROFILE } from "../lib/siteProfile";
 import { useStore } from "../state/store";
 import { ParamRow } from "./ParamRow";
+import { hasPolarLight, minesSoil } from "../lib/sites";
 
 interface WarnInfo {
   severity: "caution" | "alarm";
@@ -269,7 +270,7 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
               strings={showMode("powerStrings")}
             />
           )}
-          {group.id === "power" && site === "polar" && showMode("polarProfileMode") && <PolarSiteProfileControls />}
+          {group.id === "power" && hasPolarLight(site) && showMode("polarProfileMode") && <PolarSiteProfileControls />}
           {defs.map((def) => {
             const w = warned.get(def.key);
             return (
@@ -527,7 +528,7 @@ function RefuelModeControls(): React.JSX.Element {
       {demand === "lander" && (
         <p className="rail-mode-note">
           A reusable LOX/LH₂ lander based at the plant flies round trips to a staging orbit. The campaign credits only
-          the propellant it burns{site === "equatorial" ? "; its hydrogen comes from Earth" : ""}.
+          the propellant it burns{minesSoil(site) ? "; its hydrogen comes from Earth" : ""}.
         </p>
       )}
       {demand === "lander" && <SizeToDemandControl />}
@@ -579,7 +580,7 @@ function sizingNote(sizing: DemandSizing, params: SimParams, refuel: RefuelResul
   if (sizing.bound === "unmet") {
     return `No plant size up to the ${formatQtyProse(PARAM_META.targetKgPerDay.max, "kg/day")} maximum meets the lander's ${sizing.limitedBy} demand; target set to ${target}, which comes closest.`;
   }
-  if (params.site === "equatorial") return `Target set to ${target} of oxygen: the lander burns all of it.`;
+  if (minesSoil(params.site)) return `Target set to ${target} of oxygen: the lander burns all of it.`;
   const surplus = refuel === null ? 0 : refuel.surplusKgPerDay;
   const over = sizing.limitedBy === "hydrogen" ? "oxygen" : "hydrogen";
   return `Target set to ${target} of water: it meets the lander's oxygen and hydrogen demand${

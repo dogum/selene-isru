@@ -1,5 +1,7 @@
+import { reducesIlmenite } from "@selene-isru/engine";
 import type { SimParams } from "@selene-isru/engine";
 import { boundedRange, clampToBounds } from "./bounds";
+import { minesSoil } from "../lib/sites";
 
 /** Any input can be a frontier axis; the curated list below just comes first. */
 export type SweepKey = keyof SimParams;
@@ -36,11 +38,13 @@ export function appliesToCase(
   },
   params: Pick<SimParams, "site" | "equatorialProcess" | "ilmFeed" | "fissionConverter">
 ): boolean {
-  if (option.site !== undefined && option.site !== params.site) return false;
+  // An option for the soil-oxygen plants applies at every site that runs one.
+  if (option.site !== undefined && minesSoil(option.site) !== minesSoil(params.site)) return false;
   if (option.converter !== undefined && option.converter !== params.fissionConverter) return false;
-  if (params.site !== "equatorial") return true;
-  if (option.process !== undefined && option.process !== params.equatorialProcess) return false;
-  return option.feed === undefined || params.equatorialProcess !== "ilmenite" || option.feed === params.ilmFeed;
+  if (!minesSoil(params.site)) return true;
+  const ilmenite = reducesIlmenite(params);
+  if (option.process !== undefined && (option.process === "ilmenite") !== ilmenite) return false;
+  return option.feed === undefined || !ilmenite || option.feed === params.ilmFeed;
 }
 
 /**

@@ -10,6 +10,8 @@ export interface Diorama {
   apply(result: SimResult, params: SimParams, tweens: TweenManager, reduced: boolean): void;
   /** apply sampled day/night dynamics from simulateTimeseries */
   applyTime(point: TimeseriesPoint, params: SimParams, result: SimResult, cycleHours: number, reduced: boolean): void;
+  /** turn equipment that tracks the Sun to its bearing [rad] */
+  faceSun?(azimuthRad: number): void;
   /** advance continuous animation; returns true while anything is moving */
   tick(dt: number, t: number, reduced: boolean): boolean;
   dispose(): void;

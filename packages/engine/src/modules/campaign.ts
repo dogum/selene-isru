@@ -1,3 +1,4 @@
+import { launchMassPerMissionKg } from "./logistics";
 import type { CampaignResult, SimParams, Warning } from "../types";
 
 const DAYS_PER_YEAR = 365;
@@ -92,7 +93,7 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
   const capacity = capacityKg(params, basis);
   // A lander that lands nothing deploys no plant: the ledger stays empty.
   const deployable = capacity > 0;
-  const leoMassPerLandedKg = deployable ? params.M0leo / capacity : 0;
+  const leoMassPerLandedKg = deployable ? launchMassPerMissionKg(params) / capacity : 0;
   const deploymentDays = Math.max(0, basis.nMissions - 1) * landingIntervalDays(params);
   // The fleet prepares the site, digs a buried reactor's hole, and strips the first overburden while
   // the plant is commissioned; production waits for whichever finishes last.
@@ -111,7 +112,7 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
   const infraLeoKg =
     params.deploymentManifest === "shared"
       ? leoMassPerLandedKg * basis.totalInfraMassKg
-      : basis.nMissions * params.M0leo;
+      : basis.nMissions * launchMassPerMissionKg(params);
   const savedPerDay = params.gearRatio * usedKgPerDay;
   const resupplyLeoPerDay = (leoMassPerLandedKg * (resupplyKgPerYear + feedKgPerYear)) / DAYS_PER_YEAR;
 
@@ -212,7 +213,7 @@ function ledgerAt(
     usedKg,
     // Grouped as simulateCampaign groups it, so the end point equals its total exactly.
     leoMassSpentKg:
-      (params.deploymentManifest === "shared" ? campaign.leoMassPerLandedKg * plantLandedKg : landers * params.M0leo) +
+      (params.deploymentManifest === "shared" ? campaign.leoMassPerLandedKg * plantLandedKg : landers * launchMassPerMissionKg(params)) +
       ((campaign.leoMassPerLandedKg * (campaign.resupplyKgPerYear + campaign.feedKgPerYear)) / DAYS_PER_YEAR) * operatingDays,
     leoMassSavedKg: params.gearRatio * usedKg
   };

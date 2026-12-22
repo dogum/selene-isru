@@ -1,4 +1,4 @@
-import { simulate } from "@selene-isru/engine";
+import { reducesIlmenite, simulate } from "@selene-isru/engine";
 import type { SimParams } from "@selene-isru/engine";
 import { scaleLog } from "d3-scale";
 import { useMemo, useState } from "react";
@@ -84,7 +84,7 @@ export function FrontierExplorer(): React.JSX.Element {
   const scope = processScope(params);
   const [aKey, setAKey] = useScopedState<SweepKey>(scope, () => "targetKgPerDay");
   const [bKey, setBKey] = useScopedState<SweepKey | "none">(scope, () =>
-    params.site === "polar" ? "chiIce" : params.equatorialProcess === "ilmenite" ? ilmeniteGradeKey(params) : "etaCurrent"
+    params.site === "polar" ? "chiIce" : reducesIlmenite(params) ? ilmeniteGradeKey(params) : "etaCurrent"
   );
   const [objective, setObjective] = useState<Objective>("mass-sec");
   const [maxMissions, setMaxMissions] = useState(30);

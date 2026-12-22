@@ -1,5 +1,6 @@
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { formatQtyText } from "../lib/format";
+import { minesSoil } from "../lib/sites";
 
 export type ProcessKind = "material" | "power" | "logistics" | "construction";
 
@@ -24,7 +25,7 @@ export interface AssetKnowledge {
   maturity: ModelMaturity;
 }
 
-const KNOWLEDGE: Record<SimParams["site"], Record<string, AssetKnowledge>> = {
+const KNOWLEDGE: Record<"equatorial" | "polar", Record<string, AssetKnowledge>> = {
   equatorial: {
     excavator: {
       purpose: "Excavate and meter lunar regolith into the oxygen-production chain.",
@@ -167,6 +168,28 @@ const KNOWLEDGE: Record<SimParams["site"], Record<string, AssetKnowledge>> = {
   }
 };
 
+/** Assets whose role differs at the Moon Base from the equatorial plant it shares. */
+const RIDGE_KNOWLEDGE: Record<string, AssetKnowledge> = {
+  station: {
+    purpose: "Power the oxygen plant and the crew camp from one system, solar or fission, whichever lands less.",
+    inputs: ["Process load", "Camp load", "Sunlit fraction", "Longest shadow"],
+    assumptions: [
+      "Arrays stand vertically on the ridge and see the Sun directly; storage carries the plant and the camp through the longest shadow.",
+      "The whole power system is charged to the plant, the camp's share included."
+    ],
+    maturity: "SIMPLIFIED CORRELATION"
+  },
+  habitat: {
+    purpose: "Represent the crew camp, whose continuous load the base's power system carries.",
+    inputs: ["Camp load", "Regolith cover"],
+    assumptions: [
+      "Only the camp's electrical load is modelled; its habitats, rovers, and supplies are not in the landed mass.",
+      "The default load is NASA CR-2020-220368's six-person base camp, 28 kW around the clock."
+    ],
+    maturity: "LITERATURE-DERIVED"
+  }
+};
+
 /** Equatorial assets whose role changes when the plant reduces ilmenite. */
 const ILMENITE_KNOWLEDGE: Record<string, AssetKnowledge> = {
   hauler: {
@@ -278,8 +301,21 @@ export function processEdges(result: SimResult, params: SimParams): ProcessEdgeV
       }
     ];
   }
-  if (result.site === "equatorial") {
+  if (minesSoil(result.site)) {
+    const camp: ProcessEdgeView[] =
+      result.energy.outpostPowerW > 0
+        ? [
+            {
+              from: "station",
+              to: "habitat",
+              shortLabel: "CAMP POWER",
+              label: `CAMP POWER · ${q(result.energy.outpostPowerW, "W")}`,
+              kind: "power"
+            }
+          ]
+        : [];
     return [
+      ...camp,
       {
         from: "excavator",
         to: "hauler",
@@ -388,7 +424,8 @@ export function processEdges(result: SimResult, params: SimParams): ProcessEdgeV
 
 export function assetKnowledge(site: SimParams["site"], assetKey: string, reducesIlmenite = false): AssetKnowledge | null {
   if (site === "equatorial" && reducesIlmenite && ILMENITE_KNOWLEDGE[assetKey] !== undefined) return ILMENITE_KNOWLEDGE[assetKey];
-  return KNOWLEDGE[site][assetKey] ?? null;
+  if (site === "ridge" && RIDGE_KNOWLEDGE[assetKey] !== undefined) return RIDGE_KNOWLEDGE[assetKey];
+  return KNOWLEDGE[minesSoil(site) ? "equatorial" : "polar"][assetKey] ?? null;
 }
 
 export function flowsForAsset(

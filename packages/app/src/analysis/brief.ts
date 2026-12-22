@@ -2,6 +2,7 @@ import { simulate } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { formatQtyText } from "../lib/format";
 import { energyStages } from "./energyStages";
+import { minesSoil, SITE_NAMES } from "../lib/sites";
 
 export type GoalSite = "either" | SimParams["site"];
 export type GoalObjective = "landed-mass" | "energy" | "missions" | "mass-throughput" | "crossover";
@@ -121,9 +122,9 @@ export interface BriefGrid {
   pvEfficiencies: number[];
   /** fission conversion and power management (kg/kW): the nuclear option's lever */
   conversionSpecificMass: number[];
-  /** Vcell (V) at the equatorial site, chiIce (kg/kg) at the polar site. */
+  /** Vcell (V) for the soil plants, chiIce (kg/kg) for the polar ice plant. */
   processA: number[];
-  /** etaCurrent at the equatorial site, cpRegCold (J/(kg*K)) at the polar site. */
+  /** etaCurrent for the soil plants, cpRegCold (J/(kg*K)) for the polar ice plant. */
   processB: number[];
 }
 
@@ -137,8 +138,8 @@ export function briefGrid(site: SimParams["site"]): BriefGrid {
     reserves: [5, 14, 30],
     pvEfficiencies: [0.2, 0.29, 0.38],
     conversionSpecificMass: [4, 12, 30],
-    processA: site === "equatorial" ? [3.6, 4.2, 4.8] : [0.01, 0.03, 0.06, 0.1],
-    processB: site === "equatorial" ? [0.62, 0.8, 0.93] : [650, 800, 1050]
+    processA: minesSoil(site) ? [3.6, 4.2, 4.8] : [0.01, 0.03, 0.06, 0.1],
+    processB: minesSoil(site) ? [0.62, 0.8, 0.93] : [650, 800, 1050]
   };
 }
 
@@ -168,8 +169,8 @@ export function optimize(base: SimParams, constraints: MissionConstraints): Opti
                       ? { kConversionThermoelectricKgPerKwe: conversionKgPerKwe }
                       : { kConversionKgPerKwe: conversionKgPerKwe }),
                   enableSabatier,
-                  // The equatorial levers are MRE's, so its candidates run MRE.
-                  ...(site === "equatorial" ? { equatorialProcess: "mre" as const, Vcell: a, etaCurrent: b } : { chiIce: a, cpRegCold: b })
+                  // The soil plants' levers are MRE's, so its candidates run MRE.
+                  ...(minesSoil(site) ? { equatorialProcess: "mre" as const, Vcell: a, etaCurrent: b } : { chiIce: a, cpRegCold: b })
                 };
                 const result = simulate(params);
                 const failed = violations(result, constraints);
@@ -197,7 +198,7 @@ export function optimize(base: SimParams, constraints: MissionConstraints): Opti
       Math.round(result.energy.gridPowerW / 5_000),
       result.logistics.nMissions,
       candidate.params.reserveDays,
-      candidate.params.site === "equatorial" ? candidate.params.Vcell.toFixed(1) : candidate.params.chiIce.toFixed(3)
+      minesSoil(candidate.params.site) ? candidate.params.Vcell.toFixed(1) : candidate.params.chiIce.toFixed(3)
     ].join("|");
     if (seen.has(signature)) return false;
     seen.add(signature);
@@ -212,7 +213,7 @@ export function optimize(base: SimParams, constraints: MissionConstraints): Opti
 }
 
 export function candidateDetail(candidate: Candidate): string {
-  const process = candidate.params.site === "equatorial"
+  const process = minesSoil(candidate.params.site)
     ? `${candidate.params.Vcell.toFixed(1)} V · η ${Math.round(candidate.params.etaCurrent * 100)}%`
     : `${(candidate.params.chiIce * 100).toFixed(1)}% ice · ${candidate.params.cpRegCold.toFixed(0)} J/(kg·K)`;
   const power = candidate.result.power.architecture === "solar"
@@ -222,12 +223,12 @@ export function candidateDetail(candidate: Candidate): string {
 }
 
 export function recommendationTitle(candidate: Candidate): string {
-  return `${candidate.params.site === "polar" ? "Polar ice" : "Equatorial MRE"} · ${candidate.result.power.architecture} power · ${formatQtyText(candidate.result.production.targetKgPerDay, "kg/day")}`;
+  return `${candidate.params.site === "polar" ? "Polar ice" : `${SITE_NAMES[candidate.params.site]} MRE`} · ${candidate.result.power.architecture} power · ${formatQtyText(candidate.result.production.targetKgPerDay, "kg/day")}`;
 }
 
 /** Library name for a Brief pick: the goal, its rank, and what it is. */
 export function candidateCaseName(goalTitle: string, rank: number, candidate: Candidate): string {
-  return `${goalTitle} #${rank} · ${candidate.params.site === "polar" ? "polar" : "equatorial"} ${candidate.result.power.architecture}`.slice(0, 80);
+  return `${goalTitle} #${rank} · ${candidate.params.site === "ridge" ? "Moon Base" : candidate.params.site} ${candidate.result.power.architecture}`.slice(0, 80);
 }
 
 /**

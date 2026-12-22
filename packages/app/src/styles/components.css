@@ -70,6 +70,11 @@
   color: #06222e;
 }
 
+.site-btn.ridge.active {
+  background: var(--solar);
+  color: #241a02;
+}
+
 .site-btn.custom.active {
   background: var(--text-hi);
   color: var(--bg-space);
@@ -135,20 +140,20 @@
 }
 
 /* keep every top-bar control on one line; between 1100px (the mobile
-   breakpoint) and ~1400px there is not room for the subtitle and the
+   breakpoint) and ~1560px there is not room for the subtitle and the
    default spacing, so give those up before any label wraps */
 .site-btn,
 .topbar-btn {
   white-space: nowrap;
 }
 
-@media (max-width: 1399px) {
+@media (max-width: 1559px) {
   .topbar-sub {
     display: none;
   }
 }
 
-@media (min-width: 1100px) and (max-width: 1279px) {
+@media (min-width: 1100px) and (max-width: 1379px) {
   .topbar {
     gap: 10px;
   }
@@ -5124,8 +5129,9 @@ body.selene-photo-mode .custom-scene-label-overlay {
   }
 
   .site-btn {
-    padding: 6px 7px;
+    padding: 6px 5px;
     font-size: var(--fs-10);
+    letter-spacing: 0;
   }
 
   .custom-site-workspace {
@@ -5503,5 +5509,12 @@ body.selene-photo-mode .intro-card {
   .campaign-cards,
   .refuel-cards {
     grid-template-columns: 1fr;
+  }
+}
+
+/* four sites and the menu leave no room for the wordmark on the narrowest phones */
+@media (max-width: 383px) {
+  .topbar-logo {
+    font-size: 0;
   }
 }

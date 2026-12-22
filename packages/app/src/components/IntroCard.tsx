@@ -49,7 +49,9 @@ export function IntroCard(): React.JSX.Element | null {
   const plant =
     site === "polar"
       ? "This plant mines ice from a permanently shadowed crater and turns it into water."
-      : "This plant melts lunar regolith and splits it into oxygen and metal-rich slag.";
+      : site === "ridge"
+        ? "This Moon Base melts ridge soil for oxygen, and its power system also runs the crew camp."
+        : "This plant melts lunar regolith and splits it into oxygen and metal-rich slag.";
 
   return (
     <section ref={card} className="intro-card" role="dialog" aria-modal="false" aria-labelledby="intro-card-title">

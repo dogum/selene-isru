@@ -59,7 +59,7 @@ describe("phase 2 dynamics parity", () => {
   test("fixture shape is deterministic", () => {
     expect(dynamics.schemaVersion).toBe(1);
     expect(dynamics.seed).toBe(42);
-    expect(dynamics.timeseries).toHaveLength(3);
+    expect(dynamics.timeseries).toHaveLength(4);
     expect(dynamics.uncertainty).toHaveLength(2);
     expect(dynamics.campaign).toHaveLength(2);
     expect(dynamics.refuel).toHaveLength(2);

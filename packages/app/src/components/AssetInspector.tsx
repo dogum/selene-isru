@@ -117,6 +117,30 @@ const ILMENITE_CONFIG: Record<string, AssetConfig> = {
   }
 };
 
+/** The Moon Base runs the equatorial plant; its habitat is the camp the power system also carries. */
+function siteConfig(site: SimParams["site"]): Record<string, AssetConfig> {
+  return site === "polar" ? POLAR_CONFIG : site === "ridge" ? { ...EQUATORIAL_CONFIG, ...RIDGE_CONFIG } : EQUATORIAL_CONFIG;
+}
+
+const RIDGE_CONFIG: Record<string, AssetConfig> = {
+  habitat: {
+    id: "CAMP-01",
+    title: "BASE CAMP",
+    group: "power",
+    module: "power",
+    controlLabels: {
+      outpostLoadKw: "Camp load"
+    },
+    note: "The camp's modules appear as its load grows. Only the load is modelled: the habitats themselves are not in the landed mass, and the energy per kilogram of oxygen leaves the camp out.",
+    metrics: (r) => [
+      { label: "Camp load", value: formatQtyText(r.energy.outpostPowerW, "W") },
+      { label: "Share of base power", value: formatQtyText((r.energy.outpostPowerW / Math.max(1, r.energy.gridPowerW)) * 100, "%") },
+      { label: "Base power system", value: formatQtyText(r.power.architecture === "nuclear" ? r.power.nuclearMassKg : r.power.solarMassKg, "kg") },
+      { label: "Slag for shielding", value: formatQtyText(r.construction.slagPerYearT, "t/yr") }
+    ]
+  }
+};
+
 function landingZoneMetrics(r: SimResult): Array<{ label: string; value: string }> {
   const pads = r.sitePrep.landingPads === 0 ? [] : [
     { label: "Reusable pads", value: `${r.sitePrep.landingPads} × ${formatQtyText(r.sitePrep.padAreaM2, "m²")}` },
@@ -475,7 +499,7 @@ export function AssetInspector(): React.JSX.Element | null {
   const ilmenite = site === "equatorial" && result.ilmenite !== null;
   const config = selected === null
     ? undefined
-    : (ilmenite ? ILMENITE_CONFIG[selected] : undefined) ?? (site === "equatorial" ? EQUATORIAL_CONFIG : POLAR_CONFIG)[selected];
+    : (ilmenite ? ILMENITE_CONFIG[selected] : undefined) ?? siteConfig(site)[selected];
 
   if (config === undefined) {
     return null;
@@ -485,7 +509,7 @@ export function AssetInspector(): React.JSX.Element | null {
   const warnings = result.warnings.filter((warning) => warning.module === config.module);
   const knowledge = assetKnowledge(site, selected ?? "", ilmenite);
   const flows = flowsForAsset(result, params, selected ?? "");
-  const configs = site === "equatorial" ? { ...EQUATORIAL_CONFIG, ...(ilmenite ? ILMENITE_CONFIG : {}) } : POLAR_CONFIG;
+  const configs = { ...siteConfig(site), ...(ilmenite ? ILMENITE_CONFIG : {}) };
   const nearestBound = controls
     .map((def) => {
       const value = params[def.key];

@@ -1,4 +1,4 @@
-import { sampleUncertainty, simulate } from "@selene-isru/engine";
+import { reducesIlmenite, sampleUncertainty, simulate } from "@selene-isru/engine";
 import type { SimParams, UncertaintySpec } from "@selene-isru/engine";
 import { useMemo, useState } from "react";
 import { bandsCsv, sensitivityCsv } from "../../analysis/panelExports";
@@ -78,7 +78,7 @@ export function UncertaintyPanel(): React.JSX.Element {
   );
   const defaultKeys: Array<keyof SimParams> = params.site === "polar"
     ? ["targetKgPerDay", "chiIce", "cpRegCold"]
-    : params.equatorialProcess === "ilmenite"
+    : reducesIlmenite(params)
       ? ["targetKgPerDay", ilmeniteGradeKey(params), "ilmConcentrateGrade"]
       : ["targetKgPerDay", "etaCurrent", "Vcell"];
   // A selection made for one site or process resets to the new one's defaults.

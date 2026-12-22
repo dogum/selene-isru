@@ -72,7 +72,7 @@ export function energyLedger(
     (lines.find((line) => line.from === from && line.to === to)?.jPerKg ?? 0) * productMassFlowKgPerS;
   const balances: EnergyProcessBalance[] = [];
 
-  const excavationInputW = powerFor("mine", ilmenite !== null ? "beneficiation" : params.site === "equatorial" ? "melt" : "sublimation");
+  const excavationInputW = powerFor("mine", ilmenite !== null ? "beneficiation" : params.site !== "polar" ? "melt" : "sublimation");
   const excavationUsefulW = Math.min(excavationInputW, Math.max(0, excavationMechPowerW));
   balances.push(balance("excavation-energy", "Excavation drive", excavationInputW, 0, excavationUsefulW, excavationInputW - excavationUsefulW, 0));
   const waterElectrolysisBalance = (): EnergyProcessBalance => {
@@ -98,7 +98,7 @@ export function energyLedger(
     const reactorLossW = powerFor("reduction", "parasitic");
     balances.push(balance("ilmenite-aux-energy", "Reactor heat loss and gas recycle", reactorLossW, 0, 0, reactorLossW, 0));
     balances.push(waterElectrolysisBalance());
-  } else if (params.site === "equatorial") {
+  } else if (params.site !== "polar") {
     const meltInputW = powerFor("melt", "electrolysis");
     balances.push(balance("mre-melt-energy", "Regolith melt duty", meltInputW, 0, 0, 0, meltInputW));
 

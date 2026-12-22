@@ -2236,6 +2236,16 @@
     "description": "Solar degradation per year",
     "source": "spec"
   },
+  "outpostLoadKw": {
+    "value": 28.05,
+    "min": 0,
+    "max": 200,
+    "unit": "kW",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Continuous power the Moon Base's outpost draws from the plant's power system",
+    "source": "Colozza 2020, NASA/CR-2020-220368, six-person base camp"
+  },
   "dustNaturalMgCm2Yr": {
     "value": 0.0214,
     "min": 0,
@@ -2445,6 +2455,16 @@
     "group": "logistics",
     "description": "Residual propellant mass",
     "source": "spec"
+  },
+  "landerPayloadKg": {
+    "value": 0,
+    "min": 0,
+    "max": 50000,
+    "unit": "kg",
+    "kind": "parameter",
+    "group": "logistics",
+    "description": "Payload of a smaller cargo lander; 0 uses the lander above",
+    "source": "NASA Moon Base User's Guide 2026, cargo lander classes"
   },
   "etaPack": {
     "value": 0.85,

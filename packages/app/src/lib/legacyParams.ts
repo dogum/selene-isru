@@ -47,7 +47,7 @@ export function upgradeLegacyParams<T extends object>(raw: T): T {
   const retired = RETIRED.filter((key) => key in raw);
   if (renamed.length === 0 && retired.length === 0) return raw;
   const next = { ...raw } as Record<string, unknown>;
-  const ilmenite = next.equatorialProcess === "ilmenite" && next.site !== "polar";
+  const ilmenite = next.equatorialProcess === "ilmenite" && next.site !== "polar" && next.site !== "ridge";
   for (const key of renamed) {
     if (ilmenite) next[RENAMED[key]!] = next[key];
     delete next[key];

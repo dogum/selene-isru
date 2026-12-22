@@ -276,7 +276,7 @@ console.log("desktop sample complete; checking mobile review");
 await mobile.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 const mobileStart = performance.now();
 await mobile.goto(base, { waitUntil: "networkidle0", timeout: 60_000 });
-await clickExact(mobile, "button", "CUSTOM SITE");
+await clickExact(mobile, "button", "CUSTOM");
 await mobile.waitForSelector(".custom-site-workspace.mobile-review");
 await mobile.waitForFunction(
   () => document.body.textContent?.includes("MOBILE REVIEW") === true

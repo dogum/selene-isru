@@ -338,6 +338,9 @@ are in [`docs/model-landing-pads-v036.md`](docs/model-landing-pads-v036.md).
 The v0.37 dust on the solar arrays (natural dust at Chang'e-3's measured rate,
 and the far larger share thrown by landings from bare ground, which a landing pad
 stops) is in [`docs/model-array-dust-v037.md`](docs/model-array-dust-v037.md).
+The v0.38 Moon Base site (the soil-oxygen plant and a crew camp sharing one
+power system on a sunlit polar ridge, with presets for NASA's three phases) is in
+[`docs/model-moon-base-v038.md`](docs/model-moon-base-v038.md).
 
 ## Architecture
 

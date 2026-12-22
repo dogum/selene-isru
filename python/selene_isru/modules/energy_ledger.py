@@ -26,6 +26,7 @@ def energy_ledger(
     cryo: dict[str, Any],
     water_electrolysis: dict[str, Any] | None,
     ilmenite: dict[str, float] | None = None,
+    outpost_power_w: float = 0,
 ) -> dict[str, Any]:
     mass_flow = params["targetKgPerDay"] / 86400
 
@@ -34,7 +35,7 @@ def energy_ledger(
         return 0 if line is None else line["jPerKg"] * mass_flow
 
     balances: list[dict[str, Any]] = []
-    excavation_target = "beneficiation" if ilmenite is not None else "melt" if params["site"] == "equatorial" else "sublimation"
+    excavation_target = "beneficiation" if ilmenite is not None else "melt" if params["site"] != "polar" else "sublimation"
     excavation_input = power_for("mine", excavation_target)
     excavation_useful = min(excavation_input, max(0, excavation_mech_power_w))
     balances.append(_balance("excavation-energy", "Excavation drive", excavation_input, 0, excavation_useful, excavation_input - excavation_useful, 0))
@@ -58,7 +59,7 @@ def energy_ledger(
         reactor_loss = power_for("reduction", "parasitic")
         balances.append(_balance("ilmenite-aux-energy", "Reactor heat loss and gas recycle", reactor_loss, 0, 0, reactor_loss, 0))
         balances.append(water_electrolysis_balance())
-    elif params["site"] == "equatorial":
+    elif params["site"] != "polar":
         melt_input = power_for("melt", "electrolysis")
         balances.append(_balance("mre-melt-energy", "Regolith melt duty", melt_input, 0, 0, 0, melt_input))
         electrolysis_input = power_for("electrolysis", "product")
@@ -75,6 +76,8 @@ def energy_ledger(
             balances.append(water_electrolysis_balance())
     balances.append(_balance("storage-conditioning-energy", "Product conditioning", cryo["totalConditioningPowerW"], 0, 0, 0, cryo["totalConditioningPowerW"]))
     balances.append(_balance("storage-cooling-energy", "Storage heat lift", cryo["cryocoolerPowerW"], cryo["qRemovedW"], 0, cryo["cryocoolerPowerW"] + cryo["qRemovedW"], 0))
+    if outpost_power_w > 0:
+        balances.append(_balance("supplemental-outpost", "Outpost", outpost_power_w, 0, outpost_power_w, 0, 0))
     allocated = sum(item["electricalInputW"] for item in balances)
     raw_grid_residual = grid_power_w - allocated
     allocation_scale = max(1, abs(grid_power_w), abs(allocated))

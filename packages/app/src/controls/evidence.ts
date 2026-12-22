@@ -30,6 +30,16 @@ const REPO_CONSTANTS =
 
 const SOURCE_LINKS: Array<{ match: RegExp; url: string; section: string }> = [
   {
+    match: /^Colozza 2020/,
+    url: "https://ntrs.nasa.gov/citations/20200001622",
+    section: "Colozza 2020, Small Lunar Base Camp and In Situ Resource Utilization Oxygen Production Facility Power System Comparison (NASA/CR-2020-220368), Section 4.4 and Table 1"
+  },
+  {
+    match: /^NASA Moon Base User's Guide/,
+    url: "https://www.nasa.gov/wp-content/uploads/2026/04/moon-base-architecture-users-guide.pdf",
+    section: "NASA Moon Base architecture user's guide (2026), cargo lander classes and phase plan"
+  },
+  {
     match: /^Katzan & Edwards 1991/,
     url: "https://ntrs.nasa.gov/citations/19920002733",
     section: "Katzan & Edwards 1991, Lunar Dust Transport and Potential Interactions With Power System Components (NASA CR-4404)"
@@ -165,23 +175,23 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   targetKgPerDay: {
     rangeRationale: "Pilot-to-industrial sweep spanning 10 kg/day through 20 t/day product output.",
     validity: "Sizes the plant at steady state. Deployment, commissioning, downtime, and spares are applied in the campaign ledger, not in sizing.",
-    applicability: "Both sites · mission-level product target",
+    applicability: "Every site · mission-level product target",
     defaultUncertainty: 0.1
   },
   missionYears: {
     rangeRationale: "One-to-twenty-year surface campaign envelope used for degradation and mass-leverage trades.",
     validity: "Years of production after commissioning. Spares are a constant annual mass fraction; replacement schedules and probabilistic mission loss are not modelled.",
-    applicability: "Both sites · logistics and power lifecycle",
+    applicability: "Every site · logistics and power lifecycle",
     defaultUncertainty: 0.05
   },
   gearRatio: {
     validity: "Read as low-Earth-orbit mass saved per kg of product, the unit of M0leo, so the campaign ledger compares like with like. For product used on the surface, the lander model itself implies about 12.8 kg/kg at defaults; lower values suit product used in orbit.",
-    applicability: "Both sites · leverage and campaign ledger"
+    applicability: "Every site · leverage and campaign ledger"
   },
   mixtureRatio: {
     rangeRationale: "Fuel-rich to near-stoichiometric LOX/LH2 engines; NASA's polar case uses 6, and RL10-class engines run about 5.5–5.9.",
     validity: "Sets usable propellant and splits a refuelling demand into oxygen and hydrogen. Electrolysis gives O/F 7.94, so without a demand hydrogen limits usable propellant and the surplus oxygen is reported but not credited.",
-    applicability: "Polar propellant mode, and the refuelling demand at either site",
+    applicability: "Polar propellant mode, and the refuelling demand at every site",
     defaultUncertainty: 0.05
   },
   fElectrolysisBop: {
@@ -209,7 +219,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Polar propellant mode and Sabatier loop, and the equatorial ilmenite plant's water electrolysis"
   },
   Tambient: {
-    applicability: "Equatorial site · feed temperature for the MRE melt and the ilmenite reactor"
+    applicability: "Equatorial and Moon Base sites · feed temperature for the MRE melt and the ilmenite reactor"
   },
   fIlmenite: {
     applicability: "Equatorial site · ilmenite reduction · soil feed",
@@ -267,22 +277,22 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   fissionConverter: {
     validity: "Brayton is a closed gas turbine whose efficiency comes from its cycle; Stirling is a set of free-piston convertors at a fraction of Carnot that rises with the temperature ratio; thermoelectric is static couples whose efficiency follows from a figure of merit ZT. All three share the reactor, shield, radiator, and temperatures; only the chosen converter's own inputs act. NASA finds Stirling lighter below about 90 kWe and Brayton above (Mason 2025); with its strings at Mason's efficiencies the model puts that edge at 148 kWe, since its Stirling radiator is smaller than Mason's. Thermoelectrics convert 5-8% of the reactor's heat, so they need four to six times a Stirling's reactor: at NASA's 1,250/750 K SiGe temperatures the default plant lands 76.9 t, against 51.4 t for the Brayton. Mason 2006 found them 1.2 to 1.6 times as heavy as a Stirling at 50 kWe.",
-    applicability: "Both sites · nuclear architecture"
+    applicability: "Every site · nuclear architecture"
   },
   cableForm: {
     validity: "DC: a bipolar line of two conductors, each at half the line voltage to ground. AC: a three-phase line of three conductors at unity power factor, each insulated for its peak voltage to ground, which NASA's current 3 kVac design uses. Both are held to the same peak voltage to ground (VCableMaxV / 2) and the same loss per km, so the AC line runs at 4.9 kVrms where DC runs at 8 kV, and its cable is about 1.5 times heavier: 1,132 kg against 743 kg at the default plant. Barth & Pike find the AC cable heavier for the same reason and lightest at 3,000 Vrms line to neutral; the model gives 3,027 V. Since v0.30 the converters at each end are charged, and they decide the trade: a Brayton feeds an AC line through one transformer, where a DC line needs a rectifier and a DC-DC converter at the reactor and another DC-DC converter at the outpost. DC then loses 189 kW in conversion against AC's 58 kW and lands the default plant 2.7 t heavier, so AC, NASA's current design, is the default. The 1 kHz skin effect is noted, not charged: an AC conductor thicker than its skin depth is taken as stranded.",
-    applicability: "Both sites · nuclear architecture"
+    applicability: "Every site · nuclear architecture"
   },
   fissionSiting: {
     validity: "Surface: the reactor stands on the regolith behind its own directional shield, which must shadow the outpost, so it shrinks with separation (Mason 2025, NASA's current design). Berm: the reactor stands inside a 2 m ring of heaped regolith, with an Earth-delivered shield that no longer shrinks past 200 m (NASA/TM-2010-216772). Buried: the reactor sits in an excavated hole, the regolith shields the outpost, and an Earth-delivered plug shield protects the converters and radiator above it, so separation no longer sizes the shield and the reactor can sit 100 m away (FSP 2008's emplaced design). Burial pays only through the shorter cable. On the AC default (v0.30) a buried reactor at 100 m and a surface reactor at its best separation land within 0.1 t of each other for the default 1 MWe plant (49.84 t against 49.91 t at 1.55 km); a 40 kWe system and the polar plant stay lighter on the surface, and a 10 t/day plant saves about 8 t buried. The plant's own excavation fleet digs the hole (Mason 2006's 2 m by 4 m, widened with the plug shield: 63 t for the default plant, 12 days) before the first product; the energy to dig it and crew-assisted installation are not charged. A berm is never the lightest siting in the model: at 200 m it lands 52.35 t for the default plant, and its fleet needs 102 days to raise the ring. It beats a surface reactor only for plants near 10 t/day, and burial beats both there.",
-    applicability: "Both sites · nuclear architecture"
+    applicability: "Every site · nuclear architecture"
   },
   fCarnotStirling: {
     sourceUrl: "https://ntrs.nasa.gov/citations/20060011236",
     sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Table 1",
     rangeRationale: "From poor convertors (0.3) to the best free-piston Stirling (0.75); NASA's lunar designs run 0.48-0.61.",
     validity: "Stirling efficiency is a fraction of the Carnot efficiency between the hot and cold ends; this is the fraction at a Carnot efficiency of 0.5, and dfCarnotStirling raises it as Carnot widens. The default 0.595 passes through Mason 2006's two Stirling converters (25.9% at 850/460 K, 32.1% at 1,050/500 K). NASA's later designs run lower, 0.51 of Carnot for FSP 2008 and 0.48 for Mason 2025, behind heat-pipe interfaces the model does not charge.",
-    applicability: "Both sites · nuclear architecture · Stirling",
+    applicability: "Every site · nuclear architecture · Stirling",
     defaultUncertainty: 0.08
   },
   dfCarnotStirling: {
@@ -291,7 +301,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Table 1 and Fig. 7(a)",
     rangeRationale: "0 holds one fraction of Carnot at every temperature, as v0.23 to v0.31 did; 2 is a steep fall as the cold end warms.",
     validity: "How fast the Stirling's fraction of Carnot rises with the Carnot efficiency. Mason 2006's two converters give 0.75, and his Fig. 7(a) 850 K Stirling, whose reactor heat for 50 kWe rises from about 190 kWt at a 370 K cold end to 410 kWt at 550 K, follows it within 4% without being fitted. With it, the default plant's lightest Stirling radiator runs at 480 K for a 1,050 K hot end and 450 K for 850 K, against Mason's 500 K and 460 K (v0.31: 545 K and 500 K). Evidence spans Carnot efficiencies of 0.35 to 0.57.",
-    applicability: "Both sites · nuclear architecture · Stirling",
+    applicability: "Every site · nuclear architecture · Stirling",
     defaultUncertainty: 0.3
   },
   zTThermoelectric: {
@@ -300,7 +310,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Table 1 and Fig. 7(a)",
     rangeRationale: "From poor couples near 0.2 to advanced skutterudite and nanostructured materials near 2.",
     validity: "Thermoelectric efficiency is Carnot times (sqrt(1 + ZT) - 1) / (sqrt(1 + ZT) + Tcold / Thot), the ideal couple at one average figure of merit. 0.62 reproduces Mason 2006's SiGe at 5.8% between 1,250 and 750 K; his PbTe/TAGS at 7.5% between 850 and 530 K needs 0.97. Along Fig. 7(a)'s 850 K curve the model's efficiency moves within 12% of Mason's, flatter than his because a real couple's ZT changes with temperature. Contact and lead losses are taken inside ZT.",
-    applicability: "Both sites · nuclear architecture · thermoelectric",
+    applicability: "Every site · nuclear architecture · thermoelectric",
     defaultUncertainty: 0.2
   },
   kConversionThermoelectricKgPerKwe: {
@@ -309,21 +319,21 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Fig. 8",
     rangeRationale: "From advanced lightweight couples to heavy early modules.",
     validity: "Thermoelectric converters, power conditioning, and distribution per kW of electrical output, linear in power: couples are added, not enlarged, and there is no fixed mass per string. Set at 0.64 of the Stirling's, the ratio of Mason 2006's Fig. 8 bars for both reactors. The model's whole thermoelectric systems against its Stirlings come to 1.53 and 1.37, against Mason's 1.19 and 1.58, because the model charges the reactor per kWt and a thermoelectric needs four to six times a Stirling's heat.",
-    applicability: "Both sites · nuclear architecture · thermoelectric",
+    applicability: "Every site · nuclear architecture · thermoelectric",
     defaultUncertainty: 0.3
   },
   powerStrings: {
     sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
     sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. III, power string number and size",
     validity: "How the plant's conversion is split into strings, each a converter with its own radiator loop and power channel. 4 x 25% is NASA's baseline: no less than 75% of the power after any single failure. 2 x 50% is lighter but loses half the power to a failure; 1 x 100% is Mason 2006's single unit. 4 x 50% and 2 x 100% keep full power after a failure by installing twice the conversion and radiator, and 3 x 50% is Mason 2001's three engines with two needed. Each string carries a fixed mass (mStringBraytonKg or mStringStirlingKg), so fewer strings are lighter, the Brayton's most: Mason 2025 finds two 50% strings save 12% of a 40 kWe Brayton system and 7% of a Stirling. Spare capacity costs the default 1 MWe plant about 17 t. One reactor feeds every string; a second reactor is not modelled.",
-    applicability: "Both sites · nuclear architecture"
+    applicability: "Every site · nuclear architecture"
   },
   mStringBraytonKg: {
     maturity: "SIMPLIFIED CORRELATION",
     sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. III, power string number and size",
     rangeRationale: "From no fixed mass, a converter that scales down freely, to 2 t a string.",
     validity: "The mass each Brayton string carries whatever its power: turbomachinery, recuperator and gas loop that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 12% against four 25% strings at its 40 kWe GC-Brayton design point, run at Mason's own 46.7 kWe gross from 230 kWt; not fitted, the same mass gives 4 x 50% and 2 x 100% +23% and +11%, against Mason's +18% and +7%. Four strings add 1.04 t to the default plant. With the Stirling's lighter strings it makes a Stirling lighter below 148 kWe, against Mason 2025's 90 kWe: the model's Stirling radiator, with no heat-pipe drop, is smaller than Mason's.",
-    applicability: "Both sites · nuclear architecture · Brayton",
+    applicability: "Every site · nuclear architecture · Brayton",
     defaultUncertainty: 0.4
   },
   mStringStirlingKg: {
@@ -331,20 +341,20 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. III, power string number and size",
     rangeRationale: "From no fixed mass to 2 t a string.",
     validity: "The mass each Stirling string carries whatever its power: convertor housings and controllers that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 7% against four 25% strings at its 40 kWe HP-Stirling design point, run at Mason's own 50.4 kWe gross from 175 kWt; not fitted, 4 x 50% and 2 x 100% land at +32% and +25%, against Mason's +30% and +23%. A thermoelectric carries no string mass: its couples scale down without one. Lighter than a Brayton string, since free-piston convertors scale down better than turbomachinery.",
-    applicability: "Both sites · nuclear architecture · Stirling",
+    applicability: "Every site · nuclear architecture · Stirling",
     defaultUncertainty: 0.4
   },
   kConversionStirlingKgPerKwe: {
     rangeRationale: "From advanced convertors to small heavy units; NASA FSP's Stirling design carries 22.6 kg/kW of conversion and power management.",
     validity: "Stirling convertors, power conditioning, and distribution per kW of electrical output, quoted at QscaleRefKwt and scaled by bStirlingScale. Set so the model's Stirling marginal mass from 100 to 500 kWe is Mason 2001's 36.2 kg/kWe at Mason 2006's 1,050/500 K Stirling design point; 3% under FSP's own per gross kWe. Thermoelectric conversion is charged at 0.64 of this.",
-    applicability: "Both sites · nuclear architecture · Stirling",
+    applicability: "Every site · nuclear architecture · Stirling",
     defaultUncertainty: 0.3
   },
   bStirlingScale: {
     maturity: "SIMPLIFIED CORRELATION",
     rangeRationale: "1 is modular convertors with no economy of scale; 0.6 a strong one.",
     validity: "Stirling conversion mass grows as reactor heat to this power. NASA's spacecraft Stirling systems at 0.1, 1 and 10 MWe fit a fixed 1.0 t plus mass growing as power^0.996 (Mason 2001, Table 4): convertors are added, not enlarged. The reactor still scales by bFissionScale.",
-    applicability: "Both sites · nuclear architecture · Stirling",
+    applicability: "Every site · nuclear architecture · Stirling",
     defaultUncertainty: 0.03
   },
   ilmFeed: {
@@ -405,13 +415,13 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   kLiquefierLox: {
     rangeRationale: "No liquefaction hardware up to several times the NASA case's cryocooler-based O2 liquefier.",
     validity: "Derived from one small design (60 kg/day O2) and scaled linearly; applies to stored liquid-oxygen product only.",
-    applicability: "Both sites · liquid-oxygen product",
+    applicability: "Every site · liquid-oxygen product",
     defaultUncertainty: 0.3
   },
   kLiquefierLh2: {
     rangeRationale: "No liquefaction hardware up to about 2.5× the NASA case's cryocooler-based H2 liquefier, its largest single mass item.",
     validity: "Derived from one small design (7.5 kg/day H2) and scaled linearly, which is conservative for large plants; applies to stored liquid-hydrogen product only.",
-    applicability: "Both sites · liquid-hydrogen product",
+    applicability: "Every site · liquid-hydrogen product",
     defaultUncertainty: 0.4
   },
   kLiquefierCh4: {
@@ -423,19 +433,19 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   secCondLox: {
     rangeRationale: "From an efficient large liquefier to a small, poorly integrated one.",
     validity: "Derived from NASA's cryocooler-based O2 liquefier with its 20% power margin removed; earlier versions used an uncited 2.2 kWh/kg.",
-    applicability: "Both sites · liquid-oxygen product",
+    applicability: "Every site · liquid-oxygen product",
     defaultUncertainty: 0.2
   },
   secCondLh2: {
     rangeRationale: "From large terrestrial liquefiers (about 10–12 kWh/kg) to small cryocooler-based units like NASA's polar design (about 54 kWh/kg).",
     validity: "Derived from a 7.5 kg/day design, so it is pessimistic for large plants. Earlier versions used an uncited 12 kWh/kg, a large-terrestrial-plant figure.",
-    applicability: "Both sites · liquid-hydrogen product",
+    applicability: "Every site · liquid-hydrogen product",
     defaultUncertainty: 0.3
   },
   landingsPerYear: {
     rangeRationale: "From one landing every two years to monthly cargo service; the source assumes a launch every 120 days.",
     validity: "Landings arrive evenly from day 0, each carrying up to one lander capacity of plant. Matters only when the plant needs more than one lander. No launch failures or schedule slips.",
-    applicability: "Both sites · deployment campaign",
+    applicability: "Every site · deployment campaign",
     defaultUncertainty: 0.3
   },
   stripAheadDays: {
@@ -447,19 +457,19 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   commissioningDays: {
     rangeRationale: "Immediate start to a full year of checkout. NASA's polar case study assumes 48 hours; the 30-day default allows for a first-of-a-kind plant.",
     validity: "One block of time after the last landing with no output, run alongside the fleet's initial overburden strip; production starts when both are done. Partial early operation and phased start-up are not modelled.",
-    applicability: "Both sites · deployment campaign",
+    applicability: "Every site · deployment campaign",
     defaultUncertainty: 0.5
   },
   plantAvailability: {
     rangeRationale: "Half to full uptime after commissioning.",
     validity: "A constant average derate on output for unplanned downtime. Separate from night-time power storage, which plant sizing already covers.",
-    applicability: "Both sites · operations campaign",
+    applicability: "Every site · operations campaign",
     defaultUncertainty: 0.1
   },
   sparesFracPerYear: {
     rangeRationale: "No resupply up to 30% of plant mass each year; published ISRU logistics studies use 5% and 10%.",
     validity: "Spares ride as a mass share of other cargo at the lander's LEO cost per landed kg. They do not add capacity or wear out on a schedule.",
-    applicability: "Both sites · operations campaign",
+    applicability: "Every site · operations campaign",
     defaultUncertainty: 0.5
   },
   sortiesPerYear: {
@@ -512,7 +522,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   rhoReg: {
     rangeRationale: "Loose-to-compacted lunar bulk-regolith engineering envelope.",
-    applicability: "Both sites · excavation and feed mass",
+    applicability: "Every site · excavation and feed mass",
     defaultUncertainty: 0.12
   },
   chiIce: {
@@ -524,67 +534,67 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   Vcell: {
     rangeRationale: "Engineering operating envelope around the modeled MRE decomposition requirement and overpotential.",
     validity: "System-level applied voltage is decomposed into reversible, activation, area-specific ohmic, concentration, and unallocated terms. The loss inputs are lumped assumptions rather than integrated-reactor calibration.",
-    applicability: "Equatorial MRE only · electrolysis",
+    applicability: "Molten-regolith plants (Equatorial, Moon Base) · electrolysis",
     defaultUncertainty: 0.08
   },
   etaCurrent: {
     rangeRationale: "Conservative-to-aspirational current-efficiency range for design sensitivity.",
     validity: "Treated as independent of current density, chemistry, and operating age.",
-    applicability: "Equatorial MRE only · electrolysis",
+    applicability: "Molten-regolith plants (Equatorial, Moon Base) · electrolysis",
     defaultUncertainty: 0.12
   },
   Tmelt: {
     rangeRationale: "Regolith melt-temperature operating envelope used by viscosity and sensible-heat calculations.",
     validity: "Bulk uniform temperature; local gradients and refractory limits require detailed design.",
-    applicability: "Equatorial MRE only · thermal/electrolysis",
+    applicability: "Molten-regolith plants (Equatorial, Moon Base) · thermal/electrolysis",
     defaultUncertainty: 0.05
   },
   jOperating: {
     rangeRationale: "Design sweep bounded by low-rate operation and the model's diffusion-limit warning region.",
     validity: "Drives electrode area, ohmic loss, concentration overpotential, and the diffusion-limit warning; bubble coverage and three-dimensional geometry remain unresolved.",
-    applicability: "Equatorial MRE only · voltage-loss and electrode-area operating point",
+    applicability: "Molten-regolith plants (Equatorial, Moon Base) · voltage-loss and electrode-area operating point",
     defaultUncertainty: 0.15
   },
   mreActivationOverpotentialV: {
     rangeRationale: "Bounded aggregate electrode-kinetics sweep used to expose voltage headroom.",
     validity: "A lumped design assumption, not a fitted Butler-Volmer model or electrode-specific measurement.",
-    applicability: "Equatorial MRE · voltage-loss decomposition",
+    applicability: "Molten-regolith plants (Equatorial, Moon Base) · voltage-loss decomposition",
     defaultUncertainty: 0.25
   },
   mreAreaSpecificResistanceOhmM2: {
     rangeRationale: "Conceptual electrolyte/electrode area-specific resistance envelope.",
     validity: "Uniform effective resistance; temperature gradients, electrode spacing, contacts, bubbles, and aging are not resolved.",
-    applicability: "Equatorial MRE · ohmic voltage loss",
+    applicability: "Molten-regolith plants (Equatorial, Moon Base) · ohmic voltage loss",
     defaultUncertainty: 0.3
   },
   reserveDays: {
     rangeRationale: "Operational reserve from one day through a sixty-day contingency stock.",
     validity: "Constant production and withdrawal; transfer campaigns are not scheduled.",
-    applicability: "Both sites · cryogenic storage",
+    applicability: "Every site · cryogenic storage",
     defaultUncertainty: 0.1
   },
   Nmli: {
     rangeRationale: "Sparse-to-high-performance multilayer-insulation construction sweep.",
     validity: "Layer performance is lumped; seams, penetrations, compression, and aging are excluded.",
-    applicability: "Both sites · cryogenic heat leak",
+    applicability: "Every site · cryogenic heat leak",
     defaultUncertainty: 0.15
   },
   Nlaydens: {
     rangeRationale: "Layer-density sweep around the checked-in v0.1 thermal anchors.",
     validity: "The current coefficient is calibrated with an internal layers/mm convention. Published NASA optimization examples report layers/cm; absolute heat leak remains benchmark-pending.",
-    applicability: "Both sites · storage heat-leak sensitivity",
+    applicability: "Every site · storage heat-leak sensitivity",
     defaultUncertainty: 0.25
   },
   polarIlluminationFraction: {
     rangeRationale: "Site-profile envelope rather than a lunar-global constant.",
     validity: "Default reflects a Shackleton-rim study case; mission design requires a location and height-specific illumination trace.",
-    applicability: "Polar solar architecture and storage sizing",
+    applicability: "Polar and Moon Base solar architecture and storage sizing",
     defaultUncertainty: 0.15
   },
   polarLongestShadowHours: {
     rangeRationale: "One-hour favorable access through a full equatorial half-cycle.",
     validity: "Default is a conservative Shackleton-rim study value. NASA reported 62 h for a different favorable reduced-DEM site.",
-    applicability: "Polar storage sizing and time-domain display",
+    applicability: "Polar and Moon Base storage sizing and time-domain display",
     defaultUncertainty: 0.2
   },
   polarProfileMode: {
@@ -594,81 +604,81 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   etaCell: {
     rangeRationale: "Commercial-to-advanced photovoltaic conversion-efficiency design envelope.",
     validity: "Uniform array temperature and illumination; dust and pointing are represented separately or omitted.",
-    applicability: "Both sites · solar architecture",
+    applicability: "Every site · solar architecture",
     defaultUncertainty: 0.08
   },
   kReactorKgPerKwt: {
     rangeRationale: "From an advanced megawatt-class reactor to past NASA's 40 kWe design, whose 913 kg reactor makes 175 kWt (5.2 kg/kWt).",
     validity: "Reactor, reflectors, control drums, and primary heat transport, charged on the heat the reactor makes: electrical output over conversion efficiency. A less efficient cycle needs a bigger reactor. Since v0.19 the reactor and conversion terms, with the radiator, add to NASA's 29.25 kg/kWe marginal mass for 100–500 kWe surface Brayton systems (Mason 2001), split as NASA FSP's reactor is to its conversion and power management. Since v0.21 the shield's growth over that span is part of the 29.25, so the reactor and conversion carry less. Since v0.22 it is the specific mass at QscaleRefKwt (1 MWt), and scales with size by bFissionScale.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.3
   },
   kConversionKgPerKwe: {
     rangeRationale: "From advanced megawatt-class conversion to past NASA's 40 kWe design, whose Stirling converters and power management come to 22.6 kg/kW.",
     validity: "Power conversion, power conditioning, and distribution per kW of electrical output, scaled linearly; packaging, redundancy, and minimum unit size are not resolved. Since v0.19 the default is half of NASA's 29.25 kg/kWe surface marginal mass after the radiator (Mason 2001), in FSP's split; since v0.21 also after the shield's growth with power. Since v0.22 it is quoted at QscaleRefKwt (1 MWt) and scales with size by bFissionScale.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.3
   },
   Tsource: {
     rangeRationale: "From a stainless-steel reactor's 850–900 K to advanced refractory designs near 1,600 K; NASA's lunar Brayton study used 900 K and 1,150 K reactors.",
     validity: "The converter hot end. The default is Mason 2006's refractory-reactor direct Brayton for a 50 kWe lunar system. NASA's Stirling designs run 850-1,050 K: superalloy heater heads, so a Stirling above 1,050 K raises a caution.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.05
   },
   Tsink: {
     rangeRationale: "From a cold radiator near 300 K to 900 K; NASA's lunar studies put the Brayton cold end at 380–400 K and Stirling at 415–460 K.",
     validity: "The converter cold end: the Brayton compressor inlet, or the Stirling cold end. The default is Mason 2006's minimum-mass Brayton design point, 400 K. Since v0.20 the Brayton cycle loses efficiency as its cold end warms; since v0.24, at its best pressure ratio, the model's own lightest radiator runs near 414 K (near 420 K since v0.30's refit), and with the default 1,150 K hot end the cycle makes no net work above about 625 K. Since v0.24 a Brayton radiator spans the gas cooler, from the recuperator exit down to this temperature, less the gas cooler approach (dTGasCoolerK); a Stirling radiator still sits at this temperature.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.1
   },
   dTGasCoolerK: {
     maturity: "SIMPLIFIED CORRELATION",
     rangeRationale: "From an ideal gas cooler, whose radiator loop runs at the gas temperature, to 100 K below it; compact space gas coolers run a few tens of kelvin.",
     validity: "Fitted, not sourced: with the radiator spanning the gas cooler, a 48.6 K approach (rounded to 50 K) makes Mason 2006's 50 kWe Brayton radiator reject its 158.6 kWt over its 140 m^2 before margin, 1,133 W/m^2. The radiator loop then runs from 526 K down to 350 K behind the default cycle, an effective 420 K. The model's 50 kWe radiator comes to 126 m^2, since it rejects less heat than Mason's system. Brayton only: a Stirling radiator sits at the cold end.",
-    applicability: "Both sites · nuclear architecture · Brayton",
+    applicability: "Every site · nuclear architecture · Brayton",
     defaultUncertainty: 0.3
   },
   etaCompressor: {
     rangeRationale: "From a poor small radial compressor (0.6) to the best large turbomachinery (0.92); NASA's converter design used 84%.",
     validity: "Isentropic efficiency of a single compression stage on an ideal monatomic gas. Windage and bearing losses are in the alternator term.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.03
   },
   etaTurbine: {
     rangeRationale: "From a poor small radial turbine (0.6) to the best large turbomachinery (0.95); NASA's converter design used 87%.",
     validity: "Isentropic efficiency of a single expansion stage on an ideal monatomic gas.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.03
   },
   epsRecuperator: {
     rangeRationale: "From no recuperator to 0.98; NASA's converter design used 90%, and space Brayton designs reach about 95% at a mass cost.",
     validity: "Fraction of the turbine exhaust's available heat returned to the compressor exit. The recuperator's own mass is not charged separately: it sits in the conversion mass per kW.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.05
   },
   fPressureLoss: {
     maturity: "SIMPLIFIED CORRELATION",
     rangeRationale: "From a lossless loop to 20% of compressor exit pressure lost in ducts and heat exchangers.",
     validity: "Fitted, not sourced: 5.15% makes Fuller 2010's components, at the cycle's best pressure ratio (1.87 here), give Mason 2006's 26.3% at 1,150/400 K. Unfitted, the same cycle gives 16.6% at Mason's 900/380 K point against its 15.6%. Since v0.24 the pressure ratio is not an input: the model takes the one that maximizes efficiency at each pair of temperatures, so it is the best converter these components make, not Fuller's 2:1 design.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.3
   },
   etaAlternator: {
     rangeRationale: "From 80% to 99% of shaft power delivered as conditioned electricity.",
     validity: "Alternator efficiency times power conditioning: NASA's converter design's 98% generator and 95% power conversion. Bearing and windage losses are lumped in.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.02
   },
   MshieldKg: {
     rangeRationale: "From a reactor buried in regolith to a fully earth-delivered crew-rated shield; NASA finds on-board shielding about four times the excavation shield's mass.",
     validity: "The shield's mass at its reference reactor heat (QshieldRefKwt) with the outpost 1 km away. Since v0.21 it grows with power above that heat (nShield); since v0.25 it shrinks as the outpost moves away (nShieldDistance). The default is NASA's current FSP design: a 1,370 kg directional tungsten, boron carbide, and lithium hydride shield for a 175 kWt reactor, under 5 rem/yr at a habitat boundary 1 km away (Mason 2025). Until v0.24 it was FSP 2008's 1,676 kg shield buried in regolith for 100 m; burial is not modelled.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.3
   },
   MshieldBuriedKg: {
     rangeRationale: "From a light plug shield over a deep hole to a heavily shielded converter deck; FSP 2008's 1.2 m boron carbide plug weighs 1,676 kg.",
     validity: "The shield's mass for a buried reactor at its reference heat (QshieldRefKwt), grown with power by nShield. The default is NASA FSP 2008's 1,676 kg boron carbide and stainless plug shield for its 175 kWt emplaced reactor: the regolith limits the dose to under 5 rem/yr at 100 m in every direction, and the plug keeps the Stirling converters under 2 Mrad. It is sized by the converters' dose, not the outpost's, so it does not change with separation. Older NASA studies put an on-board shield at about four times an excavation shield (Mason 2006); the model's surface shield is Mason 2025's lighter directional design, 1,370 kg at 1 km.",
-    applicability: "Both sites · nuclear architecture · buried",
+    applicability: "Every site · nuclear architecture · buried",
     defaultUncertainty: 0.3
   },
   MshieldBermKg: {
@@ -676,7 +686,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceSection: "Fission Surface Power Team 2010, Fission Surface Power System Initial Concept Definition (NASA/TM-2010-216772), Sec. 2.3 and Fig. 2-4, case B",
     rangeRationale: "From a thin equipment shield behind a tall berm to an almost self-shielded reactor.",
     validity: "The Earth-delivered shield of a reactor inside a regolith berm, at its reference heat (QshieldRefKwt) and 200 m from the outpost. NASA's 2010 study gives 2,660 kg bermed at 200 m and 2,080 kg buried at 100 m for the same 186 kWt reactor and dose; the model applies that 1.279 ratio to its own buried shield, so the two sitings compare like for like. The study finds the equipment above the reactor, not the crew, sets most of this mass, so moving the outpost past 200 m saves nothing; closer than 200 m it grows as a surface shield does (nShieldDistance).",
-    applicability: "Both sites · nuclear architecture · berm",
+    applicability: "Every site · nuclear architecture · berm",
     defaultUncertainty: 0.3
   },
   hReactorBermM: {
@@ -684,7 +694,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceSection: "Fission Surface Power Team 2010, Fission Surface Power System Initial Concept Definition (NASA/TM-2010-216772), Sec. 2.3 and Fig. 2-4, case B",
     rangeRationale: "From a low ridge to 5 m; NASA's layout is 2 m, the height that hides its reactor from the outpost.",
     validity: "Sets only the regolith the fleet heaps up: a ring half-round in section, as NASA draws it, at the 1.4 g/cm3 of a compacted berm (Gelino et al. 2026). No source gives the dose against berm height, so a taller or lower berm does not change the shield. The energy to raise it is not charged.",
-    applicability: "Both sites · nuclear architecture · berm",
+    applicability: "Every site · nuclear architecture · berm",
     defaultUncertainty: 0.25
   },
   rReactorBermM: {
@@ -692,20 +702,20 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceSection: "Fission Surface Power Team 2010, Fission Surface Power System Initial Concept Definition (NASA/TM-2010-216772), Sec. 2.3 and Fig. 2-4, case B",
     rangeRationale: "From a berm tight around the reactor to one that clears a wide radiator.",
     validity: "Radius of the ring to its crest. The study gives no number; 10 m is measured from its Figure 2-4 at the drawn 2 m height. The ring clears the converters and radiator, so it does not grow with reactor heat in the model. The regolith to move is proportional to it: 553 t at the defaults, against 63 t for the default plant's buried reactor.",
-    applicability: "Both sites · nuclear architecture · berm",
+    applicability: "Every site · nuclear architecture · berm",
     defaultUncertainty: 0.3
   },
   nShieldDistance: {
     maturity: "SIMPLIFIED CORRELATION",
     rangeRationale: "0 is a shield that ignores distance; 2 is inverse-square dose with a fixed shadow, an upper bound since attenuation is exponential in thickness.",
     validity: "Shield mass goes as (1 km / separation) to this power. The default 0.97 is fitted to Mason 2025's shields for one 175 kWt reactor: about 2,700 kg at 0.5 km, 1,370 kg at 1 km, and 700 kg at 2 km. Much of that is the shadow the shield must cast over a 1 km wide outpost: its included angle narrows from 52 to 36 to 22 degrees. It is applied at every reactor power, on top of nShield. At the reference 1 km separation the factor is 1 whatever the exponent, so it has no effect until the separation moves.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.15
   },
   dSeparationKm: {
     rangeRationale: "From 100 m, Mason 2001's optimized separation for a 500 kWe low-voltage system, to 5 km, past the lunar horizon at 2.4 km that NASA notes a 3 km separation clears.",
     validity: "How far the outpost sits from the reactor, and the length of the cable between them. Closer needs a heavier shield; farther needs more cable and loses more power in it. The default is NASA FSP's 1 km (Mason 2025). The model's lightest separation falls with plant size: about 1.85 km for a 40 kWe system (Mason finds about 1.8 km), about 1.55 km for the default 1 MWe plant on its AC line, and about 0.85 km at 10 t/day, since the cable's conductor grows with power once its voltage reaches VCableMaxV. A buried reactor's shield does not depend on separation, so its lightest separation is the 100 m minimum.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.3
   },
   hOutpostM: {
@@ -714,7 +724,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceSection: "Barth & Pike 2022, Lunar Power Transmission for Fission Surface Power (NETS 2022), Sec. I, introduction: the 2.4 km lunar horizon",
     rangeRationale: "From the ground to 20 m, a mast or a habitat roof that must not see the reactor.",
     validity: "Sets only the line-of-sight horizon: sqrt(2 R h) for the outpost plus the same for the reactor's core, over a smooth Moon of 1,737.4 km radius. The default 1.7 m, a standing crew member's eyes, reproduces Barth & Pike's 2.4 km lunar horizon. Beyond the horizon the plant notes that terrain blocks direct radiation, but the shield is still charged in full: no source quantifies how much terrain attenuates, and real topography can put the horizon nearer or farther. No mass depends on it.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.5
   },
   hReactorM: {
@@ -723,106 +733,106 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceSection: "Barth & Pike 2022, Lunar Power Transmission for Fission Surface Power (NETS 2022), Sec. I, introduction: the 2.4 km lunar horizon",
     rangeRationale: "From a core at the surface to 10 m, a reactor left high on its lander.",
     validity: "Sets only the line-of-sight horizon, which a raised core pushes out: at 4 m it is 6.2 km rather than 2.4 km. The default 0 m is Barth & Pike's reading, a reactor at the surface. A buried reactor's core sits below the surface whatever this says, so the rail hides it under buried. No mass depends on it; the shield is sized for line of sight either way.",
-    applicability: "Both sites · nuclear architecture · surface",
+    applicability: "Every site · nuclear architecture · surface",
     defaultUncertainty: 0
   },
   kCableKgPerKm: {
     maturity: "SIMPLIFIED CORRELATION",
     rangeRationale: "From a bare conductor to a heavily armoured, redundant cable; NASA's 40 kWe FSP cable and spool weigh 325 kg for 1 km.",
     validity: "The cable mass beyond what the model designs: data fibre, spool, redundant feeds, and protection. Fitted so the model's 40 kWe cable grows as Mason 2025's user interface pallet does with cable length (670, 872, and 1,250 kg at 0.5, 1, and 2 km: 385 kg/km), less the 146 kg/km of conductor, insulation, and jacket the model designs for 40 kWe delivered through the outpost's converter as Mason's own 3 kVac three-phase cable (since v0.30; v0.28 sized it without the converter, 143 kg/km; v0.27 subtracted a DC line's 74 kg/km). NASA's four redundant 3 kVac feeds use 14 AWG wire, far above what 40 kWe needs.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.3
   },
   fCableLossPerKm: {
     maturity: "DESIGN ASSUMPTION",
     rangeRationale: "From 0.2% per km, a heavy conductor, to 5% per km, a light one that wastes power.",
     validity: "The conduction loss per km the cable's aluminium conductor is sized for, at the cable's voltage. A lower loss needs proportionally more conductor; the loss is charged to the fission plant, which sends enough to cover it. The default 1.67% per km is NASA's design choice of 5% at 3 km (Barth & Pike 2022). The optimum trades conductor mass against the fission mass the loss costs, about 25 kg per kW.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.3
   },
   VCableMaxV: {
     maturity: "DESIGN ASSUMPTION",
     rangeRationale: "From 1 kV, low-voltage practice, to 30 kV, terrestrial medium-voltage cable; NASA's FSP studies select ±2.8 kV to ±4 kV DC, and 3 to 5 kVac.",
     validity: "The cable runs at the voltage that minimizes its conductor, insulation, and jacket mass for the power it carries: conductor falls as 1/V², FEP insulation at 4.4 kV/mm thickens as V. Below about 50 kW that optimum sits under the cap (±3,969 V for Barth & Pike's 40 kW cable, against their ±4,000 V); a megawatt plant's would be near 18 kV, so the cap sets its voltage. The default 8 kV line to line is Barth & Pike's ±4 kV optimum, the highest NASA's FSP studies select: vacuum-rated high-voltage cable that avoids partial discharge is an open design challenge. The cap applies to the peak voltage to ground, VCableMaxV / 2: a three-phase AC line, the default, runs at up to 4.9 kVrms, Mason 2006's 5,000 Vac cable; a bipolar DC line at up to 8 kV line to line.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.5
   },
   etaTransformer: {
     sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Power Management and Distribution Concept",
     rangeRationale: "From a lossy 90% to an ideal transformer.",
     validity: "One transformer stage. A Brayton alternator's high-frequency three-phase output feeds an AC line through a step-up transformer alone (Mason 2006's 98% boost transformer; Mason 2025's direct coupling to the 3 kVac transformer), and the outpost steps an AC line down through another before the distribution unit. Together with the 98.4% distribution unit the outpost's end is 96.4%, against Mason 2006's 97% Power Distribution Module. A DC line uses no line-frequency transformer, so this has no effect there.",
-    applicability: "Both sites · nuclear architecture · AC line",
+    applicability: "Every site · nuclear architecture · AC line",
     defaultUncertainty: 0.01
   },
   etaRectifier: {
     rangeRationale: "From 80%, an early-design controller, to an ideal rectifier.",
     validity: "The active rectifier that turns an alternator's AC into a DC link: a Stirling's controller, which also corrects the linear alternator's power factor (Oleson 2022's 92.6%), or a Brayton feeding a DC line, taken at the same efficiency. With one switching stage after it, a Stirling's reactor end is 89%, against a Brayton's 98% on an AC line; Mason 2025 finds 83% against 90% for the whole PMAD. A Brayton on an AC line needs no rectifier, so this has no effect there.",
-    applicability: "Both sites · nuclear architecture · Stirling or DC line",
+    applicability: "Every site · nuclear architecture · Stirling or DC line",
     defaultUncertainty: 0.03
   },
   etaDcDcConverter: {
     rangeRationale: "From 80% to an ideal converter.",
     validity: "One switching conversion stage with a transformer: the DC-DC converter that boosts a DC link onto a DC line, or steps a DC line down at the outpost (Oleson 2022's 96.1%, each end), and the inverter that feeds a Stirling's DC link into an AC line, taken at the same efficiency. Barth & Pike note a DC line's converters also need stacked H-bridges built from radiation-tolerant devices limited to about 160 V. A Brayton on an AC line needs no switching stage, so this has no effect there.",
-    applicability: "Both sites · nuclear architecture · Stirling or DC line",
+    applicability: "Every site · nuclear architecture · Stirling or DC line",
     defaultUncertainty: 0.03
   },
   etaPowerDistribution: {
     rangeRationale: "From 90% to an ideal distribution unit.",
     validity: "The power distribution unit at the outpost, after the step-down stage (Oleson 2022's 98.4%). Its control power (Mason 2006's 500 W) and auxiliary loads are not charged.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.01
   },
   fAcHz: {
     rangeRationale: "From 50 Hz, a Stirling alternator's frequency, to 5 kHz, above the 0.8–2.25 kHz Brayton alternators NASA has studied.",
     validity: "Sets only the skin depth of an AC line's aluminium conductors, sqrt(rho / (pi f mu0)): 2.7 mm at Mason 2025's 1 kHz. When a conductor's radius exceeds it, the plant notes it and the conductor is taken as stranded (Litz wire or parallel feeds, as Barth & Pike suggest), at no extra mass, so its resistance stays its DC value. The default 1 MWe plant's 4.8 mm conductor is 1.8 skin depths thick; a 40 kWe or polar plant's is inside its skin depth. No mass depends on it. A DC line has no skin effect, so the rail hides this under DC.",
-    applicability: "Both sites · nuclear architecture · AC line",
+    applicability: "Every site · nuclear architecture · AC line",
     defaultUncertainty: 0.3
   },
   QscaleRefKwt: {
     maturity: "DESIGN ASSUMPTION",
     rangeRationale: "From a 100 kWt reactor to 10 MWt, Mason 2001's span for the scaling exponent.",
     validity: "The reactor heat at which the reactor and conversion specific masses are quoted. A model convention: changing it with the masses held moves every plant's fission mass by (reference ratio)^(bFissionScale - 1).",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0
   },
   bFissionScale: {
     maturity: "SIMPLIFIED CORRELATION",
     rangeRationale: "1 is no economy of scale, the v0.21 model; 0.6 is a strong one, as in process plants that follow a six-tenths rule.",
     validity: "Reactor and conversion mass grow as reactor heat to this power, so a larger reactor costs less per kW. The default 0.95 fits NASA's Brayton systems at 0.1, 1 and 10 MWe exactly as a fixed 1.3 t plus mass growing as power^0.95 (Mason 2001, Table 4). Those are spacecraft systems, with a lighter shield and a shared radiator; the model applies the exponent to its reactor and conversion only, so its radiator stays linear. The power law extends below 100 kWe, where a small reactor costs more per kW.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.03
   },
   dReactorHoleM: {
     sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Reactor Shielding Options",
     rangeRationale: "From a 1 m shaft to 6 m, a wide pit for a megawatt reactor and its plug shield.",
     validity: "The diameter of the hole a buried reactor is emplaced in, at the shield's reference heat: Mason 2006's 2 m vertical excavation. Its cross-section grows with reactor heat as the plug shield that covers it, max(1, Q / QshieldRefKwt)^nShield, so the default 4 MWt plant digs a 3.4 m hole, 63 t of regolith at the bulk density. The plant's own excavation fleet digs it before it strips the first overburden, and the first product waits if digging and stripping outlast commissioning. The energy to dig it, a berm, and the crew-assisted installation are not charged.",
-    applicability: "Both sites · nuclear architecture · buried",
+    applicability: "Every site · nuclear architecture · buried",
     defaultUncertainty: 0.3
   },
   zReactorHoleM: {
     sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Reactor Shielding Options",
     rangeRationale: "From FSP 2008's 2 m excavation and shallower, to 10 m.",
     validity: "The depth of the hole a buried reactor is emplaced in: Mason 2006's 4 m vertical excavation; FSP 2008 places its reactor at the bottom of a 2 m excavation. The plug shield is held at FSP 2008's design whatever the depth (a deeper hole would need less plug shield; the model does not credit it).",
-    applicability: "Both sites · nuclear architecture · buried",
+    applicability: "Every site · nuclear architecture · buried",
     defaultUncertainty: 0.3
   },
   QshieldRefKwt: {
     rangeRationale: "From a kilowatt-class reactor to a multi-megawatt one; set it to the reactor heat of whichever design MshieldKg is taken from.",
     validity: "The reactor heat at which the shield weighs MshieldKg. Below it the shield stays at MshieldKg: a small reactor still needs a crew-rated shield, which Mason 2001 finds dominates a 10 kWe system's mass. The default is the 175 kWt heat-pipe reactor of NASA's current FSP design, whose shield weighs 1,370 kg (Mason 2025).",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.05
   },
   nShield: {
     maturity: "SIMPLIFIED CORRELATION",
     rangeRationale: "0 is a fixed shield; about 0.06 is thicker material alone, since attenuation is exponential in thickness; 0.67 is a shield whose face grows with the core's cross-section at fixed power density.",
     validity: "Shield mass grows as (reactor heat / QshieldRefKwt) to this power, above the reference. The default 0.33 is fitted to two shields from one NASA study: 1,370 kg for a 175 kWt heat-pipe reactor and 1,500 kg for a 230 kWt gas-cooled one (Mason 2025). That pair also differs in core size, so the exponent carries both the thicker shield and the larger core. At the default plant's 3.8 MWt it extrapolates more than 20 times past the data.",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.5
   },
   kRadiatorKgPerM2: {
     rangeRationale: "Lunar fission radiator concepts span about 5–11 kg/m^2 per panel; NASA's 40 kWe design charges its whole heat-rejection subsystem at 3.9 kg per m^2 of radiating area, panels radiating from both faces.",
     validity: "Charged per m^2 of radiating area, which the model sizes from the waste heat, the radiator temperature span, its environment, emissivity, and fin efficiency. Includes pumps, coolant loops, and deployment. Calibrated to NASA's 615 kg heat-rejection subsystem for 159 m^2 before its 10% area margin; a hotter radiator than that design's 380 K would need different heat pipes. Held constant with size: NASA's current design builds every radiator from one common 2 m by 2.5 m panel (Mason 2025), and Oleson 2022 scales radiator mass linearly with area, so a larger plant adds panels rather than lighter ones. Spare power strings carry their own radiators (v0.31).",
-    applicability: "Both sites · nuclear architecture",
+    applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.3
   },
   etaIceCapture: {
@@ -913,13 +923,13 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   etaRoundTrip: {
     rangeRationale: "From a kilowatt-class fuel cell carrying its own heaters (NASA models 31.7% at 1 kW) to a lithium battery's 90–95%, which would need its own, much lower, specific energy.",
     validity: "Electricity returned over electricity stored for a regenerative fuel cell, balance of plant included. NASA models 35–36% at the pole and 38–41% at the equator for 10–50 kW, and calls 55% its goal; the model held 60% before v0.33. It sizes the extra daytime array that recharges the store, not the store itself.",
-    applicability: "Both sites · solar architecture",
+    applicability: "Every site · solar architecture",
     defaultUncertainty: 0.15
   },
   SEstorage: {
     rangeRationale: "From batteries at 100–200 Wh/kg to a megawatt-hour-scale fuel cell store with light tanks.",
     validity: "Charged on the stored energy, night load over DoD × etaDischarge, so the default nets 456 Wh/kg of delivered energy. NASA's fuel cells net 490–525 at the pole and 560–600 at the equator with spherical tanks for 10–50 kW, about 400–420 with cylindrical ones.",
-    applicability: "Both sites · solar architecture",
+    applicability: "Every site · solar architecture",
     defaultUncertainty: 0.25
   },
   etaEmitter: {
@@ -981,19 +991,19 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   IspLander: {
     rangeRationale: "Storable-to-high-performance chemical lander propulsion envelope.",
     validity: "Ideal rocket equation with fixed total delta-v and no reserve policy beyond the explicit residual mass.",
-    applicability: "Both sites · landed payload",
+    applicability: "Every site · landed payload",
     defaultUncertainty: 0.05
   },
   sitePrepTiming: {
     maturity: "DESIGN ASSUMPTION",
     validity: "Before: the fleet finishes the site works, then any reactor groundwork and overburden strip, and the first product waits if that outlasts commissioning. Alongside: production starts without waiting and the fleet works with what mining leaves of its capacity, so the days shown run from the first product. Digging energy is reported but not charged to the power plant: before production the grid is idle, and alongside it is a few hundred watts.",
-    applicability: "Both sites · site preparation"
+    applicability: "Every site · site preparation"
   },
   nLandingZones: {
     maturity: "DESIGN ASSUMPTION",
     rangeRationale: "None to twelve; NASA's site plan prepares six in its first phase, one per lander, because a bare regolith zone is not reused.",
     validity: "Whole zones, rounded down. Each is a cut the lander sits in plus one berm shielding its neighbours, in the geometry of NASA's Lunar Innovation Park. That geometry, rebuilt from the plan's stated dimensions, gives a 140 m3 berm from a 141 m3 cut, the balance the plan says it was sized for. The plume's gas, secondary ejecta, and rocks are not modelled.",
-    applicability: "Both sites · site preparation",
+    applicability: "Every site · site preparation",
     defaultUncertainty: 0.2
   },
   dLanderM: {
@@ -1022,60 +1032,74 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceSection: "NASA SBIR/STTR FY26-27 BAA Appendix 26B-I, softgoods habitats with raw regolith: 2-3 m over the habitat's surface",
     rangeRationale: "NASA's 2026 solicitation asks for 2-3 m; 5 m bounds it.",
     validity: "A uniform layer over the whole dome, the least regolith that gives the depth everywhere. Raw regolith will not stand on a dome's steep flanks by itself: the solicitation asks for bags or straps to hold it, which are not modelled, and a free-standing heap would need several times more. No radiation dose is computed.",
-    applicability: "Both sites · site preparation",
+    applicability: "Every site · site preparation",
     defaultUncertainty: 0.3
   },
   dHabitatM: {
     maturity: "DESIGN ASSUMPTION",
     rangeRationale: "From a 3 m shelter to a 20 m dome.",
     validity: "Only sizes the regolith cover, as a hemisphere standing on the surface. It is separate from the slag shield's roof area, and the habitat's own mass is not part of the plant.",
-    applicability: "Both sites · site preparation",
+    applicability: "Every site · site preparation",
     defaultUncertainty: 0.3
   },
   nPrepExcavators: {
     maturity: "DESIGN ASSUMPTION",
     rangeRationale: "None to fifty more of the plant's own excavator.",
     validity: "Whole machines, rounded down. They speed up everything dug before the first product (site works, a buried or bermed reactor, and the overburden strip), and their mass is landed and charged. Afterwards they stand idle: the model does not count them as spares.",
-    applicability: "Both sites · site preparation",
+    applicability: "Every site · site preparation",
     defaultUncertainty: 0
+  },
+  outpostLoadKw: {
+    maturity: "LITERATURE-DERIVED",
+    rangeRationale: "From no camp to 200 kW. Colozza 2020 puts a habitat at 5 to 10 kW per person, so 60 kW is a dozen people at the low end or six at the high end.",
+    validity: "A constant load carried through the longest shadow. The whole power system, the camp's share included, is charged to the plant's landed mass and payback; energy per kilogram of oxygen leaves the camp out. The camp's own habitats, rovers, and supplies are not in any mass.",
+    applicability: "Moon Base site · power system sizing, storage, and landed mass",
+    defaultUncertainty: 0.3
+  },
+  landerPayloadKg: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "NASA's Moon Base guide plans commercial cargo landers of about 2 t, then 5 t, then 8 t; 0 uses the lander sized by its mass in low Earth orbit.",
+    validity: "Sets what one landing delivers. Its launch mass scales with its payload at the larger lander's ratio, which flatters a small lander: real ones carry more structure per kilogram delivered.",
+    applicability: "Every site · landing count and campaign payback",
+    defaultUncertainty: 0.2
   },
   dustNaturalMgCm2Yr: {
     rangeRationale: "From none to 0.2 mg/cm2 a year. Hollick & O'Brien 2013 read about 0.1 from Apollo's dust detectors, a disputed reading five times this one.",
     validity: "One instrument, 1.9 m above one mare site, over twelve lunar days. The poles are unmeasured. Dust from driving and digging is not included.",
-    applicability: "Both sites · solar option",
+    applicability: "Every site · solar option",
     defaultUncertainty: 4
   },
   nDustLandingsPerYear: {
     maturity: "DESIGN ASSUMPTION",
     rangeRationale: "None to two a month. Count a launch as well as a landing; the study assumes they throw about the same dust.",
     validity: "Off by default, because the number is a traffic plan rather than a property of the plant. A reusable landing pad sets it to nothing. The plant's own deliveries and the refuelled lander's flights are not added for you.",
-    applicability: "Both sites · solar option",
+    applicability: "Every site · solar option",
     defaultUncertainty: 0.5
   },
   dArrayLandingKm: {
     rangeRationale: "From 100 m, about where the most dust lands, to 10 km.",
     validity: "NASA CR-4404's middle model of an Apollo-size lander, fitted to one measurement at 155 m. Its published curve does not thin the dust as it spreads over a wider circle; doing so would cut the 1 km value six times. Bigger landers would throw more.",
-    applicability: "Both sites · solar option",
+    applicability: "Every site · solar option",
     defaultUncertainty: 1
   },
   dustCleanYears: {
     maturity: "DESIGN ASSUMPTION",
     rangeRationale: "From a few weeks to 30 years. At or past the mission's length the arrays are never cleaned.",
     validity: "Each cleaning is assumed to be complete and harmless, with no hardware or crew time charged. NASA CR-4404 doubts arrays could be restored to clean.",
-    applicability: "Both sites · solar option",
+    applicability: "Every site · solar option",
     defaultUncertainty: 0.5
   },
   kDustCm2PerMg: {
     maturity: "SIMPLIFIED CORRELATION",
     rangeRationale: "From half the study's value for spherical grains, 0.198, to twice its value for cubes.",
     validity: "Exponential in dust mass, as the study measured with simulant. It expects real grains to block at least as much as cubes.",
-    applicability: "Both sites · solar option",
+    applicability: "Every site · solar option",
     defaultUncertainty: 0.5
   },
   padMethod: {
     maturity: "DESIGN ASSUMPTION",
     validity: "The outer ring only stops the plume lifting soil, so it can be sintered 2.5 cm thick, soaked with polymer, or covered in graded rock. The inner disc is always sintered 7.6 cm thick. Pavers are left out: the study gives 55.9 MWh in 21.8 days at no more than 44 kW, which do not agree. A cast-slag pad is under Construction and needs molten-regolith slag.",
-    applicability: "Both sites · site preparation"
+    applicability: "Every site · site preparation"
   },
   nLandingPads: {
     maturity: "DESIGN ASSUMPTION",
@@ -1117,7 +1141,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   shieldDesignM: {
     rangeRationale: "Thin demonstration cover through multi-meter bulk shielding design depth.",
     validity: "Mass-balance depth only; radiation transport and structural penetrations are not modeled.",
-    applicability: "Equatorial construction and habitat visualization",
+    applicability: "Equatorial and Moon Base construction and habitat visualization",
     defaultUncertainty: 0.15
   }
 };
@@ -1137,20 +1161,20 @@ function maturityFor(source: string): EvidenceMaturity {
 
 function applicabilityFor(group: string): string {
   const labels: Record<string, string> = {
-    global: "Both sites · mission definition",
-    excavation: "Both sites · excavation",
-    electrolysis: "Equatorial site · MRE electrolysis",
+    global: "Every site · mission definition",
+    excavation: "Every site · excavation",
+    electrolysis: "Equatorial and Moon Base sites · MRE electrolysis",
     ilmenite: "Equatorial site · ilmenite H₂ reduction",
     thermal: "Polar site · sublimation",
     sabatier: "Polar site · optional Sabatier loop",
-    cryo: "Both sites · cryogenic storage",
-    power: "Both sites · surface power",
-    logistics: "Both sites · landing and logistics",
-    campaign: "Both sites · deployment and operations campaign",
+    cryo: "Every site · cryogenic storage",
+    power: "Every site · surface power",
+    logistics: "Every site · landing and logistics",
+    campaign: "Every site · deployment and operations campaign",
     refuel: "Oxygen or propellant plants · refuelling demand",
     propellant: "Polar site · water electrolysis (propellant mode or Sabatier loop)",
-    sitePrep: "Both sites · site preparation",
-    construction: "Equatorial site · slag construction"
+    sitePrep: "Every site · site preparation",
+    construction: "Equatorial and Moon Base sites · slag construction"
   };
   return labels[group] ?? `Model group · ${group}`;
 }

@@ -38,7 +38,10 @@ const POLAR_EQUIPMENT = [
 
 /** The site's equipment; the ilmenite plant borrows the reactor model and leaves the yard idle. */
 function equipmentFor(site: string, reducesIlmenite: boolean): ReadonlyArray<readonly [string, string]> {
-  if (site !== "equatorial") return POLAR_EQUIPMENT;
+  if (site === "polar") return POLAR_EQUIPMENT;
+  if (site === "ridge") {
+    return EQUATORIAL_EQUIPMENT.map(([key, label]) => [key, key === "habitat" ? "Base camp" : key === "station" ? "Base power" : label] as const);
+  }
   if (!reducesIlmenite) return EQUATORIAL_EQUIPMENT;
   return EQUATORIAL_EQUIPMENT.map(([key, label]) =>
     [key, key === "reactor" ? "Ilmenite plant" : key === "castingYard" ? "Casting yard (idle)" : label] as const
@@ -80,11 +83,20 @@ export function TopBar(): React.JSX.Element {
         </button>
         <button
           role="radio"
+          aria-checked={workspaceMode === "authored" && site === "ridge"}
+          className={`site-btn ridge ${workspaceMode === "authored" && site === "ridge" ? "active" : ""}`}
+          title="A south polar ridge: soil oxygen, direct Sun, and a crew camp on the same power system"
+          onClick={() => enterAuthoredSite("ridge")}
+        >
+          MOON BASE
+        </button>
+        <button
+          role="radio"
           aria-checked={workspaceMode === "custom"}
           className={`site-btn custom ${workspaceMode === "custom" ? "active" : ""}`}
           onClick={enterCustomSite}
         >
-          CUSTOM SITE
+          {isMobile ? "CUSTOM" : "CUSTOM SITE"}
         </button>
       </div>
 

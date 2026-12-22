@@ -85,8 +85,8 @@ function pendingInventory(
   const radiusM = (3 * volumeM3 / (4 * Math.PI)) ** (1 / 3);
   const areaM2 = 4 * Math.PI * radiusM ** 2;
   const projectedAreaM2 = Math.PI * radiusM ** 2;
-  const illumination = params.site === "polar" ? profile.averageIllumination : 1;
-  const surfaceTemperatureK = params.site === "polar" ? profile.maximumSurfaceTemperatureK : params.Tsurface;
+  const illumination = params.site !== "equatorial" ? profile.averageIllumination : 1;
+  const surfaceTemperatureK = params.site !== "equatorial" ? profile.maximumSurfaceTemperatureK : params.Tsurface;
   const qSolarW = params.alphaTank * PHYSICAL_CONSTANTS.ISOLAR.value * projectedAreaM2 * illumination;
   const qAlbedoW = params.alphaTank * PHYSICAL_CONSTANTS.ISOLAR.value * PC.albedoLunar.value * params.Fview * areaM2 * illumination;
   const qIrW = params.epsTank * PHYSICAL_CONSTANTS.sigma.value * surfaceTemperatureK ** 4 * params.Fview * areaM2;
@@ -158,7 +158,7 @@ export function simulateCryo(
   const activeDemands = demands.filter((demand) => demand.rateKgPerDay > 1e-12);
   const fallback: StorageDemand = {
     id: "primary-product",
-    stream: params.site === "equatorial" ? "lox" : "water-ice",
+    stream: params.site !== "polar" ? "lox" : "water-ice",
     role: "product",
     rateKgPerDay: params.targetKgPerDay
   };

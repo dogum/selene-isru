@@ -61,6 +61,9 @@ import {
 import { frameEquipment } from "./framing";
 import { Sky } from "./sky";
 import { TweenManager } from "./tween";
+import { RidgeDiorama } from "./dioramas/ridge";
+import { ridgeSunElevationRad, sunAzimuthRad } from "./bindings";
+import { SITE_NAMES } from "../lib/sites";
 
 const IDLE_ORBIT_DELAY_MS = 30_000;
 const IDLE_ORBIT_RATE = (0.4 * Math.PI) / 180; // 0.4°/s
@@ -75,6 +78,16 @@ const INTERACTIVE_ASSET_LABELS: Record<SiteMode, Record<string, string>> = {
     station: "HYBRID POWER HUB PW-01",
     pad: "LANDING SYSTEM LP-01",
     habitat: "SHIELDED HABITAT HAB-01"
+  },
+  ridge: {
+    excavator: "EXCAVATION ROVER EX-01",
+    hauler: "REGOLITH HAULER HV-01",
+    reactor: "MRE REACTOR MRE-01",
+    castingYard: "CASTING YARD CY-01",
+    tanks: "CRYOGENIC FARM CR-01",
+    station: "BASE POWER PW-01",
+    pad: "LANDING SYSTEM LP-01",
+    habitat: "BASE CAMP CAMP-01"
   },
   polar: {
     excavator: "POLAR ICE EXCAVATOR PX-01",
@@ -110,6 +123,16 @@ const MOBILE_ASSET_LABELS: Record<SiteMode, Record<string, string>> = {
     pad: "LANDING SYSTEM",
     habitat: "HABITAT"
   },
+  ridge: {
+    excavator: "EXCAVATOR",
+    hauler: "HAULER",
+    reactor: "MRE REACTOR",
+    castingYard: "CASTING YARD",
+    tanks: "CRYO FARM",
+    station: "BASE POWER",
+    pad: "LANDING SYSTEM",
+    habitat: "BASE CAMP"
+  },
   polar: {
     excavator: "ICE EXCAVATOR",
     tents: "SUBLIMATION",
@@ -131,6 +154,16 @@ const ASSET_LABEL_HEIGHT: Record<SiteMode, Record<string, number>> = {
     station: 6.5,
     pad: 5.5,
     habitat: 5.4
+  },
+  ridge: {
+    excavator: 4.2,
+    hauler: 3.6,
+    reactor: 8,
+    castingYard: 5.2,
+    tanks: 5.2,
+    station: 6.5,
+    pad: 5.5,
+    habitat: 7.4
   },
   polar: {
     excavator: 4.2,
@@ -616,7 +649,7 @@ export class Viewer {
     const aspect = this.container.clientWidth / Math.max(1, this.container.clientHeight);
     if (aspect >= 1.15) return pose;
     // Sight along the plant on tall screens, with the floor above the KPI drawer.
-    if (aspect < 0.7) return site === "equatorial"
+    if (aspect < 0.7) return site !== "polar"
       ? { position: [162, 55, 15], target: [-4, -1, -4] }
       : { position: [14, 88, 126], target: [2, -3, -21] };
     const target = new THREE.Vector3(...pose.target);
@@ -826,13 +859,13 @@ export class Viewer {
     this.loadedAssetCount = 0;
     this.expectedAssetCount = this.workspaceMode === "custom"
       ? 0
-      : site === "equatorial" ? 8 : 7;
+      : site === "polar" ? 7 : 8;
     this.assetLoadStatus.hidden = this.workspaceMode === "custom";
     this.assetLoadStatus.textContent = this.workspaceMode === "custom"
       ? ""
-      : `LOADING ${site.toUpperCase()} ASSETS · 0/${this.expectedAssetCount}`;
+      : `LOADING ${SITE_NAMES[site].toUpperCase()} ASSETS · 0/${this.expectedAssetCount}`;
     if (this.workspaceMode === "custom") {
-      const custom = new CustomSiteDiorama(site, this.quality, () => {
+      const custom = new CustomSiteDiorama(site === "polar" ? "polar" : "equatorial", this.quality, () => {
         if (this.diorama !== custom || this.disposed) {
           return;
         }
@@ -852,19 +885,20 @@ export class Viewer {
       }
       custom.setPlannerMode(this.customViewMode === "planner");
       this.diorama = custom;
-    } else if (site === "equatorial") {
-      const equatorial = new EquatorialDiorama(this.quality, () => {
-        if (this.diorama !== equatorial || this.disposed) {
+    } else if (site !== "polar") {
+      const SoilDiorama = site === "ridge" ? RidgeDiorama : EquatorialDiorama;
+      const soil = new SoilDiorama(this.quality, () => {
+        if (this.diorama !== soil || this.disposed) {
           return;
         }
         if (this.lastResult !== null && this.lastParams !== null) {
-          equatorial.apply(this.lastResult, this.lastParams, this.tweens, true);
+          soil.apply(this.lastResult, this.lastParams, this.tweens, true);
         }
         this.refreshSelectionOutline();
         this.markAssetReady(site);
         this.wake();
       });
-      this.diorama = equatorial;
+      this.diorama = soil;
     } else {
       const polar = new PolarDiorama(this.quality, () => {
         if (this.diorama !== polar || this.disposed) {
@@ -891,6 +925,13 @@ export class Viewer {
       this.sun.position.set(Math.cos(el) * 160, Math.sin(el) * 160, 60);
       this.sun.intensity = 3;
       this.hemi.intensity = 0.46;
+    } else if (site === "ridge") {
+      const el = ridgeSunElevationRad(1);
+      const az = sunAzimuthRad(0, site);
+      this.diorama.faceSun?.(az);
+      this.sun.position.set(Math.cos(az) * 200, Math.sin(el) * 200, Math.sin(az) * 200);
+      this.sun.intensity = 3.4;
+      this.hemi.intensity = 0.26;
     } else {
       // raking 2° light from behind the camera so the far rim wall and
       // tower crowns catch it while the crater floor stays in shadow
@@ -912,9 +953,9 @@ export class Viewer {
   private markAssetReady(site: SiteMode): void {
     this.loadedAssetCount = Math.min(this.expectedAssetCount, this.loadedAssetCount + 1);
     this.assetLoadStatus.textContent =
-      `LOADING ${site.toUpperCase()} ASSETS · ${this.loadedAssetCount}/${this.expectedAssetCount}`;
+      `LOADING ${SITE_NAMES[site].toUpperCase()} ASSETS · ${this.loadedAssetCount}/${this.expectedAssetCount}`;
     if (this.loadedAssetCount >= this.expectedAssetCount) {
-      this.assetLoadStatus.textContent = `${site.toUpperCase()} ASSETS READY`;
+      this.assetLoadStatus.textContent = `${SITE_NAMES[site].toUpperCase()} ASSETS READY`;
       this.assetLoadStatus.hidden = true;
     }
   }
@@ -930,7 +971,8 @@ export class Viewer {
         }
       : point;
     const phase = ((lightPoint.tHours / Math.max(1, cycleHours)) % 1 + 1) % 1;
-    const az = phase * Math.PI * 2 - Math.PI * 0.25;
+    const az = sunAzimuthRad(phase, site);
+    this.diorama?.faceSun?.(az);
     if (site === "equatorial") {
       const dayU = Math.min(1, Math.max(0, phase * 2));
       const elev = lightPoint.daylight ? (23 + 32 * Math.sin(dayU * Math.PI)) * (Math.PI / 180) : -8 * (Math.PI / 180);
@@ -940,7 +982,7 @@ export class Viewer {
       this.hemi.intensity = lightPoint.daylight ? 0.48 : 0.16;
     } else {
       const illumination = Math.min(1, Math.max(0, lightPoint.illumination));
-      const elev = (-1 + 3 * illumination) * (Math.PI / 180);
+      const elev = site === "ridge" ? ridgeSunElevationRad(illumination) : (-1 + 3 * illumination) * (Math.PI / 180);
       const r = 240;
       this.sun.position.set(Math.cos(az) * Math.cos(elev) * r, Math.sin(elev) * r, Math.sin(az) * Math.cos(elev) * r);
       this.sun.intensity = 0.45 + 2.85 * illumination;
@@ -2314,7 +2356,7 @@ export class Viewer {
   }
 
   private renderFrame(dt: number): void {
-    this.sky.frame(this.camera, this.sun, this.stars, this.activeSite === "polar");
+    this.sky.frame(this.camera, this.sun, this.stars, this.activeSite !== "equatorial");
     this.post.render(dt);
   }
 

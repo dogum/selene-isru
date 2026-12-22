@@ -321,17 +321,24 @@ export interface CameraPose {
   target: readonly [number, number, number];
 }
 
+const SOIL_PLANT_POSES: Record<string, CameraPose> = {
+  overview: { position: [55, 23, 76], target: [1, 5, -3] },
+  excavator: { position: [-60, 7, 20], target: [-45, 0, 0] },
+  hauler: { position: [-19, 6, 20], target: [-32, 1, 2] },
+  reactor: { position: [-37, 11, 26], target: [-20, 2.7, 0] },
+  castingYard: { position: [3, 10, 28], target: [-5, 1, 14] },
+  pad: { position: [42, 13, -5], target: [30, 1, -18] },
+  tanks: { position: [14, 9, -3], target: [5, 2, -16] },
+  station: { position: [-42, 13, -9], target: [-30, 4, -22] },
+  habitat: { position: [27, 10, 29], target: [18, 2, 16] }
+};
+
 export const CAMERA_POSES: Record<SiteMode, Record<string, CameraPose>> = {
-  equatorial: {
-    overview: { position: [55, 23, 76], target: [1, 5, -3] },
-    excavator: { position: [-60, 7, 20], target: [-45, 0, 0] },
-    hauler: { position: [-19, 6, 20], target: [-32, 1, 2] },
-    reactor: { position: [-37, 11, 26], target: [-20, 2.7, 0] },
-    castingYard: { position: [3, 10, 28], target: [-5, 1, 14] },
-    pad: { position: [42, 13, -5], target: [30, 1, -18] },
-    tanks: { position: [14, 9, -3], target: [5, 2, -16] },
-    station: { position: [-42, 13, -9], target: [-30, 4, -22] },
-    habitat: { position: [27, 10, 29], target: [18, 2, 16] }
+  equatorial: SOIL_PLANT_POSES,
+  ridge: {
+    ...SOIL_PLANT_POSES,
+    overview: { position: [66, 25, 62], target: [3, 4, -6] },
+    habitat: { position: [46, 12, 44], target: [25, 2.5, 18] }
   },
   polar: {
     overview: { position: [24, 33, 62], target: [1, 3.5, -14] },
@@ -345,6 +352,37 @@ export const CAMERA_POSES: Record<SiteMode, Record<string, CameraPose>> = {
     habitat: { position: [-6, -2, 20], target: [-17, -8, 5] }
   }
 };
+
+/** Camp modules a Moon Base scene has room for. */
+export const CAMP_MODULE_CAP = 5;
+
+/** Crew modules beside the habitat: one per 10 kW, about two people on NASA CR-2020-220368's 5 kW each. */
+export function campModuleCount(result: SimResult): number {
+  const kw = result.energy.outpostPowerW / 1000;
+  return kw > 0 ? clamp(Math.ceil(kw / 10), 1, CAMP_MODULE_CAP) : 0;
+}
+
+/** Vertical arrays along the ridge crest; NASA's vertical array designs make about 10 kW each. */
+export const RIDGE_ARRAY_CAP = 12;
+
+/** Arrays drawn for a solar Moon Base [count]; log-scaled, so a pilot plant and a full base both read. */
+export function ridgeArrayCount(result: SimResult): number {
+  if (result.power.architecture !== "solar") return 0;
+  return clamp(Math.round(2 + 10 * logNorm(result.power.solarArrayM2, 30, 5_000)), 2, RIDGE_ARRAY_CAP);
+}
+
+/** The Sun's bearing through a cycle [rad]. The ridge's cycle starts with the Sun off the overview camera's shoulder. */
+export function sunAzimuthRad(phase: number, site: SiteMode): number {
+  return phase * Math.PI * 2 + Math.PI * (site === "ridge" ? 0.4 : -0.25);
+}
+
+/**
+ * The Sun's height above the ridge [rad]. The real Sun stays within about 1.5
+ * degrees of the polar horizon; the scene lifts it so the plant reads.
+ */
+export function ridgeSunElevationRad(illumination: number): number {
+  return ((-1 + 8 * clamp01(illumination)) * Math.PI) / 180;
+}
 
 /** Most prepared landing zones a scene has room for. */
 export const LANDING_ZONE_CAP = 3;
@@ -376,19 +414,22 @@ export function reactorBermHeight(params: SimParams, result: SimResult): number 
     : 0;
 }
 
+const SOIL_PLANT_GROUPS: Record<string, string> = {
+  mission: "overview",
+  excavation: "excavator",
+  "oxygen-process": "reactor",
+  "extraction-mre": "reactor",
+  cryo: "tanks",
+  power: "station",
+  logistics: "pad",
+  "site-prep": "habitat",
+  construction: "castingYard"
+};
+
 /** rail group id → camera pose key */
 export const GROUP_CAMERA: Record<SiteMode, Record<string, string>> = {
-  equatorial: {
-    mission: "overview",
-    excavation: "excavator",
-    "oxygen-process": "reactor",
-    "extraction-mre": "reactor",
-    cryo: "tanks",
-    power: "station",
-    logistics: "pad",
-    "site-prep": "habitat",
-    construction: "castingYard"
-  },
+  equatorial: SOIL_PLANT_GROUPS,
+  ridge: SOIL_PLANT_GROUPS,
   polar: {
     mission: "overview",
     excavation: "excavator",
@@ -401,17 +442,20 @@ export const GROUP_CAMERA: Record<SiteMode, Record<string, string>> = {
   }
 };
 
+const SOIL_PLANT_MODULES: Record<string, string> = {
+  excavation: "excavator",
+  electrolysis: "reactor",
+  cryo: "tanks",
+  power: "station",
+  construction: "castingYard",
+  sitePrep: "pad",
+  logistics: "pad"
+};
+
 /** engine module name → diorama asset key (warning camera flights, §6) */
 export const MODULE_ASSET: Record<SiteMode, Record<string, string>> = {
-  equatorial: {
-    excavation: "excavator",
-    electrolysis: "reactor",
-    cryo: "tanks",
-    power: "station",
-    construction: "castingYard",
-    sitePrep: "pad",
-    logistics: "pad"
-  },
+  equatorial: SOIL_PLANT_MODULES,
+  ridge: SOIL_PLANT_MODULES,
   polar: {
     excavation: "excavator",
     thermal: "tents",

@@ -6,8 +6,20 @@ from typing import Any
 from ..constants import c
 
 
-def payload_per_mission_kg(params: dict[str, Any]) -> float:
+def _full_lander_payload_kg(params: dict[str, Any]) -> float:
     return params["M0leo"] * math.exp(-params["dvTotal"] / (params["IspLander"] * c("g0"))) - params["MdryLander"] - params["MresidProp"]
+
+
+def payload_per_mission_kg(params: dict[str, Any]) -> float:
+    """Payload one landing delivers [kg]: a smaller cargo lander's when one is set, else the full lander's."""
+    full = _full_lander_payload_kg(params)
+    return params["landerPayloadKg"] if full > 0 and params["landerPayloadKg"] > 0 else full
+
+
+def launch_mass_per_mission_kg(params: dict[str, Any]) -> float:
+    """Launch mass one landing takes [kg in LEO]. A smaller lander lands the same share of it."""
+    full = _full_lander_payload_kg(params)
+    return params["M0leo"] * params["landerPayloadKg"] / full if full > 0 and params["landerPayloadKg"] > 0 else params["M0leo"]
 
 
 def simulate_logistics(
@@ -41,6 +53,7 @@ def simulate_logistics(
 
     return {
         "payloadPerMissionKg": payload,
+        "launchMassPerMissionKg": launch_mass_per_mission_kg(params),
         "productKgPerDay": product_kg_per_day,
         "totalInfraMassKg": total_infra_mass_kg,
         "nMissions": n_missions,

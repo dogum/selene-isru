@@ -1,6 +1,7 @@
-import { beamEfficiency } from "@selene-isru/engine";
+import { beamEfficiency, DEFAULTS } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
-import { formatQtyText } from "./lib/format";
+import { formatQtyProse, formatQtyText } from "./lib/format";
+import { PRESETS } from "./presets";
 
 export type TourReadout = "sec" | "power" | "missions" | "tank" | "production";
 
@@ -23,6 +24,11 @@ export interface TourDef {
   id: string;
   label: string;
   beats: TourBeat[];
+}
+
+/** A preset's case, whole, so a beat never inherits the one before it. */
+function presetPatch(id: string): Partial<SimParams> {
+  return { ...DEFAULTS, ...PRESETS.find((preset) => preset.id === id)?.patch };
 }
 
 export const TOURS: TourDef[] = [
@@ -66,6 +72,43 @@ export const TOURS: TourDef[] = [
         caption: "Cryo farm: stored product follows the lunar cycle.",
         holdMs: 3000,
         readout: "tank"
+      }
+    ]
+  },
+  {
+    id: "moon-base-phases",
+    label: "Moon Base phases",
+    beats: [
+      {
+        cameraPose: "overview",
+        paramPatch: presetPatch("moon-base-1"),
+        caption: (result) =>
+          `Phase 1: NASA plans about 4 t of cargo to 2029. The smallest plant modeled here lands ${formatQtyProse(result.logistics.totalInfraMassKg, "kg")} and makes ${formatQtyProse(result.production.o2KgPerDay, "kg/day")} of oxygen.`,
+        holdMs: 5000,
+        readout: "production"
+      },
+      {
+        cameraPose: "habitat",
+        paramPatch: presetPatch("moon-base-2"),
+        caption: (result) =>
+          `Phase 2: crews visit. Their camp draws ${formatQtyProse(result.energy.outpostPowerW, "W")} around the clock, from the same power system as the plant.`,
+        holdMs: 5000,
+        readout: "power"
+      },
+      {
+        cameraPose: "station",
+        caption: (result) =>
+          `Base power: ${formatQtyProse(result.power.solarMassKg, "kg")} of arrays and storage would do what ${formatQtyProse(result.power.nuclearMassKg, "kg")} of fission plant does, so the model picks ${result.power.architecture === "nuclear" ? "fission" : "solar"}. NASA plans solar for this phase.`,
+        holdMs: 5000,
+        readout: "power"
+      },
+      {
+        cameraPose: "overview",
+        paramPatch: presetPatch("moon-base-3"),
+        caption: (result) =>
+          `Phase 3: a continuous crew and ${formatQtyProse(result.production.o2KgPerDay, "kg/day")} of oxygen, from ${formatQtyProse(result.logistics.totalInfraMassKg, "kg")} in ${result.logistics.nMissions} landings of 8 t.`,
+        holdMs: 5000,
+        readout: "missions"
       }
     ]
   },

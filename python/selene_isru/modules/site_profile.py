@@ -16,7 +16,7 @@ def _scalar_profile(params: dict[str, Any]) -> dict[str, Any]:
     transition = min(1e-6, shadow / 1000)
     return {
         "mode": "scalar",
-        "name": "Equatorial lunar day/night cycle" if equatorial else "Scalar polar assumptions",
+        "name": "Equatorial lunar day/night cycle" if equatorial else "Sunlit ridge assumptions" if params["site"] == "ridge" else "Scalar polar assumptions",
         "cycleHours": cycle,
         "averageIllumination": fraction,
         "averageReceiverVisibility": 1,
@@ -92,7 +92,8 @@ def _parse_imported(params: dict[str, Any]) -> dict[str, Any] | None:
             return None
         hour = raw.get("hour")
         illumination = raw.get("illumination")
-        visibility = raw.get("receiverVisibility", 1)
+        # A ridge plant sits beside its arrays, with no receiver to lose sight of.
+        visibility = 1 if params["site"] == "ridge" else raw.get("receiverVisibility", 1)
         temperature = raw.get("surfaceTemperatureK", params["Tsurface"])
         values = (hour, illumination, visibility, temperature)
         if any(not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) for value in values):
@@ -135,7 +136,7 @@ def _parse_imported(params: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def resolve_polar_profile(params: dict[str, Any]) -> dict[str, Any]:
-    if params["site"] != "polar" or params["polarProfileMode"] == "scalar":
+    if params["site"] == "equatorial" or params["polarProfileMode"] == "scalar":
         return {"profile": _scalar_profile(params), "warnings": []}
     imported = _parse_imported(params)
     if imported is not None:
