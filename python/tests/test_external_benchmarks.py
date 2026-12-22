@@ -80,6 +80,16 @@ def test_polar_extraction_calibration_reproduces_nasa_baseline() -> None:
     assert heater_power_kw == pytest.approx(row["expected"]["heaterPowerKW"], rel=row["relativeTolerance"])
 
 
+def test_extractor_heat_need_fits_inside_nasa_auger_dryer() -> None:
+    row = item("collins-2023-auger-dryer-heat")
+    i = row["inputs"]
+    need_kw = (
+        sec_sub_j_per_kg(i["iceMassFraction"], i["regolithHeatCapacity"], i["startTemperatureK"], i["sublimationTemperatureK"])
+        * i["wetSoilKgPerHour"] * i["iceMassFraction"] / 3600 / 1000
+    )
+    assert need_kw / row["expected"] == pytest.approx(0.814, abs=0.001)
+
+
 def test_polar_propellant_calibration_reproduces_nasa_baseline() -> None:
     row = item("kleinhenz-paz-2020-polar-propellant")
     result = simulate({"site": "polar", "polarProduct": "propellant", **row["inputs"]})

@@ -79,6 +79,17 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(Math.abs(heaterPowerKW - expected.heaterPowerKW!)).toBeLessThanOrEqual(expected.heaterPowerKW! * tolerance);
   });
 
+  test("the extractor's heat need fits inside NASA's newer auger dryer", () => {
+    const item = benchmark("collins-2023-auger-dryer-heat");
+    const i = item.inputs as Record<string, number>;
+    const waterKgPerS = (i.wetSoilKgPerHour! * i.iceMassFraction!) / 3600;
+    const needKW = (secSubJPerKg(i.iceMassFraction!, i.regolithHeatCapacity!, i.startTemperatureK!, i.sublimationTemperatureK!) * waterKgPerS) / 1000;
+    const share = needKW / (item.expected as number);
+    expect(share).toBeCloseTo(0.814, 3);
+    // The calibrated flight unit is the more pessimistic of the two.
+    expect(DEFAULTS.etaSubHeater).toBeLessThan(share);
+  });
+
   test("polar propellant calibration reproduces the NASA baseline", () => {
     const item = benchmark("kleinhenz-paz-2020-polar-propellant");
     const expected = item.expected as Record<string, number>;

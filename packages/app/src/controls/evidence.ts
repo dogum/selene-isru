@@ -834,14 +834,14 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   etaSubHeater: {
     maturity: "SIMPLIFIED CORRELATION",
     rangeRationale: "Poorly coupled heaters (15%) to an ideal heater with every joule reaching the feed (100%).",
-    validity: "Default 0.4 is derived: this model's thermal minimum for the NASA baseline (67 kg/day water, 5 wt%, 75% capture) divided by the study's ~16.7 kW water-extractor power before margin. It calibrates the energy, not a specific heater design.",
+    validity: "Default 0.4 is derived: this model's thermal minimum for the NASA baseline (67 kg/day water, 5 wt%, 75% capture) divided by the study's ~16.7 kW water-extractor power before margin. That extractor is a continuous auger dryer. NASA's later breadboard auger (Collins 2023) would need about 81% by its own thermal model, an upper bound: its soil starts at 257 K and its hopper and motor are left out.",
     applicability: "Polar site · sublimation heater input and parasitic heat loss",
     defaultUncertainty: 0.25
   },
   kIceExtractorMass: {
     maturity: "SIMPLIFIED CORRELATION",
-    rangeRationale: "Light auger-dryer scaling to heavy batch-oven scaling, per kg of regolith processed per day.",
-    validity: "Default 0.18 is derived from the NASA baseline water extractor (~330 kg incl. margins at ~1.8 t/day regolith). Scaling is linear in regolith throughput, which is conservative for large plants; the study's own trade is sub-linear.",
+    rangeRationale: "From a third of the default to about five times it, per kg of regolith processed per day.",
+    validity: "Default 0.18 is derived from the NASA baseline water extractor, a continuous auger dryer with its hoppers (~330 kg incl. margins at ~1.8 t/day regolith). Scaling is linear in regolith throughput, which is conservative for large plants; the study's own trade is sub-linear.",
     applicability: "Polar site · landed extraction-plant mass",
     defaultUncertainty: 0.3
   },

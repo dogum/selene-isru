@@ -45,6 +45,17 @@ Water*, AIAA 2020-4042 ([NTRS PDF](https://ntrs.nasa.gov/api/citations/202050079
 | `etaSubHeater` | 0.40 | **Derived.** This model's thermal minimum for the study's baseline divided by its ~20 kW water-extractor power (Sec. IV.B), less the study's 20% power margin (~16.7 kW). Heater loss joins the polar parasitic line. |
 | `kIceExtractorMass` | 0.18 kg per kg-regolith/day | **Derived.** The study's water extractor (~330 kg including its 20% growth and 15% structure margins, read from Fig. 8's log scale) at ~1.8 t/day of regolith. Scaling follows regolith throughput because the study's main finding is that system mass tracks deposit richness (Fig. 9B). |
 
+> **Added after v0.37: this extractor is already a continuous auger.** The
+> study's Table 2 names its water extraction technology "Auger Dryer". A backlog
+> item to add one beside it is therefore closed; it would have been the same
+> machine twice. NASA's later breadboard auger, LADI
+> ([Collins et al. 2023](https://ntrs.nasa.gov/citations/20230013485)), gives a
+> check on the heat. Its vacuum thermal model puts 4.67 kW into 93.5 kg/h of wet
+> soil, and this model's thermal minimum for the same soil is 3.80 kW, or 81%.
+> That is an upper bound for a flight unit: the soil starts at 257 K rather than
+> 40 K and leaves warmer than 263 K, and the hopper and motor are left out. NASA stopped the
+> project before analysing its thermal test, so it is one model against another. The 40% default stays.
+
 `secSubJPerKg` is unchanged and still the pure thermodynamic minimum, so its
 external anchors (1.78 and 10.7 kWh/kg) still hold. `secSubDeliveredJPerKg` is
 exported beside it.
