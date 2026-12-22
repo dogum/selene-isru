@@ -41,7 +41,7 @@ def habitat_cover_kg(params: dict[str, Any]) -> float:
 
 
 def simulate_site_prep(
-    params: dict[str, Any], fleet_kg_per_day: float, mining_kg_per_day: float, n_missions: int
+    params: dict[str, Any], fleet_kg_per_day: float, mining_kg_per_day: float, n_missions: int, pad: dict[str, float]
 ) -> dict[str, Any]:
     """Landing zones, berms, and habitat cover, moved by the plant's fleet and any excavators landed for the job.
 
@@ -69,7 +69,7 @@ def simulate_site_prep(
                 "limit": ejecta_limit_deg,
             }
         )
-    if landing_zones > 0 and n_missions > landing_zones:
+    if landing_zones > 0 and pad["pads"] == 0 and n_missions > landing_zones:
         warnings.append(
             {
                 "id": "landing-zones-short",
@@ -104,5 +104,10 @@ def simulate_site_prep(
         "energyKWh": (params["eMining"] * moved_kg) / 3_600_000,
         "extraExcavatorKg": math.floor(params["nPrepExcavators"]) * params["excavatorMassKg"],
         "coverPressurePa": c("rhoBerm") * c("gL") * params["tHabitatCoverM"],
+        "landingPads": pad["pads"],
+        "padAreaM2": pad["innerM2"] + pad["outerM2"],
+        "padDays": pad["days"],
+        "padEnergyKWh": pad["energyKWh"],
+        "padMassKg": pad["massKg"],
         "warnings": warnings,
     }

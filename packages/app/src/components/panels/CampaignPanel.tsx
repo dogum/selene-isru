@@ -60,16 +60,18 @@ export function CampaignPanel(): React.JSX.Element {
   // waits for that groundwork when it outlasts commissioning (the engine's firstProductDay).
   const { initialStripDays, reactorEarthworkDays } = result.excavation;
   const sitePrepDays = params.sitePrepTiming === "before" ? (result.sitePrep.days ?? 0) : 0;
+  const padDays = params.sitePrepTiming === "before" ? result.sitePrep.padDays : 0;
   const groundworkDays = campaign.firstProductDay - campaign.deploymentDays;
   const groundworkSets = groundworkDays > params.commissioningDays;
   const bermed = params.fissionSiting === "berm";
   const earthwork = bermed ? "raising the reactor's berm" : "digging the reactor's hole";
   const tasks = [
     ...(sitePrepDays > 0 ? [{ label: "PREPARE SITE", prose: "preparing the site" }] : []),
+    ...(padDays > 0 ? [{ label: result.sitePrep.landingPads > 1 ? "BUILD PADS" : "BUILD PAD", prose: `building ${result.sitePrep.landingPads > 1 ? "landing pads" : "a landing pad"}` }] : []),
     ...(reactorEarthworkDays > 0 ? [{ label: bermed ? "RAISE REACTOR BERM" : "DIG REACTOR HOLE", prose: earthwork }] : []),
     ...(initialStripDays > 0 ? [{ label: "STRIP OVERBURDEN", prose: "stripping the first overburden" }] : [])
   ];
-  const groundworkLabel = tasks.length === 1 ? tasks[0]!.label : sitePrepDays > 0 ? "GROUNDWORK" : "DIG AND STRIP";
+  const groundworkLabel = tasks.length === 1 ? tasks[0]!.label : sitePrepDays + padDays > 0 ? "GROUNDWORK" : "DIG AND STRIP";
   const groundworkProse =
     tasks.length === 1 && initialStripDays > 0
       ? `a ${Math.round(groundworkDays)}-day initial overburden strip`
@@ -215,6 +217,11 @@ export function CampaignPanel(): React.JSX.Element {
           {result.sitePrep.movedKg > 0 && (
             <div>
               SITE WORKS <b className="num">{formatQtyText(result.sitePrep.movedKg, "kg")} · {result.sitePrep.days === null ? "never finished" : `${formatQtyText(result.sitePrep.days, "days")}${params.sitePrepTiming === "alongside" ? " alongside" : ""}`}</b>
+            </div>
+          )}
+          {result.sitePrep.landingPads > 0 && (
+            <div>
+              LANDING PADS <b className="num">{result.sitePrep.landingPads} · {formatQtyText(result.sitePrep.padDays, "days")}{params.sitePrepTiming === "alongside" ? " alongside" : ""} · {formatQtyText(result.sitePrep.padMassKg, "kg")} landed</b>
             </div>
           )}
           <div>SPARES <b className="num">{formatQtyText(campaign.resupplyKgPerYear, "kg/yr")}</b></div>

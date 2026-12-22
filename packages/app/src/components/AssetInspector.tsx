@@ -118,8 +118,13 @@ const ILMENITE_CONFIG: Record<string, AssetConfig> = {
 };
 
 function landingZoneMetrics(r: SimResult): Array<{ label: string; value: string }> {
-  if (r.sitePrep.landingZones === 0) return [];
+  const pads = r.sitePrep.landingPads === 0 ? [] : [
+    { label: "Reusable pads", value: `${r.sitePrep.landingPads} × ${formatQtyText(r.sitePrep.padAreaM2, "m²")}` },
+    { label: "Built in", value: formatQtyText(r.sitePrep.padDays, "days") }
+  ];
+  if (r.sitePrep.landingZones === 0) return pads;
   return [
+    ...pads,
     { label: "Prepared zones", value: `${r.sitePrep.landingZones} × ${formatQtyText(r.sitePrep.landingZoneDiameterM, "m")}` },
     { label: "Ejecta stopped below", value: `${r.sitePrep.ejectaAngleDeg.toFixed(1)}°` }
   ];

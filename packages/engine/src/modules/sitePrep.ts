@@ -1,5 +1,6 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
 import type { SimParams, SitePrepResult, Warning } from "../types";
+import type { LandingPadDesign } from "./landingPads";
 
 const RAD = Math.PI / 180;
 
@@ -64,7 +65,8 @@ export interface SitePrepOutput extends SitePrepResult {
 export function simulateSitePrep(
   params: SimParams,
   fleet: { fleetKgPerDay: number; miningKgPerDay: number },
-  nMissions: number
+  nMissions: number,
+  pad: LandingPadDesign
 ): SitePrepOutput {
   const landingZones = Math.floor(params.nLandingZones);
   const zone = landingZoneGeometry(params);
@@ -87,7 +89,7 @@ export function simulateSitePrep(
       limit: ejectaLimitDeg
     });
   }
-  if (landingZones > 0 && nMissions > landingZones) {
+  if (landingZones > 0 && pad.pads === 0 && nMissions > landingZones) {
     warnings.push({
       id: "landing-zones-short",
       severity: "info",
@@ -120,6 +122,11 @@ export function simulateSitePrep(
     energyKWh: (params.eMining * movedKg) / 3_600_000,
     extraExcavatorKg: Math.floor(params.nPrepExcavators) * params.excavatorMassKg,
     coverPressurePa: PHYSICAL_CONSTANTS.rhoBerm.value * PHYSICAL_CONSTANTS.gL.value * params.tHabitatCoverM,
+    landingPads: pad.pads,
+    padAreaM2: pad.innerM2 + pad.outerM2,
+    padDays: pad.days,
+    padEnergyKWh: pad.energyKWh,
+    padMassKg: pad.massKg,
     warnings
   };
 }

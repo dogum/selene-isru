@@ -51,18 +51,18 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
 
-  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM } = params;
+  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod } = params;
   // Custom Site plans the MRE plant only, so its rail has no process switch.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
   const groups = useMemo(() => {
-    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM };
+    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
       .filter((group) => !(customWorkspace && group.id === "oxygen-process"))
       .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams) }));
-  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, customWorkspace, streamKey]);
+  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.
@@ -257,7 +257,9 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
             <StorageModeControls stream={showMode("storageStream")} heat={showMode("cryoControlMode")} />
           )}
           {group.id === "campaign" && showMode("deploymentManifest") && <CampaignModeControls />}
-          {group.id === "site-prep" && showMode("sitePrepTiming") && <SitePrepControls />}
+          {group.id === "site-prep" && (showMode("sitePrepTiming") || showMode("padMethod")) && (
+            <SitePrepControls timing={showMode("sitePrepTiming")} pad={showMode("padMethod")} />
+          )}
           {group.id === "refuel" && showMode("refuelDemand") && <RefuelModeControls />}
           {group.id === "power" && (showMode("fissionConverter") || showMode("fissionSiting") || showMode("cableForm") || showMode("powerStrings")) && (
             <FissionConverterControls
@@ -470,23 +472,40 @@ function CampaignModeControls(): React.JSX.Element {
   );
 }
 
-function SitePrepControls(): React.JSX.Element {
+function SitePrepControls({ timing: showTiming, pad: showPad }: { timing: boolean; pad: boolean }): React.JSX.Element {
   const timing = useStore((s) => s.params.sitePrepTiming);
+  const method = useStore((s) => s.params.padMethod);
+  const pads = useStore((s) => s.result.sitePrep.landingPads);
   const setParam = useStore((s) => s.setParam);
 
   return (
     <div className="rail-mode-grid">
-      <label>
+      {showTiming && <label>
         <span>SITE WORKS TIMING</span>
         <select value={timing} onChange={(event) => setParam("sitePrepTiming", event.target.value as typeof timing)}>
           <option value="before">BEFORE THE FIRST PRODUCT</option>
           <option value="alongside">ALONGSIDE PRODUCTION</option>
         </select>
-      </label>
-      <p className="rail-mode-note">
+      </label>}
+      {showPad && <label>
+        <span>LANDING PAD OUTER RING</span>
+        <select value={method} onChange={(event) => setParam("padMethod", event.target.value as typeof method)}>
+          <option value="sintered">SINTERED</option>
+          <option value="polymer">POLYMER-BOUND SOIL</option>
+          <option value="gravel">RAKED GRAVEL</option>
+        </select>
+      </label>}
+      {showTiming && <p className="rail-mode-note">
         The plant&apos;s own excavators cut landing zones, heap berms against rocket ejecta, and pile raw regolith over the
         habitat. {timing === "before" ? "Production waits for them if they outlast commissioning." : "They use only the capacity mining leaves."}
-      </p>
+      </p>}
+      {showPad && pads > 0 && <p className="rail-mode-note">
+        A reusable pad&apos;s inner disc is sintered with microwaves. {
+          method === "sintered" ? "So is its outer ring: little is landed, but it takes the most energy."
+          : method === "polymer" ? "Its outer ring is bound with polymer landed from Earth: fast, but tonnes per pad."
+          : "Its outer ring is rock raked from the regolith: little power, but slow."
+        }
+      </p>}
     </div>
   );
 }

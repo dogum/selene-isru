@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorEarthworkKg, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
+import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorEarthworkKg, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -377,6 +377,24 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const run = simulate({ fissionSiting: "buried", dSeparationKm: 0.1 });
     expect(run.excavation.reactorEarthworkDays).toBeLessThan(DEFAULTS.commissioningDays);
     expect(run.campaign.firstProductDay).toBe(DEFAULTS.commissioningDays);
+  });
+
+  test("landing pads follow the pad study's other systems (v0.36)", () => {
+    const item = benchmark("metzger-autry-2022-landing-pads");
+    const i = item.inputs as Record<string, number>;
+    expect([DEFAULTS.rPadInnerM, DEFAULTS.rPadOuterM]).toEqual([i.innerRadiusM, i.outerRadiusM]);
+    const pad = (patch: Partial<typeof DEFAULTS>) => landingPadDesign({ ...DEFAULTS, nLandingPads: 1, ...patch });
+    const grading = PHYSICAL_CONSTANTS.mPadGradeKg.value;
+    const sintered = pad({ padPowerKw: i.sinteredPowerKw! });
+    expectRelative2(sintered.days, item.expected as number, 0.03);
+    expectRelative2(sintered.massKg - grading, i.sinteredEquipmentKg!, 0.01);
+    const polymer = pad({ padPowerKw: i.polymerPowerKw!, padMethod: "polymer" });
+    expectRelative2(polymer.days, i.polymerDays!, 0.03);
+    expectRelative2(polymer.massKg - grading - PHYSICAL_CONSTANTS.mPadPolymerKg.value - i.polymerKg!, i.polymerEquipmentKg!, 0.015);
+    // Disclosed miss: the study's schedule-limited systems run about 1.3 times longer than energy over power.
+    const slow = pad({ padPowerKw: i.scheduleLimitedPowerKw! });
+    expect(i.scheduleLimitedDays! / slow.days).toBeGreaterThan(1.25);
+    expect(i.scheduleLimitedDays! / slow.days).toBeLessThan(1.4);
   });
 
   test("a landing zone and its berm reproduce NASA's site plan (v0.35)", () => {

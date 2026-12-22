@@ -17,6 +17,7 @@ from selene_isru import (
     fission_efficiency,
     fission_shield_kg,
     horizon_km,
+    landing_pad_design,
     landing_zone_geometry,
     reactor_earthwork_kg,
     line_efficiency,
@@ -321,6 +322,17 @@ def test_buried_reactor_hole_v030() -> None:
     run = simulate({"fissionSiting": "buried", "dSeparationKm": 0.1})
     assert run["excavation"]["reactorEarthworkDays"] < DEFAULTS["commissioningDays"]
     assert run["campaign"]["firstProductDay"] == DEFAULTS["commissioningDays"]
+
+
+def test_landing_pads_follow_pad_study_v036() -> None:
+    row = item("metzger-autry-2022-landing-pads")
+    i = row["inputs"]
+    sintered = landing_pad_design({**DEFAULTS, "nLandingPads": 1, "padPowerKw": i["sinteredPowerKw"]})
+    assert sintered["days"] == pytest.approx(row["expected"], rel=0.03)
+    polymer = landing_pad_design(
+        {**DEFAULTS, "nLandingPads": 1, "padPowerKw": i["polymerPowerKw"], "padMethod": "polymer"}
+    )
+    assert polymer["days"] == pytest.approx(i["polymerDays"], rel=0.03)
 
 
 def test_landing_zone_reproduces_nasa_site_plan_v035() -> None:

@@ -10,7 +10,7 @@ import { evidenceForParam } from "../src/controls/evidence";
 import { GROUPS, railParamsForGroup } from "../src/controls/manifest";
 import { parseParams, serializeParams } from "../src/lib/url";
 import { useStore } from "../src/state/store";
-import { habitatCoverThickness, landingBermHeight, landingZoneCount, LANDING_ZONE_CAP } from "../src/viewer/bindings";
+import { habitatCoverThickness, landingBermHeight, landingPadCount, landingZoneCount, LANDING_ZONE_CAP } from "../src/viewer/bindings";
 import { Berm } from "../src/viewer/dioramas/earthworks";
 
 const group = GROUPS.find((item) => item.id === "site-prep")!;
@@ -32,7 +32,11 @@ afterEach(() => {
 
 describe("site preparation in the app (v0.35)", () => {
   it("shows a feature's dimensions only once it is asked for, and hides only inert inputs", () => {
-    expect(shown({})).toEqual(["nLandingZones", "tHabitatCoverM", "nPrepExcavators"]);
+    expect(shown({})).toEqual(["nLandingZones", "tHabitatCoverM", "nPrepExcavators", "nLandingPads"]);
+    expect(shown({ nLandingPads: 1 })).toContain("ePadOuterKwhPerM2");
+    expect(shown({ nLandingPads: 1, padMethod: "polymer" })).toContain("padPowerKw");
+    expect(shown({ nLandingPads: 1, padMethod: "polymer" })).not.toContain("ePadOuterKwhPerM2");
+    expect(inputActivity({ ...DEFAULTS, nLandingPads: 1, padMethod: "polymer" }, "ePadOuterKwhPerM2").activity).toBe("no-effect");
     expect(shown({ nLandingZones: 1 })).toEqual(expect.arrayContaining(["dLanderM", "aLandingM", "zLandingZoneM", "hLandingBermM"]));
     expect(shown({ tHabitatCoverM: 2 })).toContain("dHabitatM");
     expect(inputActivity({ ...DEFAULTS }, "dHabitatM").activity).toBe("no-effect");
@@ -45,9 +49,13 @@ describe("site preparation in the app (v0.35)", () => {
     fireEvent.click(screen.getByRole("button", { name: /^\S+ ?Site preparation$/ }));
     fireEvent.change(screen.getByRole("combobox", { name: /SITE WORKS TIMING/ }), { target: { value: "alongside" } });
     expect(useStore.getState().params.sitePrepTiming).toBe("alongside");
-    const patch = { sitePrepTiming: "alongside", nLandingZones: 2 } as const;
+    act(() => useStore.getState().setParam("nLandingPads", 1));
+    fireEvent.change(screen.getByRole("combobox", { name: /LANDING PAD OUTER RING/ }), { target: { value: "polymer" } });
+    expect(useStore.getState().params.padMethod).toBe("polymer");
+    expect(screen.getByText(/bound with polymer landed from Earth/)).toBeTruthy();
+    const patch = { sitePrepTiming: "alongside", nLandingZones: 2, padMethod: "gravel" } as const;
     expect(parseParams(serializeParams({ ...DEFAULTS, ...patch }))).toEqual(patch);
-    expect(parseParams("sitePrepTiming=later")).toEqual({});
+    expect(parseParams("sitePrepTiming=later&padMethod=brick")).toEqual({});
   });
 
   it("names the site works that delay the first product", () => {
@@ -59,9 +67,15 @@ describe("site preparation in the app (v0.35)", () => {
     act(() => useStore.getState().applyPatch({ ...DEFAULTS, nLandingZones: 1, fissionSiting: "berm", dSeparationKm: 0.2 }));
     render(<CampaignPanel />);
     expect(screen.getByText(/148 days preparing the site and raising the reactor's berm/)).toBeTruthy();
+    cleanup();
+    act(() => useStore.getState().applyPatch({ ...DEFAULTS, nLandingPads: 1 }));
+    render(<CampaignPanel />);
+    expect(screen.getByText(/74 days building a landing pad/)).toBeTruthy();
   });
 
-  it("cites NASA's site plan", () => {
+  it("cites NASA's site plan and the pad study", () => {
+    expect(evidenceForParam({ key: "padPowerKw", group: "sitePrep", source: "Metzger & Autry 2022, x", min: 5, max: 500, unit: "kW" }).sourceUrl)
+      .toBe("https://arxiv.org/abs/2205.00378");
     const evidence = evidenceForParam({ key: "hLandingBermM", group: "sitePrep", source: "Gelino et al. 2026, x", min: 0.5, max: 8, unit: "m" });
     expect(evidence.sourceUrl).toBe("https://ntrs.nasa.gov/citations/20260000624");
   });
@@ -69,6 +83,9 @@ describe("site preparation in the app (v0.35)", () => {
   it("maps the result onto the scene", () => {
     expect(landingZoneCount(simulate({}))).toBe(0);
     expect(landingZoneCount(simulate({ nLandingZones: 9 }))).toBe(LANDING_ZONE_CAP);
+    // Pads take the scene's spots first; bare zones fill what is left.
+    const both = simulate({ nLandingZones: 9, nLandingPads: 2 });
+    expect([landingPadCount(both), landingZoneCount(both)]).toEqual([2, LANDING_ZONE_CAP - 2]);
     expect(habitatCoverThickness(DEFAULTS)).toBe(0);
     expect(habitatCoverThickness({ ...DEFAULTS, tHabitatCoverM: 5 })).toBe(2.4);
     expect(landingBermHeight(DEFAULTS)).toBeCloseTo(1.875, 6);

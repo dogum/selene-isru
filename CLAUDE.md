@@ -31,7 +31,7 @@ packages/engine              TypeScript physics engine (zero runtime deps, pure 
   src/site-design/             Custom Site: schema, catalog, connections, placement,
                                validate, evaluate (TS-only screening layer)
   scripts/gen-constants.ts     codegen + `--check` mode used by CI
-  scripts/check-size.mjs       256 KiB ratchet on built JS output (see below)
+  scripts/check-size.mjs       272 KiB ratchet on built JS output (see below)
   test/                        parity, conservation, regression, benchmarks, site-design
 packages/app                 React 18 + Three.js frontend (Vite)
   src/state/store.ts           zustand store: setParam → simulate() → render + URL sync
@@ -153,7 +153,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (226 vectors) plus
+`packages/engine/test/golden_vectors.json` (228 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -179,7 +179,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
+`beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -220,7 +220,7 @@ consume it, test the agreement — over duplicating an expression into the UI.
 
 - Zero runtime dependencies, pure ESM, strict TS (`exactOptionalPropertyTypes`,
   `noUncheckedIndexedAccess`).
-- `scripts/check-size.mjs` enforces a **256 KiB** comment/whitespace-stripped JS
+- `scripts/check-size.mjs` enforces a **272 KiB** comment/whitespace-stripped JS
   budget. See [Size budget](#the-size-budget-is-a-ratchet-not-a-ceiling) — it is
   a tripwire against accidental bulk, not a load-time target.
 - **Units are mixed and explicitly annotated — there is no SI invariant, not
@@ -249,7 +249,7 @@ consume it, test the agreement — over duplicating an expression into the UI.
 #### The size budget is a ratchet, not a ceiling
 
 `limitBytes` in `check-size.mjs` is not derived from a load-time target or any
-measurement. It has been raised eleven times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 KiB —
+measurement. It has been raised twelve times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 KiB —
 each time to a round number just above what the engine then weighed, with a
 comment naming the feature that caused the growth. Nothing breaks one KiB over;
 `three.js` alone is roughly 9× the whole engine, so the engine has never been
@@ -260,7 +260,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~248 KB of ~262 KB. A ratchet
+The current build sits at ~263 KB of ~279 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -469,6 +469,7 @@ in `assets/ASSET_LICENSES.md`.
 | Sabatier plant mass on methane, NASA Mars block calibration, reactor-alone cross-check | v0.13 anchors in `regression.test.ts` / `test_regression.py`, `kleinhenz-paz-2017-sabatier-block` in `external-benchmarks.test.ts` |
 | Electrolysis balance of plant, NASA electrolyzer calibration, DOE PEM cross-check | v0.14 anchors in `regression.test.ts` / `test_regression.py`, `doe-pem-electrolysis-bop` in `external-benchmarks.test.ts` |
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
+| Reusable landing pads by method: time, energy, and landed mass against the pad study's other systems, power warning, pads and zones sharing the scene | v0.36 anchors in `regression.test.ts` / `test_regression.py`, `metzger-autry-2022-landing-pads` in `external-benchmarks.test.ts`, `site-prep.test.tsx` |
 | Site preparation: landing zone and berm geometry against NASA's site plan, habitat cover, days by fleet, timing, extra excavators, rail and scene | v0.35 anchors in `regression.test.ts` / `test_regression.py`, `nasa-lunar-innovation-park` in `external-benchmarks.test.ts`, `site-prep.test.tsx` |
 | Reactor inside a regolith berm: NASA 2010 shield ratio, ring volume, digging delay, ranking against burial, scene berm | v0.34 anchors in `regression.test.ts` / `test_regression.py`, `nasa-2010-fsp-berm` in `external-benchmarks.test.ts`, `fission-converter.test.tsx`, `campaign-panel.test.tsx`, `bindings.test.ts` |
 | Storage round trip and laser beaming at NASA's designs, lasers and receivers charged, small polar plant flips to fission | v0.33 anchors in `regression.test.ts` / `test_regression.py`, `oleson-2026-laser-beaming` and `smith-2022-regenerative-fuel-cell` in `external-benchmarks.test.ts`, `tour-captions.test.ts` |
@@ -558,7 +559,7 @@ script run on a clean checkout at all.
   `model-siting-horizon-v029.md` → `model-excavation-converters-v030.md` →
   `model-power-strings-v031.md` → `model-stirling-te-v032.md` →
   `model-storage-beaming-v033.md` → `model-reactor-berm-v034.md` →
-  `model-site-prep-v035.md`) is
+  `model-site-prep-v035.md` → `model-landing-pads-v036.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -680,6 +681,9 @@ script run on a clean checkout at all.
 - [`docs/model-site-prep-v035.md`](docs/model-site-prep-v035.md) — landing
   zones, ejecta berms, and raw-regolith habitat cover dug by the plant's own
   fleet, checked against NASA's Lunar Innovation Park site plan.
+- [`docs/model-landing-pads-v036.md`](docs/model-landing-pads-v036.md) —
+  reusable landing pads with a sintered, polymer-bound, or gravel ring, their
+  time, energy, and landed mass, and why pavers are left out.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

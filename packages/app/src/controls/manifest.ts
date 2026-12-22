@@ -231,6 +231,8 @@ export type RailVisibilityParams = Pick<
   | "cableForm"
   | "nLandingZones"
   | "tHabitatCoverM"
+  | "nLandingPads"
+  | "padMethod"
 >;
 
 /** Fission inputs that only act on one converter; the other converter hides them. */
@@ -277,6 +279,11 @@ export function readsFissionSiting(key: keyof SimParams, params: Pick<SimParams,
 
 /** Dimensions of a landing zone and its berm; without zones they are hidden. */
 const LANDING_ZONE_INPUTS = new Set<keyof SimParams>(["dLanderM", "aLandingM", "zLandingZoneM", "hLandingBermM"]);
+
+/** Inputs of a reusable landing pad; without pads they are hidden. */
+const LANDING_PAD_INPUTS = new Set<keyof SimParams>([
+  "rPadInnerM", "rPadOuterM", "padPowerKw", "ePadInnerKwhPerM2", "ePadOuterKwhPerM2", "kPadSinterKgPerKw"
+]);
 
 /** Transmission inputs that only act on an AC line; a DC line hides them. */
 const AC_LINE_ONLY = new Set<keyof SimParams>(["fAcHz"]);
@@ -378,7 +385,10 @@ export function railParamsForGroup(
   if (group.id === "site-prep") {
     // A zone's or the cover's dimensions do nothing until one is asked for.
     return all.filter((def) =>
-      (params.nLandingZones >= 1 || !LANDING_ZONE_INPUTS.has(def.key)) && (params.tHabitatCoverM > 0 || def.key !== "dHabitatM")
+      (params.nLandingZones >= 1 || !LANDING_ZONE_INPUTS.has(def.key)) &&
+      (params.tHabitatCoverM > 0 || def.key !== "dHabitatM") &&
+      (params.nLandingPads >= 1 || !LANDING_PAD_INPUTS.has(def.key)) &&
+      (params.padMethod === "sintered" || def.key !== "ePadOuterKwhPerM2")
     );
   }
   if (group.id === "excavation") {
@@ -424,7 +434,7 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
   power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings"],
   sabatier: ["enableSabatier"],
   campaign: ["deploymentManifest"],
-  "site-prep": ["sitePrepTiming"],
+  "site-prep": ["sitePrepTiming", "padMethod"],
   refuel: ["refuelDemand"]
 };
 
