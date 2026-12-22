@@ -12,6 +12,7 @@ import { simulateLogistics } from "./modules/logistics";
 import { materialLedger } from "./modules/materials";
 import { simulatePower } from "./modules/power";
 import { simulateSabatier, simulateWaterElectrolysis, type WaterElectrolysisOutput } from "./modules/sabatier";
+import { simulateSitePrep } from "./modules/sitePrep";
 import { resolvePolarProfile, samplePolarProfile } from "./modules/siteProfile";
 import { simulateThermal } from "./modules/thermal";
 import {
@@ -29,6 +30,8 @@ import type {
   PowerStrategy,
   SimParams,
   SimResult,
+  SitePrepResult,
+  SitePrepTiming,
   SimulationOptions,
   StorageInventory,
   TimeseriesOptions,
@@ -108,6 +111,7 @@ export {
   siteCycleHours,
   solarSlopeAtYear
 } from "./modules/power";
+export { habitatCoverKg, landingZoneGeometry } from "./modules/sitePrep";
 export { sabatierKp } from "./modules/sabatier";
 export { resolvePolarProfile, samplePolarProfile } from "./modules/siteProfile";
 export { secSubDeliveredJPerKg, secSubJPerKg } from "./modules/thermal";
@@ -233,7 +237,7 @@ export function simulate(
   // Before the first product, the fleet digs a buried reactor's hole or raises its berm, then strips the first overburden.
   const reactorEarthworkDays =
     power.architecture === "nuclear"
-      ? power.reactorEarthworkKg / (excavation.excavatorCount * excavation.excavatorKgPerDay)
+      ? power.reactorEarthworkKg / excavation.groundworkKgPerDay
       : 0;
   // Polar plants always carry the water extractor; propellant mode and the
   // Sabatier loop add the water electrolyzer, and the loop its reactor and gas
@@ -260,7 +264,7 @@ export function simulate(
           : production.waterKgPerDay;
   const logistics = simulateLogistics(
     params,
-    excavation.fleetMassKg,
+    excavation.fleetMassKg + Math.floor(params.nPrepExcavators) * params.excavatorMassKg,
     reactorMassKg,
     power.selectedPowerMassKg,
     cryo.cryoMassKg,
@@ -321,6 +325,12 @@ export function simulate(
             ? { o2KgPerDay: netO2KgPerDay, h2KgPerDay: netH2KgPerDay }
             : { o2KgPerDay: netProductKgPerDay, h2KgPerDay: 0 }
         );
+  // Landing zones, berms, and habitat cover: before the first product, or on the capacity mining leaves.
+  const { warnings: sitePrepWarnings, ...sitePrep } = simulateSitePrep(
+    params,
+    { fleetKgPerDay: excavation.groundworkKgPerDay, miningKgPerDay: excavation.soilMovedKgPerDay },
+    logistics.nMissions
+  );
   const { warnings: campaignWarnings, ...campaign } = simulateCampaign(params, logistics, {
     productKgPerDay:
       propellant === null
@@ -332,7 +342,8 @@ export function simulate(
     usedKgPerDay: refuelOutput === null ? null : refuelOutput.refuel.usedKgPerDay,
     sortieIntervalDays: refuelOutput === null ? null : refuelOutput.refuel.sortieIntervalDays,
     initialStripDays: excavation.initialStripDays,
-    reactorEarthworkDays
+    reactorEarthworkDays,
+    sitePrepDays: params.sitePrepTiming === "before" ? (sitePrep.days ?? 0) : 0
   });
   const construction = simulateConstruction(params, production.slagKgPerDay);
   const materials = materialLedger(params, production, ilmenite);
@@ -343,6 +354,7 @@ export function simulate(
     ...cryo.warnings,
     ...power.warnings,
     ...construction.warnings,
+    ...sitePrepWarnings,
     ...campaignWarnings,
     ...(refuelOutput === null ? [] : refuelOutput.warnings)
   ];
@@ -485,6 +497,7 @@ export function simulate(
     ilmenite,
     materials,
     construction,
+    sitePrep,
     warnings
   };
 }

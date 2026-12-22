@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Simplex2 } from "../simplex";
-import { materialMaps, pbrMat } from "./shared";
+import { makeLander, makeScuffedRegolith, materialMaps, pbrMat } from "./shared";
 
 export interface BermOptions {
   /** centre of the ring in scene coordinates */
@@ -22,6 +22,13 @@ export interface BermOptions {
 
 const PROFILE = 9;
 const noise = new Simplex2(34);
+
+function regolithMat(): THREE.MeshStandardMaterial {
+  const { normalMap, roughnessMap } = materialMaps("regolith");
+  return pbrMat(0x7b7771, {
+    normalMap, roughnessMap, roughness: 1, metalness: 0, normalScale: 0.5, envMapIntensity: 0.14
+  });
+}
 
 /**
  * Dumped regolith heaped in an arc and draped on the terrain. `setHeight`
@@ -47,10 +54,7 @@ export class Berm {
       }
     }
     geo.setIndex(index);
-    const { normalMap, roughnessMap } = materialMaps("regolith");
-    this.mesh = new THREE.Mesh(geo, pbrMat(0x7b7771, {
-      normalMap, roughnessMap, roughness: 1, metalness: 0, normalScale: 0.5, envMapIntensity: 0.14
-    }));
+    this.mesh = new THREE.Mesh(geo, regolithMat());
     this.mesh.name = "Regolith berm";
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
@@ -96,5 +100,136 @@ export class Berm {
     uv.needsUpdate = true;
     this.mesh.geometry.computeVertexNormals();
     this.mesh.geometry.computeBoundingSphere();
+  }
+}
+
+export interface MoundOptions {
+  center: THREE.Vector3;
+  /** half-length and half-width of the shell it covers, and the shell's top above `center` */
+  halfX: number;
+  halfZ: number;
+  top: number;
+  /** direction of the airlock left clear [rad], from +x toward +z */
+  door: number;
+}
+
+const RINGS = 16;
+const SPOKES = 72;
+
+/** Raw regolith heaped over a pressure shell, notched where the airlock comes out. */
+function moundGeometry(opts: MoundOptions, thickness: number, sampleHeight: (x: number, z: number) => number): THREE.BufferGeometry {
+  const count = (RINGS + 1) * (SPOKES + 1);
+  const position = new Float32Array(count * 3);
+  const uv = new Float32Array(count * 2);
+  const { center, halfX, halfZ, top, door } = opts;
+  for (let i = 0; i <= RINGS; i++) {
+    const s = i / RINGS;
+    for (let j = 0; j <= SPOKES; j++) {
+      const a = (j / SPOKES) * Math.PI * 2;
+      const away = Math.atan2(Math.sin(a - door), Math.cos(a - door));
+      const lump = 1 + 0.05 * noise.noise(Math.cos(a) * 2.1 + center.x, Math.sin(a) * 2.1 + center.z);
+      const reach = s * lump * (1 - 0.3 * Math.exp(-((away / 0.42) ** 2)));
+      const x = center.x + Math.cos(a) * reach * (halfX + thickness * 1.5);
+      const z = center.z + Math.sin(a) * reach * (halfZ + thickness * 1.5);
+      const rise = (top + thickness) * (1 - s ** 3.2) ** 0.8 * (1 + 0.04 * noise.noise(x * 0.5, z * 0.5) * (1 - s));
+      // Full height stands on the graded floor; the toe meets the ground it reaches.
+      const y = (center.y * (1 - s) + sampleHeight(x, z) * s) + rise - (i === RINGS ? 0.12 : 0);
+      const k = i * (SPOKES + 1) + j;
+      position.set([x, y, z], k * 3);
+      uv.set([x / 240 + 0.5, 0.5 - z / 240], k * 2);
+    }
+  }
+  const index: number[] = [];
+  for (let i = 0; i < RINGS; i++) {
+    for (let j = 0; j < SPOKES; j++) {
+      const a = i * (SPOKES + 1) + j;
+      const b = a + SPOKES + 1;
+      index.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export interface SiteWorksOptions {
+  /** landing-zone centres, nearest first; the first may be an existing pad */
+  zones: readonly THREE.Vector3[];
+  zoneRadius: number;
+  /** zones that already have a surface and lander of their own */
+  existingPads?: number;
+  /** what the berms shield */
+  toward: THREE.Vector3;
+  habitat: MoundOptions;
+  sampleHeight: (x: number, z: number) => number;
+}
+
+/**
+ * The plant's site preparation: landing zones behind their ejecta berms, and
+ * the habitat's regolith cover. Built on first use, so a case without site
+ * works costs nothing.
+ */
+export class SiteWorks {
+  readonly group = new THREE.Group();
+  private readonly zones: Array<{ group: THREE.Group; berm: Berm }> = [];
+  private mound: THREE.Mesh | null = null;
+  private thickness = 0;
+
+  constructor(private readonly opts: SiteWorksOptions) {
+    this.group.name = "Site preparation";
+  }
+
+  apply(zoneCount: number, bermHeight: number, coverThickness: number): void {
+    for (let i = 0; i < this.opts.zones.length; i++) {
+      if (i < zoneCount) {
+        const zone = (this.zones[i] ??= this.buildZone(i));
+        zone.berm.setHeight(bermHeight);
+      }
+      const built = this.zones[i];
+      if (built !== undefined) built.group.visible = i < zoneCount;
+    }
+    if (coverThickness > 0 && coverThickness !== this.thickness) {
+      const geometry = moundGeometry(this.opts.habitat, coverThickness, this.opts.sampleHeight);
+      if (this.mound === null) {
+        this.mound = new THREE.Mesh(geometry, regolithMat());
+        this.mound.name = "Habitat regolith cover";
+        this.mound.castShadow = true;
+        this.mound.receiveShadow = true;
+        this.group.add(this.mound);
+      } else {
+        this.mound.geometry.dispose();
+        this.mound.geometry = geometry;
+      }
+      this.thickness = coverThickness;
+    }
+    if (this.mound !== null) this.mound.visible = coverThickness > 0;
+  }
+
+  private buildZone(i: number): { group: THREE.Group; berm: Berm } {
+    const { zones, zoneRadius, toward, sampleHeight } = this.opts;
+    const center = zones[i]!;
+    const group = new THREE.Group();
+    const facing = Math.atan2(toward.z - center.z, toward.x - center.x);
+    const reach = zoneRadius + 2.6;
+    const berm = new Berm({
+      center, radiusX: reach, radiusZ: reach, from: facing - 1.05, to: facing + 1.05, segments: 48, sampleHeight
+    });
+    group.add(berm.mesh);
+    if (i >= (this.opts.existingPads ?? 0)) {
+      // The cut's rim, and the raked floor inside it.
+      const rim = new Berm({ center, radiusX: zoneRadius, radiusZ: zoneRadius, segments: 56, spread: 2.2, sampleHeight });
+      rim.setHeight(0.34);
+      const floor = makeScuffedRegolith(zoneRadius * 1.9, zoneRadius * 1.9, 71 + i, 0.5);
+      floor.position.set(center.x, sampleHeight(center.x, center.z) + 0.09, center.z);
+      const lander = makeLander();
+      lander.position.set(center.x, sampleHeight(center.x, center.z), center.z);
+      lander.rotation.y = i * 1.7;
+      group.add(rim.mesh, floor, lander);
+    }
+    this.group.add(group);
+    return { group, berm };
   }
 }

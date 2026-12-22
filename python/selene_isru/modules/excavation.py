@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from ..constants import c
@@ -40,6 +41,7 @@ def simulate_excavation(params: dict[str, Any], x_o2_effective: float | None = N
     fleet = excavator_fleet(params, soil_moved_kg_per_day)
     overburden_kg_per_day = params["targetKgPerDay"] * overburden_per_kg
 
+    groundwork_kg_per_day = (fleet["count"] + math.floor(params["nPrepExcavators"])) * fleet["kgPerDayEach"]
     return {
         "cuttingForceN": cutting_force_n,
         "mechPowerW": mech_power_w,
@@ -54,5 +56,6 @@ def simulate_excavation(params: dict[str, Any], x_o2_effective: float | None = N
         "excavatorKgPerDay": fleet["kgPerDayEach"],
         # Before the first ore, the whole fleet strips the cover over the first
         # stripAheadDays of mining (Kleinhenz & Paz 2020 strip the whole pit).
-        "initialStripDays": (params["stripAheadDays"] * overburden_kg_per_day) / (fleet["count"] * fleet["kgPerDayEach"]),
+        "groundworkKgPerDay": groundwork_kg_per_day,
+        "initialStripDays": (params["stripAheadDays"] * overburden_kg_per_day) / groundwork_kg_per_day,
     }

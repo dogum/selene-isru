@@ -9,6 +9,9 @@ import {
   loadScale,
   powerLineOpacity,
   radiatorWingScale,
+  habitatCoverThickness,
+  landingBermHeight,
+  landingZoneCount,
   reactorBermHeight,
   receiverGlow,
   reserveFillFraction,
@@ -30,7 +33,7 @@ import {
   makeTerrain,
   makeTerrainHeightSampler
 } from "./shared";
-import { Berm } from "./earthworks";
+import { Berm, SiteWorks } from "./earthworks";
 import { facetHeight, polarRelief, rimRelief } from "./geology";
 import { PlantHardware, placeChassis } from "./plantHardware";
 import { CryoVapor, DustBurst, PlantParticles } from "./plantParticles";
@@ -98,6 +101,7 @@ export class PolarDiorama implements Diorama {
   private lines: THREE.Mesh[] = [];
   private hardware: THREE.InstancedMesh;
   private reactorBerm: Berm;
+  private siteWorks: SiteWorks;
   private tentWisps = new PlantParticles(3, SCENE_COLORS.cryo);
   private dust: DustBurst;
   private cryoVapor: CryoVapor;
@@ -330,6 +334,13 @@ export class PolarDiorama implements Diorama {
     });
     this.reactorBerm.mesh.visible = false;
     this.group.add(this.reactorBerm.mesh);
+    this.siteWorks = new SiteWorks({
+      zones: [new THREE.Vector3(20, 0, -17), new THREE.Vector3(-1, 0, -26), new THREE.Vector3(3, 0, 21)],
+      zoneRadius: 5.6, existingPads: 0, toward: TENTS_POS,
+      habitat: { center: new THREE.Vector3(HABITAT_POS.x, groundAt(HABITAT_POS), HABITAT_POS.z), halfX: 4.4, halfZ: 3, top: 5.4, door: Math.PI / 2 },
+      sampleHeight: this.sampleTriangles
+    });
+    this.group.add(this.siteWorks.group);
 
     this.equipment = {
       excavator: this.excavator,
@@ -354,6 +365,7 @@ export class PolarDiorama implements Diorama {
     const berm = reactorBermHeight(params, result);
     this.reactorBerm.mesh.visible = berm > 0;
     if (berm > 0) this.reactorBerm.setHeight(berm);
+    this.siteWorks.apply(landingZoneCount(result), landingBermHeight(params), habitatCoverThickness(params));
 
     const radius = beamRadius(result.power.beamedFloorPowerW);
     this.setBeamState(radius > 0, radius, ms, tweens);

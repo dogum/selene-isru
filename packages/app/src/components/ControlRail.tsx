@@ -51,18 +51,18 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
 
-  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm } = params;
+  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM } = params;
   // Custom Site plans the MRE plant only, so its rail has no process switch.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
   const groups = useMemo(() => {
-    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm };
+    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
       .filter((group) => !(customWorkspace && group.id === "oxygen-process"))
       .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams) }));
-  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, customWorkspace, streamKey]);
+  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.
@@ -257,6 +257,7 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
             <StorageModeControls stream={showMode("storageStream")} heat={showMode("cryoControlMode")} />
           )}
           {group.id === "campaign" && showMode("deploymentManifest") && <CampaignModeControls />}
+          {group.id === "site-prep" && showMode("sitePrepTiming") && <SitePrepControls />}
           {group.id === "refuel" && showMode("refuelDemand") && <RefuelModeControls />}
           {group.id === "power" && (showMode("fissionConverter") || showMode("fissionSiting") || showMode("cableForm") || showMode("powerStrings")) && (
             <FissionConverterControls
@@ -465,6 +466,27 @@ function CampaignModeControls(): React.JSX.Element {
           <option value="shared">SHARED (MASS SHARE)</option>
         </select>
       </label>
+    </div>
+  );
+}
+
+function SitePrepControls(): React.JSX.Element {
+  const timing = useStore((s) => s.params.sitePrepTiming);
+  const setParam = useStore((s) => s.setParam);
+
+  return (
+    <div className="rail-mode-grid">
+      <label>
+        <span>SITE WORKS TIMING</span>
+        <select value={timing} onChange={(event) => setParam("sitePrepTiming", event.target.value as typeof timing)}>
+          <option value="before">BEFORE THE FIRST PRODUCT</option>
+          <option value="alongside">ALONGSIDE PRODUCTION</option>
+        </select>
+      </label>
+      <p className="rail-mode-note">
+        The plant&apos;s own excavators cut landing zones, heap berms against rocket ejecta, and pile raw regolith over the
+        habitat. {timing === "before" ? "Production waits for them if they outlast commissioning." : "They use only the capacity mining leaves."}
+      </p>
     </div>
   );
 }

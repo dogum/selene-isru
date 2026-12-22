@@ -499,6 +499,34 @@ export const PHYSICAL_CONSTANTS = {
     "description": "Density of regolith heaped in a berm",
     "source": "Gelino et al. 2026 (NTRS 20260000624), Lunar Innovation Park site plan: 1.4 g/cm^3 for berms"
   },
+  "betaBermDeg": {
+    "value": 52,
+    "unit": "deg",
+    "kind": "physical",
+    "description": "Side slope of a compacted regolith berm",
+    "source": "Gelino et al. 2026, Lunar Innovation Park: site preparation (NTRS 20260000624): 52 deg, from Heiken et al. 1991"
+  },
+  "betaRampDeg": {
+    "value": 20,
+    "unit": "deg",
+    "kind": "physical",
+    "description": "Slope of a berm's end ramps",
+    "source": "Gelino et al. 2026, Lunar Innovation Park: site preparation (NTRS 20260000624): 20 deg"
+  },
+  "wBermCrestM": {
+    "value": 1,
+    "unit": "m",
+    "kind": "physical",
+    "description": "Crest width of a landing berm",
+    "source": "Gelino et al. 2026, Lunar Innovation Park: site preparation (NTRS 20260000624): 1 m, so excavators can compact it"
+  },
+  "ejectaAngleDeg": {
+    "value": 3,
+    "unit": "deg",
+    "kind": "physical",
+    "description": "Ejecta angle expected from a lander's plume",
+    "source": "Immer et al. 2011, Icarus 214(1):46-52, Apollo video photogrammetry, as used by Gelino et al. 2026"
+  },
   "fBeamSpotFill": {
     "value": 1.02,
     "unit": "1",
@@ -2365,6 +2393,94 @@ export const PARAM_META = {
     "description": "Deployment lander charging",
     "source": "model switch"
   },
+  "sitePrepTiming": {
+    "value": "before",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Site works before the first product, or alongside production on the fleet's spare capacity",
+    "source": "model switch"
+  },
+  "nLandingZones": {
+    "value": 0,
+    "min": 0,
+    "max": 12,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Prepared landing zones, each cut from regolith with its own ejecta berm",
+    "source": "model switch; Gelino et al. 2026, Lunar Innovation Park: site preparation (NTRS 20260000624) plans six, one per lander"
+  },
+  "dLanderM": {
+    "value": 5,
+    "min": 3,
+    "max": 15,
+    "unit": "m",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Lander diameter a landing zone is cut for",
+    "source": "Gelino et al. 2026, Lunar Innovation Park: site preparation (NTRS 20260000624): 5 m"
+  },
+  "aLandingM": {
+    "value": 5,
+    "min": 1,
+    "max": 50,
+    "unit": "m",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Landing accuracy, the largest miss from a zone's centre",
+    "source": "Gelino et al. 2026, Lunar Innovation Park: site preparation (NTRS 20260000624): 5 m, with landing aids"
+  },
+  "zLandingZoneM": {
+    "value": 0.8,
+    "min": 0,
+    "max": 2.5,
+    "unit": "m",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Depth a landing zone is cut below grade",
+    "source": "Gelino et al. 2026, Lunar Innovation Park: site preparation (NTRS 20260000624): 0.8 m"
+  },
+  "hLandingBermM": {
+    "value": 2.5,
+    "min": 0.5,
+    "max": 8,
+    "unit": "m",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Height of a landing zone's ejecta berm",
+    "source": "Gelino et al. 2026, Lunar Innovation Park: site preparation (NTRS 20260000624): 2.5 m"
+  },
+  "tHabitatCoverM": {
+    "value": 0,
+    "min": 0,
+    "max": 5,
+    "unit": "m",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Raw regolith piled over the habitat, in a uniform layer",
+    "source": "model switch; NASA SBIR/STTR FY26-27 BAA Appendix 26B-I, softgoods habitats subtopic: 2-3 m"
+  },
+  "dHabitatM": {
+    "value": 8,
+    "min": 3,
+    "max": 20,
+    "unit": "m",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Diameter of the hemispherical habitat the regolith covers",
+    "source": "design assumption: an inflatable habitat about 8 m across"
+  },
+  "nPrepExcavators": {
+    "value": 0,
+    "min": 0,
+    "max": 50,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Extra excavators landed for the site works",
+    "source": "model switch"
+  },
   "refuelDemand": {
     "value": "none",
     "unit": "mode",
@@ -3046,6 +3162,15 @@ export const DEFAULTS = {
   "plantAvailability": 0.9,
   "sparesFracPerYear": 0.1,
   "deploymentManifest": "dedicated",
+  "sitePrepTiming": "before",
+  "nLandingZones": 0,
+  "dLanderM": 5,
+  "aLandingM": 5,
+  "zLandingZoneM": 0.8,
+  "hLandingBermM": 2.5,
+  "tHabitatCoverM": 0,
+  "dHabitatM": 8,
+  "nPrepExcavators": 0,
   "refuelDemand": "none",
   "sortiesPerYear": 1,
   "MdryReusable": 5917,

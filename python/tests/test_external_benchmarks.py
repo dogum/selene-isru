@@ -17,6 +17,7 @@ from selene_isru import (
     fission_efficiency,
     fission_shield_kg,
     horizon_km,
+    landing_zone_geometry,
     reactor_earthwork_kg,
     line_efficiency,
     nuclear_mass_at_kwe,
@@ -320,6 +321,17 @@ def test_buried_reactor_hole_v030() -> None:
     run = simulate({"fissionSiting": "buried", "dSeparationKm": 0.1})
     assert run["excavation"]["reactorEarthworkDays"] < DEFAULTS["commissioningDays"]
     assert run["campaign"]["firstProductDay"] == DEFAULTS["commissioningDays"]
+
+
+def test_landing_zone_reproduces_nasa_site_plan_v035() -> None:
+    row = item("nasa-lunar-innovation-park")
+    i = row["inputs"]
+    zone = landing_zone_geometry(DEFAULTS)
+    assert zone["zoneDiameterM"] == i["zoneDiameterM"]
+    assert zone["spacingM"] == pytest.approx(i["zoneSpacingM"], rel=0.001)
+    assert zone["ejectaAngleDeg"] == pytest.approx(row["expected"], rel=0.01)
+    # The plan sized the cut to fill the berm; nothing here was fitted to that.
+    assert zone["bermM3"] == pytest.approx(zone["cutM3"], rel=0.01)
 
 
 def test_reactor_berm_from_nasa_shield_layouts_v034() -> None:

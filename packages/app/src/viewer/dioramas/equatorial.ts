@@ -10,6 +10,9 @@ import {
   padTileFraction,
   powerLineOpacity,
   radiatorWingScale,
+  habitatCoverThickness,
+  landingBermHeight,
+  landingZoneCount,
   reactorBermHeight,
   reserveFillFraction,
   shieldSectionCount,
@@ -35,7 +38,7 @@ import {
   materialsOf,
   roundedBox
 } from "./shared";
-import { Berm } from "./earthworks";
+import { Berm, SiteWorks } from "./earthworks";
 import { facetHeight } from "./geology";
 import { PlantHardware, haulLoad, landingSector, placeChassis } from "./plantHardware";
 import { CryoVapor, DustBurst } from "./plantParticles";
@@ -88,6 +91,7 @@ export class EquatorialDiorama implements Diorama {
   private lines: THREE.Mesh[] = [];
   private hardware: THREE.InstancedMesh;
   private reactorBerm: Berm;
+  private siteWorks: SiteWorks;
   private hotLine = new THREE.Group();
   private dust: DustBurst;
   private sampleTerrain: (x: number, z: number) => number;
@@ -419,6 +423,13 @@ export class EquatorialDiorama implements Diorama {
     });
     this.reactorBerm.mesh.visible = false;
     this.group.add(this.reactorBerm.mesh);
+    this.siteWorks = new SiteWorks({
+      zones: [PAD_POS, new THREE.Vector3(8, 0, -46), new THREE.Vector3(54, 0, -30)],
+      zoneRadius: 8.2, existingPads: 1, toward: REACTOR_POS,
+      habitat: { center: new THREE.Vector3(HABITAT_POS.x, groundAt(HABITAT_POS), HABITAT_POS.z), halfX: 4.6, halfZ: 3, top: 5.3, door: Math.PI / 2 },
+      sampleHeight: this.sampleTriangles
+    });
+    this.group.add(this.siteWorks.group);
 
     this.equipment = {
       excavator: this.excavator,
@@ -503,6 +514,7 @@ export class EquatorialDiorama implements Diorama {
     const berm = reactorBermHeight(params, result);
     this.reactorBerm.mesh.visible = berm > 0;
     if (berm > 0) this.reactorBerm.setHeight(berm);
+    this.siteWorks.apply(landingZoneCount(result), landingBermHeight(params), habitatCoverThickness(params));
     this.architecture = arch;
     const nuclear = this.powerAsset.node("Power_NuclearRoot");
     const solar = this.powerAsset.node("Power_SolarRoot");

@@ -56,21 +56,24 @@ export function CampaignPanel(): React.JSX.Element {
     };
   }, [timeline, campaign.campaignEndDay, width, margin.left, margin.right, margin.top, margin.bottom]);
 
-  // The fleet digs a buried reactor's hole or raises its berm, then strips the first overburden; production
+  // The fleet prepares the site, digs a buried reactor's hole or raises its berm, then strips the first overburden; production
   // waits for that groundwork when it outlasts commissioning (the engine's firstProductDay).
   const { initialStripDays, reactorEarthworkDays } = result.excavation;
+  const sitePrepDays = params.sitePrepTiming === "before" ? (result.sitePrep.days ?? 0) : 0;
   const groundworkDays = campaign.firstProductDay - campaign.deploymentDays;
   const groundworkSets = groundworkDays > params.commissioningDays;
   const bermed = params.fissionSiting === "berm";
-  const groundworkLabel =
-    reactorEarthworkDays > 0 && initialStripDays > 0 ? "DIG AND STRIP" : reactorEarthworkDays > 0 ? (bermed ? "RAISE REACTOR BERM" : "DIG REACTOR HOLE") : "STRIP OVERBURDEN";
   const earthwork = bermed ? "raising the reactor's berm" : "digging the reactor's hole";
+  const tasks = [
+    ...(sitePrepDays > 0 ? [{ label: "PREPARE SITE", prose: "preparing the site" }] : []),
+    ...(reactorEarthworkDays > 0 ? [{ label: bermed ? "RAISE REACTOR BERM" : "DIG REACTOR HOLE", prose: earthwork }] : []),
+    ...(initialStripDays > 0 ? [{ label: "STRIP OVERBURDEN", prose: "stripping the first overburden" }] : [])
+  ];
+  const groundworkLabel = tasks.length === 1 ? tasks[0]!.label : sitePrepDays > 0 ? "GROUNDWORK" : "DIG AND STRIP";
   const groundworkProse =
-    reactorEarthworkDays > 0 && initialStripDays > 0
-      ? `${Math.round(groundworkDays)} days ${earthwork} and stripping the first overburden`
-      : reactorEarthworkDays > 0
-        ? `${Math.round(groundworkDays)} days ${earthwork}`
-        : `a ${Math.round(groundworkDays)}-day initial overburden strip`;
+    tasks.length === 1 && initialStripDays > 0
+      ? `a ${Math.round(groundworkDays)}-day initial overburden strip`
+      : `${Math.round(groundworkDays)} days ${tasks.map((task) => task.prose).join(tasks.length > 2 ? ", " : " and ").replace(/, (?=[^,]*$)/, ", and ")}`;
 
   const phases = [
     { id: "deploy", label: "DEPLOY", from: 0, to: campaign.deploymentDays },
@@ -209,6 +212,11 @@ export function CampaignPanel(): React.JSX.Element {
           <div>DEPLOYMENT <b className="num">{formatQtyText(campaign.deploymentDays, "days")}</b></div>
           <div>FIRST PRODUCT <b className="num">DAY {Math.round(campaign.firstProductDay)}</b></div>
           <div>CAMPAIGN END <b className="num">DAY {Math.round(campaign.campaignEndDay)}</b></div>
+          {result.sitePrep.movedKg > 0 && (
+            <div>
+              SITE WORKS <b className="num">{formatQtyText(result.sitePrep.movedKg, "kg")} · {result.sitePrep.days === null ? "never finished" : `${formatQtyText(result.sitePrep.days, "days")}${params.sitePrepTiming === "alongside" ? " alongside" : ""}`}</b>
+            </div>
+          )}
           <div>SPARES <b className="num">{formatQtyText(campaign.resupplyKgPerYear, "kg/yr")}</b></div>
           {campaign.feedKgPerYear > 0 && (
             <div>IMPORTED CO₂ FEED <b className="num">{formatQtyText(campaign.feedKgPerYear, "kg/yr")}</b></div>

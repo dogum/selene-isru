@@ -412,6 +412,26 @@ def test_fission_shield_scales_with_power_v021() -> None:
     assert fixed["power"]["shieldMassKg"] == V021_FISSION["MshieldKg"]
 
 
+def test_site_preparation_v035() -> None:
+    # New and deliberate: landing zones, ejecta berms, and habitat cover; off by default.
+    off = simulate({})
+    assert off["sitePrep"]["movedKg"] == 0
+    works = {"nLandingZones": 1, "tHabitatCoverM": 2.5}
+    mre = simulate(works)
+    assert_rel(mre["sitePrep"]["zoneCutKg"] / 1000, 254.5, 0.001)
+    assert_rel(mre["sitePrep"]["movedKg"] / 1000, 813.9, 0.001)
+    # Two excavators need 150 days; the polar plant's 17 finish inside commissioning.
+    assert_rel(mre["sitePrep"]["days"], 149.6, 0.001)
+    assert mre["campaign"]["firstProductDay"] == mre["sitePrep"]["days"]
+    assert_rel(mre["campaign"]["paybackDays"], 360.4, 0.001)
+    assert_rel(simulate({**works, "site": "polar"})["sitePrep"]["days"], 17.61, 0.001)
+    # Ten extra 66 kg excavators buy the delay back for 0.66 t landed.
+    crewed = simulate({**works, "nPrepExcavators": 10})
+    assert crewed["campaign"]["firstProductDay"] == DEFAULTS["commissioningDays"]
+    assert_rel(crewed["logistics"]["totalInfraMassKg"] - off["logistics"]["totalInfraMassKg"], 660, 1e-6)
+    assert_rel(simulate({**works, "sitePrepTiming": "alongside"})["sitePrep"]["days"], 817.6, 0.001)
+
+
 def test_reactor_berm_v034() -> None:
     # New and deliberate: a third siting. Its shield stops shrinking past 200 m and grows as a surface one inside it.
     berm = simulate({"fissionSiting": "berm", "dSeparationKm": 0.2})

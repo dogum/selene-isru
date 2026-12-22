@@ -99,6 +99,10 @@ export function parseParams(query: string): Partial<SimParams> {
       if (raw === "mre" || raw === "ilmenite") {
         patch[key] = raw;
       }
+    } else if (key === "sitePrepTiming") {
+      if (raw === "before" || raw === "alongside") {
+        patch[key] = raw;
+      }
     } else if (key === "deploymentManifest") {
       if (raw === "dedicated" || raw === "shared") {
         patch[key] = raw;

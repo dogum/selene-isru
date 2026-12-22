@@ -117,6 +117,19 @@ const ILMENITE_CONFIG: Record<string, AssetConfig> = {
   }
 };
 
+function landingZoneMetrics(r: SimResult): Array<{ label: string; value: string }> {
+  if (r.sitePrep.landingZones === 0) return [];
+  return [
+    { label: "Prepared zones", value: `${r.sitePrep.landingZones} × ${formatQtyText(r.sitePrep.landingZoneDiameterM, "m")}` },
+    { label: "Ejecta stopped below", value: `${r.sitePrep.ejectaAngleDeg.toFixed(1)}°` }
+  ];
+}
+
+function habitatCoverMetrics(r: SimResult, p: SimParams): Array<{ label: string; value: string }> {
+  if (r.sitePrep.habitatCoverKg === 0) return [];
+  return [{ label: "Raw regolith cover", value: `${formatQtyText(p.tHabitatCoverM, "m")} · ${formatQtyText(r.sitePrep.habitatCoverKg, "kg")}` }];
+}
+
 const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
   excavator: {
     id: "EX-01",
@@ -257,7 +270,8 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
       { label: "Missions", value: formatQtyText(r.logistics.nMissions, "msn", 0) },
       { label: "Payload per mission", value: formatQtyText(r.logistics.payloadPerMissionKg, "kg") },
       { label: "Pads per year", value: formatQtyText(r.construction.padsPerYear, "pads/yr", 2) },
-      { label: "Joint utilization", value: `${(r.construction.padJointUtilization * 100).toFixed(1)}%` }
+      { label: "Joint utilization", value: `${(r.construction.padJointUtilization * 100).toFixed(1)}%` },
+      ...landingZoneMetrics(r)
     ]
   },
   habitat: {
@@ -276,7 +290,8 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
       { label: "Shield design", value: formatQtyText(r.construction.shieldDesignM, "m", 2) },
       { label: "Full-balance shield", value: formatQtyText(r.construction.shieldFullBalanceM, "m", 2) },
       { label: "Time to shield", value: formatQtyText(r.construction.daysToShieldHabitat, "days") },
-      { label: "Roof area", value: formatQtyText(p.areaHabRoof, "m²") }
+      { label: "Roof area", value: formatQtyText(p.areaHabRoof, "m²") },
+      ...habitatCoverMetrics(r, p)
     ]
   }
 };
@@ -423,7 +438,9 @@ const POLAR_CONFIG: Record<string, AssetConfig> = {
     metrics: (r, p) => [
       { label: "Slag for shielding", value: formatQtyText(r.construction.slagPerYearT, "t/yr") },
       { label: "Landed infra", value: formatQtyText(r.logistics.totalInfraMassKg, "kg") },
-      { label: "Product reserve", value: formatQtyText(p.reserveDays, "days", 2) }
+      { label: "Product reserve", value: formatQtyText(p.reserveDays, "days", 2) },
+      ...habitatCoverMetrics(r, p),
+      ...landingZoneMetrics(r)
     ]
   }
 };
