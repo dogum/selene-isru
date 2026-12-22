@@ -52,7 +52,7 @@ def material_ledger(
             ),
             _balance("water-electrolysis", "Water electrolysis", ilmenite["waterKgPerDay"], production["o2KgPerDay"] + ilmenite["hydrogenRecycleKgPerDay"]),
         ])
-    elif params["site"] == "equatorial":
+    elif params["site"] != "polar":
         flows.extend([
             {"material": "regolith", "from": "terrain", "to": "mre", "kgPerDay": production["regolithKgPerDay"]},
             {"material": "oxygen", "from": "mre", "to": "product-storage", "kgPerDay": production["o2KgPerDay"]},

@@ -63,8 +63,8 @@ function explainKpi(key: KpiKey, params: ReturnType<typeof useStore.getState>["p
     case "power":
       return {
         title: "Continuous grid power",
-        equation: "P = target × SEC × 3.6 MJ/kWh ÷ 86,400 s/day",
-        substitution: `${formatQtyText(params.targetKgPerDay, "kg/day")} × ${formatQtyText(result.energy.secTotal_kWhPerKg, "kWh/kg", 4)} = ${formatQtyText(result.energy.gridPowerW, "W")}`,
+        equation: `P = target × SEC × 3.6 MJ/kWh ÷ 86,400 s/day${result.energy.outpostPowerW > 0 ? " + camp load" : ""}`,
+        substitution: `${formatQtyText(params.targetKgPerDay, "kg/day")} × ${formatQtyText(result.energy.secTotal_kWhPerKg, "kWh/kg", 4)}${result.energy.outpostPowerW > 0 ? ` + ${formatQtyText(result.energy.outpostPowerW, "W")} camp` : ""} = ${formatQtyText(result.energy.gridPowerW, "W")}`,
         maturity: "Derived from active process SEC",
         caveat: "Excludes startup, transient duty cycles, redundancy, and availability margins."
       };

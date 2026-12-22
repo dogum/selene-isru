@@ -64,6 +64,20 @@ const PAD_POS = new THREE.Vector3(30, 0, -18);
 const TANKS_POS = new THREE.Vector3(2, 0, -18);
 const STATION_POS = new THREE.Vector3(-30, 0, -22);
 const HABITAT_POS = new THREE.Vector3(18, 0, 16);
+/** What a site changes about the shared soil-oxygen scene. */
+export interface SoilSiteLayout {
+  /** ground before the benches are graded: height for (x, z) from the base noise */
+  relief?: (x: number, z: number, h: number) => number;
+  /** landing zone spots after the pad itself */
+  zones: readonly [THREE.Vector3, THREE.Vector3];
+  /** level benches for equipment the site adds, at their own height or that of `level` */
+  benches?: ReadonlyArray<{ position: THREE.Vector3; radius: number; level?: THREE.Vector3 }>;
+}
+
+const EQUATORIAL_LAYOUT: SoilSiteLayout = {
+  zones: [new THREE.Vector3(8, 0, -46), new THREE.Vector3(54, 0, -30)]
+};
+
 const PAD_TILES = 16;
 const SLAG_DROP_CAP = 18;
 
@@ -79,7 +93,7 @@ export class EquatorialDiorama implements Diorama {
   private castingAsset: EquatorialEquipmentAsset;
   private landingAsset: EquatorialEquipmentAsset;
   private cryoAsset: EquatorialEquipmentAsset;
-  private powerAsset: EquatorialEquipmentAsset;
+  protected powerAsset: EquatorialEquipmentAsset;
   private habitatAsset: EquatorialEquipmentAsset;
   private heatRibbonMat: THREE.ShaderMaterial;
   private bricks: THREE.InstancedMesh;
@@ -95,8 +109,8 @@ export class EquatorialDiorama implements Diorama {
   private siteWorks: SiteWorks;
   private hotLine = new THREE.Group();
   private dust: DustBurst;
-  private sampleTerrain: (x: number, z: number) => number;
-  private sampleTriangles: (x: number, z: number) => number;
+  protected sampleTerrain: (x: number, z: number) => number;
+  protected sampleTriangles: (x: number, z: number) => number;
   private slagStart = new THREE.Vector3();
   private slagEnd = new THREE.Vector3();
 
@@ -117,25 +131,28 @@ export class EquatorialDiorama implements Diorama {
   private readonly brickCap: number;
   private readonly panelCap: number;
 
-  constructor(quality: QualityProfile, onAssetReady: () => void = () => undefined) {
+  constructor(quality: QualityProfile, onAssetReady: () => void = () => undefined, layout = EQUATORIAL_LAYOUT) {
     this.brickCap = quality.brickCap;
     this.panelCap = quality.panelCap;
     const detail = quality.detailLevel;
 
     // Terrain and all equipment use the same deterministic height function. Every
     // fixed facility receives a compact graded bench with natural shoulders.
-    const ungradedHeight = makeTerrainHeightSampler();
+    const relief = layout.relief ?? ((_x: number, _z: number, h: number) => h);
+    const ungradedHeight = makeTerrainHeightSampler({ carve: relief });
     const grades = [
       { position: REACTOR_POS, radius: 7.2, y: ungradedHeight(REACTOR_POS.x, REACTOR_POS.z) },
       { position: YARD_POS, radius: 7.4, y: ungradedHeight(YARD_POS.x, YARD_POS.z) },
       { position: PAD_POS, radius: 10.2, y: ungradedHeight(PAD_POS.x, PAD_POS.z) },
       { position: TANKS_POS, radius: 8.0, y: ungradedHeight(TANKS_POS.x, TANKS_POS.z) },
       { position: STATION_POS, radius: 10.2, y: ungradedHeight(STATION_POS.x, STATION_POS.z) },
-      { position: HABITAT_POS, radius: 9.8, y: ungradedHeight(HABITAT_POS.x, HABITAT_POS.z) }
+      { position: HABITAT_POS, radius: 9.8, y: ungradedHeight(HABITAT_POS.x, HABITAT_POS.z) },
+      ...(layout.benches ?? []).map(({ position, radius, level = position }) => ({ position, radius, y: ungradedHeight(level.x, level.z) }))
     ];
     const terrainOpts = {
       segments: quality.terrainSegments,
       carve: (x: number, z: number, h: number) => {
+        h = relief(x, z, h);
         const e = Math.hypot((x - TRENCH_CENTER.x) / TRENCH_RX, (z - TRENCH_CENTER.z) / TRENCH_RZ);
         const d = Math.abs(e - 1);
         if (d < 0.45) {
@@ -425,7 +442,7 @@ export class EquatorialDiorama implements Diorama {
     this.reactorBerm.mesh.visible = false;
     this.group.add(this.reactorBerm.mesh);
     this.siteWorks = new SiteWorks({
-      zones: [PAD_POS, new THREE.Vector3(8, 0, -46), new THREE.Vector3(54, 0, -30)],
+      zones: [PAD_POS, ...layout.zones],
       zoneRadius: 8.2, existingPad: 0, padOrder: [1, 2, 0], toward: REACTOR_POS,
       habitat: { center: new THREE.Vector3(HABITAT_POS.x, groundAt(HABITAT_POS), HABITAT_POS.z), halfX: 4.6, halfZ: 3, top: 5.3, door: Math.PI / 2 },
       sampleHeight: this.sampleTriangles
@@ -688,6 +705,11 @@ export class EquatorialDiorama implements Diorama {
     this.applyEquipmentVisualState(true);
   }
 
+  /** Whether the hub's own tracking racks stand for the arrays; a site that draws its own hides them. */
+  protected racksShown(): boolean {
+    return true;
+  }
+
   private applyEquipmentVisualState(applyArchitecture = true): void {
     if (this.cryoAsset !== undefined) {
       for (let i = 1; i <= 8; i++) {
@@ -725,7 +747,7 @@ export class EquatorialDiorama implements Diorama {
         const suffix = String(i).padStart(2, "0");
         const rack = this.powerAsset.node(`Power_SolarRack_${suffix}`);
         if (rack !== null) {
-          rack.visible = i <= this.currentPanelRacks;
+          rack.visible = this.racksShown() && i <= this.currentPanelRacks;
         }
         const tracker = this.powerAsset.node(`Power_SolarTracker_${suffix}`);
         if (tracker !== null) {

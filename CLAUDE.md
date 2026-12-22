@@ -39,7 +39,7 @@ packages/app                 React 18 + Three.js frontend (Vite)
     bindings.ts                  SimResult → scene-parameter contract (tested)
     post.ts                      EffectComposer: GTAO, bloom, SMAA, output
     textures.ts                  procedural PBR maps + PMREM environment
-    dioramas/                    equatorial, polar, custom (dynamic planner) scenes
+    dioramas/                    equatorial, polar, ridge, custom (dynamic planner) scenes
     assets/                      GLB-backed hero equipment wrappers
   src/components/              control rail, KPI strip, panels, mobile shell, site-design
   src/site-design/             draft persistence, editor operations, perf budgeting
@@ -153,7 +153,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (230 vectors) plus
+`packages/engine/test/golden_vectors.json` (237 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -216,6 +216,18 @@ crossover found on it (`fissionCrossoverKw`); the chart draws the one and
 marks the other. Prefer that shape — export the shared term,
 consume it, test the agreement — over duplicating an expression into the UI.
 
+### Sites
+
+`site` is `equatorial`, `polar`, or `ridge` (the Moon Base). Two questions
+decide most branches, so ask the one you mean rather than naming a site:
+`minesSoil(site)` (equatorial and ridge run a soil plant) and
+`hasPolarLight(site)` (polar and ridge have an illumination fraction, not a day
+and night), both in `packages/app/src/lib/sites.ts`. Only the crater plant beams
+power, and only the equatorial plant offers ilmenite. Custom Site has no ridge
+environment (`SiteEnvironment` excludes it). `RidgeDiorama` extends
+`EquatorialDiorama` with a `SoilSiteLayout`, so a change to the shared plant
+shows at both.
+
 ### 4. Engine constraints
 
 - Zero runtime dependencies, pure ESM, strict TS (`exactOptionalPropertyTypes`,
@@ -260,7 +272,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~263 KB of ~279 KB. A ratchet
+The current build sits at ~269 KB of ~279 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -469,6 +481,7 @@ in `assets/ASSET_LICENSES.md`.
 | Sabatier plant mass on methane, NASA Mars block calibration, reactor-alone cross-check | v0.13 anchors in `regression.test.ts` / `test_regression.py`, `kleinhenz-paz-2017-sabatier-block` in `external-benchmarks.test.ts` |
 | Electrolysis balance of plant, NASA electrolyzer calibration, DOE PEM cross-check | v0.14 anchors in `regression.test.ts` / `test_regression.py`, `doe-pem-electrolysis-bop` in `external-benchmarks.test.ts` |
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
+| Moon Base ridge site: camp load on the plant's power, smaller landers, NASA phases, camp study's masses, rail, tour, scene counts | v0.38 anchors in `regression.test.ts` / `test_regression.py`, `colozza-2020-base-camp` in `external-benchmarks.test.ts`, `moon-base.test.tsx` |
 | Dust on the solar arrays: natural rate, landings by distance against NASA CR-4404, cleaning, pads stopping it, radiators left alone | v0.37 anchors in `regression.test.ts` / `test_regression.py`, `katzan-edwards-1991-landing-dust` in `external-benchmarks.test.ts`, `array-dust.test.tsx` |
 | Reusable landing pads by method: time, energy, and landed mass against the pad study's other systems, power warning, pads and zones sharing the scene | v0.36 anchors in `regression.test.ts` / `test_regression.py`, `metzger-autry-2022-landing-pads` in `external-benchmarks.test.ts`, `site-prep.test.tsx` |
 | Site preparation: landing zone and berm geometry against NASA's site plan, habitat cover, days by fleet, timing, extra excavators, rail and scene | v0.35 anchors in `regression.test.ts` / `test_regression.py`, `nasa-lunar-innovation-park` in `external-benchmarks.test.ts`, `site-prep.test.tsx` |
@@ -561,7 +574,7 @@ script run on a clean checkout at all.
   `model-power-strings-v031.md` → `model-stirling-te-v032.md` →
   `model-storage-beaming-v033.md` → `model-reactor-berm-v034.md` →
   `model-site-prep-v035.md` → `model-landing-pads-v036.md` →
-  `model-array-dust-v037.md`) is
+  `model-array-dust-v037.md` → `model-moon-base-v038.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -689,6 +702,9 @@ script run on a clean checkout at all.
 - [`docs/model-array-dust-v037.md`](docs/model-array-dust-v037.md) — the solar
   arrays sized for the dust they gather, naturally and from landings, checked
   against NASA CR-4404, and why radiators are left alone.
+- [`docs/model-moon-base-v038.md`](docs/model-moon-base-v038.md) — the third
+  site: the soil-oxygen plant and a crew camp on a sunlit polar ridge, smaller
+  cargo landers, and presets for NASA's Moon Base phases.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

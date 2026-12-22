@@ -875,6 +875,40 @@ describe("regression anchors", () => {
     expectRel(unseparated.ilmenite!.reactorMassKg / 1000, 20.62, 0.001);
   });
 
+  test("the Moon Base site and its camp (v0.38)", () => {
+    // New and deliberate: a third site; the other two do not move.
+    const base = simulate({ site: "ridge" });
+    const plant = simulate({ site: "ridge", outpostLoadKw: 0 });
+    expectRel(base.energy.gridPowerW / 1000, 1017.2, 0.001);
+    expectRel(base.energy.gridPowerW - plant.energy.gridPowerW, 28_050, 1e-9);
+    // The camp is not the oxygen's energy, and the ledger still closes with it.
+    expect(base.energy.secTotal_kWhPerKg).toBe(plant.energy.secTotal_kWhPerKg);
+    expect(base.energy.maxAbsResidualW).toBeLessThan(1e-3);
+    expect(base.energy.balances.map((balance) => balance.id)).toContain("supplemental-outpost");
+    expectRel(base.logistics.totalInfraMassKg / 1000, 52.14, 0.001);
+    expectRel(base.campaign.paybackDays!, 240.9, 0.001);
+    // Direct sun: no lasers or receivers to land.
+    expect(base.power.beamHardwareKg).toBe(0);
+    // It melts soil whatever the equatorial process says, and takes no ice.
+    const ilmenite = simulate({ site: "ridge", equatorialProcess: "ilmenite" });
+    expect(ilmenite.ilmenite).toBeNull();
+    expect(ilmenite.logistics.totalInfraMassKg).toBe(base.logistics.totalInfraMassKg);
+    // A camp elsewhere is ignored.
+    for (const site of ["equatorial", "polar"] as const) {
+      expect(simulate({ site, outpostLoadKw: 100 })).toEqual(simulate({ site }));
+    }
+  });
+
+  test("a smaller cargo lander lands more often for the same launch ratio (v0.38)", () => {
+    const large = simulate({ site: "ridge" });
+    const small = simulate({ site: "ridge", landerPayloadKg: 8000 });
+    expect(large.logistics.nMissions).toBe(1);
+    expect(small.logistics.nMissions).toBe(8);
+    expectRel(small.logistics.launchMassPerMissionKg / 8000, large.logistics.launchMassPerMissionKg / large.logistics.payloadPerMissionKg, 1e-9);
+    expect(large.logistics.launchMassPerMissionKg).toBe(DEFAULTS.M0leo);
+    expect(small.logistics.totalInfraMassKg).toBe(large.logistics.totalInfraMassKg);
+  });
+
   test("dust on the solar arrays (v0.37)", () => {
     // Deliberate: natural dust at Chang'e-3's rate is on by default; landings are off.
     const polar = simulate({ site: "polar" });

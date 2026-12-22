@@ -57,6 +57,7 @@ import {
   updatePlannerSnaps,
   updateSiteAsset
 } from "../site-design/editor";
+import { SITE_NAMES, type SiteMode } from "../lib/sites";
 
 export type ViewTab = "site" | "energy" | "mass" | "power" | "campaign" | "study";
 export type SheetDetent = "peek" | "half" | "full";
@@ -216,7 +217,7 @@ interface Store {
   /** local-only named study cases persisted in this browser */
   scenarioLibrary: StudyScenario[];
   ui: UiState;
-  enterAuthoredSite: (site: SiteEnvironment) => void;
+  enterAuthoredSite: (site: SiteMode) => void;
   enterCustomSite: () => void;
   setCustomEnvironment: (environment: SiteEnvironment) => void;
   setCustomViewMode: (viewMode: SiteViewMode) => void;
@@ -422,7 +423,7 @@ function evaluateCustomRuntime(design: SiteDesignDocument): {
 
 /** The name a case gets when it is not a saved one. */
 function workingCaseName(params: Pick<SimParams, "site">): string {
-  return `${params.site === "polar" ? "Polar" : "Equatorial"} working case`;
+  return `${SITE_NAMES[params.site]} working case`;
 }
 
 function sameParams(a: SimParams, b: SimParams): boolean {
@@ -430,7 +431,7 @@ function sameParams(a: SimParams, b: SimParams): boolean {
 }
 
 function initialCompareParams(params: SimParams): SimParams {
-  return { ...params, site: params.site === "polar" ? "equatorial" : "polar" };
+  return { ...params, site: params.site === "equatorial" ? "polar" : "equatorial" };
 }
 
 function scenarioId(): string {
@@ -489,7 +490,7 @@ function normalizeScenario(value: unknown): StudyScenario | null {
 
 /** Site, and the equatorial process when it is not the default, for case names. */
 function siteCaseName(params: Pick<SimParams, "site" | "equatorialProcess" | "ilmFeed">): string {
-  if (params.site === "polar") return "Polar";
+  if (params.site !== "equatorial") return SITE_NAMES[params.site];
   if (params.equatorialProcess !== "ilmenite") return "Equatorial";
   return params.ilmFeed === "basalt" ? "Equatorial ilmenite (basalt)" : "Equatorial ilmenite";
 }
@@ -558,7 +559,7 @@ export const useStore = create<Store>((set, get) => {
   const time: TimeState = { tHours: 0, playing: false, rate: 48 };
   const timePoint = sampleTimeseries(timeseries, time.tHours);
   const scenarioLibrary = initialScenarioLibrary(params, compareParams);
-  const customDesign = loadCustomSiteDraft() ?? createWorkingSiteDesign(params.site);
+  const customDesign = loadCustomSiteDraft() ?? createWorkingSiteDesign(params.site === "polar" ? "polar" : "equatorial");
   const customRuntime = evaluateCustomRuntime(customDesign);
   const customSite: CustomSiteState = {
     design: customDesign,
@@ -789,7 +790,7 @@ export const useStore = create<Store>((set, get) => {
       missionBriefOpen: false,
       studyTab: "scenarios",
       currentScenarioName: workingCaseName(params),
-      compareScenarioName: `${compareParams.site === "polar" ? "Polar" : "Equatorial"} reference`,
+      compareScenarioName: `${SITE_NAMES[compareParams.site]} reference`,
       selectedAsset: null,
       selectedKpi: null,
       causalParam: null,

@@ -89,7 +89,7 @@ export function MissionBrief(): React.JSX.Element | null {
           <section className="brief-constraint-builder">
             <label>SITE
               <select value={constraints.site} onChange={(event) => setConstraints({ ...constraints, site: event.target.value as GoalSite })}>
-                <option value="either">Either site</option><option value="equatorial">Equatorial</option><option value="polar">Polar</option>
+                <option value="either">Equatorial or polar</option><option value="equatorial">Equatorial</option><option value="polar">Polar</option><option value="ridge">Moon Base</option>
               </select>
             </label>
             <label>OBJECTIVE

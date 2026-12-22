@@ -56,7 +56,7 @@ export function parseParams(query: string): Partial<SimParams> {
         patch[key] = raw === "true";
       }
     } else if (key === "site") {
-      if (raw === "equatorial" || raw === "polar") {
+      if (raw === "equatorial" || raw === "polar" || raw === "ridge") {
         patch[key] = raw;
       }
     } else if (key === "storageStream") {

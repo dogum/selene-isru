@@ -1,6 +1,7 @@
 import { DEFAULTS, PARAM_META, reducesIlmenite } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { evidenceForParam, type ParamEvidence } from "./evidence";
+import { hasPolarLight, minesSoil } from "../lib/sites";
 
 type SiteMode = SimParams["site"];
 
@@ -13,8 +14,8 @@ export interface GroupDef {
   id: string;
   label: string;
   engineGroup: string;
-  /** restrict to one site; omit = both */
-  site?: SiteMode;
+  /** restrict to these sites; omit = all */
+  sites?: readonly SiteMode[];
   /** boolean param rendered as a toggle in the header; rows hidden when off */
   gatedBy?: "enableSabatier";
   /** live module readout for the header, e.g. EXCAVATION — 2.4 kW */
@@ -38,7 +39,7 @@ export const GROUPS: GroupDef[] = [
     id: "oxygen-process",
     label: "Oxygen process",
     engineGroup: "ilmenite",
-    site: "equatorial",
+    sites: ["equatorial"],
     // Soil the ilmenite plant mines; a dash while the plant runs MRE.
     readout: (r) => ({ value: r.ilmenite === null ? Number.NaN : r.ilmenite.soilKgPerDay, unit: "kg/day" })
   },
@@ -46,14 +47,14 @@ export const GROUPS: GroupDef[] = [
     id: "extraction-mre",
     label: "Extraction — MRE",
     engineGroup: "electrolysis",
-    site: "equatorial",
+    sites: ["equatorial", "ridge"],
     readout: (r) => ({ value: r.electrolysis.currentA, unit: "A" })
   },
   {
     id: "extraction-sub",
     label: "Extraction — Sublimation",
     engineGroup: "thermal",
-    site: "polar",
+    sites: ["polar"],
     readout: (r) => ({
       value: (r.thermal.secSub_JPerKg ?? 0) / 3.6e6,
       unit: "kWh/kg"
@@ -63,7 +64,7 @@ export const GROUPS: GroupDef[] = [
     id: "propellant",
     label: "Propellant plant",
     engineGroup: "propellant",
-    site: "polar",
+    sites: ["polar"],
     // Water electrolysis power, in propellant mode or inside the Sabatier loop.
     readout: (r) => ({
       value: r.energy.balances.find((balance) => balance.id === "water-electrolysis-energy")?.electricalInputW ?? 0,
@@ -74,7 +75,7 @@ export const GROUPS: GroupDef[] = [
     id: "sabatier",
     label: "Sabatier",
     engineGroup: "sabatier",
-    site: "polar",
+    sites: ["polar"],
     gatedBy: "enableSabatier",
     readout: (r) => ({ value: r.production.ch4KgPerDay, unit: "kg/day" })
   },
@@ -121,31 +122,33 @@ export const GROUPS: GroupDef[] = [
     id: "construction",
     label: "Construction",
     engineGroup: "construction",
-    site: "equatorial",
+    sites: ["equatorial", "ridge"],
     readout: (r) => ({ value: r.construction.slagPerYearT, unit: "t/yr" })
   }
 ];
 
 /**
- * Inputs that only exist at one site even though their engine group is shared
- * (the power group serves both). Shown at the other site they cannot change
- * anything, so the rail leaves them out there.
+ * Inputs that only exist at some sites even though their engine group is
+ * shared (the power group serves all three). Shown elsewhere they cannot
+ * change anything, so the rail leaves them out there.
  */
-export const SITE_ONLY_PARAMS: Partial<Record<keyof SimParams, SiteMode>> = {
-  polarIlluminationFraction: "polar",
-  polarLongestShadowHours: "polar",
-  thetaDivBeam: "polar",
-  zCraterDrop: "polar",
-  rReceiver: "polar",
-  etaEmitter: "polar",
-  etaPvReceiver: "polar",
-  etaCellPacking: "polar",
-  w0Beam: "polar",
-  kLaserKgPerKw: "polar",
-  kBeamReceiverKgPerM2: "polar",
-  IbeamReceiver: "polar",
+export const SITE_ONLY_PARAMS: Partial<Record<keyof SimParams, readonly SiteMode[]>> = {
+  polarIlluminationFraction: ["polar", "ridge"],
+  polarLongestShadowHours: ["polar", "ridge"],
+  // The camp whose load the Moon Base power system carries.
+  outpostLoadKw: ["ridge"],
+  thetaDivBeam: ["polar"],
+  zCraterDrop: ["polar"],
+  rReceiver: ["polar"],
+  etaEmitter: ["polar"],
+  etaPvReceiver: ["polar"],
+  etaCellPacking: ["polar"],
+  w0Beam: ["polar"],
+  kLaserKgPerKw: ["polar"],
+  kBeamReceiverKgPerM2: ["polar"],
+  IbeamReceiver: ["polar"],
   // Only the polar pit mine strips overburden to reach its ore.
-  overburdenRatio: "polar"
+  overburdenRatio: ["polar"]
 };
 
 /** Params handled outside the rail (top bar / group gates). */
@@ -312,11 +315,11 @@ export function readsIlmeniteFeed(key: keyof SimParams, params: Pick<SimParams, 
 }
 
 /**
- * Plants whose product a refuelled lander burns: oxygen at the equator, LOX
- * and LH2 in polar propellant mode. Elsewhere the engine ignores the demand.
+ * Plants whose product a refuelled lander burns: oxygen from soil, LOX and
+ * LH2 in polar propellant mode. Elsewhere the engine ignores the demand.
  */
 export function makesLanderPropellant(params: Pick<SimParams, "site" | "enableSabatier" | "polarProduct">): boolean {
-  return params.site === "equatorial" || (!params.enableSabatier && params.polarProduct === "propellant");
+  return minesSoil(params.site) || (!params.enableSabatier && params.polarProduct === "propellant");
 }
 
 /** Liquefier mass input for each liquefied product stream. */
@@ -343,7 +346,7 @@ export function railParamsForGroup(
 ): NumericParamDef[] {
   const all = paramsForGroup(group.engineGroup).filter((def) =>
     !(params.oxideModel && def.key === "xO2") &&
-    (SITE_ONLY_PARAMS[def.key] === undefined || SITE_ONLY_PARAMS[def.key] === params.site)
+    (SITE_ONLY_PARAMS[def.key]?.includes(params.site) ?? true)
   );
   if (group.id === "propellant") {
     // Electrolysis runs in propellant mode or inside the Sabatier loop, which
@@ -370,8 +373,8 @@ export function railParamsForGroup(
   if (group.id === "refuel") {
     if (params.refuelDemand !== "lander" || !makesLanderPropellant(params)) return [];
     // The demand splits at the vehicle mixture ratio, which the propellant
-    // group shows at the pole; at the equator it lives here.
-    const mixture = params.site === "equatorial" ? paramsForGroup("propellant").filter((def) => def.key === "mixtureRatio") : [];
+    // group shows at the ice plant; elsewhere it lives here.
+    const mixture = minesSoil(params.site) ? paramsForGroup("propellant").filter((def) => def.key === "mixtureRatio") : [];
     return [...all, ...mixture];
   }
   if (group.id === "power") {
@@ -380,7 +383,7 @@ export function railParamsForGroup(
         // How far the landings are matters only while landings throw dust.
         (def.key !== "dArrayLandingKm" || (params.nDustLandingsPerYear > 0 && params.nLandingPads < 1))
     );
-    if (params.site === "polar" && params.polarProfileMode === "profile") {
+    if (hasPolarLight(params.site) && params.polarProfileMode === "profile") {
       return converter.filter((def) => def.key !== "polarIlluminationFraction" && def.key !== "polarLongestShadowHours");
     }
     return converter;
@@ -443,14 +446,14 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
 
 /**
  * The mode inputs a group shows for this configuration: polar profile controls
- * only at the pole, the demand switch only for plants that make lander propellant.
+ * only in polar light, the demand switch only for plants that make lander propellant.
  */
 export function railModeParamsForGroup(
   group: GroupDef,
   params: Pick<SimParams, "site" | "enableSabatier" | "polarProduct" | "equatorialProcess">
 ): Array<keyof SimParams> {
-  // The illumination profile belongs to the pole; the converter and siting to both sites.
-  if (group.id === "power" && params.site !== "polar") return ["fissionConverter", "fissionSiting", "cableForm", "powerStrings"];
+  // The illumination profile belongs to polar light; the converter and siting to every site.
+  if (group.id === "power" && !hasPolarLight(params.site)) return ["fissionConverter", "fissionSiting", "cableForm", "powerStrings"];
   // The feed choice belongs to the ilmenite plant.
   if (group.id === "oxygen-process" && params.equatorialProcess !== "ilmenite") return ["equatorialProcess"];
   if (group.id === "refuel" && !makesLanderPropellant(params)) return [];
@@ -476,7 +479,7 @@ export function isModeChanged(params: SimParams, key: keyof SimParams): boolean 
 }
 
 export function groupsForSite(site: SiteMode): GroupDef[] {
-  return GROUPS.filter((g) => g.site === undefined || g.site === site);
+  return GROUPS.filter((g) => g.sites?.includes(site) ?? true);
 }
 
 /**

@@ -73,7 +73,7 @@ export function materialLedger(
       ),
       balance("water-electrolysis", "Water electrolysis", ilmenite.waterKgPerDay, production.o2KgPerDay + ilmenite.hydrogenRecycleKgPerDay)
     );
-  } else if (params.site === "equatorial") {
+  } else if (params.site !== "polar") {
     flows.push(
       { material: "regolith", from: "terrain", to: "mre", kgPerDay: production.regolithKgPerDay },
       { material: "oxygen", from: "mre", to: "product-storage", kgPerDay: production.o2KgPerDay },

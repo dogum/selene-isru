@@ -72,7 +72,7 @@ export {
   reducesIlmenite
 } from "./modules/ilmenite";
 export type { CampaignFlows, CampaignPoint, CampaignSource, CampaignTimelinePoint } from "./modules/campaign";
-export { payloadPerMissionKg } from "./modules/logistics";
+export { launchMassPerMissionKg, payloadPerMissionKg } from "./modules/logistics";
 export { refuelTimeline, sortiePropellantKg } from "./modules/refuel";
 export type { RefuelSource, RefuelTimelinePoint, SortiePropellant } from "./modules/refuel";
 export type { BraytonCycle, CableDesign } from "./modules/power";
@@ -169,7 +169,7 @@ export function simulate(
   const siteProfile = resolvePolarProfile(params);
   // The equatorial plant runs MRE unless it reduces ilmenite with hydrogen.
   const ilmenite = reducesIlmenite(params) ? simulateIlmenite(params, params.targetKgPerDay) : null;
-  const mre = params.site === "equatorial" && ilmenite === null;
+  const mre = params.site !== "polar" && ilmenite === null;
   const sabatier =
     params.site === "polar" && params.enableSabatier
       ? simulateSabatier(params, params.targetKgPerDay)
@@ -184,7 +184,7 @@ export function simulate(
   // A refuelling demand applies to plants that make lander propellant: oxygen
   // at the equator, LOX and LH2 in polar propellant mode.
   const refuelSortie =
-    params.refuelDemand === "lander" && (params.site === "equatorial" || propellant !== null)
+    params.refuelDemand === "lander" && (params.site !== "polar" || propellant !== null)
       ? sortiePropellantKg(params)
       : null;
 
@@ -219,7 +219,9 @@ export function simulate(
   }));
   const secTotal_JPerKg = energyLines.reduce((total, line) => total + line.jPerKg, 0);
   const secTotal_kWhPerKg = secTotal_JPerKg / J_PER_KWH;
-  const gridPowerW = (params.targetKgPerDay / SECONDS_PER_DAY) * secTotal_JPerKg;
+  // At the ridge the plant's power system also carries the outpost, which SEC leaves out.
+  const outpostPowerW = params.site === "ridge" ? params.outpostLoadKw * 1000 : 0;
+  const gridPowerW = (params.targetKgPerDay / SECONDS_PER_DAY) * secTotal_JPerKg + outpostPowerW;
   const energyAccounting = energyLedger(
     params,
     gridPowerW,
@@ -229,7 +231,9 @@ export function simulate(
     cryo,
     waterElectrolysis,
     ilmenite,
-    supplementalLoads
+    outpostPowerW > 0
+      ? [...supplementalLoads, { id: "outpost", label: "Outpost", powerW: outpostPowerW, disposition: "useful" }]
+      : supplementalLoads
   );
   const power = simulatePower(
     params,
@@ -260,7 +264,7 @@ export function simulate(
   const productKgPerDay =
     propellant !== null
       ? production.propellantKgPerDay
-      : params.site === "equatorial"
+      : params.site !== "polar"
         ? production.o2KgPerDay
         : params.enableSabatier
           ? production.o2KgPerDay + production.ch4KgPerDay + production.h2KgPerDay
@@ -408,6 +412,7 @@ export function simulate(
       secTotal_kWhPerKg,
       flows,
       gridPowerW,
+      outpostPowerW,
       balances: energyAccounting.balances,
       maxAbsResidualW: energyAccounting.maxAbsResidualW,
       gridAllocationResidualW: energyAccounting.gridAllocationResidualW
@@ -560,7 +565,7 @@ function productionState(
   reducesIlmenite: boolean
 ): ProductionState {
   const regolithKgPerDay = params.targetKgPerDay * regolithPerKgProduct;
-  if (params.site === "equatorial") {
+  if (params.site !== "polar") {
     return {
       targetKgPerDay: params.targetKgPerDay,
       regolithKgPerDay,
@@ -624,7 +629,7 @@ function storageDemands(params: SimParams, production: ProductionState, sortie: 
   const demands = baseStorageDemands(params, production);
   if (sortie === null) return demands;
   if (params.storageStream !== "auto") {
-    const productLoadKg = params.site === "equatorial" ? sortie.oxidizerKg : sortie.oxidizerKg + sortie.fuelKg;
+    const productLoadKg = params.site !== "polar" ? sortie.oxidizerKg : sortie.oxidizerKg + sortie.fuelKg;
     return demands.map((demand) => ({ ...demand, minInventoryKg: productLoadKg }));
   }
   return demands.map((demand) =>
@@ -643,7 +648,7 @@ function baseStorageDemands(params: SimParams, production: ProductionState): Sto
       rateKgPerDay: params.targetKgPerDay
     }];
   }
-  if (params.site === "equatorial") {
+  if (params.site !== "polar") {
     return [{ id: "oxygen-product", stream: "lox", role: "product", rateKgPerDay: production.o2KgPerDay }];
   }
   if (!params.enableSabatier && params.polarProduct === "propellant") {
@@ -692,7 +697,7 @@ function energyLineItems(
     ];
   }
 
-  if (params.site === "equatorial") {
+  if (params.site !== "polar") {
     return [
       { from: "mine", to: "melt", jPerKg: secExcavation_JPerKg },
       { from: "melt", to: "electrolysis", jPerKg: electrolysis.secThermal_JPerKg },
@@ -740,7 +745,7 @@ export function simulateTimeseries(
   const samplesPerCycle = Math.max(2, Math.trunc(opts.samplesPerCycle ?? 96));
   const tDay = result.power.siteDayHours;
   const tNight = result.power.siteNightHours;
-  const cycleHours = params.site === "polar" ? result.power.siteProfile.cycleHours : tDay + tNight;
+  const cycleHours = params.site !== "equatorial" ? result.power.siteProfile.cycleHours : tDay + tNight;
   const steps = cycles * samplesPerCycle;
   const dtHours = cycleHours / samplesPerCycle;
   const loadNominalW = result.energy.gridPowerW;
@@ -757,7 +762,7 @@ export function simulateTimeseries(
   for (let step = 0; step <= steps; step += 1) {
     const tHours = step * dtHours;
     const inCycle = tHours % cycleHours;
-    const profilePoint = params.site === "polar"
+    const profilePoint = params.site !== "equatorial"
       ? samplePolarProfile(result.power.siteProfile, inCycle)
       : {
           hour: inCycle,

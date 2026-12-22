@@ -129,7 +129,7 @@ export function CampaignPanel(): React.JSX.Element {
           </button>
           <small>
             {dedicated
-              ? `Charged ${logistics.nMissions} whole lander${logistics.nMissions === 1 ? "" : "s"} at ${formatQtyProse(params.M0leo, "kg")} in LEO each.`
+              ? `Charged ${logistics.nMissions} whole lander${logistics.nMissions === 1 ? "" : "s"} at ${formatQtyProse(logistics.launchMassPerMissionKg, "kg")} in LEO each.`
               : `Charged its mass share: ${formatQtyProse(campaign.leoMassPerLandedKg, "kg", 4)} of LEO mass per kg landed.`}
           </small>
         </div>

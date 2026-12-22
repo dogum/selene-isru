@@ -3,6 +3,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from .logistics import launch_mass_per_mission_kg
+
 DAYS_PER_YEAR = 365
 # Landings marked one by one; beyond this the grid samples show the staircase.
 MAX_LANDING_EVENTS = 100
@@ -27,7 +29,7 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
     capacity = _capacity_kg(params, basis)
     # A lander that lands nothing deploys no plant: the ledger stays empty.
     deployable = capacity > 0
-    leo_mass_per_landed_kg = params["M0leo"] / capacity if deployable else 0
+    leo_mass_per_landed_kg = launch_mass_per_mission_kg(params) / capacity if deployable else 0
     deployment_days = max(0, basis["nMissions"] - 1) * _landing_interval_days(params)
     # The fleet digs a buried reactor's hole and strips the first overburden while the plant is
     # commissioned; production waits for whichever finishes last.
@@ -52,7 +54,7 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
     if params["deploymentManifest"] == "shared":
         infra_leo_kg = leo_mass_per_landed_kg * basis["totalInfraMassKg"]
     else:
-        infra_leo_kg = basis["nMissions"] * params["M0leo"]
+        infra_leo_kg = basis["nMissions"] * launch_mass_per_mission_kg(params)
     saved_per_day = params["gearRatio"] * used_kg_per_day
     resupply_leo_per_day = leo_mass_per_landed_kg * (resupply_kg_per_year + feed_kg_per_year) / DAYS_PER_YEAR
 
@@ -142,7 +144,7 @@ def _ledger_at(
     if params["deploymentManifest"] == "shared":
         plant_leo_kg = campaign["leoMassPerLandedKg"] * plant_landed_kg
     else:
-        plant_leo_kg = landers * params["M0leo"]
+        plant_leo_kg = landers * launch_mass_per_mission_kg(params)
     return {
         "tDays": t_days,
         "landers": landers,

@@ -401,6 +401,23 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(light(1)).toBeLessThan(i.transmittanceAt1MgCm2Below!);
   });
 
+  test("a camp's power follows NASA's base camp comparison in ranking, not mass (v0.38)", () => {
+    const i = benchmark("colozza-2020-base-camp").inputs as Record<string, number>;
+    expect(DEFAULTS.outpostLoadKw).toBe(i.campKw);
+    const stirling = { ...DEFAULTS, fissionConverter: "stirling" as const, dSeparationKm: i.separationKm! };
+    const camp = nuclearMassAtKwe(stirling, i.campKw!);
+    const both = nuclearMassAtKwe(stirling, i.campKw! + i.oxygenPlantKw!);
+    const equator = simulate({ targetKgPerDay: 39.1 });
+    const solar = (equator.power.solarMassKg / equator.energy.gridPowerW) * i.campKw! * 1000;
+    expect(camp).toBeLessThan(solar);
+    expect(i.campFissionKg!).toBeLessThan(i.campSolarFuelCellKg!);
+    expect(both).toBeLessThan(camp + nuclearMassAtKwe(stirling, i.oxygenPlantKw!));
+    // Disclosed miss: both options sit on fission's side of the study's masses.
+    expectRelative2(camp / i.campFissionKg!, 0.59, 0.01);
+    expectRelative2(both / i.bothScaledFissionKg!, 0.424, 0.01);
+    expectRelative2(solar / i.campSolarFuelCellKg!, 1.88, 0.01);
+  });
+
   test("landing pads follow the pad study's other systems (v0.36)", () => {
     const item = benchmark("metzger-autry-2022-landing-pads");
     const i = item.inputs as Record<string, number>;

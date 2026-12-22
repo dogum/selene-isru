@@ -46,7 +46,7 @@ def normalize_params(input_params: dict[str, Any] | None = None) -> tuple[dict[s
             continue
 
         if key == "site":
-            if raw in ("equatorial", "polar"):
+            if raw in ("equatorial", "polar", "ridge"):
                 params["site"] = raw
             else:
                 params["site"] = DEFAULTS["site"]

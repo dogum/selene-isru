@@ -29,7 +29,7 @@ export interface ExcavationOutput {
 
 export function regolithPerKgProduct(params: SimParams, xO2Effective?: number): number {
   if (reducesIlmenite(params)) return ilmeniteSoilPerKgO2(params);
-  if (params.site === "equatorial") {
+  if (params.site !== "polar") {
     return 1 / (xO2Effective ?? params.xO2 * params.fExtract);
   }
   // Only the captured share of the mobilized ice becomes product water.

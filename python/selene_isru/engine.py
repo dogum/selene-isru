@@ -38,7 +38,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     site_profile = resolve_polar_profile(params)
     # The equatorial plant runs MRE unless it reduces ilmenite with hydrogen.
     ilmenite = simulate_ilmenite(params, params["targetKgPerDay"]) if reduces_ilmenite(params) else None
-    mre = params["site"] == "equatorial" and ilmenite is None
+    mre = params["site"] != "polar" and ilmenite is None
     sabatier = simulate_sabatier(params, params["targetKgPerDay"]) if params["site"] == "polar" and params["enableSabatier"] else None
     # Propellant mode splits all the water into O2 and H2 without the Sabatier
     # loop; with the loop on, its own electrolysis step does that job.
@@ -52,7 +52,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     # at the equator, LOX and LH2 in polar propellant mode.
     refuel_sortie = (
         sortie_propellant_kg(params)
-        if params["refuelDemand"] == "lander" and (params["site"] == "equatorial" or propellant is not None)
+        if params["refuelDemand"] == "lander" and (params["site"] != "polar" or propellant is not None)
         else None
     )
 
@@ -72,9 +72,11 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     flows = [{"from": line["from"], "to": line["to"], "kWhPerKg": line["jPerKg"] / J_PER_KWH} for line in energy_lines]
     sec_total_j_per_kg = sum(line["jPerKg"] for line in energy_lines)
     sec_total_kwh_per_kg = sec_total_j_per_kg / J_PER_KWH
-    grid_power_w = params["targetKgPerDay"] / SECONDS_PER_DAY * sec_total_j_per_kg
+    # At the ridge the plant's power system also carries the outpost, which SEC leaves out.
+    outpost_power_w = params["outpostLoadKw"] * 1000 if params["site"] == "ridge" else 0
+    grid_power_w = params["targetKgPerDay"] / SECONDS_PER_DAY * sec_total_j_per_kg + outpost_power_w
     energy_accounting = energy_ledger(
-        params, grid_power_w, energy_lines, excavation["mechPowerW"], electrolysis, cryo, water_electrolysis, ilmenite
+        params, grid_power_w, energy_lines, excavation["mechPowerW"], electrolysis, cryo, water_electrolysis, ilmenite, outpost_power_w
     )
     power = simulate_power(params, grid_power_w, site_profile["profile"])
     # Before the first product, the fleet digs a buried reactor's hole or raises its berm, then strips the first overburden.
@@ -99,7 +101,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     # usable at the vehicle mixture ratio, or the Sabatier products.
     if propellant is not None:
         product_kg_per_day = production["propellantKgPerDay"]
-    elif params["site"] == "equatorial":
+    elif params["site"] != "polar":
         product_kg_per_day = production["o2KgPerDay"]
     elif params["enableSabatier"]:
         product_kg_per_day = production["o2KgPerDay"] + production["ch4KgPerDay"] + production["h2KgPerDay"]
@@ -247,6 +249,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "secTotal_kWhPerKg": sec_total_kwh_per_kg,
             "flows": flows,
             "gridPowerW": grid_power_w,
+            "outpostPowerW": outpost_power_w,
             "balances": energy_accounting["balances"],
             "maxAbsResidualW": energy_accounting["maxAbsResidualW"],
             "gridAllocationResidualW": energy_accounting["gridAllocationResidualW"],
@@ -362,7 +365,7 @@ def _production_state(
     reduces_ilmenite: bool,
 ) -> dict[str, float]:
     regolith_kg_per_day = params["targetKgPerDay"] * regolith_per_kg_product
-    if params["site"] == "equatorial":
+    if params["site"] != "polar":
         return {
             "targetKgPerDay": params["targetKgPerDay"],
             "regolithKgPerDay": regolith_kg_per_day,
@@ -428,7 +431,7 @@ def _storage_demands(
         return demands
     if params["storageStream"] != "auto":
         product_load_kg = (
-            sortie["oxidizerKg"] if params["site"] == "equatorial" else sortie["oxidizerKg"] + sortie["fuelKg"]
+            sortie["oxidizerKg"] if params["site"] != "polar" else sortie["oxidizerKg"] + sortie["fuelKg"]
         )
         return [{**demand, "minInventoryKg": product_load_kg} for demand in demands]
     return [
@@ -442,7 +445,7 @@ def _storage_demands(
 def _base_storage_demands(params: dict[str, Any], production: dict[str, float]) -> list[dict[str, Any]]:
     if params["storageStream"] != "auto":
         return [{"id": "selected-primary", "stream": params["storageStream"], "role": "custom" if params["storageStream"] == "custom" else "product", "rateKgPerDay": params["targetKgPerDay"]}]
-    if params["site"] == "equatorial":
+    if params["site"] != "polar":
         return [{"id": "oxygen-product", "stream": "lox", "role": "product", "rateKgPerDay": production["o2KgPerDay"]}]
     if not params["enableSabatier"] and params["polarProduct"] == "propellant":
         return [
@@ -487,7 +490,7 @@ def _energy_line_items(
             {"from": "cryo", "to": "product", "jPerKg": cryo_j_per_kg},
         ]
 
-    if params["site"] == "equatorial":
+    if params["site"] != "polar":
         return [
             {"from": "mine", "to": "melt", "jPerKg": sec_excavation_j_per_kg},
             {"from": "melt", "to": "electrolysis", "jPerKg": electrolysis["secThermal_JPerKg"]},
@@ -532,7 +535,7 @@ def simulate_timeseries(
     samples_per_cycle = max(2, int(options.get("samplesPerCycle", 96)))
     t_day = result["power"]["siteDayHours"]
     t_night = result["power"]["siteNightHours"]
-    cycle_hours = result["power"]["siteProfile"]["cycleHours"] if params["site"] == "polar" else t_day + t_night
+    cycle_hours = result["power"]["siteProfile"]["cycleHours"] if params["site"] != "equatorial" else t_day + t_night
     steps = cycles * samples_per_cycle
     dt_hours = cycle_hours / samples_per_cycle
     load_nominal_w = result["energy"]["gridPowerW"]
@@ -552,7 +555,7 @@ def simulate_timeseries(
     for step in range(steps + 1):
         t_hours = step * dt_hours
         in_cycle = t_hours % cycle_hours
-        if params["site"] == "polar":
+        if params["site"] != "equatorial":
             profile_point = sample_polar_profile(result["power"]["siteProfile"], in_cycle)
         else:
             profile_point = {"hour": in_cycle, "illumination": 1 if in_cycle < t_day else 0, "receiverVisibility": 1, "surfaceTemperatureK": params["Tsurface"] if in_cycle < t_day else params["Tpsr"]}

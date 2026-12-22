@@ -7,6 +7,7 @@ import { simulate } from "@selene-isru/engine";
 
 const equatorial: SimParams = { ...DEFAULTS, site: "equatorial" };
 const polar: SimParams = { ...DEFAULTS, site: "polar" };
+const ridge: SimParams = { ...DEFAULTS, site: "ridge" };
 
 describe("input activity", () => {
   it("flags inputs that change the headline answer", () => {
@@ -64,10 +65,12 @@ describe("input activity", () => {
     expect(describeResultPath("energy.balances[0].usefulOutputW", named)).toBe("Excavation · useful output");
   });
 
-  it("only hides site-specific inputs that cannot act at the other site", () => {
-    for (const [key, site] of Object.entries(SITE_ONLY_PARAMS)) {
-      const other = site === "polar" ? equatorial : polar;
-      expect(inputActivity(other, key as keyof SimParams).activity, key).toBe("no-effect");
+  it("only hides site-specific inputs where they cannot act", () => {
+    for (const [key, sites] of Object.entries(SITE_ONLY_PARAMS)) {
+      for (const other of [equatorial, polar, ridge]) {
+        if (sites.includes(other.site)) continue;
+        expect(inputActivity(other, key as keyof SimParams).activity, `${key} at ${other.site}`).toBe("no-effect");
+      }
     }
   });
 

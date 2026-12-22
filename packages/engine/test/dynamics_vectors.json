@@ -621,6 +621,144 @@
           "curtailedFraction": 0
         }
       }
+    },
+    {
+      "name": "ridge-outpost-cycle",
+      "params": {
+        "site": "ridge",
+        "targetKgPerDay": 100
+      },
+      "opts": {
+        "cycles": 1,
+        "samplesPerCycle": 8
+      },
+      "result": {
+        "points": [
+          {
+            "tHours": 0.0,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 127423.18085444,
+            "batterySoC": 1,
+            "tankFillKg": 0.0,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 1,
+            "receiverVisibility": 1,
+            "surfaceTemperatureK": 400.0
+          },
+          {
+            "tHours": 50.431034482759,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 127423.18085444,
+            "batterySoC": 1,
+            "tankFillKg": 210.12931034483,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 1.0,
+            "receiverVisibility": 1.0,
+            "surfaceTemperatureK": 400.0
+          },
+          {
+            "tHours": 100.86206896552,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 127423.18085444,
+            "batterySoC": 1,
+            "tankFillKg": 420.25862068966,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 1.0,
+            "receiverVisibility": 1.0,
+            "surfaceTemperatureK": 400.0
+          },
+          {
+            "tHours": 151.29310344828,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 127423.18085444,
+            "batterySoC": 1,
+            "tankFillKg": 630.38793103448,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 1.0,
+            "receiverVisibility": 1.0,
+            "surfaceTemperatureK": 400.0
+          },
+          {
+            "tHours": 201.72413793103,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 127423.18085444,
+            "batterySoC": 1,
+            "tankFillKg": 840.51724137931,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 1.0,
+            "receiverVisibility": 1.0,
+            "surfaceTemperatureK": 400.0
+          },
+          {
+            "tHours": 252.15517241379,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 127423.18085444,
+            "batterySoC": 1,
+            "tankFillKg": 1050.6465517241,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 1.0,
+            "receiverVisibility": 1.0,
+            "surfaceTemperatureK": 400.0
+          },
+          {
+            "tHours": 302.58620689655,
+            "daylight": false,
+            "solarOutputW": 0,
+            "loadW": 127423.18085444,
+            "batterySoC": 1,
+            "tankFillKg": 1260.775862069,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 0.0,
+            "receiverVisibility": 1.0,
+            "surfaceTemperatureK": 40.0
+          },
+          {
+            "tHours": 353.01724137931,
+            "daylight": false,
+            "solarOutputW": 0,
+            "loadW": 127423.18085444,
+            "batterySoC": 1,
+            "tankFillKg": 1470.9051724138,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 0.0,
+            "receiverVisibility": 1.0,
+            "surfaceTemperatureK": 40.0
+          },
+          {
+            "tHours": 403.44827586207,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 127423.18085444,
+            "batterySoC": 1,
+            "tankFillKg": 1681.0344827586,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 1,
+            "receiverVisibility": 1,
+            "surfaceTemperatureK": 400.0
+          }
+        ],
+        "summary": {
+          "minSoC": 1,
+          "dutyCycle": 1.0,
+          "tankPeakKg": 1681.0344827586,
+          "curtailedFraction": 0
+        }
+      }
     }
   ],
   "uncertainty": [

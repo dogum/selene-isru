@@ -689,6 +689,25 @@
       "modelSimplification": "One efficiency for both sites and every scale. NASA's analytical system models, not test data; below about 5 kW its fuel cells do worse than this default."
     },
     {
+      "id": "colozza-2020-base-camp",
+      "kind": "comparison",
+      "quantity": "Power system mass for a six-person base camp, alone and with an oxygen plant",
+      "inputs": {
+        "campKw": 28.05,
+        "oxygenPlantKw": 25.83,
+        "separationKm": 1.99,
+        "campFissionKg": 4853,
+        "bothScaledFissionKg": 8939,
+        "campSolarFuelCellKg": 12805
+      },
+      "expected": "fission lighter than solar with fuel cells for a camp that runs through the night; one system for camp and plant lighter than two",
+      "unit": "kg",
+      "source": "Colozza 2020, Small Lunar Base Camp and In Situ Resource Utilization Oxygen Production Facility Power System Comparison, NASA/CR-2020-220368 (NTRS 20200001622)",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20200001622",
+      "sourceLocator": "Section 4.4 (28.05 kW), Section 6.2, and the summary's system masses",
+      "modelSimplification": "The study's camp is at 30 degrees north and its fission option is three 10 kWe Kilopower units 1.99 km away. The model's reactor is one plant sized to the load, so it lands 41% less for the camp, and its equatorial solar option lands 1.9 times the study's: both lean toward fission more than the study does."
+    },
+    {
       "id": "mli-layer-density-units",
       "kind": "open",
       "quantity": "MLI layer-density coefficient/unit pairing",

@@ -11,7 +11,7 @@ from .ilmenite import ilmenite_overburden_per_kg_o2, ilmenite_soil_per_kg_o2, re
 def regolith_per_kg_product(params: dict[str, Any], x_o2_effective: float | None = None) -> float:
     if reduces_ilmenite(params):
         return ilmenite_soil_per_kg_o2(params)
-    if params["site"] == "equatorial":
+    if params["site"] != "polar":
         return 1 / (x_o2_effective if x_o2_effective is not None else params["xO2"] * params["fExtract"])
     # Only the captured share of the mobilized ice becomes product water.
     return 1 / (params["chiIce"] * params["etaIceCapture"])

@@ -72,6 +72,7 @@ export function TimelineStrip(): React.JSX.Element {
       <div className="timeline-readouts mono">
         <span>{formatQtyText(point.tHours, "h")}</span>
         <span>{point.daylight ? "DAY" : "NIGHT"}</span>
+        {site === "ridge" && <span>SUN {Math.round(point.illumination * 100)}%</span>}
         {site === "polar" && <span>SUN {Math.round(point.illumination * 100)}% · RX {Math.round(point.receiverVisibility * 100)}%</span>}
         <span>SOC {Math.round(point.batterySoC * 100)}%</span>
         <span>{formatQtyText(point.tankFillKg, "kg")}</span>

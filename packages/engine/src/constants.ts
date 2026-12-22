@@ -2242,6 +2242,16 @@ export const PARAM_META = {
     "description": "Solar degradation per year",
     "source": "spec"
   },
+  "outpostLoadKw": {
+    "value": 28.05,
+    "min": 0,
+    "max": 200,
+    "unit": "kW",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Continuous power the Moon Base's outpost draws from the plant's power system",
+    "source": "Colozza 2020, NASA/CR-2020-220368, six-person base camp"
+  },
   "dustNaturalMgCm2Yr": {
     "value": 0.0214,
     "min": 0,
@@ -2451,6 +2461,16 @@ export const PARAM_META = {
     "group": "logistics",
     "description": "Residual propellant mass",
     "source": "spec"
+  },
+  "landerPayloadKg": {
+    "value": 0,
+    "min": 0,
+    "max": 50000,
+    "unit": "kg",
+    "kind": "parameter",
+    "group": "logistics",
+    "description": "Payload of a smaller cargo lander; 0 uses the lander above",
+    "source": "NASA Moon Base User's Guide 2026, cargo lander classes"
   },
   "etaPack": {
     "value": 0.85,
@@ -3344,6 +3364,7 @@ export const DEFAULTS = {
   "bFissionScale": 0.95,
   "kRadiatorKgPerM2": 3.87,
   "dSolar": 0.05,
+  "outpostLoadKw": 28.05,
   "dustNaturalMgCm2Yr": 0.0214,
   "nDustLandingsPerYear": 0,
   "dArrayLandingKm": 1,
@@ -3365,6 +3386,7 @@ export const DEFAULTS = {
   "IspLander": 380,
   "MdryLander": 120000,
   "MresidProp": 5000,
+  "landerPayloadKg": 0,
   "etaPack": 0.85,
   "gearRatio": 6,
   "landingsPerYear": 3,

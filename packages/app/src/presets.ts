@@ -6,6 +6,16 @@ export interface Preset {
   patch: Partial<SimParams>;
 }
 
+/** Highlands regolith, which the south pole's ridges are made of. */
+const HIGHLANDS = {
+  oxideSiO2: 0.45,
+  oxideTiO2: 0.01,
+  oxideAl2O3: 0.28,
+  oxideFeO: 0.06,
+  oxideMgO: 0.07,
+  oxideCaO: 0.13
+} satisfies Partial<SimParams>;
+
 /** Preset scenarios (§5). Each is a param patch applied over DEFAULTS. */
 export const PRESETS: Preset[] = [
   { id: "baseline", label: "Baseline 1 t/day", patch: {} },
@@ -24,14 +34,7 @@ export const PRESETS: Preset[] = [
   {
     id: "highlands-assay",
     label: "Highlands Assay",
-    patch: {
-      oxideSiO2: 0.45,
-      oxideTiO2: 0.01,
-      oxideAl2O3: 0.28,
-      oxideFeO: 0.06,
-      oxideMgO: 0.07,
-      oxideCaO: 0.13
-    }
+    patch: HIGHLANDS
   },
   {
     // Eagle Engineering 1988's soil-fed plant: 7.5 wt% ilmenite mare soil,
@@ -74,6 +77,28 @@ export const PRESETS: Preset[] = [
     id: "polar-tanker",
     label: "Polar Propellant Tanker",
     patch: { site: "polar", polarProduct: "propellant", refuelDemand: "lander", sortiesPerYear: 8, McargoDown: 5000 }
+  },
+  { id: "moon-base", label: "Moon Base", patch: { site: "ridge", ...HIGHLANDS } },
+  {
+    // NASA's Moon Base guide, Phase 1 (to 2029): commercial landers of about
+    // 2 t and no camp yet, so the smallest plant this model sizes, by itself.
+    id: "moon-base-1",
+    label: "Moon Base Phase 1 (pilot plant)",
+    patch: { site: "ridge", ...HIGHLANDS, targetKgPerDay: 10, outpostLoadKw: 0, landerPayloadKg: 2000, missionYears: 5, landingsPerYear: 6 }
+  },
+  {
+    // Phase 2 (2029-2032): landers of up to 5 t, crews twice a year, and a
+    // six-person camp's load (NASA CR-2020-220368).
+    id: "moon-base-2",
+    label: "Moon Base Phase 2 (first camp)",
+    patch: { site: "ridge", ...HIGHLANDS, targetKgPerDay: 100, landerPayloadKg: 5000, missionYears: 5, landingsPerYear: 8 }
+  },
+  {
+    // Phase 3 (from 2032): landers of up to 8 t, a continuous crew, and
+    // fission surface power. The camp load doubles the six-person camp's.
+    id: "moon-base-3",
+    label: "Moon Base Phase 3 (continuous crew)",
+    patch: { site: "ridge", ...HIGHLANDS, targetKgPerDay: 1000, outpostLoadKw: 60, landerPayloadKg: 8000, missionYears: 10, landingsPerYear: 9 }
   },
   { id: "industrial", label: "Industrial 10 t/day", patch: { targetKgPerDay: 10000 } },
   {

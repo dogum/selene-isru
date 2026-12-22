@@ -77,7 +77,9 @@ export function caseSummary(params: SimParams, result: SimResult): string {
           : "Polar ice plant"
       : result.ilmenite !== null
         ? `Equatorial ilmenite-reduction plant mining ${formatQtyProse(result.ilmenite.soilKgPerDay, "kg/day")} of ${params.ilmFeed === "basalt" ? "high-Ti basalt layer" : "soil"}`
-        : "Equatorial molten-regolith plant";
+        : params.site === "ridge"
+          ? "Moon Base molten-regolith plant"
+          : "Equatorial molten-regolith plant";
   const named = [...deliveredInventories(result)]
     .sort((a, b) => b.rateKgPerDay - a.rateKgPerDay)
     .map((inventory) => `${formatQtyProse(inventory.rateKgPerDay, "kg/day")} ${STREAM_NAMES[inventory.stream]}`);
@@ -96,6 +98,9 @@ export function caseSummary(params: SimParams, result: SimResult): string {
     `from ${formatQtyProse(result.logistics.totalInfraMassKg, "kg")} landed in ${landings} landing${landings === 1 ? "" : "s"}`,
     `on ${formatQtyProse(result.energy.gridPowerW, "W")} of ${result.power.architecture} power`
   ];
+  if (result.energy.outpostPowerW > 0) {
+    parts[parts.length - 1] += `, ${formatQtyProse(result.energy.outpostPowerW, "W")} of it for the camp`;
+  }
   const alarms = result.warnings.filter((warning) => warning.severity === "alarm").length;
   const { campaign } = result;
   // With a demand, only the propellant the lander burns repays anything.

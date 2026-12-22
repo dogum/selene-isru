@@ -1,4 +1,5 @@
-export type SiteMode = "equatorial" | "polar";
+/** "ridge" is the Moon Base: a sunlit polar ridge outpost whose plant makes oxygen from the soil. */
+export type SiteMode = "equatorial" | "polar" | "ridge";
 export type PowerArchitecture = "solar" | "nuclear";
 export type PowerStrategy = "auto" | PowerArchitecture;
 export type DeploymentManifest = "dedicated" | "shared";
@@ -436,6 +437,8 @@ export interface SimParams {
   kRadiatorKgPerM2: number;
   /** [1/yr] */
   dSolar: number;
+  /** [kW], ridge site only */
+  outpostLoadKw: number;
   dustNaturalMgCm2Yr: number;
   nDustLandingsPerYear: number;
   dArrayLandingKm: number;
@@ -470,6 +473,8 @@ export interface SimParams {
   MdryLander: number;
   /** [kg] */
   MresidProp: number;
+  /** [kg]; 0 uses the lander sized by M0leo */
+  landerPayloadKg: number;
   etaPack: number;
   /** [kg/kg] */
   gearRatio: number;
@@ -755,8 +760,10 @@ export interface SimResult {
   energy: {
     secTotal_kWhPerKg: number;
     flows: FlowEdge[];
-    /** [W] */
+    /** process power plus the outpost's [W] */
     gridPowerW: number;
+    /** the outpost's continuous load, which SEC leaves out [W]; 0 away from the ridge */
+    outpostPowerW: number;
     balances: EnergyProcessBalance[];
     /** [W] */
     maxAbsResidualW: number;
@@ -936,6 +943,8 @@ export interface SimResult {
   logistics: {
     /** [kg] */
     payloadPerMissionKg: number;
+    /** mass in low Earth orbit per landing [kg] */
+    launchMassPerMissionKg: number;
     /** product each landed kilogram is measured against: O2, water, usable propellant, or the Sabatier products [kg/day] */
     productKgPerDay: number;
     /** [kg] */

@@ -36,8 +36,8 @@ def _pending_inventory(params: dict[str, Any], demand: dict[str, Any], profile: 
     radius = (3 * volume / (4 * math.pi)) ** (1 / 3)
     area = 4 * math.pi * radius**2
     projected_area = math.pi * radius**2
-    illumination = profile["averageIllumination"] if params["site"] == "polar" else 1
-    surface_temperature = profile["maximumSurfaceTemperatureK"] if params["site"] == "polar" else params["Tsurface"]
+    illumination = profile["averageIllumination"] if params["site"] != "equatorial" else 1
+    surface_temperature = profile["maximumSurfaceTemperatureK"] if params["site"] != "equatorial" else params["Tsurface"]
     q_solar = params["alphaTank"] * c("ISOLAR") * projected_area * illumination
     q_albedo = params["alphaTank"] * c("ISOLAR") * c("albedoLunar") * params["Fview"] * area * illumination
     q_ir = params["epsTank"] * c("sigma") * surface_temperature**4 * params["Fview"] * area
@@ -80,7 +80,7 @@ def _pending_inventory(params: dict[str, Any], demand: dict[str, Any], profile: 
 
 def simulate_cryo(params: dict[str, Any], demands: list[dict[str, Any]], profile: dict[str, Any]) -> dict[str, Any]:
     active = [demand for demand in demands if demand["rateKgPerDay"] > 1e-12]
-    fallback = {"id": "primary-product", "stream": "lox" if params["site"] == "equatorial" else "water-ice", "role": "product", "rateKgPerDay": params["targetKgPerDay"]}
+    fallback = {"id": "primary-product", "stream": "lox" if params["site"] != "polar" else "water-ice", "role": "product", "rateKgPerDay": params["targetKgPerDay"]}
     pending = [_pending_inventory(params, demand, profile) for demand in (active or [fallback])]
     total_leak = sum(item["qLeakW"] for item in pending)
     if params["cryoControlMode"] == "passive":

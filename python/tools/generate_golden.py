@@ -70,7 +70,7 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
     samples: list[dict[str, Any]] = []
     for i in range(N_SAMPLES):
         params = {key: columns[key][i] for key in keys}
-        params["site"] = "equatorial" if i % 2 == 0 else "polar"
+        params["site"] = "ridge" if i % 7 == 3 else "equatorial" if i % 2 == 0 else "polar"
         params["enableSabatier"] = i % 3 == 0
         params["polarProduct"] = "propellant" if i % 4 == 1 else "water"
         params["refuelDemand"] = "lander" if i % 5 < 2 else "none"
@@ -96,7 +96,7 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
         "max": _profile_max,
         "mixed": _profile_mixed,
     }
-    for site in ("equatorial", "polar"):
+    for site in ("equatorial", "polar", "ridge"):
         for name, build in profiles.items():
             params = build(site)
             scenarios.append((f"{site}-{name}", params))
@@ -110,6 +110,9 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
         ],
     }, separators=(",", ":"))
     scenarios.append(("polar-imported-profile", {"site": "polar", "polarProfileMode": "profile", "polarProfileData": imported_profile}))
+    scenarios.append(("ridge-imported-profile", {"site": "ridge", "polarProfileMode": "profile", "polarProfileData": imported_profile}))
+    scenarios.append(("ridge-no-outpost-clps", {"site": "ridge", "outpostLoadKw": 0, "targetKgPerDay": 10, "landerPayloadKg": 2000}))
+    scenarios.append(("ridge-shared-refuel", {"site": "ridge", "refuelDemand": "lander", "landerPayloadKg": 8000, "deploymentManifest": "shared"}))
     # Campaign ledger: multi-lander deployment, and a pilot charged by mass share.
     scenarios.append(("equatorial-campaign-multi-lander", {"targetKgPerDay": 10000, "landingsPerYear": 2}))
     scenarios.append(("polar-campaign-shared-pilot", {"site": "polar", "targetKgPerDay": 10, "deploymentManifest": "shared"}))
@@ -340,6 +343,12 @@ def main() -> None:
                 "params": {"site": "polar", "polarProfileMode": "profile", "polarProfileData": dict(named_scenarios())["polar-imported-profile"]["polarProfileData"]},
                 "opts": {"cycles": 1, "samplesPerCycle": 12},
                 "result": simulate_timeseries({"site": "polar", "polarProfileMode": "profile", "polarProfileData": dict(named_scenarios())["polar-imported-profile"]["polarProfileData"]}, {"cycles": 1, "samplesPerCycle": 12}),
+            },
+            {
+                "name": "ridge-outpost-cycle",
+                "params": {"site": "ridge", "targetKgPerDay": 100},
+                "opts": {"cycles": 1, "samplesPerCycle": 8},
+                "result": simulate_timeseries({"site": "ridge", "targetKgPerDay": 100}, {"cycles": 1, "samplesPerCycle": 8}),
             },
         ],
         "uncertainty": [

@@ -26,7 +26,7 @@ function scalarProfile(params: SimParams): PolarProfileSummary {
   const transition = Math.min(1e-6, shadow / 1000);
   return {
     mode: "scalar",
-    name: equatorial ? "Equatorial lunar day/night cycle" : "Scalar polar assumptions",
+    name: equatorial ? "Equatorial lunar day/night cycle" : params.site === "ridge" ? "Sunlit ridge assumptions" : "Scalar polar assumptions",
     cycleHours: cycle,
     averageIllumination: fraction,
     averageReceiverVisibility: 1,
@@ -66,7 +66,8 @@ function parseImported(params: SimParams): PolarProfileSummary | null {
     if (!finite(raw.hour) || !finite(raw.illumination)) {
       return null;
     }
-    const receiverVisibility = raw.receiverVisibility ?? 1;
+    // A ridge plant sits beside its arrays, with no receiver to lose sight of.
+    const receiverVisibility = params.site === "ridge" ? 1 : raw.receiverVisibility ?? 1;
     const surfaceTemperatureK = raw.surfaceTemperatureK ?? params.Tsurface;
     if (!finite(receiverVisibility) || !finite(surfaceTemperatureK)) {
       return null;
@@ -167,7 +168,7 @@ function samplePoints(points: PolarProfilePoint[], hour: number): PolarProfilePo
 }
 
 export function resolvePolarProfile(params: SimParams): SiteProfileResult {
-  if (params.site !== "polar" || params.polarProfileMode === "scalar") {
+  if (params.site === "equatorial" || params.polarProfileMode === "scalar") {
     return { profile: scalarProfile(params), warnings: [] };
   }
   const imported = parseImported(params);

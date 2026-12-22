@@ -341,6 +341,17 @@ def test_landing_dust_follows_cr4404_v037() -> None:
     assert abs(landing_dust_mg_cm2(row["inputs"]["distanceKm"]) - row["expected"]) < 0.01
 
 
+def test_camp_power_ranks_like_nasas_base_camp_v038() -> None:
+    i = item("colozza-2020-base-camp")["inputs"]
+    assert DEFAULTS["outpostLoadKw"] == i["campKw"]
+    stirling = {**DEFAULTS, "fissionConverter": "stirling", "dSeparationKm": i["separationKm"]}
+    camp = nuclear_mass_at_kwe(stirling, i["campKw"])
+    both = nuclear_mass_at_kwe(stirling, i["campKw"] + i["oxygenPlantKw"])
+    assert both < camp + nuclear_mass_at_kwe(stirling, i["oxygenPlantKw"])
+    assert camp / i["campFissionKg"] == pytest.approx(0.59, rel=0.01)
+    assert both / i["bothScaledFissionKg"] == pytest.approx(0.424, rel=0.01)
+
+
 def test_landing_pads_follow_pad_study_v036() -> None:
     row = item("metzger-autry-2022-landing-pads")
     i = row["inputs"]

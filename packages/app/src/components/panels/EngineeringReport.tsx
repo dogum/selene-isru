@@ -15,6 +15,7 @@ import { formatQtyText } from "../../lib/format";
 import { paramsToUrl } from "../../lib/url";
 import { useStore } from "../../state/store";
 import { energyStages } from "../../analysis/energyStages";
+import { minesSoil } from "../../lib/sites";
 
 function energyRows(result: ReturnType<typeof simulate>): Array<{ label: string; value: number }> {
   return energyStages(result).map((stage) => ({ label: stage.label, value: stage.kWhPerKg }));
@@ -227,7 +228,7 @@ export function EngineeringReport(): React.JSX.Element {
         </section>
       )}
 
-      {result.site === "equatorial" && result.ilmenite === null && (
+      {minesSoil(result.site) && result.ilmenite === null && (
         <section className="report-section">
           <h3>MRE voltage and electrode operating point</h3>
           <table><tbody>
