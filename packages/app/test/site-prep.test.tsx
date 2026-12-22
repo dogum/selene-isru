@@ -54,7 +54,7 @@ describe("site preparation in the app (v0.35)", () => {
     act(() => useStore.getState().applyPatch({ ...DEFAULTS, nLandingZones: 1, tHabitatCoverM: 2.5 }));
     render(<CampaignPanel />);
     expect(screen.getByText(/150 days preparing the site, which outlasts 30 days of commissioning/)).toBeTruthy();
-    expect(screen.getByText(/SITE WORKS/).textContent).toMatch(/814 T/);
+    expect(screen.getByText(/SITE WORKS/).textContent).toMatch(/814\sT/);
     cleanup();
     act(() => useStore.getState().applyPatch({ ...DEFAULTS, nLandingZones: 1, fissionSiting: "berm", dSeparationKm: 0.2 }));
     render(<CampaignPanel />);
