@@ -254,13 +254,16 @@ export function readsFissionConverter(key: keyof SimParams, params: Pick<SimPara
   return Object.entries(CONVERTER_ONLY).every(([converter, keys]) => converter === params.fissionConverter || !keys.has(key));
 }
 
-/** Shield inputs that only act on one siting; the other siting hides them. */
-const SURFACE_SHIELD_ONLY = new Set<keyof SimParams>(["MshieldKg", "nShieldDistance", "hReactorM"]);
-const BURIED_SHIELD_ONLY = new Set<keyof SimParams>(["MshieldBuriedKg", "dReactorHoleM", "zReactorHoleM"]);
+/** Shield and earthwork inputs each siting reads; the others hide them. */
+const SITING_INPUTS: Record<SimParams["fissionSiting"], ReadonlyArray<keyof SimParams>> = {
+  surface: ["MshieldKg", "nShieldDistance", "hReactorM"],
+  berm: ["MshieldBermKg", "hReactorBermM", "rReactorBermM", "nShieldDistance", "hReactorM"],
+  buried: ["MshieldBuriedKg", "dReactorHoleM", "zReactorHoleM"]
+};
 
 /** Whether a shield input belongs to this case's siting; the other siting's shield inputs are inert. */
 export function readsFissionSiting(key: keyof SimParams, params: Pick<SimParams, "fissionSiting">): boolean {
-  return !(params.fissionSiting === "buried" ? SURFACE_SHIELD_ONLY : BURIED_SHIELD_ONLY).has(key);
+  return SITING_INPUTS[params.fissionSiting].includes(key) || !Object.values(SITING_INPUTS).some((keys) => keys.includes(key));
 }
 
 /** Transmission inputs that only act on an AC line; a DC line hides them. */

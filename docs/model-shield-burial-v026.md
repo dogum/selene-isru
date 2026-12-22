@@ -195,6 +195,8 @@ Screenshots: [the siting select under buried, with its note](screenshots/shield-
     days of the default plant's 4.4 t/day of mining.
   - **What is not charged:** its time, energy, and the crew-assisted
     installation; a berm would add more.
+    *(v0.34 adds a berm as its own siting, see
+    [`model-reactor-berm-v034.md`](model-reactor-berm-v034.md).)*
   *(v0.30: the fleet's time is charged: the hole, widened with the plug shield,
   is 63 t for the default plant and dug before the first product; see
   [`model-excavation-converters-v030.md`](model-excavation-converters-v030.md).)*

@@ -7,7 +7,7 @@ import {
   converterEfficiencies,
   fissionShieldKg,
   horizonKm,
-  reactorHoleKg,
+  reactorEarthworkKg,
   powerStrings,
   braytonCycleAt,
   DEFAULTS,
@@ -371,6 +371,26 @@ describe("regression anchors", () => {
     expect(simulate({ ...V021_FISSION, nShield: 0 }).power.shieldMassKg).toBe(V021_FISSION.MshieldKg);
   });
 
+  test("a reactor inside a regolith berm (v0.34)", () => {
+    // New and deliberate: a third siting. Its shield stops shrinking past 200 m and grows as a surface one inside it.
+    const landed = (patch: Partial<SimParams>) => simulate(patch).logistics.totalInfraMassKg / 1000;
+    const berm = simulate({ fissionSiting: "berm", dSeparationKm: 0.2 });
+    expectRel(berm.power.reactorEarthworkKg / 1000, 552.7, 0.001);
+    expectRel(berm.excavation.reactorEarthworkDays, 101.6, 0.001);
+    expect(berm.campaign.firstProductDay).toBe(berm.excavation.reactorEarthworkDays);
+    expectRel(landed({ fissionSiting: "berm", dSeparationKm: 0.2 }), 52.35, 0.001);
+    expectRel(simulate({ fissionSiting: "berm", dSeparationKm: 0.1 }).power.shieldMassKg / berm.power.shieldMassKg, 2 ** DEFAULTS.nShieldDistance, 0.001);
+    expectRel(fissionShieldKg({ ...DEFAULTS, fissionSiting: "berm", dSeparationKm: 2 }, 175), DEFAULTS.MshieldBermKg, 1e-12);
+    // Never the lightest: burial needs a lighter shield and a tenth of the digging.
+    for (const targetKgPerDay of [100, 1000, 10000]) {
+      expect(landed({ targetKgPerDay, fissionSiting: "berm", dSeparationKm: 0.2 }))
+        .toBeGreaterThan(landed({ targetKgPerDay, fissionSiting: "buried", dSeparationKm: 0.1 }));
+    }
+    // It beats a surface reactor only at the largest plants.
+    expectRel(landed({ targetKgPerDay: 10000, fissionSiting: "berm", dSeparationKm: 0.2 }), 449.8, 0.001);
+    expectRel(landed({ targetKgPerDay: 10000, dSeparationKm: 0.85 }), 453.6, 0.001);
+  });
+
   test("power conversion strings, each with its fixed mass (v0.31)", () => {
     // New and deliberate: the plant's conversion runs in power strings, Mason 2025's four at 25% by default,
     // each carrying a fixed mass whatever its power; spare capacity carries its own conversion and radiator.
@@ -434,24 +454,24 @@ describe("regression anchors", () => {
     expect(dc.power.cableRadiusToSkinDepth).toBe(0);
     expect(warningIds(simulate({ site: "polar" })).has("cable-skin-effect")).toBe(false);
     // Mason 2006's 2 m by 4 m hole at the shield's reference heat, grown with the plug shield above it.
-    const holeRef = reactorHoleKg({ ...DEFAULTS, fissionSiting: "buried" }, DEFAULTS.QshieldRefKwt);
+    const holeRef = reactorEarthworkKg({ ...DEFAULTS, fissionSiting: "buried" }, DEFAULTS.QshieldRefKwt);
     expectRel(holeRef, DEFAULTS.rhoReg * Math.PI * 4, 1e-12);
-    expect(reactorHoleKg(DEFAULTS, 1000)).toBe(0);
+    expect(reactorEarthworkKg(DEFAULTS, 1000)).toBe(0);
     const buried = simulate({ fissionSiting: "buried", dSeparationKm: 0.1 });
-    expectRel(buried.power.reactorHoleKg / 1000, 63.47, 0.001);
-    expectRel(buried.excavation.reactorHoleDays, 11.67, 0.001);
+    expectRel(buried.power.reactorEarthworkKg / 1000, 63.47, 0.001);
+    expectRel(buried.excavation.reactorEarthworkDays, 11.67, 0.001);
     // The default fleet digs it inside commissioning; with a two-day commissioning it sets the first product.
     expect(buried.campaign.firstProductDay).toBe(DEFAULTS.commissioningDays);
     const short = simulate({ fissionSiting: "buried", dSeparationKm: 0.1, commissioningDays: 2 });
-    expect(short.campaign.firstProductDay).toBe(short.excavation.reactorHoleDays);
+    expect(short.campaign.firstProductDay).toBe(short.excavation.reactorEarthworkDays);
     // At the pole the fleet digs the hole, then strips the first overburden.
     const polar = simulate({ site: "polar", fissionSiting: "buried", dSeparationKm: 0.1, commissioningDays: 2 });
-    expectRel(polar.campaign.firstProductDay, polar.excavation.reactorHoleDays + polar.excavation.initialStripDays, 1e-12);
+    expectRel(polar.campaign.firstProductDay, polar.excavation.reactorEarthworkDays + polar.excavation.initialStripDays, 1e-12);
     // A solar plant digs no hole, and a surface reactor needs none.
     const solar = simulate({ site: "polar", targetKgPerDay: 10, fissionSiting: "buried", kLaserKgPerKw: 5 });
     expect(solar.power.architecture).toBe("solar");
-    expect(solar.excavation.reactorHoleDays).toBe(0);
-    expect(base.excavation.reactorHoleDays).toBe(0);
+    expect(solar.excavation.reactorEarthworkDays).toBe(0);
+    expect(base.excavation.reactorEarthworkDays).toBe(0);
   });
 
   test("the reactor's line-of-sight horizon (v0.29)", () => {

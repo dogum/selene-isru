@@ -153,7 +153,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (223 vectors) plus
+`packages/engine/test/golden_vectors.json` (224 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -179,7 +179,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorHoleKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
+`beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -469,6 +469,7 @@ in `assets/ASSET_LICENSES.md`.
 | Sabatier plant mass on methane, NASA Mars block calibration, reactor-alone cross-check | v0.13 anchors in `regression.test.ts` / `test_regression.py`, `kleinhenz-paz-2017-sabatier-block` in `external-benchmarks.test.ts` |
 | Electrolysis balance of plant, NASA electrolyzer calibration, DOE PEM cross-check | v0.14 anchors in `regression.test.ts` / `test_regression.py`, `doe-pem-electrolysis-bop` in `external-benchmarks.test.ts` |
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
+| Reactor inside a regolith berm: NASA 2010 shield ratio, ring volume, digging delay, ranking against burial, scene berm | v0.34 anchors in `regression.test.ts` / `test_regression.py`, `nasa-2010-fsp-berm` in `external-benchmarks.test.ts`, `fission-converter.test.tsx`, `campaign-panel.test.tsx`, `bindings.test.ts` |
 | Storage round trip and laser beaming at NASA's designs, lasers and receivers charged, small polar plant flips to fission | v0.33 anchors in `regression.test.ts` / `test_regression.py`, `oleson-2026-laser-beaming` and `smith-2022-regenerative-fuel-cell` in `external-benchmarks.test.ts`, `tour-captions.test.ts` |
 | Stirling fraction of Carnot with temperature, thermoelectric converter, string masses refit at Mason 2025's efficiencies, crossover disclosure | v0.32 anchors in `regression.test.ts` / `test_regression.py`, `mason-2006-lunar-stirling`, `mason-2006-thermoelectric` and `mason-2025-power-strings` in `external-benchmarks.test.ts`, `fission-converter.test.tsx` |
 | Power strings: layout switch, fixed mass per string by converter, spare capacity with its radiator, Stirling/Brayton crossover | v0.31 anchors in `regression.test.ts` / `test_regression.py`, `mason-2025-power-strings` in `external-benchmarks.test.ts`, `fission-converter.test.tsx` |
@@ -555,7 +556,7 @@ script run on a clean checkout at all.
   `model-cable-voltage-v027.md` → `model-ac-transmission-v028.md` →
   `model-siting-horizon-v029.md` → `model-excavation-converters-v030.md` →
   `model-power-strings-v031.md` → `model-stirling-te-v032.md` →
-  `model-storage-beaming-v033.md`) is
+  `model-storage-beaming-v033.md` → `model-reactor-berm-v034.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -671,6 +672,9 @@ script run on a clean checkout at all.
 - [`docs/model-storage-beaming-v033.md`](docs/model-storage-beaming-v033.md) —
   the solar option's fuel cell storage and laser beam at NASA's designs, and
   the lasers and receivers a beamed polar plant has to land.
+- [`docs/model-reactor-berm-v034.md`](docs/model-reactor-berm-v034.md) — a
+  reactor inside a ring of heaped regolith, its shield from NASA's four-layout
+  comparison, and why the model never finds it the lightest siting.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

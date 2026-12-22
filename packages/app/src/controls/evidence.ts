@@ -254,7 +254,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Both sites · nuclear architecture"
   },
   fissionSiting: {
-    validity: "Surface: the reactor stands on the regolith behind its own directional shield, which must shadow the outpost, so it shrinks with separation (Mason 2025, NASA's current design). Buried: the reactor sits in an excavated hole, the regolith shields the outpost, and an Earth-delivered plug shield protects the converters and radiator above it, so separation no longer sizes the shield and the reactor can sit 100 m away (FSP 2008's emplaced design). Burial pays only through the shorter cable. On the AC default (v0.30) a buried reactor at 100 m and a surface reactor at its best separation land within 0.1 t of each other for the default 1 MWe plant (49.84 t against 49.91 t at 1.55 km); a 40 kWe system and the polar plant stay lighter on the surface, and a 10 t/day plant saves about 8 t buried. The plant's own excavation fleet digs the hole (Mason 2006's 2 m by 4 m, widened with the plug shield: 63 t for the default plant, 12 days) before the first product; the energy to dig it and crew-assisted installation are not charged.",
+    validity: "Surface: the reactor stands on the regolith behind its own directional shield, which must shadow the outpost, so it shrinks with separation (Mason 2025, NASA's current design). Berm: the reactor stands inside a 2 m ring of heaped regolith, with an Earth-delivered shield that no longer shrinks past 200 m (NASA/TM-2010-216772). Buried: the reactor sits in an excavated hole, the regolith shields the outpost, and an Earth-delivered plug shield protects the converters and radiator above it, so separation no longer sizes the shield and the reactor can sit 100 m away (FSP 2008's emplaced design). Burial pays only through the shorter cable. On the AC default (v0.30) a buried reactor at 100 m and a surface reactor at its best separation land within 0.1 t of each other for the default 1 MWe plant (49.84 t against 49.91 t at 1.55 km); a 40 kWe system and the polar plant stay lighter on the surface, and a 10 t/day plant saves about 8 t buried. The plant's own excavation fleet digs the hole (Mason 2006's 2 m by 4 m, widened with the plug shield: 63 t for the default plant, 12 days) before the first product; the energy to dig it and crew-assisted installation are not charged. A berm is never the lightest siting in the model: at 200 m it lands 52.35 t for the default plant, and its fleet needs 102 days to raise the ring. It beats a surface reactor only for plants near 10 t/day, and burial beats both there.",
     applicability: "Both sites · nuclear architecture"
   },
   fCarnotStirling: {
@@ -649,6 +649,30 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     rangeRationale: "From a light plug shield over a deep hole to a heavily shielded converter deck; FSP 2008's 1.2 m boron carbide plug weighs 1,676 kg.",
     validity: "The shield's mass for a buried reactor at its reference heat (QshieldRefKwt), grown with power by nShield. The default is NASA FSP 2008's 1,676 kg boron carbide and stainless plug shield for its 175 kWt emplaced reactor: the regolith limits the dose to under 5 rem/yr at 100 m in every direction, and the plug keeps the Stirling converters under 2 Mrad. It is sized by the converters' dose, not the outpost's, so it does not change with separation. Older NASA studies put an on-board shield at about four times an excavation shield (Mason 2006); the model's surface shield is Mason 2025's lighter directional design, 1,370 kg at 1 km.",
     applicability: "Both sites · nuclear architecture · buried",
+    defaultUncertainty: 0.3
+  },
+  MshieldBermKg: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20100033102",
+    sourceSection: "Fission Surface Power Team 2010, Fission Surface Power System Initial Concept Definition (NASA/TM-2010-216772), Sec. 2.3 and Fig. 2-4, case B",
+    rangeRationale: "From a thin equipment shield behind a tall berm to an almost self-shielded reactor.",
+    validity: "The Earth-delivered shield of a reactor inside a regolith berm, at its reference heat (QshieldRefKwt) and 200 m from the outpost. NASA's 2010 study gives 2,660 kg bermed at 200 m and 2,080 kg buried at 100 m for the same 186 kWt reactor and dose; the model applies that 1.279 ratio to its own buried shield, so the two sitings compare like for like. The study finds the equipment above the reactor, not the crew, sets most of this mass, so moving the outpost past 200 m saves nothing; closer than 200 m it grows as a surface shield does (nShieldDistance).",
+    applicability: "Both sites · nuclear architecture · berm",
+    defaultUncertainty: 0.3
+  },
+  hReactorBermM: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20100033102",
+    sourceSection: "Fission Surface Power Team 2010, Fission Surface Power System Initial Concept Definition (NASA/TM-2010-216772), Sec. 2.3 and Fig. 2-4, case B",
+    rangeRationale: "From a low ridge to 5 m; NASA's layout is 2 m, the height that hides its reactor from the outpost.",
+    validity: "Sets only the regolith the fleet heaps up: a ring half-round in section, as NASA draws it, at the 1.4 g/cm3 of a compacted berm (Gelino et al. 2026). No source gives the dose against berm height, so a taller or lower berm does not change the shield. The energy to raise it is not charged.",
+    applicability: "Both sites · nuclear architecture · berm",
+    defaultUncertainty: 0.25
+  },
+  rReactorBermM: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20100033102",
+    sourceSection: "Fission Surface Power Team 2010, Fission Surface Power System Initial Concept Definition (NASA/TM-2010-216772), Sec. 2.3 and Fig. 2-4, case B",
+    rangeRationale: "From a berm tight around the reactor to one that clears a wide radiator.",
+    validity: "Radius of the ring to its crest. The study gives no number; 10 m is measured from its Figure 2-4 at the drawn 2 m height. The ring clears the converters and radiator, so it does not grow with reactor heat in the model. The regolith to move is proportional to it: 553 t at the defaults, against 63 t for the default plant's buried reactor.",
+    applicability: "Both sites · nuclear architecture · berm",
     defaultUncertainty: 0.3
   },
   nShieldDistance: {

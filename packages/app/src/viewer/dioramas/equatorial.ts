@@ -10,6 +10,7 @@ import {
   padTileFraction,
   powerLineOpacity,
   radiatorWingScale,
+  reactorBermHeight,
   reserveFillFraction,
   shieldSectionCount,
   MISSION_FLAG_CAP,
@@ -34,6 +35,7 @@ import {
   materialsOf,
   roundedBox
 } from "./shared";
+import { Berm } from "./earthworks";
 import { facetHeight } from "./geology";
 import { PlantHardware, haulLoad, landingSector, placeChassis } from "./plantHardware";
 import { CryoVapor, DustBurst } from "./plantParticles";
@@ -85,6 +87,7 @@ export class EquatorialDiorama implements Diorama {
   private cryoVapor: CryoVapor;
   private lines: THREE.Mesh[] = [];
   private hardware: THREE.InstancedMesh;
+  private reactorBerm: Berm;
   private hotLine = new THREE.Group();
   private dust: DustBurst;
   private sampleTerrain: (x: number, z: number) => number;
@@ -409,6 +412,14 @@ export class EquatorialDiorama implements Diorama {
     habitatShadow.position.set(HABITAT_POS.x, habitatGroundY + 0.025, HABITAT_POS.z);
     this.group.add(habitatShadow);
 
+    // The ring opens toward the feeder and the service road.
+    this.reactorBerm = new Berm({
+      center: STATION_POS, radiusX: 11.6, radiusZ: 8.8,
+      from: Math.PI * 0.4, to: Math.PI * 2.16, sampleHeight: this.sampleTriangles
+    });
+    this.reactorBerm.mesh.visible = false;
+    this.group.add(this.reactorBerm.mesh);
+
     this.equipment = {
       excavator: this.excavator,
       hauler: this.hauler,
@@ -489,6 +500,9 @@ export class EquatorialDiorama implements Diorama {
     // Generated solar/nuclear branches share the authored switchgear deck.
     const arch = result.power.architecture;
     const previousArchitecture = this.architecture;
+    const berm = reactorBermHeight(params, result);
+    this.reactorBerm.mesh.visible = berm > 0;
+    if (berm > 0) this.reactorBerm.setHeight(berm);
     this.architecture = arch;
     const nuclear = this.powerAsset.node("Power_NuclearRoot");
     const solar = this.powerAsset.node("Power_SolarRoot");

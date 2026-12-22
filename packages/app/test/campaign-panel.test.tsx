@@ -137,6 +137,14 @@ describe("campaign panel", () => {
     act(() => useStore.getState().applyPatch({ ...DEFAULTS }));
   });
 
+  it("names the reactor's berm when the groundwork outlasts commissioning (v0.34)", () => {
+    act(() => useStore.getState().applyPatch({ ...DEFAULTS, fissionSiting: "berm", dSeparationKm: 0.2 }));
+    render(<CampaignPanel />);
+    expect(screen.getByText(/102 days raising the reactor's berm, which outlasts 30 days of commissioning/)).toBeTruthy();
+    cleanup();
+    act(() => useStore.getState().applyPatch({ ...DEFAULTS }));
+  });
+
   it("shows the strip input only where a mine strips overburden", () => {
     const shown = (patch: Partial<SimParams>) =>
       railParamsForGroup(GROUPS.find((group) => group.id === "excavation")!, { ...DEFAULTS, ...patch }).map((def) => def.key);

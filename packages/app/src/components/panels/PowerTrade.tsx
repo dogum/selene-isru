@@ -232,9 +232,9 @@ export function PowerTrade(): React.JSX.Element {
         <div>
           CONVERTERS <b className="num">{formatQtyText(result.power.converterLossW, "W")} lost at the two ends</b>
         </div>
-        {params.fissionSiting === "buried" && (
+        {params.fissionSiting !== "surface" && (
           <div>
-            REACTOR HOLE <b className="num">{formatQtyText(result.power.reactorHoleKg, "kg")} · {formatQtyText(result.excavation.reactorHoleDays, "days")} digging</b>
+            {params.fissionSiting === "berm" ? "REACTOR BERM" : "REACTOR HOLE"} <b className="num">{formatQtyText(result.power.reactorEarthworkKg, "kg")} · {formatQtyText(result.excavation.reactorEarthworkDays, "days")} digging</b>
           </div>
         )}
         {result.power.architecture === "nuclear" && (

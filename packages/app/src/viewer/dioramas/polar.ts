@@ -9,6 +9,7 @@ import {
   loadScale,
   powerLineOpacity,
   radiatorWingScale,
+  reactorBermHeight,
   receiverGlow,
   reserveFillFraction,
   shieldSectionCount,
@@ -29,6 +30,7 @@ import {
   makeTerrain,
   makeTerrainHeightSampler
 } from "./shared";
+import { Berm } from "./earthworks";
 import { facetHeight, polarRelief, rimRelief } from "./geology";
 import { PlantHardware, placeChassis } from "./plantHardware";
 import { CryoVapor, DustBurst, PlantParticles } from "./plantParticles";
@@ -95,6 +97,7 @@ export class PolarDiorama implements Diorama {
   private splashMat: THREE.MeshBasicMaterial;
   private lines: THREE.Mesh[] = [];
   private hardware: THREE.InstancedMesh;
+  private reactorBerm: Berm;
   private tentWisps = new PlantParticles(3, SCENE_COLORS.cryo);
   private dust: DustBurst;
   private cryoVapor: CryoVapor;
@@ -321,6 +324,13 @@ export class PolarDiorama implements Diorama {
       this.group.add(line);
     }
 
+    this.reactorBerm = new Berm({
+      center: STATION_POS, radiusX: 9.4, radiusZ: 7, rotation: -0.55, level: groundAt(STATION_POS),
+      from: Math.PI * 0.62, to: Math.PI * 2.38, sampleHeight: this.sampleTriangles
+    });
+    this.reactorBerm.mesh.visible = false;
+    this.group.add(this.reactorBerm.mesh);
+
     this.equipment = {
       excavator: this.excavator,
       tents: this.tents,
@@ -341,6 +351,9 @@ export class PolarDiorama implements Diorama {
     const architecture = result.power.architecture;
     this.architecture = architecture;
     this.station.group.visible = true;
+    const berm = reactorBermHeight(params, result);
+    this.reactorBerm.mesh.visible = berm > 0;
+    if (berm > 0) this.reactorBerm.setHeight(berm);
 
     const radius = beamRadius(result.power.beamedFloorPowerW);
     this.setBeamState(radius > 0, radius, ms, tweens);

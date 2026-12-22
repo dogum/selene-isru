@@ -22,9 +22,13 @@ def fission_shield_kg(params: dict[str, Any], thermal_kw: float) -> float:
 
     A surface reactor's shield casts the outpost's shadow, so it shrinks with separation. A buried reactor's
     regolith shields the outpost; its Earth-delivered shield protects the equipment above the hole, so it does
-    not depend on separation."""
+    not depend on separation. A bermed reactor's delivered shield is mostly sized by the equipment above it:
+    farther than dBermRefKm saves nothing, closer costs what a surface shield would."""
     if params["fissionSiting"] == "buried":
         return shield_mass_kg(params["MshieldBuriedKg"], params["QshieldRefKwt"], params["nShield"], thermal_kw)
+    if params["fissionSiting"] == "berm":
+        closer = max(1.0, c("dBermRefKm") / params["dSeparationKm"]) ** params["nShieldDistance"]
+        return shield_mass_kg(params["MshieldBermKg"], params["QshieldRefKwt"], params["nShield"], thermal_kw) * closer
     shield = shield_mass_kg(params["MshieldKg"], params["QshieldRefKwt"], params["nShield"], thermal_kw)
     return shield * shield_distance_factor(params)
 
@@ -66,11 +70,14 @@ def cable_input_kw(params: dict[str, Any], delivered_kwe: float) -> float:
     return delivered_kwe / (cable_efficiency(params) * converter_efficiencies(params)[1])
 
 
-def reactor_hole_kg(params: dict[str, Any], thermal_kw: float) -> float:
-    """Regolith dug for a buried reactor's hole [kg]; 0 on the surface.
+def reactor_earthwork_kg(params: dict[str, Any], thermal_kw: float) -> float:
+    """Regolith moved to site the reactor [kg]; 0 on the open surface.
 
-    Mason 2006's 2 m wide, 4 m deep excavation, its cross-section grown with reactor heat as the plug shield
-    that covers it (max(1, Q / QshieldRefKwt)^nShield)."""
+    Buried: Mason 2006's 2 m wide, 4 m deep excavation, its cross-section grown with reactor heat as the plug shield
+    that covers it (max(1, Q / QshieldRefKwt)^nShield). Berm: a half-round ring (NASA/TM-2010-216772, Fig. 2-4)."""
+    if params["fissionSiting"] == "berm":
+        section = math.pi / 2 * params["hReactorBermM"] ** 2
+        return c("rhoBerm") * section * 2 * math.pi * params["rReactorBermM"]
     if params["fissionSiting"] != "buried":
         return 0.0
     area = math.pi * (params["dReactorHoleM"] / 2) ** 2 * max(1.0, thermal_kw / params["QshieldRefKwt"]) ** params["nShield"]
@@ -570,7 +577,7 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
         "converterLossW": (p_sent - p_cable) + (p_cable_out - p_grid),
         "cableVoltageV": cable_voltage_v,
         "cableRadiusToSkinDepth": design["radiusToSkinDepth"],
-        "reactorHoleKg": reactor_hole_kg(params, q_fission / 1000),
+        "reactorEarthworkKg": reactor_earthwork_kg(params, q_fission / 1000),
         "stringFixedKg": string_fixed_kg(params),
         "horizonKm": horizon,
         "fissionThermalW": q_fission,

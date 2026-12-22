@@ -11,7 +11,7 @@ from selene_isru import (
     converter_efficiencies,
     fission_shield_kg,
     horizon_km,
-    reactor_hole_kg,
+    reactor_earthwork_kg,
     power_strings,
     line_efficiency,
     fission_scale_factor,
@@ -412,6 +412,22 @@ def test_fission_shield_scales_with_power_v021() -> None:
     assert fixed["power"]["shieldMassKg"] == V021_FISSION["MshieldKg"]
 
 
+def test_reactor_berm_v034() -> None:
+    # New and deliberate: a third siting. Its shield stops shrinking past 200 m and grows as a surface one inside it.
+    berm = simulate({"fissionSiting": "berm", "dSeparationKm": 0.2})
+    assert_rel(berm["power"]["reactorEarthworkKg"] / 1000, 552.7, 0.001)
+    assert_rel(berm["excavation"]["reactorEarthworkDays"], 101.6, 0.001)
+    assert berm["campaign"]["firstProductDay"] == berm["excavation"]["reactorEarthworkDays"]
+    assert_rel(berm["logistics"]["totalInfraMassKg"] / 1000, 52.35, 0.001)
+    # Never the lightest: burial needs a lighter shield and a tenth of the digging.
+    for target in (100, 1000, 10000):
+        buried = simulate({"targetKgPerDay": target, "fissionSiting": "buried", "dSeparationKm": 0.1})
+        bermed = simulate({"targetKgPerDay": target, "fissionSiting": "berm", "dSeparationKm": 0.2})
+        assert bermed["logistics"]["totalInfraMassKg"] > buried["logistics"]["totalInfraMassKg"]
+    # It beats a surface reactor only at the largest plants.
+    assert_rel(bermed["logistics"]["totalInfraMassKg"] / 1000, 449.8, 0.001)
+
+
 def test_power_strings_v031() -> None:
     # New and deliberate: the plant's conversion runs in power strings, Mason 2025's four at 25% by default,
     # each carrying a fixed mass whatever its power; spare capacity carries its own conversion and radiator.
@@ -474,28 +490,28 @@ def test_excavation_and_transmission_converters_v030() -> None:
     assert dc["power"]["cableRadiusToSkinDepth"] == 0
     assert "cable-skin-effect" not in warning_ids(simulate({"site": "polar"}))
     # Mason 2006's 2 m by 4 m hole at the shield's reference heat, grown with the plug shield above it.
-    hole_ref = reactor_hole_kg({**DEFAULTS, "fissionSiting": "buried"}, DEFAULTS["QshieldRefKwt"])
+    hole_ref = reactor_earthwork_kg({**DEFAULTS, "fissionSiting": "buried"}, DEFAULTS["QshieldRefKwt"])
     assert_rel(hole_ref, DEFAULTS["rhoReg"] * math.pi * 4, 1e-12)
-    assert reactor_hole_kg(DEFAULTS, 1000) == 0
+    assert reactor_earthwork_kg(DEFAULTS, 1000) == 0
     buried = simulate({"fissionSiting": "buried", "dSeparationKm": 0.1})
-    assert_rel(buried["power"]["reactorHoleKg"] / 1000, 63.47, 0.001)
-    assert_rel(buried["excavation"]["reactorHoleDays"], 11.67, 0.001)
+    assert_rel(buried["power"]["reactorEarthworkKg"] / 1000, 63.47, 0.001)
+    assert_rel(buried["excavation"]["reactorEarthworkDays"], 11.67, 0.001)
     # The default fleet digs it inside commissioning; with a two-day commissioning it sets the first product.
     assert buried["campaign"]["firstProductDay"] == DEFAULTS["commissioningDays"]
     short = simulate({"fissionSiting": "buried", "dSeparationKm": 0.1, "commissioningDays": 2})
-    assert short["campaign"]["firstProductDay"] == short["excavation"]["reactorHoleDays"]
+    assert short["campaign"]["firstProductDay"] == short["excavation"]["reactorEarthworkDays"]
     # At the pole the fleet digs the hole, then strips the first overburden.
     polar = simulate({"site": "polar", "fissionSiting": "buried", "dSeparationKm": 0.1, "commissioningDays": 2})
     assert_rel(
         polar["campaign"]["firstProductDay"],
-        polar["excavation"]["reactorHoleDays"] + polar["excavation"]["initialStripDays"],
+        polar["excavation"]["reactorEarthworkDays"] + polar["excavation"]["initialStripDays"],
         1e-12,
     )
     # A solar plant digs no hole, and a surface reactor needs none.
     solar = simulate({"site": "polar", "targetKgPerDay": 10, "fissionSiting": "buried", "kLaserKgPerKw": 5})
     assert solar["power"]["architecture"] == "solar"
-    assert solar["excavation"]["reactorHoleDays"] == 0
-    assert base["excavation"]["reactorHoleDays"] == 0
+    assert solar["excavation"]["reactorEarthworkDays"] == 0
+    assert base["excavation"]["reactorEarthworkDays"] == 0
 
 
 def test_reactor_line_of_sight_horizon_v029() -> None:

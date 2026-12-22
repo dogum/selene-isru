@@ -20,7 +20,7 @@ export interface PowerOutput {
   cableLossW: number;
   converterLossW: number;
   cableRadiusToSkinDepth: number;
-  reactorHoleKg: number;
+  reactorEarthworkKg: number;
   stringFixedKg: number;
   cableVoltageV: number;
   horizonKm: number;
@@ -63,11 +63,18 @@ export function shieldDistanceFactor(params: SimParams): number {
  * (Mason 2025's 52°, 36°, and 22° included angles at 0.5, 1, and 2 km). A
  * buried reactor's regolith shields the outpost, and its Earth-delivered
  * shield protects the equipment above the hole, so separation does not size it
- * (FSP 2008's emplaced reactor).
+ * (FSP 2008's emplaced reactor). A bermed reactor stands on the surface inside
+ * a regolith ring; its Earth-delivered shield is mostly sized by the equipment
+ * above it, so moving out past dBermRefKm saves nothing, and moving in costs
+ * what a surface shield would (NASA/TM-2010-216772 case B).
  */
 export function fissionShieldKg(params: SimParams, thermalKw: number): number {
   if (params.fissionSiting === "buried") {
     return shieldMassKg(params.MshieldBuriedKg, params.QshieldRefKwt, params.nShield, thermalKw);
+  }
+  if (params.fissionSiting === "berm") {
+    const closer = Math.max(1, PHYSICAL_CONSTANTS.dBermRefKm.value / params.dSeparationKm) ** params.nShieldDistance;
+    return shieldMassKg(params.MshieldBermKg, params.QshieldRefKwt, params.nShield, thermalKw) * closer;
   }
   return shieldMassKg(params.MshieldKg, params.QshieldRefKwt, params.nShield, thermalKw) * shieldDistanceFactor(params);
 }
@@ -115,11 +122,18 @@ export function cableInputKw(params: SimParams, deliveredKwe: number): number {
 }
 
 /**
- * Regolith dug for a buried reactor's hole [kg]; 0 on the surface. Mason
- * 2006's 2 m wide, 4 m deep excavation, its cross-section grown with reactor
- * heat as the plug shield that covers it (max(1, Q / QshieldRefKwt)^nShield).
+ * Regolith moved to site the reactor [kg]; 0 on the open surface. Buried:
+ * Mason 2006's 2 m wide, 4 m deep excavation, its cross-section grown with
+ * reactor heat as the plug shield that covers it (max(1, Q / QshieldRefKwt)^nShield).
+ * Berm: a ring at rReactorBermM, half-round in section (NASA/TM-2010-216772,
+ * Fig. 2-4), which clears the reactor's equipment, not its core, so heat does
+ * not widen it.
  */
-export function reactorHoleKg(params: SimParams, thermalKw: number): number {
+export function reactorEarthworkKg(params: SimParams, thermalKw: number): number {
+  if (params.fissionSiting === "berm") {
+    const section = (Math.PI / 2) * params.hReactorBermM ** 2;
+    return PHYSICAL_CONSTANTS.rhoBerm.value * section * 2 * Math.PI * params.rReactorBermM;
+  }
   if (params.fissionSiting !== "buried") {
     return 0;
   }
@@ -799,7 +813,7 @@ export function simulatePower(
     cableLossW: Pcable - PcableOut,
     converterLossW: Psent - Pcable + (PcableOut - Pgrid),
     cableRadiusToSkinDepth: design.radiusToSkinDepth,
-    reactorHoleKg: reactorHoleKg(params, Qfission / 1000),
+    reactorEarthworkKg: reactorEarthworkKg(params, Qfission / 1000),
     stringFixedKg: stringFixedKg(params),
     cableVoltageV,
     horizonKm: horizon,

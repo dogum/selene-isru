@@ -17,7 +17,7 @@ from selene_isru import (
     fission_efficiency,
     fission_shield_kg,
     horizon_km,
-    reactor_hole_kg,
+    reactor_earthwork_kg,
     line_efficiency,
     nuclear_mass_at_kwe,
     radiator_flux_w_per_m2,
@@ -315,11 +315,24 @@ def test_buried_reactor_hole_v030() -> None:
     volume = math.pi * (i["holeDiameterM"] / 2) ** 2 * i["holeDepthM"]
     assert volume == pytest.approx(row["expected"], rel=0.001)
     buried = {**DEFAULTS, "fissionSiting": "buried"}
-    assert reactor_hole_kg(buried, i["referenceThermalKwt"]) == pytest.approx(DEFAULTS["rhoReg"] * volume, rel=1e-12)
+    assert reactor_earthwork_kg(buried, i["referenceThermalKwt"]) == pytest.approx(DEFAULTS["rhoReg"] * volume, rel=1e-12)
     # The default plant's fleet digs its larger hole well inside commissioning.
     run = simulate({"fissionSiting": "buried", "dSeparationKm": 0.1})
-    assert run["excavation"]["reactorHoleDays"] < DEFAULTS["commissioningDays"]
+    assert run["excavation"]["reactorEarthworkDays"] < DEFAULTS["commissioningDays"]
     assert run["campaign"]["firstProductDay"] == DEFAULTS["commissioningDays"]
+
+
+def test_reactor_berm_from_nasa_shield_layouts_v034() -> None:
+    row = item("nasa-2010-fsp-berm")
+    i = row["inputs"]
+    assert i["bermShieldKg"] / i["buriedShieldKg"] == pytest.approx(row["expected"], rel=0.001)
+    assert DEFAULTS["MshieldBermKg"] / DEFAULTS["MshieldBuriedKg"] == pytest.approx(row["expected"], rel=0.001)
+    assert (DEFAULTS["hReactorBermM"], DEFAULTS["rReactorBermM"]) == (i["bermHeightM"], i["bermRadiusM"])
+    # The ring is half-round: pi^2 h^2 R of regolith whatever the reactor's heat.
+    ring = i["bermDensityKgPerM3"] * math.pi**2 * i["bermHeightM"] ** 2 * i["bermRadiusM"]
+    berm = {**DEFAULTS, "fissionSiting": "berm"}
+    assert reactor_earthwork_kg(berm, 186) == pytest.approx(ring, rel=1e-12)
+    assert reactor_earthwork_kg(berm, 4000) == pytest.approx(ring, rel=1e-12)
 
 
 def test_lunar_horizon_from_nasa_transmission_study_v029() -> None:

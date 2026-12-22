@@ -7,7 +7,7 @@ export type RefuelDemand = "none" | "lander";
 export type EquatorialProcess = "mre" | "ilmenite";
 export type IlmeniteFeed = "soil" | "basalt";
 export type FissionConverter = "brayton" | "stirling" | "thermoelectric";
-export type FissionSiting = "surface" | "buried";
+export type FissionSiting = "surface" | "berm" | "buried";
 export type CableForm = "dc" | "ac";
 export type PowerStrings = "4x25" | "2x50" | "4x50" | "2x100" | "3x50" | "1x100";
 export type WarningSeverity = "info" | "caution" | "alarm";
@@ -390,6 +390,12 @@ export interface SimParams {
   nShieldDistance: number;
   MshieldBuriedKg: number;
   /** [kg] */
+  MshieldBermKg: number;
+  /** [m] */
+  hReactorBermM: number;
+  /** [m] */
+  rReactorBermM: number;
+  /** [kg] */
   mStringBraytonKg: number;
   /** [kg] */
   mStringStirlingKg: number;
@@ -737,8 +743,8 @@ export interface SimResult {
     excavatorKgPerDay: number;
     /** [day] the whole fleet stripping the first stripAheadDays of overburden; 0 without overburden */
     initialStripDays: number;
-    /** [day] the whole fleet digging a buried reactor's hole before the strip; 0 on the surface or without fission */
-    reactorHoleDays: number;
+    /** [day] the whole fleet digging a buried reactor's hole or raising its berm before the strip; 0 on the open surface or without fission */
+    reactorEarthworkDays: number;
     /** [kg/day] soil the fleet moves: the plant's feed plus any overburden */
     soilMovedKgPerDay: number;
     /** [kg/day] overburden stripped: polar dry regolith over the ice, or the soil over an ilmenite plant's basalt; 0 otherwise */
@@ -854,8 +860,8 @@ export interface SimResult {
     converterLossW: number;
     /** an AC conductor's radius over its skin depth at fAcHz; 0 for DC [1] */
     cableRadiusToSkinDepth: number;
-    /** regolith dug for a buried reactor's hole; 0 on the surface [kg] */
-    reactorHoleKg: number;
+    /** regolith moved to site the reactor: a buried one's hole or a berm; 0 on the open surface [kg] */
+    reactorEarthworkKg: number;
     /** mass each power conversion string carries whatever its power, times the strings, part of nuclearMassKg [kg] */
     stringFixedKg: number;
     /** the cable's line-to-line voltage (RMS for AC): the lightest for its power, capped by VCableMaxV [V] */
