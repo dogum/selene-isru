@@ -145,6 +145,9 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("site-prep-alongside-extra", {"nLandingZones": 1, "sitePrepTiming": "alongside", "nPrepExcavators": 4}))
     scenarios.append(("landing-pad-sintered", {"nLandingPads": 1}))
     scenarios.append(("landing-pad-polymer-polar", {"site": "polar", "nLandingPads": 2, "padMethod": "polymer"}))
+    dusty = {"site": "polar", "targetKgPerDay": 50, "nDustLandingsPerYear": 4, "dArrayLandingKm": 0.5}
+    scenarios.append(("array-dust-cleaned", {**dusty, "dustCleanYears": 0.5}))
+    scenarios.append(("array-dust-pad", {**dusty, "nLandingPads": 1}))
     scenarios.append(("fission-cable-dc", {"cableForm": "dc"}))
     scenarios.append(("fission-strings-2x100", {"powerStrings": "2x100"}))
     scenarios.append(("fission-thermoelectric-sige", {"fissionConverter": "thermoelectric", "Tsource": 1250, "Tsink": 750}))

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorEarthworkKg, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
+import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorEarthworkKg, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -377,6 +377,17 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const run = simulate({ fissionSiting: "buried", dSeparationKm: 0.1 });
     expect(run.excavation.reactorEarthworkDays).toBeLessThan(DEFAULTS.commissioningDays);
     expect(run.campaign.firstProductDay).toBe(DEFAULTS.commissioningDays);
+  });
+
+  test("landing dust follows NASA CR-4404's model 2 (v0.37)", () => {
+    const item = benchmark("katzan-edwards-1991-landing-dust");
+    const i = item.inputs as Record<string, number>;
+    expect(landingDustMgCm2(i.referenceDistanceKm!)).toBeCloseTo(i.referenceMgCm2!, 9);
+    // The report prints two figures: 0.148 against its 0.14.
+    expect(Math.abs(landingDustMgCm2(i.distanceKm!) - (item.expected as number))).toBeLessThan(0.01);
+    const light = (mg: number) => Math.exp(-DEFAULTS.kDustCm2PerMg * mg);
+    expectRelative2(light(i.cubicGrainDustMgCm2!), i.cubicGrainTransmittance!, 0.005);
+    expect(light(1)).toBeLessThan(i.transmittanceAt1MgCm2Below!);
   });
 
   test("landing pads follow the pad study's other systems (v0.36)", () => {

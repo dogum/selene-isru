@@ -436,6 +436,11 @@ export interface SimParams {
   kRadiatorKgPerM2: number;
   /** [1/yr] */
   dSolar: number;
+  dustNaturalMgCm2Yr: number;
+  nDustLandingsPerYear: number;
+  dArrayLandingKm: number;
+  dustCleanYears: number;
+  kDustCm2PerMg: number;
   /** [1/yr] */
   dNuclear: number;
   /** [m] */
@@ -874,6 +879,10 @@ export interface SimResult {
     nuclearMassKg: number;
     /** [m^2] */
     solarArrayM2: number;
+    /** dust on the arrays when it is thickest, at the mission's end or before a cleaning [mg/cm^2] */
+    arrayDustMgCm2: number;
+    /** light that still reaches the cells under that dust; the array is sized for it [1] */
+    arrayDustTransmittance: number;
     /** fission radiating area [m^2] */
     radiatorM2: number;
     /** fission radiator mass, part of nuclearMassKg [kg] */

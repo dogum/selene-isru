@@ -153,7 +153,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (228 vectors) plus
+`packages/engine/test/golden_vectors.json` (230 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -179,7 +179,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
+`beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -469,6 +469,7 @@ in `assets/ASSET_LICENSES.md`.
 | Sabatier plant mass on methane, NASA Mars block calibration, reactor-alone cross-check | v0.13 anchors in `regression.test.ts` / `test_regression.py`, `kleinhenz-paz-2017-sabatier-block` in `external-benchmarks.test.ts` |
 | Electrolysis balance of plant, NASA electrolyzer calibration, DOE PEM cross-check | v0.14 anchors in `regression.test.ts` / `test_regression.py`, `doe-pem-electrolysis-bop` in `external-benchmarks.test.ts` |
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
+| Dust on the solar arrays: natural rate, landings by distance against NASA CR-4404, cleaning, pads stopping it, radiators left alone | v0.37 anchors in `regression.test.ts` / `test_regression.py`, `katzan-edwards-1991-landing-dust` in `external-benchmarks.test.ts`, `array-dust.test.tsx` |
 | Reusable landing pads by method: time, energy, and landed mass against the pad study's other systems, power warning, pads and zones sharing the scene | v0.36 anchors in `regression.test.ts` / `test_regression.py`, `metzger-autry-2022-landing-pads` in `external-benchmarks.test.ts`, `site-prep.test.tsx` |
 | Site preparation: landing zone and berm geometry against NASA's site plan, habitat cover, days by fleet, timing, extra excavators, rail and scene | v0.35 anchors in `regression.test.ts` / `test_regression.py`, `nasa-lunar-innovation-park` in `external-benchmarks.test.ts`, `site-prep.test.tsx` |
 | Reactor inside a regolith berm: NASA 2010 shield ratio, ring volume, digging delay, ranking against burial, scene berm | v0.34 anchors in `regression.test.ts` / `test_regression.py`, `nasa-2010-fsp-berm` in `external-benchmarks.test.ts`, `fission-converter.test.tsx`, `campaign-panel.test.tsx`, `bindings.test.ts` |
@@ -559,7 +560,8 @@ script run on a clean checkout at all.
   `model-siting-horizon-v029.md` → `model-excavation-converters-v030.md` →
   `model-power-strings-v031.md` → `model-stirling-te-v032.md` →
   `model-storage-beaming-v033.md` → `model-reactor-berm-v034.md` →
-  `model-site-prep-v035.md` → `model-landing-pads-v036.md`) is
+  `model-site-prep-v035.md` → `model-landing-pads-v036.md` →
+  `model-array-dust-v037.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -684,6 +686,9 @@ script run on a clean checkout at all.
 - [`docs/model-landing-pads-v036.md`](docs/model-landing-pads-v036.md) —
   reusable landing pads with a sintered, polymer-bound, or gravel ring, their
   time, energy, and landed mass, and why pavers are left out.
+- [`docs/model-array-dust-v037.md`](docs/model-array-dust-v037.md) — the solar
+  arrays sized for the dust they gather, naturally and from landings, checked
+  against NASA CR-4404, and why radiators are left alone.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

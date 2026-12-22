@@ -1990,6 +1990,34 @@
     "description": "Ejecta angle expected from a lander's plume",
     "source": "Immer et al. 2011, Icarus 214(1):46-52, Apollo video photogrammetry, as used by Gelino et al. 2026"
   },
+  "mDustRefMgCm2": {
+    "value": 1,
+    "unit": "mg/cm^2",
+    "kind": "physical",
+    "description": "Dust one Apollo landing left at the reference distance",
+    "source": "Katzan & Edwards 1991, Surveyor III"
+  },
+  "dDustRefM": {
+    "value": 155,
+    "unit": "m",
+    "kind": "physical",
+    "description": "Distance of Surveyor III from the Apollo 12 landing",
+    "source": "Katzan & Edwards 1991, Surveyor III"
+  },
+  "vDustMeanMS": {
+    "value": 70,
+    "unit": "m/s",
+    "kind": "physical",
+    "description": "Mean speed of dust thrown by a landing",
+    "source": "Katzan & Edwards 1991, Table II"
+  },
+  "sigmaDustMS": {
+    "value": 100,
+    "unit": "m/s",
+    "kind": "physical",
+    "description": "Spread of dust speeds, model 2",
+    "source": "Katzan & Edwards 1991, Table II"
+  },
   "padGradeM2PerDay": {
     "value": 2900,
     "unit": "m^2/day",
@@ -2207,6 +2235,56 @@
     "group": "power",
     "description": "Solar degradation per year",
     "source": "spec"
+  },
+  "dustNaturalMgCm2Yr": {
+    "value": 0.0214,
+    "min": 0,
+    "max": 0.2,
+    "unit": "mg/cm^2/yr",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Lunar dust settling on the solar arrays without any landings",
+    "source": "Li et al. 2019, Chang'e-3 quartz crystal balance, 21.4 ug/cm2 a year"
+  },
+  "nDustLandingsPerYear": {
+    "value": 0,
+    "min": 0,
+    "max": 24,
+    "unit": "1/yr",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Landings and launches a year from bare ground that throw dust at the arrays",
+    "source": "Katzan & Edwards 1991, ten missions in five years"
+  },
+  "dArrayLandingKm": {
+    "value": 1,
+    "min": 0.1,
+    "max": 10,
+    "unit": "km",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Distance from the landing site to the solar arrays",
+    "source": "Katzan & Edwards 1991, Fig. 28"
+  },
+  "dustCleanYears": {
+    "value": 30,
+    "min": 0.05,
+    "max": 30,
+    "unit": "yr",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Time between array cleanings; at or past the mission's length they are never cleaned",
+    "source": "model switch"
+  },
+  "kDustCm2PerMg": {
+    "value": 0.396,
+    "min": 0.1,
+    "max": 0.8,
+    "unit": "cm^2/mg",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Light lost per dust mass on the arrays",
+    "source": "Katzan & Edwards 1991, cubic particles, 75% lost at 3.5 mg/cm2"
   },
   "dNuclear": {
     "value": 0.01,

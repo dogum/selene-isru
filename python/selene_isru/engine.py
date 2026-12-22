@@ -310,6 +310,8 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "solarMassKg": power["solarMassKg"],
             "nuclearMassKg": power["nuclearMassKg"],
             "solarArrayM2": power["solarArrayM2"],
+            "arrayDustMgCm2": power["arrayDustMgCm2"],
+            "arrayDustTransmittance": power["arrayDustTransmittance"],
             "radiatorM2": power["radiatorM2"],
             "radiatorMassKg": power["radiatorMassKg"],
             "radiatorEffectiveK": power["radiatorEffectiveK"],

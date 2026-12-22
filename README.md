@@ -335,6 +335,9 @@ Park plan, and the days it costs before the first product) is in
 The v0.36 landing pads (reusable pads with a sintered, polymer-bound, or gravel
 ring, built by any plant with power, with the days, energy, and mass each lands)
 are in [`docs/model-landing-pads-v036.md`](docs/model-landing-pads-v036.md).
+The v0.37 dust on the solar arrays (natural dust at Chang'e-3's measured rate,
+and the far larger share thrown by landings from bare ground, which a landing pad
+stops) is in [`docs/model-array-dust-v037.md`](docs/model-array-dust-v037.md).
 
 ## Architecture
 

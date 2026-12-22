@@ -51,6 +51,7 @@ from .modules.power import (
 )
 from .modules.refuel import refuel_timeline, sortie_propellant_kg
 from .modules.sabatier import sabatier_kp
+from .modules.dust import array_dust, landing_dust_mg_cm2
 from .modules.landing_pads import landing_pad_design
 from .modules.site_prep import habitat_cover_kg, landing_zone_geometry
 from .modules.thermal import sec_sub_delivered_j_per_kg, sec_sub_j_per_kg
@@ -93,6 +94,8 @@ __all__ = [
     "converter_efficiencies",
     "reactor_earthwork_kg",
     "habitat_cover_kg",
+    "array_dust",
+    "landing_dust_mg_cm2",
     "landing_pad_design",
     "landing_zone_geometry",
     "power_strings",

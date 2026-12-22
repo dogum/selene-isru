@@ -112,6 +112,7 @@ export {
   siteCycleHours,
   solarSlopeAtYear
 } from "./modules/power";
+export { arrayDust, landingDustMgCm2 } from "./modules/dust";
 export { landingPadDesign } from "./modules/landingPads";
 export { habitatCoverKg, landingZoneGeometry } from "./modules/sitePrep";
 export { sabatierKp } from "./modules/sabatier";
@@ -470,6 +471,8 @@ export function simulate(
       solarMassKg: power.solarMassKg,
       nuclearMassKg: power.nuclearMassKg,
       solarArrayM2: power.solarArrayM2,
+      arrayDustMgCm2: power.arrayDustMgCm2,
+      arrayDustTransmittance: power.arrayDustTransmittance,
       radiatorM2: power.radiatorM2,
       radiatorMassKg: power.radiatorMassKg,
       radiatorEffectiveK: power.radiatorEffectiveK,

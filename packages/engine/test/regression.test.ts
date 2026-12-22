@@ -334,7 +334,7 @@ describe("regression anchors", () => {
     const pCrit = base.power.pCritW / 1000;
     const beta = base.power.solarMassKg / kw;
     expectRel(beta * pCrit, nuclearMassAtKwe(DEFAULTS, pCrit), 1e-9);
-    expectRel(pCrit, 3.278, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs
+    expectRel(pCrit, 3.265, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     // A 10 t/day plant gains most: 261.4 t of fission system becomes 245.5 t.
     const big = simulate({ targetKgPerDay: 10000 });
     expectRel(big.power.nuclearMassKg / 1000, 247.6, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.31: four power strings, each with its fixed mass
@@ -366,7 +366,7 @@ describe("regression anchors", () => {
     // v0.27: the whole cable, designed for the crossover's power.
     const cable = cableMassKg(pinned, kw / lineEfficiency(pinned));
     expectRel(beta * kw, shield + cable + base.power.nuclearSpecificKgPerKw * kw, 1e-9);
-    expectRel(kw, 2.346, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.33: storage and beaming at NASA's designs
+    expectRel(kw, 2.336, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     // A fixed shield (nShield 0) is the v0.20 model's.
     expect(simulate({ ...V021_FISSION, nShield: 0 }).power.shieldMassKg).toBe(V021_FISSION.MshieldKg);
   });
@@ -471,8 +471,8 @@ describe("regression anchors", () => {
     // A Stirling string carries less fixed mass than a Brayton's turbomachinery.
     expect(simulate({ fissionConverter: "stirling" }).power.stringFixedKg).toBe(4 * DEFAULTS.mStringStirlingKg);
     // The strings' fixed mass raises the solar/nuclear crossover.
-    expectRel(base.power.pCritW / 1000, 3.278, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs
-    expectRel(simulate({ site: "polar" }).power.pCritW / 1000, 2.402, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs
+    expectRel(base.power.pCritW / 1000, 3.265, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    expectRel(simulate({ site: "polar" }).power.pCritW / 1000, 2.380, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     // An unsupported layout resets to the default and says so.
     const reset = simulate({ powerStrings: "3x33" } as unknown as Partial<SimParams>);
     expect(reset.power.stringFixedKg).toBe(base.power.stringFixedKg);
@@ -875,21 +875,46 @@ describe("regression anchors", () => {
     expectRel(unseparated.ilmenite!.reactorMassKg / 1000, 20.62, 0.001);
   });
 
+  test("dust on the solar arrays (v0.37)", () => {
+    // Deliberate: natural dust at Chang'e-3's rate is on by default; landings are off.
+    const polar = simulate({ site: "polar" });
+    expectRel(polar.power.arrayDustMgCm2, 5 * 0.0214, 1e-9);
+    expectRel(polar.power.arrayDustTransmittance, 0.9585, 0.001);
+    expectRel(polar.power.solarMassKg / 1000, 313.7, 0.001);
+    expectRel(simulate({}).power.solarMassKg / 1000, 847.5, 0.001);
+    // The landed plant runs on fission and does not move.
+    expect(polar.logistics.totalInfraMassKg).toBe(simulate({ site: "polar", dustNaturalMgCm2Yr: 0 }).logistics.totalInfraMassKg);
+    // Two bare-ground landings a year at 1 km block far more than the Moon does.
+    const landings = { site: "polar", nDustLandingsPerYear: 2 } as const;
+    const dusty = simulate(landings);
+    expectRel(dusty.power.arrayDustTransmittance, 0.534, 0.002);
+    expectRel(dusty.power.solarArrayM2 / polar.power.solarArrayM2, polar.power.arrayDustTransmittance / dusty.power.arrayDustTransmittance, 1e-9);
+    // Cleaning yearly or a landing pad wins most of it back.
+    expectRel(simulate({ ...landings, dustCleanYears: 1 }).power.arrayDustTransmittance, 0.882, 0.002);
+    expect(simulate({ ...landings, nLandingPads: 1 }).power.arrayDustMgCm2).toBe(polar.power.arrayDustMgCm2);
+    // Only a plant that runs on solar is warned.
+    const near = { ...landings, dArrayLandingKm: 0.5 };
+    expect(warningIds(simulate(near)).has("array-dust")).toBe(false);
+    expect(warningIds(simulate({ ...near, targetKgPerDay: 10, kLaserKgPerKw: 5, Rarray: 5 })).has("array-dust")).toBe(true);
+  });
+
   test("night storage and laser beaming at NASA's designs (v0.33)", () => {
     // Deliberate: the round trip falls from 60% to 38%, the beam from 24% to 17% end to end,
     // and the lasers and receivers are charged for the first time.
-    const equatorial = simulate({});
+    // v0.37: without the dust that v0.37 adds.
+    const clean = { dustNaturalMgCm2Yr: 0 };
+    const equatorial = simulate(clean);
     expectRel(equatorial.power.solarMassKg / 1000, 844.2, 0.001);
     expect(equatorial.power.beamHardwareKg).toBe(0);
     expect(equatorial.power.beamLinks).toBe(0);
-    const polar = simulate({ site: "polar" });
+    const polar = simulate({ ...clean, site: "polar" });
     expectRel(polar.power.solarMassKg / 1000, 310.8, 0.001);
     expectRel(polar.power.beamHardwareKg / 1000, 175.5, 0.001);
     expect(polar.power.beamLinks).toBe(551);
     // The landed plant runs on fission at both sites and does not move.
     expectRel(polar.power.nuclearMassKg / 1000, 11.15, 0.001);
     // The smallest polar plant changes hands: solar was the lighter before the lasers were charged.
-    const pilot = simulate({ site: "polar", targetKgPerDay: 10 });
+    const pilot = simulate({ ...clean, site: "polar", targetKgPerDay: 10 });
     expect(pilot.power.architecture).toBe("nuclear");
     expectRel(pilot.power.solarMassKg, 3233, 0.001);
     expectRel(pilot.power.nuclearMassKg, 2780, 0.001);

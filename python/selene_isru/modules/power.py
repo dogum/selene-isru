@@ -4,6 +4,7 @@ import math
 from typing import Any
 
 from ..constants import c
+from .dust import array_dust
 from .site_profile import resolve_polar_profile
 
 
@@ -495,11 +496,14 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     p_array = p_grid / delivery_efficiency + p_grid * night_hours / (day_hours * params["etaRoundTrip"] * delivery_efficiency)
     solar_delivered_capacity_w = p_array * delivery_efficiency
     solar_denominator = c("ISOLAR") * params["etaCell"] * math.cos(params["thetaSun"]) * params["Fdegrade"]
-    solar_array_m2 = p_array / max(1e-9, solar_denominator)
+    # The array still delivers its load under the dust it has gathered at the mission's end.
+    dust = array_dust(params)
+    array_kw = p_array / 1000 / dust["transmittance"]
+    solar_array_m2 = array_kw * 1000 / max(1e-9, solar_denominator)
     e_storage_wh = p_grid * night_hours / (params["DoD"] * params["etaDischarge"])
     m_storage = e_storage_wh / params["SEstorage"]
     beam = beam_hardware(params, p_array) if params["site"] == "polar" else {"massKg": 0, "receiverM2": 0, "links": 0}
-    solar_mass_kg = params["Rarray"] * (p_array / 1000) + m_storage + beam["massKg"]
+    solar_mass_kg = params["Rarray"] * array_kw + m_storage + beam["massKg"]
     beta_solar = solar_mass_kg / (p_grid / 1000)
 
     eta_therm = fission_efficiency(params)
@@ -550,6 +554,8 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
         warnings.append({"id": "fission-no-net-work", "severity": "alarm" if architecture == "nuclear" else "caution", "module": "power", "message": "The Brayton cycle makes no net work at these temperatures and component efficiencies.", "value": params["Tsource"] / params["Tsink"], "limit": cycle["netWorkK"]})
     if architecture == "nuclear" and design["radiusToSkinDepth"] > 1:
         warnings.append({"id": "cable-skin-effect", "severity": "info", "module": "power", "message": "The AC conductor is thicker than its skin depth; it is taken as stranded (Litz wire or parallel feeds) at no extra mass, so its resistance stays its DC value.", "value": design["radiusToSkinDepth"], "limit": 1})
+    if architecture == "solar" and dust["transmittance"] < 0.5:
+        warnings.append({"id": "array-dust", "severity": "caution", "module": "power", "message": "Dust blocks more than half the light on the solar arrays; clean them, move them, or build a landing pad.", "value": dust["transmittance"], "limit": 0.5})
     horizon = horizon_km(params)
     if architecture == "nuclear" and params["dSeparationKm"] > horizon:
         warnings.append({"id": "outpost-beyond-horizon", "severity": "info", "module": "power", "message": "The outpost is beyond the reactor's line-of-sight horizon; terrain blocks direct radiation, which the shield, sized for line of sight, does not credit.", "value": params["dSeparationKm"], "limit": horizon})
@@ -568,6 +574,8 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
         "solarMassKg": solar_mass_kg,
         "nuclearMassKg": nuclear_mass_kg,
         "solarArrayM2": solar_array_m2,
+        "arrayDustMgCm2": dust["dustMgCm2"],
+        "arrayDustTransmittance": dust["transmittance"],
         "radiatorM2": radiator_m2,
         "radiatorMassKg": radiator_mass_kg,
         "radiatorEffectiveK": radiator_effective_k,

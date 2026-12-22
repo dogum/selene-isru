@@ -1,4 +1,5 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
+import { arrayDust } from "./dust";
 import { resolvePolarProfile } from "./siteProfile";
 import type {
   PolarProfileSummary,
@@ -12,6 +13,8 @@ export interface PowerOutput {
   solarMassKg: number;
   nuclearMassKg: number;
   solarArrayM2: number;
+  arrayDustMgCm2: number;
+  arrayDustTransmittance: number;
   radiatorM2: number;
   radiatorMassKg: number;
   radiatorEffectiveK: number;
@@ -646,11 +649,14 @@ export function simulatePower(
   const solarDeliveredCapacityW = Parray * deliveryEfficiency;
   const solarDenominator =
     PHYSICAL_CONSTANTS.ISOLAR.value * params.etaCell * Math.cos(params.thetaSun) * params.Fdegrade;
-  const solarArrayM2 = Parray / Math.max(1e-9, solarDenominator);
+  // The array still delivers its load under the dust it has gathered at the mission's end.
+  const dust = arrayDust(params);
+  const arrayKw = Parray / 1000 / dust.transmittance;
+  const solarArrayM2 = (arrayKw * 1000) / Math.max(1e-9, solarDenominator);
   const EstorageWh = (Pgrid * nightHours) / (params.DoD * params.etaDischarge);
   const Mstorage = EstorageWh / params.SEstorage;
   const beam = params.site === "polar" ? beamHardware(params, Parray) : NO_BEAM;
-  const solarMassKg = params.Rarray * (Parray / 1000) + Mstorage + beam.massKg;
+  const solarMassKg = params.Rarray * arrayKw + Mstorage + beam.massKg;
   const betaSolar = solarMassKg / (Pgrid / 1000);
 
   const etaTherm = fissionEfficiency(params);
@@ -748,6 +754,16 @@ export function simulatePower(
       limit: 1
     });
   }
+  if (architecture === "solar" && dust.transmittance < 0.5) {
+    warnings.push({
+      id: "array-dust",
+      severity: "caution",
+      module: "power",
+      message: "Dust blocks more than half the light on the solar arrays; clean them, move them, or build a landing pad.",
+      value: dust.transmittance,
+      limit: 0.5
+    });
+  }
   const horizon = horizonKm(params);
   if (architecture === "nuclear" && params.dSeparationKm > horizon) {
     warnings.push({
@@ -805,6 +821,8 @@ export function simulatePower(
     solarMassKg,
     nuclearMassKg,
     solarArrayM2,
+    arrayDustMgCm2: dust.dustMgCm2,
+    arrayDustTransmittance: dust.transmittance,
     radiatorM2,
     radiatorMassKg,
     radiatorEffectiveK,

@@ -17,6 +17,7 @@ from selene_isru import (
     fission_efficiency,
     fission_shield_kg,
     horizon_km,
+    landing_dust_mg_cm2,
     landing_pad_design,
     landing_zone_geometry,
     reactor_earthwork_kg,
@@ -322,6 +323,12 @@ def test_buried_reactor_hole_v030() -> None:
     run = simulate({"fissionSiting": "buried", "dSeparationKm": 0.1})
     assert run["excavation"]["reactorEarthworkDays"] < DEFAULTS["commissioningDays"]
     assert run["campaign"]["firstProductDay"] == DEFAULTS["commissioningDays"]
+
+
+def test_landing_dust_follows_cr4404_v037() -> None:
+    row = item("katzan-edwards-1991-landing-dust")
+    assert landing_dust_mg_cm2(row["inputs"]["referenceDistanceKm"]) == pytest.approx(1)
+    assert abs(landing_dust_mg_cm2(row["inputs"]["distanceKm"]) - row["expected"]) < 0.01
 
 
 def test_landing_pads_follow_pad_study_v036() -> None:
