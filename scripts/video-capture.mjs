@@ -36,11 +36,16 @@ export async function openCapture(base, work, query = '') {
     localStorage.clear();
     localStorage.setItem('selene.graphics', JSON.stringify({ tier: 'high', bloom: true, brightLighting: true, daylightLock: true, hud: false }));
   });
-  await page.goto(`${base}?demo=1&${query}`, { waitUntil: 'networkidle0', timeout: 60000 });
+  // Software-rendered Chrome may never report 'networkidle0' while it draws, even with
+  // nothing pending. The scene's own ready flag, then no open requests, is as strict.
+  await page.goto(`${base}?demo=1&${query}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.__SELENE_DEMO__?.ready());
+  await page.waitForNetworkIdle({ idleTime: 500, timeout: 60000 });
   await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({ content: `
     .app { height: calc(100dvh - 112px) !important; min-height: 0 !important; }
+    .modal-scrim { bottom: 112px !important; }
+    .modal-scrim .modal { max-height: 100% !important; }
     *, *::before, *::after { transition-duration: 0s !important; scroll-behavior: auto !important; }
     #video-caption { position: fixed; z-index: 10000; bottom: 0; left: 0; right: 0; height: 112px;
       box-sizing: border-box; background: #080d14; border-top: 1px solid #39424f; padding: 19px 40px;

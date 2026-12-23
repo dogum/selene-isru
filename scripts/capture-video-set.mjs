@@ -17,20 +17,34 @@ async function selectAsset(capture, label) {
   await settle(capture);
 }
 
-async function framePlanner(capture) {
+async function framePlanner(capture, wheel = 100) {
   const page = capture.page;
   await page.evaluate(() => window.__SELENE_DEMO__.setCameraPose([-4,158,-1.99],[-4,0,-2]));
   await page.mouse.move(920,420);
-  for (let i=0;i<2;i++) await page.mouse.wheel({deltaY:100});
+  for (let i=0;i<2;i++) await page.mouse.wheel({deltaY:wheel});
+  // Rest the pointer on the caption bar, or the route under it shows its hover label.
+  await page.mouse.move(960,1040);
   await settle(capture);
 }
 
+// The app's "Moon Base Phase 3" preset: highlands soil, a continuous crew's camp, 8 t landers.
+const MOON_BASE = new URLSearchParams({ site:'ridge', oxideSiO2:0.45, oxideTiO2:0.01, oxideAl2O3:0.28, oxideFeO:0.06, oxideMgO:0.07,
+  oxideCaO:0.13, targetKgPerDay:1000, outpostLoadKw:60, landerPayloadKg:8000, missionYears:10, landingsPerYear:9 }).toString();
+
 async function product() {
   let c = await openCapture(base, resolve(out,'product-shots'));
+  // Each separate case opens in a fresh browser and joins the same edit.
+  const reopen = async (name, query) => {
+    const { segments, evidence } = c;
+    await c.browser.close();
+    c = await openCapture(base, resolve(out,`${name}-shots`), query);
+    Object.assign(c, { segments, evidence });
+    await photo(c,true);
+  };
   try {
     await photo(c,true);
     await shot(c,{id:'equatorial',seconds:5,title:'SELENE-ISRU · From regolith to oxygen',subtitle:'Equatorial concept · 1,000 kg/day product target · coupled process, power and logistics',
-      from:pose([49,38,74],[-5,1,-3]),to:pose([30,32,74],[-5,1,-3])});
+      from:pose([46,25,60],[-1,2.5,-3]),to:pose([27,22,62],[-1,2.5,-3])});
     await shot(c,{id:'mre-detail',seconds:5,title:'A coupled industrial process',subtitle:'Molten-regolith electrolysis · feed, thermal state and product paths follow the model',
       from:pose([-37,14,26],[-20,2.7,0]),to:pose([-28,12,26],[-20,2.7,0])});
     await photo(c,false);
@@ -45,16 +59,24 @@ async function product() {
       }});
     await clickText(c.page,'button','CLOSE'); await photo(c,true);
     await shot(c,{id:'scaled-case',seconds:4,title:'10,000 kg/day target · a different infrastructure case',subtitle:'Continuously sized conceptual equipment is not a vendor capacity guarantee',
-      from:pose([40,37,75],[-5,1,-3]),to:pose([34,36,78],[-5,1,-3])});
-    const eqSegments = [...c.segments], eqEvidence = [...c.evidence];
-    await c.browser.close();
-    c = await openCapture(base,resolve(out,'polar-shots'),'site=polar');
-    c.segments = eqSegments; c.evidence = eqEvidence;
-    await photo(c,true);
-    await shot(c,{id:'polar',seconds:6,title:'At the pole · a different resource and energy problem',subtitle:'Separate polar case · 1,000 kg/day water target · sunlit rim and shadowed floor',
-      from:pose([48,36,68],[0,0,-18]),to:pose([34,32,65],[0,0,-18])});
-    await shot(c,{id:'polar-close',seconds:6,title:'Explore the lunar trade space',subtitle:'Sublimation and water recovery · open source at dogum.github.io/selene-isru',
-      from:pose([22,5,27],[4,-7,0]),to:pose([16,4,27],[4,-7,0])});
+      from:pose([36,24,62],[-1,2.5,-3]),to:pose([29,24,65],[-1,2.5,-3])});
+    await reopen('ilmenite','equatorialProcess=ilmenite');
+    await shot(c,{id:'ilmenite',seconds:6,title:'Or another route · hydrogen reduction of ilmenite',subtitle:'Separate case, same 1,000 kg/day target · separation tower, reduction column, tailings heap',
+      from:pose([-32,15,36],[-14,3,7]),to:pose([4,13,38],[-11,3.4,8])});
+    await reopen('polar','site=polar');
+    await shot(c,{id:'polar',seconds:5,title:'At the pole · a different resource and energy problem',subtitle:'Separate polar case · 1,000 kg/day water target · sunlit rim and shadowed floor',
+      from:pose([48,36,68],[0,0,-18]),to:pose([38,33,66],[0,0,-18])});
+    await reopen('ridge-tankers','site=polar&polarLayout=ridge');
+    await shot(c,{id:'ridge-tankers',seconds:6,title:'Keep the mine in the dark. Move the plant into the sun.',subtitle:'Ridge layout, after a NASA polar propellant study · tankers haul water up from the crater',
+      from:pose([47,47,55],[-11,3.5,-16]),to:pose([32,46,58],[-13,3,-15])});
+    await reopen('moon-base',`${MOON_BASE}&ridgeLocation=connecting-ridge`);
+    await shot(c,{id:'moon-base',seconds:7,title:'Moon Base · an oxygen plant and a crew camp on one power system',subtitle:'Phase 3 preset at Connecting ridge · 1,000 kg/day oxygen, 60 kW camp load',
+      from:pose([74,26,60],[6,8,-6]),to:pose([54,24,72],[6,8,-6])});
+    await shot(c,{id:'moon-base-camp',seconds:5,title:'The camp is a load the plant has to carry',subtitle:'Conceptual camp modules follow the load · only the power is modelled, not the habitats',
+      from:pose([58,15,50],[18,4,9]),to:pose([49,13,55],[17,4,9])});
+    await reopen('moon-base-rim',`${MOON_BASE}&ridgeLocation=shackleton-rim`);
+    await shot(c,{id:'moon-base-rim',seconds:7,title:'Explore the lunar trade space',subtitle:'Shackleton rim · ground from NASA laser altimetry, distances compressed · dogum.github.io/selene-isru',
+      from:pose([66,18,58],[4,9,-8]),to:pose([52,16,67],[4,9,-8])});
     await finish(c,resolve(out,'selene-isru-cinematic-demo.mp4'));
   } finally { await c.browser.close(); }
 }
@@ -138,6 +160,7 @@ async function workflow() {
     if (!downloads.length) throw new Error('No downloaded design');
     const downloaded = JSON.parse(await readFile(resolve(downloadDir,downloads[0]),'utf8'));
     if (downloaded.assets?.length!==8 || downloaded.connections?.length!==8) throw new Error('Downloaded graph differs');
+    await framePlanner(c,-300); // back from Explore, the planner opens zoomed out
     await shot(c,{id:'workflow-saved',seconds:10,title:'Save to the study library. Export the design.',subtitle:'Actual JSON download checked: eight assets, eight routes · ready for reproducible review'});
     await finish(c,resolve(out,'custom-site-sandbox-demo.mp4'));
   } finally { await c.browser.close(); }
@@ -154,6 +177,9 @@ async function analysis() {
     await page.evaluate(() => window.__SELENE_DEMO__.setCameraPose([-28,17,34],[-5,2,7]));
     await clickText(page,'[role="tab"]','ENERGY');
     await shot(c,{id:'analysis-energy',seconds:8,title:'Inspect the energy breakdown.',subtitle:'Follow the computed process demand before comparing architectures'});
+    await clickText(page,'[role="tab"]','CAMPAIGN');
+    await page.waitForSelector('.campaign-manifest');
+    await shot(c,{id:'analysis-campaign',seconds:8,title:'Follow the launch mass from first landing to payback.',subtitle:'Mass sent to low Earth orbit against mass saved · deployment, commissioning, downtime and spares'});
     await clickText(page,'[role="tab"]','TRADE STUDY');
     await page.waitForSelector('[aria-label="Trade study workspace"]');
     await shot(c,{id:'analysis-scenarios',seconds:8,title:'Keep scenarios explicit and reproducible.',subtitle:'The scenario library records assumptions and supports named comparisons'});
@@ -173,7 +199,11 @@ async function analysis() {
     await clickText(page,'button','RUN DESIGN SEARCH');
     await page.waitForFunction(()=>document.body.innerText.includes('RECOMMENDED BOUNDED DESIGN'));
     await shot(c,{id:'analysis-recommendation',seconds:12,title:'Read the bounded recommendation and its caveats.',subtitle:'Search does not change the live case until an explicit Apply action'});
-    await page.$eval('.mission-brief-body',e=>e.scrollTo({top:e.scrollHeight,behavior:'instant'}));
+    await clickText(page,'button','CLOSE WITHOUT APPLYING');
+    await clickText(page,'button','ABOUT');
+    await page.waitForSelector('.modal .modal-body');
+    await page.evaluate(() => [...document.querySelectorAll('.modal-body h2, .modal-body h3')]
+      .find(e => e.textContent === 'Model caveats').scrollIntoView({ block:'start', behavior:'instant' }));
     await shot(c,{id:'analysis-limits',seconds:8,title:'Model limits belong in the conclusion.',subtitle:'Conceptual systems comparison · not flight, safety, hardware or mission-readiness validation'});
     await finish(c,resolve(out,'analysis-sprint-demo.mp4'));
   } finally { await c.browser.close(); }

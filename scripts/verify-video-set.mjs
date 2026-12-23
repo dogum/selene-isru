@@ -7,11 +7,11 @@ const [candidateDir, reviewDir] = process.argv.slice(2);
 if (!candidateDir || !reviewDir) throw new Error('Usage: verify-video-set.mjs <candidateDir> <reviewDir>');
 await mkdir(reviewDir,{recursive:true});
 const expected = {
-  'selene-isru-cinematic-demo.mp4':32,
+  'selene-isru-cinematic-demo.mp4':56,
   'custom-site-cinematic-60s.mp4':60,
   'custom-site-cinematic-30s.mp4':30,
   'custom-site-sandbox-demo.mp4':45,
-  'analysis-sprint-demo.mp4':86
+  'analysis-sprint-demo.mp4':94
 };
 const report = { schema:'selene-video-release', version:1, sourceCommit:(await exec('git',['rev-parse','HEAD'])).stdout.trim(),
   dimensions:'1920×1080 native capture', encoding:'silent H.264 High / yuv420p / 30 fps / faststart', videos:[],
