@@ -81,7 +81,7 @@ def line_efficiency(params: dict[str, Any]) -> float:
     return sending * cable_efficiency(params) * receiving
 
 
-def _converter_radiator_flux(params: dict[str, Any]) -> float:
+def converter_radiator_flux(params: dict[str, Any]) -> float:
     """Net flux from the converters' radiators, with the main radiator's emissivity and fin efficiency [W/m^2]."""
     k = params["etaRad"] * params["epsRad"] * c("sigma")
     return max(1e-9, k * (params["TConverterK"] ** 4 - params["Tenv"] ** 4))
@@ -93,7 +93,7 @@ def _converter_radiator_m2_per_kw(params: dict[str, Any]) -> float:
     Each power string has its own sending converter and radiator, so spare strings carry spare ones."""
     sending, receiving = converter_efficiencies(params)
     loss_kw = power_strings(params)[1] * (1 - sending) / line_efficiency(params) + (1 / receiving - 1)
-    return 1000 * loss_kw / _converter_radiator_flux(params)
+    return 1000 * loss_kw / converter_radiator_flux(params)
 
 
 def cable_input_kw(params: dict[str, Any], delivered_kwe: float) -> float:
@@ -487,7 +487,7 @@ def _mass_curve(params: dict[str, Any]):
     strings = string_fixed_kg(params)
 
     # The control electronics turn their own power to heat at the outpost.
-    control = params["kConverterRadiatorKgPerM2"] * 1000 * params["PControlKw"] / _converter_radiator_flux(params)
+    control = params["kConverterRadiatorKgPerM2"] * 1000 * params["PControlKw"] / converter_radiator_flux(params)
 
     def mass(kwe: float, t_years: float) -> float:
         load = kwe + params["PControlKw"]
@@ -561,14 +561,21 @@ def beam_hardware(params: dict[str, Any], rim_power_w: float) -> dict[str, float
     }
 
 
-def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[str, Any] | None = None) -> dict[str, Any]:
-    p_grid = grid_power_w
+def simulate_power(
+    params: dict[str, Any],
+    grid_power_w: float,
+    profile: dict[str, Any] | None = None,
+    bus_power_w: float | None = None,
+) -> dict[str, Any]:
+    # A ridge plant's power system also makes what the link to its mine loses.
+    p_grid = grid_power_w if bus_power_w is None else bus_power_w
+    beamed = params["site"] == "polar" and params["polarLayout"] == "crater"
     active_profile = resolve_polar_profile(params)["profile"] if profile is None else profile
     day_hours, night_hours = site_cycle_hours(params, active_profile)
-    beam_transfer = beam_efficiency(params) if params["site"] == "polar" else 1
+    beam_transfer = beam_efficiency(params) if beamed else 1
     delivery_efficiency = params["etaWire"] * beam_transfer
     p_array = p_grid / delivery_efficiency + p_grid * night_hours / (day_hours * params["etaRoundTrip"] * delivery_efficiency)
-    solar_delivered_capacity_w = p_array * delivery_efficiency
+    solar_delivered_capacity_w = p_array * delivery_efficiency * (grid_power_w / p_grid)
     solar_denominator = c("ISOLAR") * params["etaCell"] * math.cos(params["thetaSun"]) * params["Fdegrade"]
     # The array still delivers its load under the dust it has gathered at the mission's end.
     dust = array_dust(params)
@@ -576,7 +583,7 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     solar_array_m2 = array_kw * 1000 / max(1e-9, solar_denominator)
     e_storage_wh = p_grid * night_hours / (params["DoD"] * params["etaDischarge"])
     m_storage = e_storage_wh / params["SEstorage"]
-    beam = beam_hardware(params, p_array) if params["site"] == "polar" else {"massKg": 0, "receiverM2": 0, "links": 0}
+    beam = beam_hardware(params, p_array) if beamed else {"massKg": 0, "receiverM2": 0, "links": 0}
     solar_mass_kg = params["Rarray"] * array_kw + m_storage + beam["massKg"]
     beta_solar = solar_mass_kg / (p_grid / 1000)
 
@@ -607,7 +614,7 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     cable_voltage_v = design["voltageV"]
     scale = fission_scale_factor(params, q_fission / 1000)
     converter_radiator_m2 = _converter_radiator_m2_per_kw(params) * (p_load / 1000)
-    converter_radiator_m2 += params["PControlKw"] * 1000 / _converter_radiator_flux(params)
+    converter_radiator_m2 += params["PControlKw"] * 1000 / converter_radiator_flux(params)
     converter_radiator_kg = params["kConverterRadiatorKgPerM2"] * converter_radiator_m2
     nuclear_mass_kg = (
         shield_kg
@@ -650,7 +657,7 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     if radiator_cold_k <= params["Tenv"]:
         warnings.append({"id": "radiator-temperature", "severity": "alarm", "module": "power", "message": "Radiator cold end must exceed its environment temperature.", "value": radiator_cold_k, "limit": params["Tenv"]})
 
-    beamed_floor_power_w = p_array * beam_efficiency(params) * params["etaWire"] if params["site"] == "polar" and architecture == "solar" else None
+    beamed_floor_power_w = p_array * beam_efficiency(params) * params["etaWire"] if beamed and architecture == "solar" else None
     beam_delivery_margin_w = None if beamed_floor_power_w is None else beamed_floor_power_w - p_grid
     if beamed_floor_power_w is not None and beam["links"] > 1:
         warnings.append({"id": "beam-links", "severity": "info", "module": "power", "message": "NASA's beaming station design sends one 3 kW beam to a 1 kW user; this plant needs many such beams at once, at no economy of scale.", "value": beam["links"], "limit": 1})

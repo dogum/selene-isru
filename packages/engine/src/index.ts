@@ -13,6 +13,7 @@ import { materialLedger } from "./modules/materials";
 import { simulatePower } from "./modules/power";
 import { simulateSabatier, simulateWaterElectrolysis, type WaterElectrolysisOutput } from "./modules/sabatier";
 import { landingPadDesign, landingPadWarnings } from "./modules/landingPads";
+import { plantOnRidge, simulateRidgePlant, tankerFleet, tankerPowerW } from "./modules/ridgePlant";
 import { simulateSitePrep } from "./modules/sitePrep";
 import { resolvePolarProfile, samplePolarProfile } from "./modules/siteProfile";
 import { simulateThermal } from "./modules/thermal";
@@ -116,6 +117,7 @@ export {
 } from "./modules/power";
 export { arrayDust, landingDustMgCm2 } from "./modules/dust";
 export { landingPadDesign } from "./modules/landingPads";
+export { plantOnRidge } from "./modules/ridgePlant";
 export { habitatCoverKg, landingZoneGeometry } from "./modules/sitePrep";
 export { sabatierKp } from "./modules/sabatier";
 export { polarLight, resolvePolarProfile, samplePolarProfile, RIDGE_SUNLIGHT } from "./modules/siteProfile";
@@ -127,9 +129,12 @@ export type {
   EquatorialProcess,
   FlowEdge,
   IlmeniteResult,
+  MinePower,
+  PolarLayout,
   PolarProduct,
   RefuelDemand,
   RefuelResult,
+  RidgePlantResult,
   ManifestRow,
   MaterialFlow,
   OxideYield,
@@ -192,6 +197,7 @@ export function simulate(
 
   const production = productionState(params, excavation.regolithPerKgProduct, sabatier, propellant, ilmenite !== null);
   const cryo = simulateCryo(params, storageDemands(params, production, refuelSortie), siteProfile.profile);
+  const tankers = plantOnRidge(params) ? tankerFleet(params, production.waterKgPerDay) : null;
   const processEnergyLines = energyLineItems(
     params,
     excavation.secExcavation_JPerKg,
@@ -201,7 +207,8 @@ export function simulate(
     cryo.conditioningSecKWhPerKg,
     cryo.cryocoolerPowerW,
     waterElectrolysis,
-    ilmenite
+    ilmenite,
+    tankers === null ? 0 : tankerPowerW(tankers)
   );
   const supplementalLoads = (options.supplementalLoads ?? [])
     .filter((load) => Number.isFinite(load.powerW) && load.powerW > 0);
@@ -233,15 +240,28 @@ export function simulate(
     cryo,
     waterElectrolysis,
     ilmenite,
+    tankers === null ? null : { thawW: tankers.thawW },
     outpostPowerW > 0
       ? [...supplementalLoads, { id: "outpost", label: "Outpost", powerW: outpostPowerW, disposition: "useful" }]
       : supplementalLoads
   );
+  // The mine's share: digging and heating the ice. The rest runs on the ridge.
+  const ridge =
+    tankers === null
+      ? null
+      : simulateRidgePlant(
+          params,
+          tankers,
+          gridPowerW,
+          productMassFlowKgPerS *
+            energyLines.reduce((sum, line) => sum + (line.from === "mine" || line.from === "sublimation" ? line.jPerKg : 0), 0)
+        );
   const power = simulatePower(
     params,
     gridPowerW,
     siteProfile.profile,
-    options.powerStrategy ?? "auto"
+    options.powerStrategy ?? "auto",
+    ridge === null ? gridPowerW : ridge.result.busPowerW
   );
   // Before the first product, the fleet digs a buried reactor's hole or raises its berm, then strips the first overburden.
   const reactorEarthworkDays =
@@ -280,7 +300,16 @@ export function simulate(
     cryo.cryoMassKg,
     ilmenite === null ? 0 : ilmenite.beneficiationMassKg,
     productKgPerDay,
-    [{ subsystem: "landing pad construction", massKg: pad.massKg }, ...(options.supplementalMasses ?? [])]
+    [
+      { subsystem: "landing pad construction", massKg: pad.massKg },
+      ...(ridge === null
+        ? []
+        : [
+            { subsystem: "water tankers", massKg: ridge.result.tankerFleetKg },
+            { subsystem: "mine power supply", massKg: ridge.result.linkMassKg }
+          ]),
+      ...(options.supplementalMasses ?? [])
+    ]
   );
   // What the plant delivers: O2 at the equator, water at the pole, propellant
   // usable at the vehicle mixture ratio, or the Sabatier products, whose
@@ -364,6 +393,7 @@ export function simulate(
     ...(mre ? electrolysis.warnings : []),
     ...cryo.warnings,
     ...power.warnings,
+    ...(ridge === null ? [] : ridge.warnings),
     ...construction.warnings,
     ...sitePrepWarnings,
     ...landingPadWarnings(params, pad, gridPowerW),
@@ -521,6 +551,7 @@ export function simulate(
     ilmenite,
     materials,
     construction,
+    ridgePlant: ridge === null ? null : ridge.result,
     sitePrep,
     warnings
   };
@@ -690,7 +721,8 @@ function energyLineItems(
   conditioningSecKWhPerKg: number,
   cryocoolerPowerW: number,
   waterElectrolysis: Pick<WaterElectrolysisOutput, "secWaterElectrolysis_JPerKg"> | null,
-  ilmenite: IlmeniteResult | null
+  ilmenite: IlmeniteResult | null,
+  tankerW: number
 ): EnergyLine[] {
   const mdotProduct_kgPerS = params.targetKgPerDay / SECONDS_PER_DAY;
   const cryoJPerKg =
@@ -736,6 +768,10 @@ function energyLineItems(
       to: "product",
       jPerKg: waterElectrolysis.secWaterElectrolysis_JPerKg
     });
+  }
+
+  if (tankerW > 0) {
+    lines.push({ from: "tankers", to: "product", jPerKg: tankerW / mdotProduct_kgPerS });
   }
 
   return lines;

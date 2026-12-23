@@ -27,6 +27,7 @@ def energy_ledger(
     water_electrolysis: dict[str, Any] | None,
     ilmenite: dict[str, float] | None = None,
     outpost_power_w: float = 0,
+    tanker_thaw_w: float | None = None,
 ) -> dict[str, Any]:
     mass_flow = params["targetKgPerDay"] / 86400
 
@@ -74,6 +75,10 @@ def energy_ledger(
         balances.append(_balance("polar-aux-energy", "Heater loss, vapor handling, and process allowance", distillation, 0, 0, distillation, 0))
         if water_electrolysis is not None:
             balances.append(water_electrolysis_balance())
+        if tanker_thaw_w is not None:
+            # Thawing heats and melts the water; driving and standing power leave as heat.
+            tanker = power_for("tankers", "product")
+            balances.append(_balance("tanker-energy", "Water tankers", tanker, 0, 0, tanker - tanker_thaw_w, tanker_thaw_w))
     balances.append(_balance("storage-conditioning-energy", "Product conditioning", cryo["totalConditioningPowerW"], 0, 0, 0, cryo["totalConditioningPowerW"]))
     balances.append(_balance("storage-cooling-energy", "Storage heat lift", cryo["cryocoolerPowerW"], cryo["qRemovedW"], 0, cryo["cryocoolerPowerW"] + cryo["qRemovedW"], 0))
     if outpost_power_w > 0:

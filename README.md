@@ -60,6 +60,11 @@ Follow a link and change anything.
 - **Ice grade rules the pole.** A tonne of water a day takes 196 kW where the
   soil is [10% ice](https://dogum.github.io/selene-isru/?site=polar&chiIce=0.1)
   and 863 kW where it is [1%](https://dogum.github.io/selene-isru/?site=polar&chiIce=0.01).
+- **On sunlight alone, leave the crater.** A plant
+  [on the ridge](https://dogum.github.io/selene-isru/?site=polar&polarLayout=ridge), with
+  tankers hauling its water up, needs 96 t of solar power against 314 t beamed to the
+  crater floor. Allow a reactor in the crater and staying down is lighter, 23.1 t to
+  35.4 t. ([how](docs/model-ridge-tankers-v043.md))
 - **Landings dust solar arrays more than the Moon does.** Two bare-ground
   landings a year, 1 km away, block 47% of an array's light in five years. The
   Moon's own dust blocks 4%. ([how](docs/model-array-dust-v037.md))
@@ -177,13 +182,14 @@ stays out. Later notes correct earlier ones.
 | v0.40 | A sourced molten regolith reactor, with its own heat balance | [read](docs/model-mre-reactor-v040.md) |
 | v0.41 | A reactor hidden by terrain, and cable converters that need cooling | [read](docs/model-terrain-shield-v041.md) |
 | v0.42 | A Brayton converter built once, run cooler, and a radiator in two parts | [read](docs/model-brayton-design-point-v042.md) |
+| v0.43 | A polar plant on the sunlit ridge, fed by water tankers | [read](docs/model-ridge-tankers-v043.md) |
 
 </details>
 
 ## How far to trust it
 
 - **Two implementations.** The TypeScript engine the app runs and an independent
-  Python mirror agree on every number to 1 part in 10⁹, across 238 test cases.
+  Python mirror agree on every number to 1 part in 10⁹, across 244 test cases.
   CI regenerates them on every push.
 - **Conservation.** Mass and energy ledgers must close.
 - **Outside checks.** Results are compared with published NASA and industry
@@ -194,7 +200,7 @@ stays out. Later notes correct earlier ones.
   study's and its solar option 1.9 times heavier
   ([why](docs/model-moon-base-v038.md)). Tests pin misses like that one so they
   cannot drift unnoticed.
-- **Not every input has a source.** 82 of the 267 are design assumptions.
+- **Not every input has a source.** 82 of the 279 are design assumptions.
   The default plant's reactor now follows a published study, but of a reactor
   nobody has built at that size. Treat its results as comparisons between
   designs, not predictions.

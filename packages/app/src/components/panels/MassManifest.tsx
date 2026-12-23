@@ -10,7 +10,7 @@ import { ExportButton } from "./ExportButton";
 const MAX_FAIRINGS = 8;
 
 function subsystemColor(subsystem: string, architecture: "solar" | "nuclear"): string {
-  if (subsystem.includes("excavation") || subsystem.includes("landing pad")) {
+  if (subsystem.includes("excavation") || subsystem.includes("tankers") || subsystem.includes("landing pad")) {
     return "var(--regolith)";
   }
   if (subsystem.includes("reactor")) {

@@ -200,7 +200,8 @@ Screenshots: [rail](screenshots/propellant/propellant-rail.png),
   would replace the linear scaling.
 - **Architecture.** NASA's case liquefies on the illuminated ridge and hauls
   water from the crater by tanker. This model still processes at the plant it
-  sizes.
+  sizes. *(v0.43: the plant can stand on the ridge; see
+  [`model-ridge-tankers-v043.md`](model-ridge-tankers-v043.md).)*
 - **Surplus oxygen.** It is stored and liquefied but not credited. A
   life-support or second-vehicle demand could credit it. This connects to the
   planned lander-refuelling scenario.

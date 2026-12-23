@@ -286,6 +286,14 @@ export function compileSiteDesign(
       entityIds: []
     });
   }
+  if (design.environment === "polar" && design.params.polarLayout === "ridge") {
+    findings.push({
+      id: "params.polar-layout",
+      severity: "info",
+      message: "Custom Site plans the plant in the crater; water tankers have no planner equipment, so this design is evaluated with its plant beside the mine.",
+      entityIds: []
+    });
+  }
   const assetsById = new Map(
     normalizedDesign.assets.map((asset) => [asset.id, asset])
   );

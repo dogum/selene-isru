@@ -117,6 +117,26 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
       continue;
     }
 
+    if (key === "polarLayout") {
+      if (raw === "crater" || raw === "ridge") {
+        assign("polarLayout", raw);
+      } else {
+        assign("polarLayout", DEFAULTS.polarLayout);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
+    if (key === "minePower") {
+      if (raw === "beam" || raw === "cable" || raw === "reactor") {
+        assign("minePower", raw);
+      } else {
+        assign("minePower", DEFAULTS.minePower);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
     if (key === "fissionConverter") {
       if (raw === "brayton" || raw === "stirling" || raw === "thermoelectric") {
         assign("fissionConverter", raw);

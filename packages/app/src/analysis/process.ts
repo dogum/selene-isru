@@ -169,6 +169,50 @@ const KNOWLEDGE: Record<"equatorial" | "polar", Record<string, AssetKnowledge>> 
   }
 };
 
+/** Assets whose role differs when the polar plant stands on the ridge. */
+const RIDGE_PLANT_KNOWLEDGE: Record<string, AssetKnowledge> = {
+  tents: {
+    purpose: "Heat the icy feed at the mine and freeze the vapor into the tanker parked beside it.",
+    inputs: ["Icy feed", "PSR temperature", "Sublimation temperature", "Mine power"],
+    assumptions: [
+      "Mass and heater efficiency come from a NASA study's continuous auger dryer.",
+      "The tanker is the cold trap; freezing vapor on its walls is assumed to need no extra power."
+    ],
+    maturity: "SIMPLIFIED CORRELATION"
+  },
+  tanker: {
+    purpose: "Catch the mine's water as ice, drive it up to the ridge, and hand it over thawed.",
+    inputs: ["Water per trip", "Route length", "Climb", "Speed", "Recharge stop"],
+    assumptions: [
+      "Tank, battery, and platform follow NASA's 2020 polar study; one tanker is always filling.",
+      "Driving energy per kilogram is the Apollo rover's, plus the climb. Slip in cold crater soil is not modelled.",
+      "Thawing uses electric heat alone, though the study lets sunlight do much of it."
+    ],
+    maturity: "SIMPLIFIED CORRELATION"
+  },
+  receiver: {
+    purpose: "Collect the laser beams that run the mine and its extractor.",
+    inputs: ["Mine power", "Beam divergence", "Straight distance to the ridge"],
+    assumptions: ["One NASA beaming station is repeated for each beam, with no economy of scale."],
+    maturity: "SIMPLIFIED CORRELATION"
+  },
+  mineSupply: {
+    purpose: "Run the excavators, the extractor, and the tanker that is filling.",
+    inputs: ["Mine power", "Straight distance to the ridge", "Cable voltage and loss"],
+    assumptions: [
+      "The cable is designed as the reactor's is, with a converter and its radiator at each end.",
+      "A reactor at the mine takes the site's own siting, separation, and converter."
+    ],
+    maturity: "SIMPLIFIED CORRELATION"
+  },
+  towers: {
+    purpose: "Collect sunlight on the ridge for the plant beside them.",
+    inputs: ["Grid demand", "Ridge sunlight", "Longest shadow", "Cell efficiency"],
+    assumptions: ["The plant uses the power where it is made, so nothing is beamed except, if asked, the mine's share."],
+    maturity: "SIMPLIFIED CORRELATION"
+  }
+};
+
 /** Assets whose role differs at the Moon Base from the equatorial plant it shares. */
 const RIDGE_KNOWLEDGE: Record<string, AssetKnowledge> = {
   station: {
@@ -384,14 +428,57 @@ export function processEdges(result: SimResult, params: SimParams): ProcessEdgeV
     : propellant
       ? `LOX ${q(result.production.o2KgPerDay, "kg/day")} · LH₂ ${q(result.production.h2KgPerDay, "kg/day")}`
       : `H₂O · ${q(result.production.waterKgPerDay, "kg/day")}`;
+  const feed: ProcessEdgeView = {
+    from: "excavator",
+    to: "tents",
+    shortLabel: "ICY FEED",
+    label: `ICY FEED · ${q(result.production.regolithKgPerDay, "kg/day")}`,
+    kind: "material"
+  };
+  const haul = result.ridgePlant;
+  if (haul !== null) {
+    const source = params.minePower === "reactor" ? "mineSupply" : powerSource;
+    return [
+      feed,
+      {
+        from: "tents",
+        to: "tanker",
+        shortLabel: "FROZEN VAPOR",
+        label: `FROZEN VAPOR · ${q(result.production.waterKgPerDay, "kg/day")}`,
+        kind: "material"
+      },
+      {
+        from: "tanker",
+        to: "tanks",
+        shortLabel: "WATER HAUL",
+        label: `WATER HAUL · ${q(haul.tripsPerDay, "1", 3)} trips/day`,
+        kind: "material"
+      },
+      {
+        from: powerSource,
+        to: "tanks",
+        shortLabel: "RIDGE POWER",
+        label: `RIDGE POWER · ${q(haul.ridgePowerW, "W")}`,
+        kind: "power"
+      },
+      {
+        from: source,
+        to: params.minePower === "beam" ? "receiver" : source === "mineSupply" ? "tents" : "mineSupply",
+        shortLabel: "MINE POWER",
+        label: `MINE POWER · ${q(haul.minePowerW, "W")}`,
+        kind: "power"
+      },
+      {
+        from: "tanks",
+        to: "habitat",
+        shortLabel: params.enableSabatier ? "O₂ + CH₄" : propellant ? "LOX + LH₂" : "WATER PRODUCT",
+        label: productLabel,
+        kind: "logistics"
+      }
+    ];
+  }
   return [
-    {
-      from: "excavator",
-      to: "tents",
-      shortLabel: "ICY FEED",
-      label: `ICY FEED · ${q(result.production.regolithKgPerDay, "kg/day")}`,
-      kind: "material"
-    },
+    feed,
     {
       from: "tents",
       to: "receiver",
@@ -423,9 +510,10 @@ export function processEdges(result: SimResult, params: SimParams): ProcessEdgeV
   ];
 }
 
-export function assetKnowledge(site: SimParams["site"], assetKey: string, reducesIlmenite = false): AssetKnowledge | null {
+export function assetKnowledge(site: SimParams["site"], assetKey: string, reducesIlmenite = false, ridgePlant = false): AssetKnowledge | null {
   if (site === "equatorial" && reducesIlmenite && ILMENITE_KNOWLEDGE[assetKey] !== undefined) return ILMENITE_KNOWLEDGE[assetKey];
   if (site === "ridge" && RIDGE_KNOWLEDGE[assetKey] !== undefined) return RIDGE_KNOWLEDGE[assetKey];
+  if (ridgePlant && RIDGE_PLANT_KNOWLEDGE[assetKey] !== undefined) return RIDGE_PLANT_KNOWLEDGE[assetKey];
   return KNOWLEDGE[minesSoil(site) ? "equatorial" : "polar"][assetKey] ?? null;
 }
 

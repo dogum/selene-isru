@@ -53,18 +53,18 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
 
-  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation } = params;
-  // Custom Site plans the MRE plant only, so its rail has no process switch.
+  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower } = params;
+  // Custom Site plans the MRE plant and the crater plant only, so its rail has no process or layout switch.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
   const groups = useMemo(() => {
-    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation };
+    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
-      .filter((group) => !(customWorkspace && group.id === "oxygen-process"))
+      .filter((group) => !(customWorkspace && (group.id === "oxygen-process" || group.id === "layout")))
       .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams) }));
-  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, customWorkspace, streamKey]);
+  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.
@@ -256,6 +256,9 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
             <OxygenProcessControls process={showMode("equatorialProcess")} feed={showMode("ilmFeed")} />
           )}
           {group.id === "extraction-sub" && showMode("polarProduct") && <PolarProductControls />}
+          {group.id === "layout" && (showMode("polarLayout") || showMode("minePower")) && (
+            <PlantLayoutControls layout={showMode("polarLayout")} mine={showMode("minePower")} />
+          )}
           {group.id === "cryo" && (showMode("storageStream") || showMode("cryoControlMode")) && (
             <StorageModeControls stream={showMode("storageStream")} heat={showMode("cryoControlMode")} />
           )}
@@ -491,6 +494,48 @@ function PolarProductControls(): React.JSX.Element {
         </select>
       </label>
       {sabatier && <p className="rail-mode-note">The Sabatier loop is on, so it sets the products: LOX, methane, and leftover LH₂.</p>}
+    </div>
+  );
+}
+
+function PlantLayoutControls({ layout: showLayout, mine: showMine }: { layout: boolean; mine: boolean }): React.JSX.Element {
+  const layout = useStore((s) => s.params.polarLayout);
+  const mine = useStore((s) => s.params.minePower);
+  const ridge = useStore((s) => s.result.ridgePlant);
+  const setParam = useStore((s) => s.setParam);
+
+  return (
+    <div className="rail-mode-grid">
+      {showLayout && (
+        <label>
+          <span>PROCESSING PLANT</span>
+          <select value={layout} onChange={(event) => setParam("polarLayout", event.target.value as typeof layout)}>
+            <option value="crater">IN THE CRATER, WITH THE MINE</option>
+            <option value="ridge">ON THE SUNLIT RIDGE, BY TANKER</option>
+          </select>
+        </label>
+      )}
+      {showMine && ridge !== null && (
+        <label>
+          <span>MINE POWER</span>
+          <select value={mine} onChange={(event) => setParam("minePower", event.target.value as typeof mine)}>
+            <option value="cable">CABLE FROM THE RIDGE</option>
+            <option value="beam">LASER BEAMS FROM THE RIDGE</option>
+            <option value="reactor">ITS OWN REACTOR</option>
+          </select>
+        </label>
+      )}
+      {ridge !== null ? (
+        <p className="rail-mode-note">
+          {ridge.tankerCount} tankers make {formatQtyText(ridge.tripsPerDay, "1", 3)} trips a day between them. The mine draws{" "}
+          {formatQtyText(ridge.minePowerW, "W")}; everything else runs on the ridge. The tankers&rsquo; ice is thawed with electric
+          heat, though NASA&rsquo;s study lets sunlight do much of it.
+        </p>
+      ) : (
+        <p className="rail-mode-note">
+          The whole plant stands in the dark beside the mine, on a reactor or on power beamed from the rim.
+        </p>
+      )}
     </div>
   );
 }

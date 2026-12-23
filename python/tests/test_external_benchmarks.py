@@ -801,3 +801,17 @@ def test_storage_sits_inside_nasas_regenerative_fuel_cells_v033() -> None:
     assert i["poleRoundTrip10kW"] < DEFAULTS["etaRoundTrip"] < i["equatorRoundTrip500psi"]
     net = DEFAULTS["SEstorage"] * DEFAULTS["DoD"] * DEFAULTS["etaDischarge"]
     assert i["equatorCylindricalNetWhPerKg"] < net < i["poleNetWhPerKgLow"]
+
+
+def test_nasa_ridge_tankers_and_load_split_v043() -> None:
+    row = item("kleinhenz-paz-2020-ridge-tankers")
+    inputs = dict(row["inputs"])
+    margin = inputs.pop("powerMargin")
+    expected = row["expected"]
+    result = simulate({"site": "polar", "polarLayout": "ridge", "polarProduct": "propellant", **inputs})
+    plant = result["ridgePlant"]
+    assert plant["tankerCount"] == expected["tankers"]
+    assert plant["tankerFleetKg"] == pytest.approx(expected["tankersMassKg"], rel=0.03)
+    assert plant["minePowerW"] / 1000 * margin == pytest.approx(expected["minePowerKW"], rel=0.03)
+    ridge_w = plant["ridgePowerW"] - result["cryo"]["cryocoolerPowerW"]
+    assert ridge_w / 1000 * margin == pytest.approx(expected["ridgePowerKW"], rel=0.02)

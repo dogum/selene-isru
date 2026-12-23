@@ -1099,6 +1099,40 @@ describe("regression anchors", () => {
     }
   });
 
+  test("a polar plant on the ridge, fed by water tankers (v0.43)", () => {
+    // New and deliberate: the crater stays the default, and nothing about it moves.
+    const crater = simulate({ site: "polar" });
+    expect(crater.ridgePlant).toBeNull();
+    expect(simulate({ site: "polar", tankerWaterKg: 5000, minePower: "beam" })).toEqual(crater);
+    const base = { site: "polar" as const, polarLayout: "ridge" as const };
+    const cable = simulate(base);
+    const reactor = simulate({ ...base, minePower: "reactor" });
+    const beam = simulate({ ...base, minePower: "beam" });
+    expect(cable.ridgePlant!.tankerCount).toBe(3);
+    expectRel(cable.ridgePlant!.tankerMassKg, 896.3, 0.001);
+    expectRel(crater.logistics.totalInfraMassKg / 1000, 23.09, 0.001);
+    expectRel(cable.logistics.totalInfraMassKg / 1000, 35.39, 0.001);
+    expectRel(reactor.logistics.totalInfraMassKg / 1000, 28.76, 0.001);
+    expectRel(beam.logistics.totalInfraMassKg / 1000, 136.4, 0.001);
+    // The reason to go up: sunlight without beaming the whole plant's power.
+    expectRel(crater.power.solarMassKg / 1000, 313.7, 0.001);
+    expectRel(cable.power.solarMassKg / 1000, 95.72, 0.001);
+    // Every load is on one side or the other, and the ridge bus carries the link's loss.
+    for (const { ridgePlant: plant, energy } of [cable, reactor, beam]) {
+      expectRel(plant!.minePowerW + plant!.ridgePowerW, energy.gridPowerW, 1e-12);
+      expectRel(plant!.busPowerW, plant!.ridgePowerW + plant!.linkSentW, 1e-12);
+    }
+    expect(reactor.ridgePlant!.linkSentW).toBe(0);
+    expect(warningIds(beam).has("beam-links")).toBe(true);
+    // Distance matters little until the drive is long: more tankers, then heavier ones.
+    const far = simulate({ ...base, dTankerRouteKm: 50 });
+    expect(far.ridgePlant!.tankerCount).toBe(7);
+    expectRel(far.logistics.totalInfraMassKg / 1000, 40.06, 0.001);
+    // The switch belongs to the ice plant.
+    expect(simulate({ polarLayout: "ridge" })).toEqual(simulate({}));
+    expect(simulate({ site: "ridge", polarLayout: "ridge" })).toEqual(simulate({ site: "ridge" }));
+  });
+
   test("keeps the v1 aggregate electrolysis path reachable", () => {
     const fallback = simulate({ oxideModel: false });
     const direct = oxideModelYield({ ...DEFAULTS, oxideModel: false });

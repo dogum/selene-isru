@@ -4,6 +4,10 @@ export type PowerArchitecture = "solar" | "nuclear";
 export type PowerStrategy = "auto" | PowerArchitecture;
 export type DeploymentManifest = "dedicated" | "shared";
 export type PolarProduct = "water" | "propellant";
+/** The whole plant on the crater floor, or the mine there and the processing plant on the ridge. */
+export type PolarLayout = "crater" | "ridge";
+/** How the ridge layout powers its mine. */
+export type MinePower = "beam" | "cable" | "reactor";
 export type RefuelDemand = "none" | "lander";
 export type EquatorialProcess = "mre" | "ilmenite";
 export type IlmeniteFeed = "soil" | "basalt";
@@ -288,6 +292,28 @@ export interface SimParams {
   Vel: number;
   etaFaradayEl: number;
   polarProduct: PolarProduct;
+  polarLayout: PolarLayout;
+  minePower: MinePower;
+  /** [kg] */
+  tankerWaterKg: number;
+  /** [km] one way */
+  dTankerRouteKm: number;
+  /** [m] */
+  hTankerClimbM: number;
+  /** [km] */
+  dMineLinkKm: number;
+  /** [m/s] */
+  vTankerMps: number;
+  /** [h] at each end */
+  tTankerRechargeH: number;
+  /** [Wh/(kg km)] per kg of loaded vehicle */
+  eTankerWhPerKgKm: number;
+  /** payload over platform mass [1] */
+  tankerPayloadRatio: number;
+  /** [W] per tanker */
+  PTankerW: number;
+  /** [kg/kW] */
+  kPmadKgPerKw: number;
   /** vehicle O/F by mass [kg/kg] */
   mixtureRatio: number;
   /** [1] pumps, deionizer, dryers, and controls, as a fraction of stack power */
@@ -1005,6 +1031,8 @@ export interface SimResult {
   refuel: RefuelResult | null;
   /** null unless the equatorial plant reduces ilmenite */
   ilmenite: IlmeniteResult | null;
+  /** tankers and the mine's power link when the polar plant stands on the ridge; null otherwise */
+  ridgePlant: RidgePlantResult | null;
   /** landing zones, ejecta berms, and habitat cover dug by the fleet; see modules/sitePrep.ts */
   sitePrep: SitePrepResult;
   materials: {
@@ -1147,4 +1175,64 @@ export interface DemandSizing {
   limitedBy: "oxygen" | "hydrogen";
   /** "within" the target's bounds; "min" when even the smallest plant meets the demand; "unmet" when no size within the bounds meets it, and the target is the size that comes closest */
   bound: "within" | "min" | "unmet";
+}
+
+export interface TankerDesign {
+  /** empty [kg] */
+  massKg: number;
+  /** [kg] */
+  tankKg: number;
+  /** [kg] */
+  batteryKg: number;
+  /** loaded, mine to ridge [Wh] */
+  climbWh: number;
+  /** empty, ridge to mine [Wh] */
+  descentWh: number;
+}
+
+export interface MinePowerResult {
+  /** power the ridge sends the mine [W]; 0 when the mine has its own reactor */
+  sentW: number;
+  /** [kg] */
+  massKg: number;
+  /** whole laser beams [1] */
+  beamLinks: number;
+}
+
+/** A polar plant on the ridge with its mine in the crater; see modules/ridgePlant.ts. */
+export interface RidgePlantResult {
+  /** whole tankers, at least two [1] */
+  tankerCount: number;
+  /** one empty tanker [kg] */
+  tankerMassKg: number;
+  /** [kg] in each tanker */
+  tankerBatteryKg: number;
+  /** [kg] */
+  tankerFleetKg: number;
+  /** [1/day] */
+  tripsPerDay: number;
+  /** one way [h] */
+  driveHours: number;
+  /** filling, drives, and the ridge stop [h] */
+  cycleHours: number;
+  /** [Wh] */
+  roundTripWh: number;
+  /** driving, thawing, and standing power [W] */
+  haulPowerW: number;
+  /** [W] */
+  thawPowerW: number;
+  /** excavators, water extractor, and the filling tanker [W] */
+  minePowerW: number;
+  /** [W] */
+  ridgePowerW: number;
+  /** [W] */
+  linkSentW: number;
+  /** [W] */
+  linkLossW: number;
+  /** [kg] */
+  linkMassKg: number;
+  /** whole laser beams to the mine [1] */
+  linkBeams: number;
+  /** what the ridge's power system makes: the ridge's own load and what it sends the mine [W] */
+  busPowerW: number;
 }

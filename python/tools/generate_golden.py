@@ -74,6 +74,8 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["site"] = "ridge" if i % 7 == 3 else "equatorial" if i % 2 == 0 else "polar"
         params["enableSabatier"] = i % 3 == 0
         params["polarProduct"] = "propellant" if i % 4 == 1 else "water"
+        params["polarLayout"] = "ridge" if i % 6 in (1, 5) else "crater"
+        params["minePower"] = ("cable", "beam", "reactor")[(i // 6) % 3]
         params["refuelDemand"] = "lander" if i % 5 < 2 else "none"
         params["equatorialProcess"] = "ilmenite" if i % 4 == 2 else "mre"
         params["ilmFeed"] = "basalt" if i % 8 == 6 else "soil"
@@ -125,6 +127,10 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     # Propellant mode: the NASA baseline rate and a richer mixture ratio.
     scenarios.append(("polar-propellant-baseline", {"site": "polar", "polarProduct": "propellant", "targetKgPerDay": 67.26}))
     scenarios.append(("polar-propellant-of55", {"site": "polar", "polarProduct": "propellant", "mixtureRatio": 5.5, "chiIce": 0.02}))
+    # NASA's own layout for that case, on each way of powering its mine.
+    for supply in ("cable", "beam", "reactor"):
+        ridge = {"site": "polar", "polarLayout": "ridge", "minePower": supply, "polarProduct": "propellant", "targetKgPerDay": 67.26}
+        scenarios.append((f"polar-ridge-plant-{supply}", ridge))
     # Refuelling demand: Chen et al.'s crewed sortie from LLO at the equator,
     # and an NRHO tanker cadence on polar propellant with passive storage.
     scenarios.append(("equatorial-refuel-crew-sortie", {"refuelDemand": "lander"}))

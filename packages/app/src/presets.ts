@@ -61,9 +61,10 @@ export const PRESETS: Preset[] = [
     // Kleinhenz & Paz 2020's baseline: 15 t of water into LOX/LH2 in a
     // 225-day window after 48 h of commissioning, once a year. The plant is
     // sized for the window's rate; availability carries the 223-of-365-day duty.
+    // Their plant stands on a sunlit ridge and tankers haul the water up to it.
     id: "polar-propellant",
     label: "Polar Propellant (NASA baseline)",
-    patch: { site: "polar", polarProduct: "propellant", targetKgPerDay: 67.26, plantAvailability: 0.611, commissioningDays: 2 }
+    patch: { site: "polar", polarLayout: "ridge", polarProduct: "propellant", targetKgPerDay: 67.26, plantAvailability: 0.611, commissioningDays: 2 }
   },
   {
     // Chen et al. 2021's yearly crewed sortie flown by their LH2/LOX stage

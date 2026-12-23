@@ -1,3 +1,4 @@
+import { plantOnRidge } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 
 export type SiteMode = SimParams["site"];
@@ -168,6 +169,62 @@ export function beamRadius(beamedFloorPowerW: number | null): number {
     return 0;
   }
   return 0.4 + 2.2 * logNorm(beamedFloorPowerW, 1e2, 1e6);
+}
+
+/** What the polar scene has to build: the crater plant, or a ridge plant and its mine's supply. */
+export type PolarScene = "crater" | "ridge-cable" | "ridge-beam" | "ridge-reactor";
+
+export function polarScene(params: Pick<SimParams, "site" | "polarLayout" | "minePower">): PolarScene {
+  return plantOnRidge(params) ? `ridge-${params.minePower}` : "crater";
+}
+
+/** Laser power collected on the crater floor [W]: the whole plant's, or a ridge plant's mine; null without a beam. */
+export function floorBeamW(result: SimResult): number | null {
+  if (result.ridgePlant === null) return result.power.beamedFloorPowerW;
+  return result.ridgePlant.linkBeams > 0 ? result.ridgePlant.minePowerW : null;
+}
+
+/** Water tankers a scene has room for. */
+export const TANKER_CAP = 4;
+
+/** A tanker's round trip in units of one drive. */
+export interface TankerSchedule {
+  count: number;
+  /** stops in units of one drive */
+  mineStop: number;
+  ridgeStop: number;
+  /** seconds the scene takes for one drive */
+  driveS: number;
+}
+
+/**
+ * Tankers and stops for the scene. Real stops run from hours to weeks against
+ * a drive of a few hours, so they are held between half a drive and one and a
+ * half; otherwise small plants would show parked tankers all day.
+ */
+export function tankerSchedule(result: SimResult): TankerSchedule | null {
+  const plant = result.ridgePlant;
+  if (plant === null) return null;
+  const stop = (hours: number): number => clamp(hours / plant.driveHours, 0.5, 1.5);
+  const ridgeHours = plant.cycleHours - 2 * plant.driveHours;
+  return {
+    count: Math.min(TANKER_CAP, plant.tankerCount),
+    mineStop: stop(24 / plant.tripsPerDay),
+    ridgeStop: stop(Math.max(0, ridgeHours - 24 / plant.tripsPerDay)),
+    driveS: 34
+  };
+}
+
+/** Where tanker `index` is at scene time `t` [s]: 0 at the mine, 1 on the ridge. */
+export function tankerPlace(schedule: TankerSchedule, index: number, t: number): { along: number; uphill: boolean } {
+  const period = schedule.mineStop + schedule.ridgeStop + 2;
+  // The first tanker starts two thirds of the way up; the rest are spread over the round trip.
+  const phase = (t / schedule.driveS + schedule.mineStop + 0.66 + (index * period) / schedule.count) % period;
+  const ease = (u: number): number => u * u * (3 - 2 * u);
+  if (phase < schedule.mineStop) return { along: 0, uphill: true };
+  if (phase < schedule.mineStop + 1) return { along: ease(phase - schedule.mineStop), uphill: true };
+  if (phase < schedule.mineStop + 1 + schedule.ridgeStop) return { along: 1, uphill: false };
+  return { along: 1 - ease(phase - schedule.mineStop - 1 - schedule.ridgeStop), uphill: false };
 }
 
 export const BRICK_TONNES_EACH = 18;
@@ -353,6 +410,20 @@ export const CAMERA_POSES: Record<SiteMode, Record<string, CameraPose>> = {
   }
 };
 
+/** Views of the polar site when its plant stands on the western rim. */
+const RIDGE_PLANT_POSES: Record<string, CameraPose> = {
+  overview: { position: [47, 47, 55], target: [-11, 4.5, -16] },
+  tanker: { position: [16, 14, 2], target: [0, 2, -40] },
+  tanks: { position: [-24, 29, -8], target: [-49.5, 17, -28.5] },
+  habitat: { position: [-36, 30, 20], target: [-57.5, 18, -2] },
+  mineSupply: { position: [14, 0, 12], target: [0, -8, -6] }
+};
+
+/** The named views of a site, for the layout it is running. */
+export function sitePoses(site: SiteMode, scene: PolarScene = "crater"): Record<string, CameraPose> {
+  return site === "polar" && scene !== "crater" ? { ...CAMERA_POSES.polar, ...RIDGE_PLANT_POSES } : CAMERA_POSES[site];
+}
+
 /** Camp modules a Moon Base scene has room for. */
 export const CAMP_MODULE_CAP = 5;
 
@@ -442,6 +513,7 @@ export const GROUP_CAMERA: Record<SiteMode, Record<string, string>> = {
     mission: "overview",
     excavation: "excavator",
     "extraction-sub": "tents",
+    layout: "overview",
     sabatier: "receiver",
     cryo: "tanks",
     power: "towers",

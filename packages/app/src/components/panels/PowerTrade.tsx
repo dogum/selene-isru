@@ -6,6 +6,7 @@ import { line as d3line } from "d3-shape";
 import { useSize } from "../../lib/hooks";
 import { formatQty, formatQtyText } from "../../lib/format";
 import { timeseriesCsv } from "../../analysis/panelExports";
+import { powerPlantLoadW } from "../../analysis/summary";
 import { useStore } from "../../state/store";
 import { ExportButton } from "./ExportButton";
 
@@ -34,8 +35,9 @@ export function PowerTrade(): React.JSX.Element {
   const height = 380;
   const margin = { top: 16, right: 20, bottom: 38, left: 78 };
 
-  const pGridKw = result.energy.gridPowerW / 1000;
-  const comparePGridKw = compareResult.energy.gridPowerW / 1000;
+  // A ridge plant's power system also carries the mine link's loss, or drops the mine's load.
+  const pGridKw = powerPlantLoadW(result) / 1000;
+  const comparePGridKw = powerPlantLoadW(compareResult) / 1000;
   // β from the engine's own solar sizing at the operating point (no re-derivation)
   const beta = pGridKw > 0 ? result.power.solarMassKg / pGridKw : 0;
 
@@ -260,7 +262,14 @@ export function PowerTrade(): React.JSX.Element {
             BEAMED FLOOR <b className="num">{formatQtyText(result.power.beamedFloorPowerW, "W")}</b>
           </div>
         )}
-        {result.site === "polar" && (
+        {result.ridgePlant !== null && (
+          <div>
+            MINE POWER <b className="num">{formatQtyText(result.ridgePlant.minePowerW, "W")} {params.minePower === "reactor"
+              ? "from its own reactor"
+              : `for ${formatQtyText(result.ridgePlant.linkSentW, "W")} sent${params.minePower === "beam" ? ` on ${result.ridgePlant.linkBeams.toLocaleString("en-US")} laser beams` : " by cable"}`} · {formatQtyText(result.ridgePlant.linkMassKg, "kg")}</b>
+          </div>
+        )}
+        {result.site === "polar" && result.ridgePlant === null && (
           <>
             <div>
               LASER BEAMS <b className="num">{result.power.beamLinks.toLocaleString("en-US")} of {formatQtyText((params.IbeamReceiver * Math.PI * params.rReceiver ** 2) / 1000, "kW")} · {formatQtyText(result.power.beamHardwareKg, "kg")} · {formatQtyText(result.power.beamReceiverM2, "m^2")} receivers{result.power.architecture === "nuclear" ? " if solar" : ""}</b>

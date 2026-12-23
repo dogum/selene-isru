@@ -145,7 +145,8 @@ Regression anchors for the polar default were added deliberately in
   [`model-sabatier-mass-v013.md`](model-sabatier-mass-v013.md).)*
 - **Polar architecture.** NASA's case processes water on the illuminated ridge
   and hauls it from the crater by tanker; this model beams power to a crater
-  floor plant. Both are legitimate; only one is modelled.
+  floor plant. Both are legitimate; only one is modelled. *(v0.43: both are; see
+  [`model-ridge-tankers-v043.md`](model-ridge-tankers-v043.md).)*
 - **Radiator area** is computed but does not feed fission system mass, which is
   carried by the lumped `alphaSpecific`. *(v0.17: the radiator is now charged by
   its area; see [`model-radiator-mass-v017.md`](model-radiator-mass-v017.md).)*
