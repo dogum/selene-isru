@@ -107,7 +107,7 @@ export class IlmeniteProcess implements SoilProcess {
     hardware.conveyor(this.tailings.from, this.tailings.to);
 
     this.heap = new Heap(heapAt, HEAP_SLOPE, sampleHeight);
-    this.assets.tailings = this.heap.mesh;
+    this.assets.tailings = this.heap.group;
     this.assets.tailings.userData.assetKey = "tailings";
     this.group.add(this.assets.tailings);
 

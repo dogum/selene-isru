@@ -104,9 +104,11 @@ describe("site preparation in the app (v0.35)", () => {
   it("stands a heap where its label and flow arrows point, whatever the ground does", () => {
     const heap = new Heap(new THREE.Vector3(-20, 1.5, 14), 0.65, (x) => 1.5 + 0.02 * (x + 20));
     heap.setHeight(3);
-    expect(heap.mesh.getWorldPosition(new THREE.Vector3()).toArray()).toEqual([-20, 1.5, 14]);
-    heap.mesh.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(heap.mesh);
+    expect(heap.group.getWorldPosition(new THREE.Vector3()).toArray()).toEqual([-20, 1.5, 14]);
+    // The viewer only picks and outlines assets that have children.
+    expect(heap.group.children).toEqual([heap.mesh]);
+    heap.group.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(heap.group);
     const middle = box.getCenter(new THREE.Vector3());
     expect(Math.hypot(middle.x + 20, middle.z - 14)).toBeLessThan(0.6);
     expect(box.max.y - 1.5).toBeCloseTo(3, 0);
