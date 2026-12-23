@@ -1095,6 +1095,11 @@ export class Viewer {
     if (this.diorama !== null) {
       this.diorama.apply(result, params, this.tweens, this.reducedMotion || instant);
       this.needsRender = true;
+      // A rebuilt scene starts in daylight, so give it back the hour the timeline shows.
+      const time = this.lastTimeState;
+      if (instant && time !== null && time.result === result && result.site === this.activeSite) {
+        this.applyTime(time.point, time.params, time.result, time.cycleHours);
+      }
     }
   }
 
