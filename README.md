@@ -50,7 +50,7 @@ Follow a link and change anything.
   ([how](docs/model-mre-reactor-v040.md))
 - **A hill is worth more than a hole.** Put the reactor
   [behind natural ground](https://dogum.github.io/selene-isru/?fissionSiting=terrain&dSeparationKm=0.7)
-  and the default plant lands 49.3 t; bury it and it lands 51.2 t. All six named
+  and the default plant lands 49.3 t; bury it and it lands 51.1 t. All six named
   ridges have such ground within 300 m.
   ([how](docs/model-terrain-shield-v041.md))
 - **Less power does not mean less mass.**
@@ -176,6 +176,7 @@ stays out. Later notes correct earlier ones.
 | v0.39 | Real ridges, with NASA terrain and their own sunlight | [read](docs/model-ridge-sites-v039.md) |
 | v0.40 | A sourced molten regolith reactor, with its own heat balance | [read](docs/model-mre-reactor-v040.md) |
 | v0.41 | A reactor hidden by terrain, and cable converters that need cooling | [read](docs/model-terrain-shield-v041.md) |
+| v0.42 | A Brayton converter built once, run cooler, and a radiator in two parts | [read](docs/model-brayton-design-point-v042.md) |
 
 </details>
 
@@ -193,7 +194,7 @@ stays out. Later notes correct earlier ones.
   study's and its solar option 1.9 times heavier
   ([why](docs/model-moon-base-v038.md)). Tests pin misses like that one so they
   cannot drift unnoticed.
-- **Not every input has a source.** 85 of the 264 are design assumptions.
+- **Not every input has a source.** 82 of the 267 are design assumptions.
   The default plant's reactor now follows a published study, but of a reactor
   nobody has built at that size. Treat its results as comparisons between
   designs, not predictions.

@@ -153,7 +153,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (239 vectors) plus
+`packages/engine/test/golden_vectors.json` (241 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -179,7 +179,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
+`beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -274,7 +274,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~283 KB of ~295 KB. A ratchet
+The current build sits at ~288 KB of ~295 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -501,6 +501,7 @@ in `assets/ASSET_LICENSES.md`.
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
 | README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
+| Brayton converters built once and run cooler, gas cooler by effectiveness, radiator as panels plus plumbing, 556 K water heat pipe note, retired `dTGasCoolerK` and `kRadiatorKgPerM2` | v0.42 anchors in `regression.test.ts` / `test_regression.py`, `johnson-mason-2005-brayton-off-design` and `siamidis-2006-lunar-radiator` in `external-benchmarks.test.ts`, `fission-converter.test.tsx`, `legacy-params.test.ts` |
 | Reactor behind terrain: clear distance from NASA's dose, shield never above a surface one, converter radiators and control power, NASA 40 kWe heat check | v0.41 anchors in `regression.test.ts` / `test_regression.py`, `levinsky-2026-terrain-dose` and `oleson-2022-converter-heat` in `external-benchmarks.test.ts`, `fission-converter.test.tsx`, `bindings.test.ts` |
 | Whole molten regolith reactors: count, mass and shell loss by size, heat-balance voltage, energy closure, MIT study's curves, retired `fParasitic` | v0.40 anchors in `regression.test.ts` / `test_regression.py`, `schreiner-2015-mre-reactor` in `external-benchmarks.test.ts`, `legacy-params.test.ts` |
 | Named ridges: sunlight table against NASA's visibility map, light inputs replaced, terrain files, skyline, fallback, old cases kept on hand-set light | v0.39 anchors in `regression.test.ts` / `test_regression.py`, `mazarico-2011-ridge-sunlight` in `external-benchmarks.test.ts`, `ridge-terrain.test.tsx`, `legacy-params.test.ts` |
@@ -599,7 +600,8 @@ script run on a clean checkout at all.
   `model-site-prep-v035.md` → `model-landing-pads-v036.md` →
   `model-array-dust-v037.md` → `model-moon-base-v038.md` →
   `model-ridge-sites-v039.md` → `model-mre-reactor-v040.md` →
-  `model-terrain-shield-v041.md`) is
+  `model-terrain-shield-v041.md` →
+  `model-brayton-design-point-v042.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -739,6 +741,9 @@ script run on a clean checkout at all.
 - [`docs/model-terrain-shield-v041.md`](docs/model-terrain-shield-v041.md) — a
   reactor hidden by natural ground, from NASA's terrain dose study and the ridges'
   own elevation, and radiators for the converters at each end of the cable.
+- [`docs/model-brayton-design-point-v042.md`](docs/model-brayton-design-point-v042.md) —
+  Brayton converters built for one temperature and run cooler, the gas cooler from
+  its effectiveness, and the radiator as panels plus plumbing.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

@@ -247,7 +247,9 @@ const BRAYTON_ONLY = new Set<keyof SimParams>([
   "etaTurbine",
   "epsRecuperator",
   "fPressureLoss",
-  "dTGasCoolerK",
+  "epsGasCooler",
+  "crGasCooler",
+  "dTBraytonDerateK",
   "etaAlternator",
   "kConversionKgPerKwe",
   "mStringBraytonKg"

@@ -45,11 +45,16 @@
  * (losses as a fraction of everything else) has no equivalent: the loss is now
  * heat from the shell of each whole reactor. It is dropped and the case takes
  * the default shell loss.
+ *
+ * v0.42 takes the gas cooler from its effectiveness, so `dTGasCoolerK` (a
+ * fitted approach) has no equivalent, and splits `kRadiatorKgPerM2` (panels
+ * and plumbing per m^2) into panels per m^2 and plumbing per kW. Both are
+ * dropped and the case takes the defaults.
  */
 const RENAMED: Readonly<Record<string, string>> = {
   eIlmMining: "eMining"
 };
-const RETIRED: readonly string[] = ["kExcFleet", "fIlmConversion", "kIlmReactorMass", "kMiningMass", "kIlmMiningMass", "alphaSpecific", "etaMech", "rpBrayton", "fParasitic"];
+const RETIRED: readonly string[] = ["kExcFleet", "fIlmConversion", "kIlmReactorMass", "kMiningMass", "kIlmMiningMass", "alphaSpecific", "etaMech", "rpBrayton", "fParasitic", "dTGasCoolerK", "kRadiatorKgPerM2"];
 
 /** Whether a record sets the polar sunlight inputs. */
 export function setsPolarLight(raw: object): boolean {

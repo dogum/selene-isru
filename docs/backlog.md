@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-terrain-shield-v041.md`](model-terrain-shield-v041.md)), plus the
+[`model-brayton-design-point-v042.md`](model-brayton-design-point-v042.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -18,17 +18,16 @@ Size: **S** a day or less, **M** a phase like v0.9, **L** more than one phase.
 
 ## Next up
 
-| # | Item | Size | Source in hand | From |
-|---|---|---|---|---|
-| 1 | **A Brayton converter designed once, and the gas cooler and radiator by temperature.** A design-point pressure ratio the converter then runs off-design from; a gas cooler sized by its effectiveness and mass in place of the fitted 50 K approach; and a radiator areal mass that rises above about 400 K, where heat pipes change working fluid. | M | Fuller 2010 (NASA/CR-2010-215673) off-design maps; Mason 2006 (NASA/TM-2006-214120) | v0.24 |
+Empty. Pick from the tables below.
 
 ## Model depth, larger
 
 | Item | Size | From |
 |---|---|---|
 | Rim solar down a cable to the crater floor instead of hundreds of laser beams; beam station overheads; fuel cell round trip by scale and site, and a battery option | M | v0.33 |
-| The Stirling's heat-pipe interfaces and later efficiency levels (FSP 2008's 0.51 and Mason 2025's 0.48 of Carnot), which would bring the Stirling/Brayton crossover from 141 kWe toward Mason's 90; a thermoelectric reactor that does not grow per kWt as fast, ZT with temperature, and thermoelectric auxiliary loads | M | v0.32 |
+| The Stirling's heat-pipe interfaces and later efficiency levels (FSP 2008's 0.51 and Mason 2025's 0.48 of Carnot), which would bring the Stirling/Brayton crossover from 116 kWe toward Mason's 90; a thermoelectric reactor that does not grow per kWt as fast, ZT with temperature, and thermoelectric auxiliary loads | M | v0.32 |
 | A second fission reactor, convertor unit-size limits (a megawatt Stirling needs many convertors per string), and NASA's heavier near-term 10–100 kWe masses | M | v0.31 |
+| Gas cooler and recuperator mass against their effectiveness; a compressor inlet that warms at noon, a reactor that cools with age, and radiators by site and time of day (317 K ground at the equator without a reflective sheet) | M | v0.42 |
 | The auger dryer's own size: heated length, speed, torque, and number of units, once a source gives its geometry and a tested heat transfer rate | S | v0.4 |
 | Dust and sunlight on radiators, dust thrown by larger landers, incomplete cleaning and its hardware, and dust from driving and digging | M | v0.37 |
 | Landing pads: paver pads once a source's time, energy, and power agree, pad size from the lander's plume, and wear and repair | M | v0.36 |

@@ -278,7 +278,7 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
       etaCell: "Cell efficiency",
       SEstorage: "Storage specific energy",
       kReactorKgPerKwt: "Reactor mass per kWt",
-      kRadiatorKgPerM2: "Radiator mass per m²"
+      kRadiatorPanelKgPerM2: "Radiator panel mass per m²"
     },
     note: "The selected solar or nuclear branch shares a switchgear deck; trackers follow the lunar cycle and radiator span follows rejected heat.",
     metrics: (r) => [
@@ -451,7 +451,7 @@ const POLAR_CONFIG: Record<string, AssetConfig> = {
       Tsink: "Sink temperature",
       epsRecuperator: "Recuperator effectiveness",
       kReactorKgPerKwt: "Reactor mass per kWt",
-      kRadiatorKgPerM2: "Radiator mass per m²",
+      kRadiatorPanelKgPerM2: "Radiator panel mass per m²",
       epsRad: "Radiator emissivity",
       dSeparationKm: "Separation from the outpost"
     },
