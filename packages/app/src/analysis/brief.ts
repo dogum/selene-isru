@@ -2,6 +2,7 @@ import { simulate } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { formatQtyText } from "../lib/format";
 import { energyStages } from "./energyStages";
+import { powerPlantLoadW } from "./summary";
 import { minesSoil, SITE_NAMES } from "../lib/sites";
 
 export type GoalSite = "either" | SimParams["site"];
@@ -103,7 +104,7 @@ export function score(result: SimResult, objective: GoalObjective): number {
     case "energy": return result.energy.secTotal_kWhPerKg;
     case "missions": return result.logistics.nMissions;
     case "mass-throughput": return result.logistics.plantMassThroughputDays;
-    case "crossover": return Math.abs(result.energy.gridPowerW - result.power.pCritDynamicW) / Math.max(1, result.power.pCritDynamicW);
+    case "crossover": return Math.abs(powerPlantLoadW(result) - result.power.pCritDynamicW) / Math.max(1, result.power.pCritDynamicW);
     default: return result.logistics.totalInfraMassKg;
   }
 }

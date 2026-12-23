@@ -1217,6 +1217,73 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Every site · solar option",
     defaultUncertainty: 0.5
   },
+  polarLayout: {
+    maturity: "DESIGN ASSUMPTION",
+    validity: "In the crater, the whole plant runs in the dark on a reactor or on beamed power. On the ridge, only the mine and extractor stay below; vapor freezes into parked tankers, which drive it up to a plant in sunlight. NASA's 2020 study chose the ridge. This model finds the crater lighter whenever a reactor may stand beside it, and the ridge several times lighter on sunlight alone.",
+    applicability: "Polar site"
+  },
+  minePower: {
+    maturity: "DESIGN ASSUMPTION",
+    validity: "A cable is designed like the reactor's, at the same peak voltage, with a converter and its radiator at each end. Beams are NASA's 2026 beaming station repeated. A reactor of the mine's own takes the site's siting, separation, and converter inputs, and the fleet digs for it too. An imported profile's receiver visibility counts only with beams, and then for the whole plant's arrays, which is conservative. NASA's study sketches solar on the ridge and a small reactor at the mine, and counts neither.",
+    applicability: "Polar site · ridge layout"
+  },
+  tankerWaterKg: {
+    rangeRationale: "From a quarter of NASA's tanker to one hauling 10 t.",
+    validity: "Vapor freezes straight into the tank, half of it left empty. Bigger tankers make fewer trips and carry less tank per kilogram, but no terrain, slip, or size limit is modelled.",
+    defaultUncertainty: 0.3
+  },
+  dTankerRouteKm: {
+    rangeRationale: "From a mine at the ridge's foot to NASA's farthest case; the study finds distance matters only near 50 km.",
+    validity: "One route for the whole mission. Route planning, slip, and night driving in the shadowed crater are left out.",
+    defaultUncertainty: 0.4
+  },
+  hTankerClimbM: {
+    rangeRationale: "From level ground to a climb out of Shackleton's full depth.",
+    validity: "The loaded tanker pays the whole climb through its drive train, and nothing is recovered on the way down.",
+    defaultUncertainty: 0.3
+  },
+  dMineLinkKm: {
+    rangeRationale: "From 500 m to 10 km, where one cable already outweighs the plant.",
+    validity: "A straight line, although a cable laid down a real slope would be longer. Beams also need an unbroken view of the mine; at their default divergence the spot still fits its receiver at 10 km, so distance costs them nothing.",
+    defaultUncertainty: 0.3
+  },
+  vTankerMps: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "From a cautious crawl to the Apollo rover's pace.",
+    validity: "NASA's study does not state a speed. It sets only the hours on the road, so it changes the number of tankers and nothing else.",
+    defaultUncertainty: 0.5
+  },
+  tTankerRechargeH: {
+    rangeRationale: "From a battery swap's two hours to three days.",
+    validity: "One stop covers recharging, thawing, and pumping out. The thaw's power is averaged over the day instead of peaking in the stop.",
+    defaultUncertainty: 0.4
+  },
+  eTankerWhPerKgKm: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/19730008090",
+    sourceSection: "Costes, Farmer & George 1972, Mobility Performance of the Lunar Roving Vehicle (NASA TR R-401), Table 5",
+    rangeRationale: "About a third of to three times the Apollo rover's.",
+    validity: "Taken from two Apollo 15 drives at the rover's greatest load, over ground with small climbs. It includes everything the rover's batteries ran, so it is somewhat high for driving alone. Colder, looser crater soil could need more.",
+    defaultUncertainty: 0.4
+  },
+  tankerPayloadRatio: {
+    rangeRationale: "From a platform twice its payload's mass to one a fifth of it; NASA's study uses 1.5.",
+    validity: "Water, tank, and battery all count as payload. With the study's 38% margins the default tanker weighs 896 kg empty; its chart puts two at about 1,830 kg.",
+    defaultUncertainty: 0.25
+  },
+  PTankerW: {
+    rangeRationale: "From nothing to several times NASA's figure.",
+    validity: "Drawn by every tanker all day: the one filling draws it from the mine's supply, the rest from the ridge.",
+    defaultUncertainty: 0.4
+  },
+  kPmadKgPerKw: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/19900015868",
+    sourceSection: "Kenney, Cull & Kankam 1990 (NASA TM-103199), the figure NASA/TM-20210014627 also uses",
+    rangeRationale: "From light modern converters to four times the 1990 figure.",
+    validity: "Charged at both ends of the cable to the mine. The reactor's own cable carries its converters inside the calibrated conversion mass instead.",
+    applicability: "Polar site · ridge layout · cable",
+    defaultUncertainty: 0.4
+  },
   padMethod: {
     maturity: "DESIGN ASSUMPTION",
     validity: "The outer ring only stops the plume lifting soil, so it can be sintered 2.5 cm thick, soaked with polymer, or covered in graded rock. The inner disc is always sintered 7.6 cm thick. Pavers are left out: the study gives 55.9 MWh in 21.8 days at no more than 44 kW, which do not agree. A cast-slag pad is under Construction and needs molten-regolith slag.",
@@ -1293,6 +1360,7 @@ function applicabilityFor(group: string): string {
     logistics: "Every site · landing and logistics",
     campaign: "Every site · deployment and operations campaign",
     refuel: "Oxygen or propellant plants · refuelling demand",
+    transport: "Polar site · ridge layout",
     propellant: "Polar site · water electrolysis (propellant mode or Sabatier loop)",
     sitePrep: "Every site · site preparation",
     construction: "Equatorial and Moon Base sites · slag construction"

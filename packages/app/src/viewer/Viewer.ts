@@ -28,7 +28,9 @@ import {
 import { siteLayoutSummary } from "../site-design/editor";
 import {
   type SiteMode,
-  CAMERA_POSES,
+  polarScene,
+  sitePoses,
+  type PolarScene,
   MODULE_ASSET,
   type GraphicsTier,
   qualityProfile,
@@ -110,6 +112,17 @@ const INTERACTIVE_ASSET_LABELS: Record<SiteMode, Record<string, string>> = {
  */
 function interactiveAssetLabels(result: SimResult, mobile = false): Record<string, string> {
   const base = (mobile ? MOBILE_ASSET_LABELS : INTERACTIVE_ASSET_LABELS)[result.site];
+  if (result.ridgePlant !== null) {
+    return mobile
+      ? { ...base, tents: "ICE EXTRACTOR", tanker: "WATER TANKER", mineSupply: "MINE POWER", tanks: "RIDGE PLANT", towers: "SOLAR TOWERS" }
+      : {
+          ...base,
+          tanker: "WATER TANKER WT-01",
+          mineSupply: "MINE POWER MS-01",
+          receiver: "MINE BEAM RECEIVER BR-01",
+          tanks: "RIDGE PLANT + CRYO FARM PCR-01"
+        };
+  }
   if (result.site !== "equatorial" || result.ilmenite === null) return base;
   return mobile
     ? { ...base, reactor: "ILMENITE PLANT", castingYard: "CASTING YARD · IDLE" }
@@ -176,7 +189,9 @@ const ASSET_LABEL_HEIGHT: Record<SiteMode, Record<string, number>> = {
     tanks: 5.2,
     towers: 13,
     station: 7,
-    habitat: 5.4
+    habitat: 5.4,
+    tanker: 4.2,
+    mineSupply: 6
   }
 };
 
@@ -655,7 +670,10 @@ export class Viewer {
     } else if (this.activeSite === null || this.diorama === null) {
       this.buildSite(desiredSite);
       this.applyToDiorama(result, params, true);
-    } else if ((desiredSite !== this.activeSite || ridge !== this.activeRidge) && !this.transitioning) {
+    } else if (
+      (desiredSite !== this.activeSite || ridge !== this.activeRidge ||
+        (this.diorama instanceof PolarDiorama && this.diorama.scene !== this.scenePlan())) && !this.transitioning
+    ) {
       this.siteTransition(desiredSite);
     } else {
       this.applyToDiorama(result, params, false);
@@ -665,8 +683,13 @@ export class Viewer {
     this.wake();
   }
 
+  /** Which polar scene the current case needs; other sites and Custom Site have one. */
+  private scenePlan(): PolarScene {
+    return this.workspaceMode === "custom" || this.lastParams === null ? "crater" : polarScene(this.lastParams);
+  }
+
   private overview(site: SiteMode): CameraPose {
-    const pose = CAMERA_POSES[site].overview;
+    const pose = sitePoses(site, this.scenePlan()).overview!;
     const aspect = this.container.clientWidth / Math.max(1, this.container.clientHeight);
     if (aspect >= 1.15) return pose;
     // Sight along the plant on tall screens, with the floor above the KPI drawer.
@@ -748,8 +771,8 @@ export class Viewer {
       this.lastInputAt = performance.now();
       return;
     }
-    const poses = CAMERA_POSES[this.lastResult.site];
-    const pose = key === "overview" ? this.overview(this.lastResult.site) : poses[key] ?? poses.overview;
+    const poses = sitePoses(this.lastResult.site, this.scenePlan());
+    const pose = key === "overview" ? this.overview(this.lastResult.site) : poses[key] ?? poses.overview!;
     const asset = this.diorama?.assets[key];
     const framedPose = key === "overview" || asset === undefined ? pose : frameEquipment(
       asset, pose, this.perspectiveCamera.fov, this.container.clientWidth, this.container.clientHeight,
@@ -936,7 +959,9 @@ export class Viewer {
         this.refreshSelectionOutline();
         this.markAssetReady(site);
         this.wake();
-      });
+      }, this.scenePlan());
+      this.expectedAssetCount = polar.modelCount;
+      this.assetLoadStatus.textContent = `LOADING ${SITE_NAMES[site].toUpperCase()} ASSETS · 0/${polar.modelCount}`;
       this.diorama = polar;
     }
     this.scene.add(this.diorama.group);

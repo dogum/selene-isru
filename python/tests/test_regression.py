@@ -1024,3 +1024,25 @@ def test_night_storage_and_laser_beaming_at_nasas_designs_v033() -> None:
     assert beamed["power"]["architecture"] == "solar"
     assert "beam-links" in warning_ids(beamed)
     assert "beam-links" not in warning_ids(pilot)
+
+
+def test_polar_plant_on_the_ridge_fed_by_tankers_v043() -> None:
+    # New and deliberate: the crater stays the default, and nothing about it moves.
+    crater = simulate({"site": "polar"})
+    assert crater["ridgePlant"] is None
+    base = {"site": "polar", "polarLayout": "ridge"}
+    cable = simulate(base)
+    assert cable["ridgePlant"]["tankerCount"] == 3
+    assert_rel(cable["ridgePlant"]["tankerMassKg"], 896.3, 0.001)
+    assert_rel(crater["logistics"]["totalInfraMassKg"] / 1000, 23.09, 0.001)
+    assert_rel(cable["logistics"]["totalInfraMassKg"] / 1000, 35.39, 0.001)
+    assert_rel(simulate({**base, "minePower": "reactor"})["logistics"]["totalInfraMassKg"] / 1000, 28.76, 0.001)
+    assert_rel(simulate({**base, "minePower": "beam"})["logistics"]["totalInfraMassKg"] / 1000, 136.4, 0.001)
+    assert_rel(crater["power"]["solarMassKg"] / 1000, 313.7, 0.001)
+    assert_rel(cable["power"]["solarMassKg"] / 1000, 95.72, 0.001)
+    assert simulate({**base, "dTankerRouteKm": 50})["ridgePlant"]["tankerCount"] == 7
+    # The fleet sites the mine's own reactor too, even under a solar ridge.
+    bermed = simulate({**base, "minePower": "reactor", "fissionSiting": "berm", "targetKgPerDay": 10})
+    assert bermed["power"]["architecture"] == "solar"
+    assert bermed["ridgePlant"]["mineReactorEarthworkKg"] == bermed["power"]["reactorEarthworkKg"]
+    assert bermed["excavation"]["reactorEarthworkDays"] > 30

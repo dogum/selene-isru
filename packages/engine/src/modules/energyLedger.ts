@@ -65,6 +65,7 @@ export function energyLedger(
   cryo: CryoOutput,
   waterElectrolysis: WaterElectrolysisEnergy | null,
   ilmenite: IlmeniteResult | null,
+  tankers: { thawW: number } | null,
   supplementalLoads: readonly SimulationSupplementalLoad[] = []
 ): EnergyLedger {
   const productMassFlowKgPerS = params.targetKgPerDay / 86_400;
@@ -115,6 +116,11 @@ export function energyLedger(
     balances.push(balance("polar-aux-energy", "Heater loss, vapor handling, and process allowance", distillationW, 0, 0, distillationW, 0));
 
     if (waterElectrolysis !== null) balances.push(waterElectrolysisBalance());
+    if (tankers !== null) {
+      // Thawing heats and melts the water; driving and standing power leave as heat.
+      const tankerW = powerFor("tankers", "product");
+      balances.push(balance("tanker-energy", "Water tankers", tankerW, 0, 0, tankerW - tankers.thawW, tankers.thawW));
+    }
   }
 
   balances.push(balance("storage-conditioning-energy", "Product conditioning", cryo.totalConditioningPowerW, 0, 0, 0, cryo.totalConditioningPowerW));

@@ -157,7 +157,7 @@ function converterRadiatorM2PerKw(params: SimParams): number {
 }
 
 /** Net flux from the converters' radiators, with the main radiator's emissivity and fin efficiency [W/m^2]. */
-function converterRadiatorFlux(params: SimParams): number {
+export function converterRadiatorFlux(params: SimParams): number {
   const k = params.etaRad * params.epsRad * PHYSICAL_CONSTANTS.sigma.value;
   return Math.max(1e-9, k * (params.TConverterK ** 4 - params.Tenv ** 4));
 }
@@ -186,6 +186,11 @@ export function reactorEarthworkKg(params: SimParams, thermalKw: number): number
   const area =
     Math.PI * (params.dReactorHoleM / 2) ** 2 * Math.max(1, thermalKw / params.QshieldRefKwt) ** params.nShield;
   return params.rhoReg * area * params.zReactorHoleM;
+}
+
+/** Regolith moved to site a fission plant that delivers `kwe` [kg]. */
+export function reactorEarthworkAtKwe(params: SimParams, kwe: number): number {
+  return reactorEarthworkKg(params, (kwe + params.PControlKw) / lineEfficiency(params) / fissionPlant(params).eta);
 }
 
 const CABLE_V_MIN = 10;
@@ -735,17 +740,20 @@ export function simulatePower(
   params: SimParams,
   gridPowerW: number,
   profile?: PolarProfileSummary,
-  strategy: PowerStrategy = "auto"
+  strategy: PowerStrategy = "auto",
+  busPowerW = gridPowerW
 ): PowerOutput {
-  const Pgrid = gridPowerW;
+  // A ridge plant's power system also makes what the link to its mine loses.
+  const Pgrid = busPowerW;
   const activeProfile = profile ?? resolvePolarProfile(params).profile;
   const { dayHours, nightHours } = siteCycleHours(params, activeProfile);
-  const beamTransfer = params.site === "polar" ? beamEfficiency(params) : 1;
+  const beamed = params.site === "polar" && params.polarLayout === "crater";
+  const beamTransfer = beamed ? beamEfficiency(params) : 1;
   const deliveryEfficiency = params.etaWire * beamTransfer;
   const Parray =
     Pgrid / deliveryEfficiency +
     (Pgrid * nightHours) / (dayHours * params.etaRoundTrip * deliveryEfficiency);
-  const solarDeliveredCapacityW = Parray * deliveryEfficiency;
+  const solarDeliveredCapacityW = Parray * deliveryEfficiency * (gridPowerW / busPowerW);
   const solarDenominator =
     PHYSICAL_CONSTANTS.ISOLAR.value * params.etaCell * Math.cos(params.thetaSun) * params.Fdegrade;
   // The array still delivers its load under the dust it has gathered at the mission's end.
@@ -754,7 +762,7 @@ export function simulatePower(
   const solarArrayM2 = (arrayKw * 1000) / Math.max(1e-9, solarDenominator);
   const EstorageWh = (Pgrid * nightHours) / (params.DoD * params.etaDischarge);
   const Mstorage = EstorageWh / params.SEstorage;
-  const beam = params.site === "polar" ? beamHardware(params, Parray) : NO_BEAM;
+  const beam = beamed ? beamHardware(params, Parray) : NO_BEAM;
   const solarMassKg = params.Rarray * arrayKw + Mstorage + beam.massKg;
   const betaSolar = solarMassKg / (Pgrid / 1000);
 
@@ -925,7 +933,7 @@ export function simulatePower(
   }
 
   const beamedFloorPowerW =
-    params.site === "polar" && architecture === "solar"
+    beamed && architecture === "solar"
       ? Parray * beamEfficiency(params) * params.etaWire
       : null;
   const beamDeliveryMarginW = beamedFloorPowerW === null ? null : beamedFloorPowerW - Pgrid;

@@ -21,25 +21,35 @@ function installationMask(x: number, z: number): number {
   );
 }
 
+/** Ground kept level for the ridge plant and its habitat on the western rim. */
+export const RIDGE_PLANT_XZ = [-49.5, -28.5] as const;
+export const RIDGE_HABITAT_XZ = [-57.5, -2] as const;
+
+function ridgePlantMask(x: number, z: number): number {
+  const plant = Math.hypot(x - RIDGE_PLANT_XZ[0], z - RIDGE_PLANT_XZ[1]);
+  const camp = Math.hypot(x - RIDGE_HABITAT_XZ[0], z - RIDGE_HABITAT_XZ[1]);
+  return 1 - smoothstep(Math.min(plant, camp), 9, 14.5);
+}
+
 /** Warp the radial coordinate before carving. Both the mesh and the grounded
  * assets use this profile. Leave the floor and the northern service benches level. */
-export function polarRelief(x: number, z: number): number {
+export function polarRelief(x: number, z: number, ridgePlant = false): number {
   const r = Math.hypot(x, z);
   if (r <= 30 || r >= 84) return r;
   const wall = smoothstep(r, 30, 41) * (1 - smoothstep(r, 65, 84));
-  const bench = installationMask(x, z);
+  const bench = ridgePlant ? Math.max(installationMask(x, z), ridgePlantMask(x, z)) : installationMask(x, z);
   const talus = fractures.fbm(x * 0.072, z * 0.072, 4, 2.11, 0.57);
   const spurs = relief.fbm(x * 0.035, z * 0.035, 3);
   return r + wall * (1 - bench) * (4.6 * spurs + 3.6 * talus);
 }
 
 /** Slumped rim sectors between the fixed northern installation pads. */
-export function rimRelief(x: number, z: number): number {
+export function rimRelief(x: number, z: number, ridgePlant = false): number {
   const radius = Math.hypot(x, z);
   if (radius < 36 || radius > 83) return 9;
   const ridges = relief.fbm(x * 0.034, z * 0.034, 4, 2.06, 0.58);
   const facets = fractures.noise(x * 0.185, z * 0.185);
-  const service = installationMask(x, z);
+  const service = ridgePlant ? Math.max(installationMask(x, z), ridgePlantMask(x, z)) : installationMask(x, z);
   return 9 + (1 - service) * (5.2 * ridges + 0.91 * facets);
 }
 

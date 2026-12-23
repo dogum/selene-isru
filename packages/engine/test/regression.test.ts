@@ -1099,6 +1099,55 @@ describe("regression anchors", () => {
     }
   });
 
+  test("a polar plant on the ridge, fed by water tankers (v0.43)", () => {
+    // New and deliberate: the crater stays the default, and nothing about it moves.
+    const crater = simulate({ site: "polar" });
+    expect(crater.ridgePlant).toBeNull();
+    expect(simulate({ site: "polar", tankerWaterKg: 5000, minePower: "beam" })).toEqual(crater);
+    const base = { site: "polar" as const, polarLayout: "ridge" as const };
+    const cable = simulate(base);
+    const reactor = simulate({ ...base, minePower: "reactor" });
+    const beam = simulate({ ...base, minePower: "beam" });
+    expect(cable.ridgePlant!.tankerCount).toBe(3);
+    expectRel(cable.ridgePlant!.tankerMassKg, 896.3, 0.001);
+    expectRel(crater.logistics.totalInfraMassKg / 1000, 23.09, 0.001);
+    expectRel(cable.logistics.totalInfraMassKg / 1000, 35.39, 0.001);
+    expectRel(reactor.logistics.totalInfraMassKg / 1000, 28.76, 0.001);
+    expectRel(beam.logistics.totalInfraMassKg / 1000, 136.4, 0.001);
+    // The reason to go up: sunlight without beaming the whole plant's power.
+    expectRel(crater.power.solarMassKg / 1000, 313.7, 0.001);
+    expectRel(cable.power.solarMassKg / 1000, 95.72, 0.001);
+    // Every load is on one side or the other, and the ridge bus carries the link's loss.
+    for (const { ridgePlant: plant, energy } of [cable, reactor, beam]) {
+      expectRel(plant!.minePowerW + plant!.ridgePowerW, energy.gridPowerW, 1e-12);
+      expectRel(plant!.busPowerW, plant!.ridgePowerW + plant!.linkSentW, 1e-12);
+    }
+    expect(reactor.ridgePlant!.linkSentW).toBe(0);
+    expect(warningIds(beam).has("beam-links")).toBe(true);
+    // Distance matters little until the drive is long: more tankers, then heavier ones.
+    const far = simulate({ ...base, dTankerRouteKm: 50 });
+    expect(far.ridgePlant!.tankerCount).toBe(7);
+    expectRel(far.logistics.totalInfraMassKg / 1000, 40.06, 0.001);
+    // An imported crater receiver's outages belong to beamed power alone.
+    const profile = (midday: number): string =>
+      JSON.stringify({ version: 1, name: "steady sun", points: [0, 40, 60, 100].map((hour, i) => ({ hour, illumination: 0.8, receiverVisibility: i % 3 === 0 ? 1 : midday })) });
+    const solarKg = (minePower: "cable" | "beam" | "reactor", visibility: number): number =>
+      simulate({ ...base, minePower, polarProfileMode: "profile", polarProfileData: profile(visibility) }).power.solarMassKg;
+    for (const supply of ["cable", "reactor"] as const) expect(solarKg(supply, 0)).toBe(solarKg(supply, 1));
+    expect(solarKg("beam", 0)).toBeGreaterThan(1.5 * solarKg("beam", 1));
+    // The fleet sites the mine's own reactor too, even under a solar ridge.
+    const bermed = simulate({ ...base, minePower: "reactor", fissionSiting: "berm", targetKgPerDay: 10 });
+    expect(bermed.power.architecture).toBe("solar");
+    expectRel(bermed.ridgePlant!.mineReactorEarthworkKg, bermed.power.reactorEarthworkKg, 1e-12);
+    expect(bermed.excavation.reactorEarthworkDays).toBeGreaterThan(30);
+    const buried = simulate({ ...base, minePower: "reactor", fissionSiting: "buried" });
+    expect(buried.power.architecture).toBe("nuclear");
+    expect(buried.excavation.reactorEarthworkDays).toBeGreaterThan(simulate({ ...base, fissionSiting: "buried" }).excavation.reactorEarthworkDays);
+    // The switch belongs to the ice plant.
+    expect(simulate({ polarLayout: "ridge" })).toEqual(simulate({}));
+    expect(simulate({ site: "ridge", polarLayout: "ridge" })).toEqual(simulate({ site: "ridge" }));
+  });
+
   test("keeps the v1 aggregate electrolysis path reachable", () => {
     const fallback = simulate({ oxideModel: false });
     const direct = oxideModelYield({ ...DEFAULTS, oxideModel: false });

@@ -109,8 +109,9 @@ def _parse_imported(params: dict[str, Any]) -> dict[str, Any] | None:
             return None
         hour = raw.get("hour")
         illumination = raw.get("illumination")
-        # A ridge plant sits beside its arrays, with no receiver to lose sight of.
-        visibility = 1 if params["site"] == "ridge" else raw.get("receiverVisibility", 1)
+        # A plant on a ridge sits beside its arrays: a receiver only counts where power is beamed into the crater.
+        beamed = params["site"] == "polar" and (params["polarLayout"] == "crater" or params["minePower"] == "beam")
+        visibility = raw.get("receiverVisibility", 1) if beamed else 1
         temperature = raw.get("surfaceTemperatureK", params["Tsurface"])
         values = (hour, illumination, visibility, temperature)
         if any(not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) for value in values):

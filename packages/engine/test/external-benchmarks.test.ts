@@ -148,6 +148,19 @@ describe("external analytical benchmarks (separate from implementation parity)",
     }
   });
 
+  test("NASA's two water tankers and its mine and ridge loads (v0.43)", () => {
+    const item = benchmark("kleinhenz-paz-2020-ridge-tankers");
+    const { powerMargin, ...inputs } = item.inputs as Record<string, number>;
+    const expected = item.expected as Record<string, number>;
+    const result = simulate({ site: "polar", polarLayout: "ridge", polarProduct: "propellant", ...inputs });
+    const plant = result.ridgePlant!;
+    expect(plant.tankerCount).toBe(expected.tankers);
+    expectRelative2(plant.tankerFleetKg, expected.tankersMassKg!, 0.03);
+    expectRelative2((plant.minePowerW / 1000) * powerMargin!, expected.minePowerKW!, 0.03);
+    const ridgeW = plant.ridgePowerW - result.cryo.cryocoolerPowerW;
+    expectRelative2((ridgeW / 1000) * powerMargin!, expected.ridgePowerKW!, 0.02);
+  });
+
   test("fission slope from NASA's surface Brayton systems, 100 to 500 kWe (v0.19)", () => {
     const item = benchmark("mason-2001-surface-brayton-scaling");
     expect(item.kind).toBe("calibration");

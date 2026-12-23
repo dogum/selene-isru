@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-brayton-design-point-v042.md`](model-brayton-design-point-v042.md)), plus the
+[`model-ridge-tankers-v043.md`](model-ridge-tankers-v043.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -24,7 +24,7 @@ Empty. Pick from the tables below.
 
 | Item | Size | From |
 |---|---|---|
-| Rim solar down a cable to the crater floor instead of hundreds of laser beams; beam station overheads; fuel cell round trip by scale and site, and a battery option | M | v0.33 |
+| The crater plant's solar option down a cable instead of hundreds of laser beams (v0.43 has the cable for a ridge plant's mine); beam station overheads; fuel cell round trip by scale and site, and a battery option | M | v0.33 |
 | The Stirling's heat-pipe interfaces and later efficiency levels (FSP 2008's 0.51 and Mason 2025's 0.48 of Carnot), which would bring the Stirling/Brayton crossover from 116 kWe toward Mason's 90; a thermoelectric reactor that does not grow per kWt as fast, ZT with temperature, and thermoelectric auxiliary loads | M | v0.32 |
 | A second fission reactor, convertor unit-size limits (a megawatt Stirling needs many convertors per string), and NASA's heavier near-term 10–100 kWe masses | M | v0.31 |
 | Gas cooler and recuperator mass against their effectiveness; a compressor inlet that warms at noon, a reactor that cools with age, and radiators by site and time of day (317 K ground at the equator without a reflective sheet) | M | v0.42 |
@@ -37,7 +37,7 @@ Empty. Pick from the tables below.
 | Molten regolith reactor: yield, current efficiency, and shell loss that follow the melt temperature; highland soil at the Moon Base; electrodes at the study's current density with sourced transport limits; reactors cooling between batches | M | v0.40 |
 | Named ridges: the real order of light and shadow instead of one average cycle, arrays lower or taller than 10 m, and the dark-period load each ridge's winter needs; the crater plant's own rim site | M | v0.39 |
 | Moon Base: the camp's landed mass and its share of the power bill, ridge surface temperature, making oxygen only in sunlight, and a Custom Site ridge environment | M | v0.38 |
-| Polar ridge-and-tanker architecture (NASA's: process on the lit ridge, haul water from the crater) beside today's beamed-power crater plant | L | v0.4, v0.6 |
+| Ridge plant: thawing by sunlight, a mine that rests in the dark, driving energy with slope and slip in cold soil, tanker spares, and planner kinds for Custom Site | M | v0.43 |
 | Phased start-up: production as each modular train lands, and on the first exposed face while stripping continues | M | v0.5, v0.15 |
 | Lander reuse: delivery landers refuelled with ISRU propellant lower `M0leo` after the first landing | M | v0.5, v0.7 |
 | Sizing for return or to fill the landings a plant needs, and a target that follows the demand live | S | v0.16 |

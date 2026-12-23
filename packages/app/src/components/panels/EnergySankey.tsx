@@ -10,7 +10,7 @@ import { Qty } from "../Qty";
 import { ExportButton } from "./ExportButton";
 
 /** fixed node order — no relayout jumps on param change (§4.1) */
-const NODE_ORDER = ["mine", "melt", "beneficiation", "reduction", "sublimation", "electrolysis", "parasitic", "cryo", "product"];
+const NODE_ORDER = ["mine", "melt", "beneficiation", "reduction", "sublimation", "tankers", "electrolysis", "parasitic", "cryo", "product"];
 
 const NODE_COLOR: Record<string, string> = {
   mine: "var(--regolith)",
@@ -20,6 +20,7 @@ const NODE_COLOR: Record<string, string> = {
   electrolysis: "var(--melt)",
   parasitic: "var(--melt)",
   sublimation: "var(--cryo)",
+  tankers: "var(--regolith)",
   cryo: "var(--cryo)",
   product: "var(--text-hi)"
 };
@@ -33,6 +34,7 @@ const NODE_NAME: Record<string, string> = {
   electrolysis: "ELECTROLYSIS",
   parasitic: "PARASITIC LOSS",
   sublimation: "SUBLIMATION",
+  tankers: "WATER TANKERS",
   cryo: "CRYO STORAGE",
   product: "PRODUCT"
 };

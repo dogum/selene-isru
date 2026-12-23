@@ -31,9 +31,15 @@ def simulate_logistics(
     beneficiation_mass_kg: float,
     product_kg_per_day: float,
     pad_mass_kg: float = 0,
+    ridge_plant: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     payload = payload_per_mission_kg(params)
     total_infra_mass_kg = fleet_mass_kg + reactor_mass_kg + beneficiation_mass_kg + power_mass_kg + cryo_mass_kg + pad_mass_kg
+    haul = [] if ridge_plant is None else [
+        {"subsystem": "water tankers", "massKg": ridge_plant["tankerFleetKg"]},
+        {"subsystem": "mine power supply", "massKg": ridge_plant["linkMassKg"]},
+    ]
+    total_infra_mass_kg += sum(row["massKg"] for row in haul)
     capacity = params["etaPack"] * payload
     n_missions = max(0, math.ceil(total_infra_mass_kg / capacity)) if capacity > 0 else 0
     # Measured against the product, not the target: in propellant mode and the
@@ -49,6 +55,7 @@ def simulate_logistics(
         {"subsystem": "power system", "massKg": power_mass_kg},
         {"subsystem": "cryo block", "massKg": cryo_mass_kg},
         *([{"subsystem": "landing pad construction", "massKg": pad_mass_kg}] if pad_mass_kg > 0 else []),
+        *haul,
     ]
 
     return {

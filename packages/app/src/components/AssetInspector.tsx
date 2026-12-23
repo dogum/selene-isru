@@ -118,8 +118,8 @@ const ILMENITE_CONFIG: Record<string, AssetConfig> = {
 };
 
 /** The Moon Base runs the equatorial plant; its habitat is the camp the power system also carries. */
-function siteConfig(site: SimParams["site"]): Record<string, AssetConfig> {
-  return site === "polar" ? POLAR_CONFIG : site === "ridge" ? { ...EQUATORIAL_CONFIG, ...RIDGE_CONFIG } : EQUATORIAL_CONFIG;
+function siteConfig(site: SimParams["site"], ridgePlant: boolean): Record<string, AssetConfig> {
+  return site === "polar" ? (ridgePlant ? { ...POLAR_CONFIG, ...RIDGE_PLANT_CONFIG } : POLAR_CONFIG) : site === "ridge" ? { ...EQUATORIAL_CONFIG, ...RIDGE_CONFIG } : EQUATORIAL_CONFIG;
 }
 
 const RIDGE_CONFIG: Record<string, AssetConfig> = {
@@ -484,6 +484,89 @@ const POLAR_CONFIG: Record<string, AssetConfig> = {
   }
 };
 
+/** Equipment that differs when the polar plant stands on the ridge and tankers bring its water. */
+const RIDGE_PLANT_CONFIG: Record<string, AssetConfig> = {
+  tents: {
+    ...POLAR_CONFIG.tents!,
+    note: "The extractor heats the icy feed at the mine, and its vapor freezes inside a tanker parked beside it. Nothing else runs down here but the excavators."
+  },
+  tanker: {
+    id: "WT-01",
+    title: "WATER TANKER",
+    group: "transport",
+    module: "transport",
+    controlLabels: {
+      tankerWaterKg: "Water per trip",
+      dTankerRouteKm: "Route, one way",
+      hTankerClimbM: "Climb",
+      vTankerMps: "Driving speed",
+      tTankerRechargeH: "Recharge stop"
+    },
+    note: "One tanker is always filling while the rest drive or recharge. The scene shows up to four, shortens their stops, and squeezes the route into one crater wall; the numbers here are the model's.",
+    metrics: (r) => r.ridgePlant === null ? [] : [
+      { label: "Fleet", value: `${r.ridgePlant.tankerCount} × ${formatQtyText(r.ridgePlant.tankerMassKg, "kg")} empty` },
+      { label: "Battery, each", value: formatQtyText(r.ridgePlant.tankerBatteryKg, "kg") },
+      { label: "Trips", value: `${formatQtyText(r.ridgePlant.tripsPerDay, "1", 3)} a day` },
+      { label: "Drive, one way", value: formatQtyText(r.ridgePlant.driveHours, "h") },
+      { label: "Energy per trip", value: formatQtyText(r.ridgePlant.roundTripWh / 1000, "kWh") },
+      { label: "Fleet power", value: formatQtyText(r.ridgePlant.haulPowerW, "W") },
+      { label: "Of it, thawing", value: formatQtyText(r.ridgePlant.thawPowerW, "W") }
+    ]
+  },
+  mineSupply: {
+    id: "MS-01",
+    title: "MINE POWER SUPPLY",
+    group: "transport",
+    module: "transport",
+    controlLabels: { dMineLinkKm: "Distance to the ridge", kPmadKgPerKw: "Converter mass per kW" },
+    note: "Only the excavators, the extractor, and the tanker being filled draw power in the crater. A cable from the ridge or a small reactor supplies them.",
+    metrics: mineSupplyMetrics
+  },
+  receiver: {
+    id: "BR-01",
+    title: "MINE BEAM RECEIVER",
+    group: "transport",
+    module: "transport",
+    controlLabels: { dMineLinkKm: "Distance to the ridge" },
+    note: "Laser beams from the ridge run the mine. NASA's beaming station sends one 3 kW beam, so the mine needs many.",
+    metrics: mineSupplyMetrics
+  },
+  tanks: {
+    ...POLAR_CONFIG.tanks!,
+    title: "RIDGE PLANT + CRYOGENIC FARM",
+    note: "Tankers pump thawed water out here, on the sunlit ridge. Electrolysis and liquefaction, if the plant runs them, happen beside these tanks."
+  },
+  towers: {
+    ...POLAR_CONFIG.towers!,
+    title: "RIDGE SOLAR TOWERS",
+    controlLabels: { thetaSun: "Solar incidence", etaCell: "Cell efficiency", polarIlluminationFraction: "Sunlit share of the time", polarLongestShadowHours: "Longest shadow" },
+    note: "The plant stands beside its arrays, so its power is used where it is made instead of being beamed to the crater floor.",
+    metrics: (r) => [
+      { label: "Ridge load", value: formatQtyText(r.ridgePlant?.busPowerW ?? r.energy.gridPowerW, "W") },
+      { label: "Solar array", value: formatQtyText(r.power.solarArrayM2, "m²") },
+      { label: "Light lost to dust", value: `${(100 * (1 - r.power.arrayDustTransmittance)).toFixed(1)}%` },
+      { label: "Solar option", value: formatQtyText(r.power.solarMassKg, "kg") },
+      { label: "Architecture", value: r.power.architecture.toUpperCase() }
+    ]
+  }
+};
+
+function mineSupplyMetrics(r: SimResult): Array<{ label: string; value: string }> {
+  const plant = r.ridgePlant;
+  if (plant === null) return [];
+  return [
+    { label: "Mine load", value: formatQtyText(plant.minePowerW, "W") },
+    ...(plant.linkSentW > 0
+      ? [
+          { label: "Sent from the ridge", value: formatQtyText(plant.linkSentW, "W") },
+          { label: "Lost on the way", value: formatQtyText(plant.linkLossW, "W") }
+        ]
+      : []),
+    ...(plant.linkBeams > 0 ? [{ label: "Laser beams", value: plant.linkBeams.toLocaleString("en-US") }] : []),
+    { label: "Supply mass", value: formatQtyText(plant.linkMassKg, "kg") }
+  ];
+}
+
 export function AssetInspector(): React.JSX.Element | null {
   const selected = useStore((state) => state.ui.selectedAsset);
   const site = useStore((state) => state.params.site);
@@ -502,9 +585,10 @@ export function AssetInspector(): React.JSX.Element | null {
   }, [selected, setUi]);
 
   const ilmenite = site === "equatorial" && result.ilmenite !== null;
+  const ridgePlant = result.ridgePlant !== null;
   const config = selected === null
     ? undefined
-    : (ilmenite ? ILMENITE_CONFIG[selected] : undefined) ?? siteConfig(site)[selected];
+    : (ilmenite ? ILMENITE_CONFIG[selected] : undefined) ?? siteConfig(site, ridgePlant)[selected];
 
   if (config === undefined) {
     return null;
@@ -512,9 +596,9 @@ export function AssetInspector(): React.JSX.Element | null {
 
   const controls = paramsForGroup(config.group).filter((def) => def.key in config.controlLabels && readsIlmeniteFeed(def.key, params));
   const warnings = result.warnings.filter((warning) => warning.module === config.module);
-  const knowledge = assetKnowledge(site, selected ?? "", ilmenite);
+  const knowledge = assetKnowledge(site, selected ?? "", ilmenite, ridgePlant);
   const flows = flowsForAsset(result, params, selected ?? "");
-  const configs = { ...siteConfig(site), ...(ilmenite ? ILMENITE_CONFIG : {}) };
+  const configs = { ...siteConfig(site, ridgePlant), ...(ilmenite ? ILMENITE_CONFIG : {}) };
   const nearestBound = controls
     .map((def) => {
       const value = params[def.key];

@@ -90,8 +90,9 @@ function parseImported(params: SimParams): PolarProfileSummary | null {
     if (!finite(raw.hour) || !finite(raw.illumination)) {
       return null;
     }
-    // A ridge plant sits beside its arrays, with no receiver to lose sight of.
-    const receiverVisibility = params.site === "ridge" ? 1 : raw.receiverVisibility ?? 1;
+    // A plant on a ridge sits beside its arrays: a receiver only counts where power is beamed into the crater.
+    const beamed = params.site === "polar" && (params.polarLayout === "crater" || params.minePower === "beam");
+    const receiverVisibility = beamed ? raw.receiverVisibility ?? 1 : 1;
     const surfaceTemperatureK = raw.surfaceTemperatureK ?? params.Tsurface;
     if (!finite(receiverVisibility) || !finite(surfaceTemperatureK)) {
       return null;

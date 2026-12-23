@@ -28,6 +28,11 @@ function productInventories(result: SimResult): SimResult["cryo"]["inventories"]
   return result.cryo.inventories.filter((inventory) => inventory.role === "product");
 }
 
+/** Load the solar-or-fission choice is sized for [W]: the grid, or on a ridge plant its bus with the mine link's loss. */
+export function powerPlantLoadW(result: SimResult): number {
+  return result.ridgePlant?.busPowerW ?? result.energy.gridPowerW;
+}
+
 /** What the plant delivers: its product inventories, or a user-defined custom stream. */
 function deliveredInventories(result: SimResult): SimResult["cryo"]["inventories"] {
   const products = productInventories(result);
@@ -70,13 +75,15 @@ export function perKgBasis(params: SimParams, result: SimResult): string {
  */
 export function caseSummary(params: SimParams, result: SimResult): string {
   const ridge = measuredRidge(params);
+  const haul = result.ridgePlant;
+  const onRidge = haul === null ? "" : ` on a sunlit ridge, fed by ${haul.tankerCount} water tankers,`;
   const plant =
     params.site === "polar"
       ? params.enableSabatier
-        ? "Polar ice plant with Sabatier loop"
+        ? `Polar ice plant${onRidge} with Sabatier loop`
         : params.polarProduct === "propellant"
-          ? "Polar ice-to-propellant plant"
-          : "Polar ice plant"
+          ? `Polar ice-to-propellant plant${onRidge}`
+          : `Polar ice plant${onRidge}`
       : result.ilmenite !== null
         ? `Equatorial ilmenite-reduction plant mining ${formatQtyProse(result.ilmenite.soilKgPerDay, "kg/day")} of ${params.ilmFeed === "basalt" ? "high-Ti basalt layer" : "soil"}`
         : params.site === "ridge"

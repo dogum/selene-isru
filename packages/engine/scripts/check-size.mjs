@@ -43,7 +43,10 @@ const dist = fileURLToPath(new URL("../dist", import.meta.url));
 // 272 -> 288 KiB (v0.37-v0.41 Moon Base and reactor models): dust on the
 // arrays, the ridge site and its sunlight table, molten regolith reactors as
 // whole units, and a fission plant hidden by terrain with cooled converters.
-const limitBytes = 288 * 1024;
+// 288 -> 304 KiB (v0.43 ridge plant): the polar plant on a sunlit ridge, its
+// water tankers, and three ways to power the mine below, with eighteen
+// sourced inputs and constants. Still zero runtime dependencies.
+const limitBytes = 304 * 1024;
 
 function jsSize(dir) {
   let total = 0;

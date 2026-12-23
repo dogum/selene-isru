@@ -771,6 +771,62 @@ export const PHYSICAL_CONSTANTS = {
     "kind": "physical",
     "description": "Aluminium conductor density",
     "source": "CRC Handbook of Chemistry and Physics"
+  },
+  "fTankerMargin": {
+    "value": 0.38,
+    "unit": "1",
+    "kind": "physical",
+    "description": "Growth and structure margin on the tanker's mass",
+    "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Table 1: 20% growth and 15% structure margins, compounded"
+  },
+  "tTankerWallM": {
+    "value": 0.003,
+    "unit": "m",
+    "kind": "physical",
+    "description": "Tanker water tank wall thickness, aluminium",
+    "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Table 2: aluminium thin-wall tanks, 3 mm, stated for the propellant tanks"
+  },
+  "fTankerUllage": {
+    "value": 0.5,
+    "unit": "1",
+    "kind": "physical",
+    "description": "Empty share of the tanker's water tank",
+    "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Table 2: 50% ullage"
+  },
+  "SETankerBatteryWhPerKg": {
+    "value": 140,
+    "unit": "Wh/kg",
+    "kind": "physical",
+    "description": "Tanker battery specific energy",
+    "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Table 1: 140 Wh/kg"
+  },
+  "DoDTankerBattery": {
+    "value": 0.8,
+    "unit": "1",
+    "kind": "physical",
+    "description": "Tanker battery depth of discharge",
+    "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Table 1: 80% maximum discharge"
+  },
+  "dHfusIce": {
+    "value": 333600,
+    "unit": "J/kg",
+    "kind": "physical",
+    "description": "Latent heat of fusion of water ice",
+    "source": "CRC Handbook of Chemistry and Physics: 333.6 kJ/kg"
+  },
+  "cIceMean": {
+    "value": 1300,
+    "unit": "J/(kg K)",
+    "kind": "physical",
+    "description": "Mean specific heat of water ice from shadow temperatures to melting",
+    "source": "IAPWS R10-06(2009) ice Ih equation of state, mean from 50 K to 273.15 K; the mean from 100 K is 14% higher, 6% of the energy to thaw"
+  },
+  "TiceMelt": {
+    "value": 273.15,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Melting point of water ice",
+    "source": "CRC Handbook of Chemistry and Physics"
   }
 } as const satisfies Record<string, PhysicalConstantMeta>;
 
@@ -3397,6 +3453,122 @@ export const PARAM_META = {
     "description": "Polar water-extractor mass per regolith throughput",
     "source": "derived from Kleinhenz & Paz 2020, AIAA 2020-4042, water-extractor mass"
   },
+  "polarLayout": {
+    "value": "crater",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Polar layout: the whole plant on the crater floor on beamed power, or the mine in the crater and the processing plant on the sunlit ridge with tankers hauling the water",
+    "source": "model switch; Kleinhenz & Paz 2020, AIAA 2020-4042, Sec. III-C: water mined in the shadowed crater and processed at an illuminated ridge"
+  },
+  "minePower": {
+    "value": "cable",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "How the mine in the crater gets its power from the ridge layout: a cable laid down the slope, laser beams, or a reactor of its own",
+    "source": "model switch; Kleinhenz & Paz 2020, AIAA 2020-4042, Fig. 5 sketches solar arrays on the ridge and a small reactor at the mine, and leaves both out of its totals"
+  },
+  "tankerWaterKg": {
+    "value": 800,
+    "min": 200,
+    "max": 10000,
+    "unit": "kg",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Water one tanker carries per trip",
+    "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Sec. IV-B: about 800 kg per trip after 10 days of filling, 20 trips for 15 t"
+  },
+  "dTankerRouteKm": {
+    "value": 5.2,
+    "min": 0.5,
+    "max": 50,
+    "unit": "km",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Tanker route from the mine to the ridge, one way, detours included",
+    "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Sec. III-B: a 3.5 km traverse at 1.5 times for path finding over slopes and around obstacles"
+  },
+  "hTankerClimbM": {
+    "value": 550,
+    "min": 0,
+    "max": 4200,
+    "unit": "m",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Climb from the mine to the ridge",
+    "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Fig. 4: the mine near 1,140 m and Ridge 1 near 1,690 m, read from the chart"
+  },
+  "dMineLinkKm": {
+    "value": 3.5,
+    "min": 0.5,
+    "max": 10,
+    "unit": "km",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Straight distance from the ridge plant to the mine, for the beam or the cable",
+    "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Sec. III-B: 3.5 km between the mine and the ridge site"
+  },
+  "vTankerMps": {
+    "value": 0.27,
+    "min": 0.1,
+    "max": 3,
+    "unit": "m/s",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Tanker average driving speed",
+    "source": "assumption: RASSOR's average speed (Guerrero-Gonzalez & Zabel 2023, doi:10.1016/j.actaastro.2022.11.050, Sec. 3.4.1); Kleinhenz & Paz 2020, AIAA 2020-4042, does not state the tanker's"
+  },
+  "tTankerRechargeH": {
+    "value": 10,
+    "min": 2,
+    "max": 72,
+    "unit": "h",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Tanker stop at each end to recharge, thaw, and pump out",
+    "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Table 1: tanker recharge time 10 h"
+  },
+  "eTankerWhPerKgKm": {
+    "value": 0.085,
+    "min": 0.03,
+    "max": 0.3,
+    "unit": "Wh/(kg km)",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Driving energy per kg of loaded vehicle per km, on ground with no net climb",
+    "source": "Costes, Farmer & George 1972, NASA TR R-401 (NTRS 19730008090), Table 5: Apollo 15's first two drives took 17.5 and 20.5 A-h at 36 V over 10.3 and 12.5 km, for a 217 kg rover carrying up to 490 kg"
+  },
+  "tankerPayloadRatio": {
+    "value": 1.5,
+    "min": 0.5,
+    "max": 5,
+    "unit": "kg/kg",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Tanker payload over its mobility platform's mass: water, tank, and battery count as payload",
+    "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Sec. III-D and Table 2: payload ratio 1.5"
+  },
+  "PTankerW": {
+    "value": 365,
+    "min": 0,
+    "max": 2000,
+    "unit": "W",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Standing power each parked tanker draws",
+    "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Fig. 8: 357 W at the ridge and 518 W at the mine for two tankers, less the 20% power margin"
+  },
+  "kPmadKgPerKw": {
+    "value": 10,
+    "min": 2,
+    "max": 40,
+    "unit": "kg/kW",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Mass of the converters at each end of the cable to the mine, per kW through them",
+    "source": "Kenney, Cull & Kankam 1990, NASA TM-103199, as used in NASA/TM-20210014627: 10 kg/kW of power management"
+  },
   "castDeltaT": {
     "value": 30,
     "min": 5,
@@ -3676,5 +3848,17 @@ export const DEFAULTS = {
   "etaIceCapture": 0.75,
   "etaSubHeater": 0.4,
   "kIceExtractorMass": 0.18,
+  "polarLayout": "crater",
+  "minePower": "cable",
+  "tankerWaterKg": 800,
+  "dTankerRouteKm": 5.2,
+  "hTankerClimbM": 550,
+  "dMineLinkKm": 3.5,
+  "vTankerMps": 0.27,
+  "tTankerRechargeH": 10,
+  "eTankerWhPerKgKm": 0.085,
+  "tankerPayloadRatio": 1.5,
+  "PTankerW": 365,
+  "kPmadKgPerKw": 10,
   "castDeltaT": 30
 } as const satisfies SimParams;

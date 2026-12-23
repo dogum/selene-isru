@@ -15,6 +15,7 @@ import { useMenu } from "../lib/a11y";
 import { useIsMobile } from "../lib/hooks";
 import { measuredRidge } from "../lib/ridgeSites";
 import { prefetchSiteModels } from "../viewer/assets/modelFiles";
+import { polarScene, type PolarScene } from "../viewer/bindings";
 import { useStore } from "../state/store";
 
 const EQUATORIAL_EQUIPMENT = [
@@ -39,8 +40,16 @@ const POLAR_EQUIPMENT = [
 ] as const;
 
 /** The site's equipment; the ilmenite plant borrows the reactor model and leaves the yard idle. */
-function equipmentFor(site: string, reducesIlmenite: boolean): ReadonlyArray<readonly [string, string]> {
-  if (site === "polar") return POLAR_EQUIPMENT;
+function equipmentFor(site: string, reducesIlmenite: boolean, scene: PolarScene): ReadonlyArray<readonly [string, string]> {
+  if (site === "polar") {
+    if (scene === "crater") return POLAR_EQUIPMENT;
+    return [
+      ...POLAR_EQUIPMENT.filter(([key]) => key !== "receiver" || scene === "ridge-beam")
+        .map(([key, label]) => [key, key === "receiver" ? "Mine beam receiver" : key === "tanks" ? "Ridge plant" : label] as const),
+      ["tanker", "Water tanker"],
+      ...(scene === "ridge-beam" ? [] : [["mineSupply", scene === "ridge-reactor" ? "Mine reactor" : "Mine substation"] as const])
+    ];
+  }
   if (site === "ridge") {
     return EQUATORIAL_EQUIPMENT.map(([key, label]) => [key, key === "habitat" ? "Base camp" : key === "station" ? "Base power" : label] as const);
   }
@@ -214,7 +223,8 @@ function EquipmentDropdown(): React.JSX.Element {
   useMenu(ref, open, setOpen);
 
   const reducesIlmenite = useStore((s) => s.result.ilmenite !== null);
-  const equipment = equipmentFor(site, reducesIlmenite);
+  const scene = useStore((s) => polarScene(s.params));
+  const equipment = equipmentFor(site, reducesIlmenite, scene);
 
   return (
     <div className="presets" ref={ref}>
@@ -492,6 +502,7 @@ function MobileMenu(): React.JSX.Element {
   const ref = useRef<HTMLDivElement | null>(null);
   const site = useStore((s) => s.params.site);
   const reducesIlmenite = useStore((s) => s.result.ilmenite !== null);
+  const scene = useStore((s) => polarScene(s.params));
   const workspaceMode = useStore((s) => s.workspaceMode);
   const viewMode = useStore((s) => s.customSite.viewMode);
   const learningMode = useStore((s) => s.ui.learningMode);
@@ -562,7 +573,7 @@ function MobileMenu(): React.JSX.Element {
                 </button>
               ))}
               <div className="presets-section">ASSETS</div>
-              {equipmentFor(site, reducesIlmenite).map(([key, label]) => (
+              {equipmentFor(site, reducesIlmenite, scene).map(([key, label]) => (
                 <button
                   key={key}
                   role="menuitem"

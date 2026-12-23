@@ -317,9 +317,9 @@ function sortedConfiguration(
 export function canonicalSiteDesign(design: SiteDesignDocument): SiteDesignDocument {
   return {
     ...design,
-    // The planner's equatorial catalog is the MRE plant; ilmenite reduction
-    // has no equipment here.
-    params: { ...design.params, site: design.environment, equatorialProcess: "mre" },
+    // The planner's catalogs are the MRE plant and the crater plant; ilmenite
+    // reduction and water tankers have no equipment here.
+    params: { ...design.params, site: design.environment, equatorialProcess: "mre", polarLayout: "crater" },
     assets: design.assets
       .map((item) => ({
         ...item,

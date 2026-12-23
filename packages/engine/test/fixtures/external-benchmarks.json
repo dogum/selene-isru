@@ -968,6 +968,27 @@
       "sourceUrl": "https://ntrs.nasa.gov/citations/20050186896",
       "sourceLocator": "Fig. 1 (design state points, 1150 K turbine inlet, 100 kWe from 431 kWt) and the turbine inlet temperature sweep: 25 kWe from 300 kWt at 900 K",
       "modelSimplification": "The model keeps the converters' pressure ratio, efficiencies, and gas flow, and changes only the reactor's temperature: 28% of design power from 76% of the heat, against the study's 25% from 70%. The study's compressor and turbine maps also move the flow and the pressure ratio, and it bleeds 2% of the gas to cool the bearings and alternator."
+    },
+    {
+      "id": "kleinhenz-paz-2020-ridge-tankers",
+      "kind": "comparison",
+      "quantity": "Water tankers and the power split between mine and ridge for the NASA baseline propellant case",
+      "inputs": {
+        "targetKgPerDay": 67.26,
+        "plantAvailability": 0.611,
+        "commissioningDays": 2,
+        "powerMargin": 1.2
+      },
+      "expected": {
+        "tankers": 2,
+        "tankersMassKg": 1833,
+        "minePowerKW": 22,
+        "ridgePowerKW": 46
+      },
+      "source": "Kleinhenz & Paz 2020, Case Studies for Lunar ISRU Systems Utilizing Polar Water, AIAA 2020-4042",
+      "sourceUrl": "https://ntrs.nasa.gov/api/citations/20205007966/downloads/PolarWaterISRUstudy_Kleinhenz_final.pdf",
+      "sourceLocator": "Sec. III-D and Table 2 (tanker payload ratio 1.5, growth and structure margins), Fig. 8 (two tankers, 1,833 kg measured on the log axis; the text gives 1.8 t), and the stated 46 kW at the ridge and 22 kW at the mine, both with a 20% power margin.",
+      "modelSimplification": "Tanker mass is not fitted: it follows from the study's rules for the tank, battery, and platform. The mine's heater efficiency and auxiliary energy were calibrated to this study in v0.4, and the electrolysis and liquefaction power in v0.6 and v0.14, so the power split is a check on where each load sits, not on its size. Boil-off cooling of the stored reserve (5.8 kW) is left out of the ridge comparison: the study keeps no such reserve."
     }
   ]
 }

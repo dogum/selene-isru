@@ -75,6 +75,14 @@ export function parseParams(query: string): Partial<SimParams> {
       if (raw === "water" || raw === "propellant") {
         patch[key] = raw;
       }
+    } else if (key === "polarLayout") {
+      if (raw === "crater" || raw === "ridge") {
+        patch[key] = raw;
+      }
+    } else if (key === "minePower") {
+      if (raw === "cable" || raw === "beam" || raw === "reactor") {
+        patch[key] = raw;
+      }
     } else if (key === "refuelDemand") {
       if (raw === "none" || raw === "lander") {
         patch[key] = raw;

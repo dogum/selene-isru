@@ -28,6 +28,10 @@ describe("README", () => {
     ]) {
       expect(readme).toContain(claim);
     }
+    const crater = run({ site: "polar" });
+    const tankers = run({ site: "polar", polarLayout: "ridge" });
+    expect(readme).toContain(`needs ${Math.round(tankers.power.solarMassKg / 1000)} t of solar power against ${tonnes(crater.power.solarMassKg)} beamed`);
+    expect(readme).toContain(`staying down is lighter, ${tonnes(crater.logistics.totalInfraMassKg)} to ${tonnes(tankers.logistics.totalInfraMassKg)}`);
     const leibnitz = run({ site: "ridge", ridgeLocation: "leibnitz-beta" });
     const sunlit = (result: typeof ridge) => `${Math.round(result.power.siteProfile.averageIllumination * 100)}%`;
     expect(readme).toContain(`is sunlit ${sunlit(ridge)} of the time`);

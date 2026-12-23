@@ -1,4 +1,4 @@
-import { DEFAULTS, PARAM_META, reducesIlmenite } from "@selene-isru/engine";
+import { DEFAULTS, PARAM_META, plantOnRidge, reducesIlmenite } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { evidenceForParam, type ParamEvidence } from "./evidence";
 import { measuredRidge } from "../lib/ridgeSites";
@@ -60,6 +60,14 @@ export const GROUPS: GroupDef[] = [
       value: (r.thermal.secSub_JPerKg ?? 0) / 3.6e6,
       unit: "kWh/kg"
     })
+  },
+  {
+    id: "layout",
+    label: "Plant layout",
+    engineGroup: "transport",
+    sites: ["polar"],
+    // Tankers hauling water to the ridge; a dash while the plant stands in the crater.
+    readout: (r) => ({ value: r.ridgePlant === null ? Number.NaN : r.ridgePlant.tankerFleetKg, unit: "kg" })
   },
   {
     id: "propellant",
@@ -239,6 +247,8 @@ export type RailVisibilityParams = Pick<
   | "nDustLandingsPerYear"
   | "padMethod"
   | "ridgeLocation"
+  | "polarLayout"
+  | "minePower"
 >;
 
 /** Fission inputs that only act on one converter; the other converter hides them. */
@@ -284,6 +294,17 @@ const SITING_INPUTS: Record<SimParams["fissionSiting"], ReadonlyArray<keyof SimP
 /** Whether a shield input belongs to this case's siting; the other siting's shield inputs are inert. */
 export function readsFissionSiting(key: keyof SimParams, params: Pick<SimParams, "fissionSiting">): boolean {
   return SITING_INPUTS[params.fissionSiting].includes(key) || !Object.values(SITING_INPUTS).some((keys) => keys.includes(key));
+}
+
+/** Laser beam inputs. The crater plant's solar option beams its power; a ridge plant beams only if its mine is lit that way. */
+const BEAM_INPUTS = new Set<keyof SimParams>([
+  "thetaDivBeam", "rReceiver", "etaEmitter", "etaPvReceiver", "etaCellPacking", "w0Beam", "kLaserKgPerKw", "kBeamReceiverKgPerM2", "IbeamReceiver"
+]);
+
+/** Whether a power input applies to where the polar plant stands. A ridge plant's beam crosses the mine link, not the crater's drop. */
+export function readsPolarLayout(key: keyof SimParams, params: Pick<SimParams, "site" | "polarLayout" | "minePower">): boolean {
+  if (!plantOnRidge(params)) return true;
+  return key !== "zCraterDrop" && (params.minePower === "beam" || !BEAM_INPUTS.has(key));
 }
 
 /** Dimensions of a landing zone and its berm; without zones they are hidden. */
@@ -353,6 +374,12 @@ export function railParamsForGroup(
     !(params.oxideModel && def.key === "xO2") &&
     (SITE_ONLY_PARAMS[def.key]?.includes(params.site) ?? true)
   );
+  if (group.id === "layout") {
+    if (!plantOnRidge(params)) return [];
+    return all.filter((def) =>
+      (def.key !== "dMineLinkKm" || params.minePower !== "reactor") && (def.key !== "kPmadKgPerKw" || params.minePower === "cable")
+    );
+  }
   if (group.id === "propellant") {
     // Electrolysis runs in propellant mode or inside the Sabatier loop, which
     // carries the same electrolyzer (v0.13); the mixture ratio belongs to
@@ -384,7 +411,7 @@ export function railParamsForGroup(
   }
   if (group.id === "power") {
     const converter = all.filter(
-      (def) => readsFissionConverter(def.key, params) && readsFissionSiting(def.key, params) && readsCableForm(def.key, params) &&
+      (def) => readsFissionConverter(def.key, params) && readsFissionSiting(def.key, params) && readsCableForm(def.key, params) && readsPolarLayout(def.key, params) &&
         // How far the landings are matters only while landings throw dust.
         (def.key !== "dArrayLandingKm" || (params.nDustLandingsPerYear > 0 && params.nLandingPads < 1))
     );
@@ -443,6 +470,7 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
   mission: ["ridgeLocation"],
   "oxygen-process": ["equatorialProcess", "ilmFeed"],
   "extraction-sub": ["polarProduct"],
+  layout: ["polarLayout", "minePower"],
   cryo: ["storageStream", "cryoControlMode"],
   power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings"],
   sabatier: ["enableSabatier"],
@@ -457,7 +485,7 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
  */
 export function railModeParamsForGroup(
   group: GroupDef,
-  params: Pick<SimParams, "site" | "enableSabatier" | "polarProduct" | "equatorialProcess">
+  params: Pick<SimParams, "site" | "enableSabatier" | "polarProduct" | "equatorialProcess" | "polarLayout">
 ): Array<keyof SimParams> {
   // The illumination profile belongs to polar light; the converter and siting to every site.
   if (group.id === "power" && !hasPolarLight(params.site)) return ["fissionConverter", "fissionSiting", "cableForm", "powerStrings"];
@@ -465,6 +493,8 @@ export function railModeParamsForGroup(
   // The feed choice belongs to the ilmenite plant.
   if (group.id === "oxygen-process" && params.equatorialProcess !== "ilmenite") return ["equatorialProcess"];
   if (group.id === "refuel" && !makesLanderPropellant(params)) return [];
+  // The mine needs its own supply only when the plant is somewhere else.
+  if (group.id === "layout" && !plantOnRidge(params)) return ["polarLayout"];
   return GROUP_MODE_PARAMS[group.id] ?? [];
 }
 

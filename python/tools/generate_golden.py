@@ -74,6 +74,8 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["site"] = "ridge" if i % 7 == 3 else "equatorial" if i % 2 == 0 else "polar"
         params["enableSabatier"] = i % 3 == 0
         params["polarProduct"] = "propellant" if i % 4 == 1 else "water"
+        params["polarLayout"] = "ridge" if i % 6 in (1, 5) else "crater"
+        params["minePower"] = ("cable", "beam", "reactor")[(i // 6) % 3]
         params["refuelDemand"] = "lander" if i % 5 < 2 else "none"
         params["equatorialProcess"] = "ilmenite" if i % 4 == 2 else "mre"
         params["ilmFeed"] = "basalt" if i % 8 == 6 else "soil"
@@ -121,10 +123,23 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("ridge-manual-light", {"site": "ridge", "ridgeLocation": "manual"}))
     # Campaign ledger: multi-lander deployment, and a pilot charged by mass share.
     scenarios.append(("equatorial-campaign-multi-lander", {"targetKgPerDay": 10000, "landingsPerYear": 2}))
+    outages = json.dumps(
+        {"version": 1, "name": "receiver outages", "points": [{"hour": h, "illumination": 0.8, "receiverVisibility": v} for h, v in ((0, 1), (50, 0), (100, 1))]}
+    )
+    for supply in ("cable", "beam"):
+        layout = {"site": "polar", "polarLayout": "ridge", "minePower": supply, "polarProfileMode": "profile", "polarProfileData": outages}
+        scenarios.append((f"polar-ridge-{supply}-receiver-outages", layout))
+    scenarios.append(
+        ("polar-ridge-bermed-mine-reactor", {"site": "polar", "polarLayout": "ridge", "minePower": "reactor", "fissionSiting": "berm", "targetKgPerDay": 10})
+    )
     scenarios.append(("polar-campaign-shared-pilot", {"site": "polar", "targetKgPerDay": 10, "deploymentManifest": "shared"}))
     # Propellant mode: the NASA baseline rate and a richer mixture ratio.
     scenarios.append(("polar-propellant-baseline", {"site": "polar", "polarProduct": "propellant", "targetKgPerDay": 67.26}))
     scenarios.append(("polar-propellant-of55", {"site": "polar", "polarProduct": "propellant", "mixtureRatio": 5.5, "chiIce": 0.02}))
+    # NASA's own layout for that case, on each way of powering its mine.
+    for supply in ("cable", "beam", "reactor"):
+        ridge = {"site": "polar", "polarLayout": "ridge", "minePower": supply, "polarProduct": "propellant", "targetKgPerDay": 67.26}
+        scenarios.append((f"polar-ridge-plant-{supply}", ridge))
     # Refuelling demand: Chen et al.'s crewed sortie from LLO at the equator,
     # and an NRHO tanker cadence on polar propellant with passive storage.
     scenarios.append(("equatorial-refuel-crew-sortie", {"refuelDemand": "lander"}))

@@ -19,6 +19,7 @@ from .modules.power import simulate_power
 from .modules.refuel import simulate_refuel, sortie_propellant_kg
 from .modules.sabatier import simulate_sabatier, simulate_water_electrolysis
 from .modules.landing_pads import landing_pad_design, landing_pad_warnings
+from .modules.ridge_plant import plant_on_ridge, simulate_ridge_plant, tanker_fleet, tanker_power_w
 from .modules.site_prep import simulate_site_prep
 from .modules.site_profile import resolve_polar_profile, sample_polar_profile
 from .modules.thermal import simulate_thermal
@@ -58,6 +59,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
 
     production = _production_state(params, excavation["regolithPerKgProduct"], sabatier, propellant, ilmenite is not None)
     cryo = simulate_cryo(params, _storage_demands(params, production, refuel_sortie), site_profile["profile"])
+    tankers = tanker_fleet(params, production["waterKgPerDay"]) if plant_on_ridge(params) else None
     energy_lines = _energy_line_items(
         params,
         excavation["secExcavation_JPerKg"],
@@ -68,6 +70,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         cryo["cryocoolerPowerW"],
         water_electrolysis,
         ilmenite,
+        0 if tankers is None else tanker_power_w(tankers),
     )
     flows = [{"from": line["from"], "to": line["to"], "kWhPerKg": line["jPerKg"] / J_PER_KWH} for line in energy_lines]
     sec_total_j_per_kg = sum(line["jPerKg"] for line in energy_lines)
@@ -76,15 +79,26 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     outpost_power_w = params["outpostLoadKw"] * 1000 if params["site"] == "ridge" else 0
     grid_power_w = params["targetKgPerDay"] / SECONDS_PER_DAY * sec_total_j_per_kg + outpost_power_w
     energy_accounting = energy_ledger(
-        params, grid_power_w, energy_lines, excavation["mechPowerW"], electrolysis, cryo, water_electrolysis, ilmenite, outpost_power_w
+        params, grid_power_w, energy_lines, excavation["mechPowerW"], electrolysis, cryo, water_electrolysis, ilmenite, outpost_power_w,
+        None if tankers is None else tankers["thawW"],
     )
-    power = simulate_power(params, grid_power_w, site_profile["profile"])
-    # Before the first product, the fleet digs a buried reactor's hole or raises its berm, then strips the first overburden.
+    # The mine's share: digging and heating the ice. The rest runs on the ridge.
+    ridge_plant: dict[str, float] | None = None
+    ridge_warnings: list[dict[str, Any]] = []
+    if tankers is not None:
+        mining = sum(line["jPerKg"] for line in energy_lines if line["from"] in ("mine", "sublimation"))
+        ridge_plant, ridge_warnings = simulate_ridge_plant(
+            params, tankers, grid_power_w, params["targetKgPerDay"] / SECONDS_PER_DAY * mining
+        )
+    power = simulate_power(
+        params, grid_power_w, site_profile["profile"], None if ridge_plant is None else ridge_plant["busPowerW"]
+    )
+    # Before the first product, the fleet digs a buried reactor's hole or raises its berm, then strips the first
+    # overburden. A mine with a reactor of its own needs that work whatever powers the ridge.
     reactor_earthwork_days = (
-        power["reactorEarthworkKg"] / excavation["groundworkKgPerDay"]
-        if power["architecture"] == "nuclear"
-        else 0.0
-    )
+        (power["reactorEarthworkKg"] if power["architecture"] == "nuclear" else 0)
+        + (0 if ridge_plant is None else ridge_plant["mineReactorEarthworkKg"])
+    ) / excavation["groundworkKgPerDay"]
     # Propellant mode and the Sabatier loop add the water electrolyzer, and the
     # loop its reactor and gas handling, sized on the methane it makes.
     # Equatorial plants are the MRE reactor, or the ilmenite reactor and its
@@ -117,6 +131,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         0 if ilmenite is None else ilmenite["beneficiationMassKg"],
         product_kg_per_day,
         pad["massKg"],
+        ridge_plant,
     )
     # What the plant delivers: O2 at the equator, water at the pole, propellant
     # usable at the vehicle mixture ratio, or the Sabatier products, whose
@@ -227,6 +242,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         *(electrolysis["warnings"] if mre else []),
         *cryo["warnings"],
         *power["warnings"],
+        *ridge_warnings,
         *construction["warnings"],
         *site_prep_warnings,
         *landing_pad_warnings(params, pad, grid_power_w),
@@ -356,6 +372,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         "ilmenite": ilmenite,
         "materials": materials,
         "construction": construction,
+        "ridgePlant": ridge_plant,
         "sitePrep": site_prep,
         "warnings": warnings,
     }
@@ -483,6 +500,7 @@ def _energy_line_items(
     cryocooler_power_w: float,
     water_electrolysis: dict[str, float] | None,
     ilmenite: dict[str, float] | None,
+    tanker_w: float,
 ) -> list[dict[str, float | str]]:
     mdot_product_kg_per_s = params["targetKgPerDay"] / SECONDS_PER_DAY
     cryo_j_per_kg = conditioning_sec_kwh_per_kg * J_PER_KWH + (
@@ -528,6 +546,9 @@ def _energy_line_items(
                 "jPerKg": water_electrolysis["secWaterElectrolysis_JPerKg"],
             }
         )
+
+    if tanker_w > 0:
+        lines.append({"from": "tankers", "to": "product", "jPerKg": tanker_w / mdot_product_kg_per_s})
 
     return lines
 
