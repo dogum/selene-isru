@@ -34,17 +34,20 @@ Each line is the current model at its default settings unless it says otherwise.
 Follow a link and change anything.
 
 - **Oxygen from soil is mostly a power problem.** A tonne a day at the
-  [equator](https://dogum.github.io/selene-isru/) draws 990 kW, and the power
-  plant is 30.8 t of the 51.4 t landed.
-- **Night decides the power source.** For that load, fission weighs 30.8 t.
-  Solar with storage weighs 847 t at the equator and 253 t on the
+  [equator](https://dogum.github.io/selene-isru/) draws 1029 kW, and the power
+  plant is 31.8 t of the 51.6 t landed.
+- **Night decides the power source.** For that load, fission weighs 31.8 t.
+  Solar with storage weighs 881 t at the equator and 262 t on the
   [Moon Base ridge](https://dogum.github.io/selene-isru/?site=ridge).
 - **Where on the pole matters.** At 10 m up,
   [Connecting ridge](https://dogum.github.io/selene-isru/?site=ridge) is sunlit
   93% of the time and the
   [Leibnitz beta plateau](https://dogum.github.io/selene-isru/?site=ridge&ridgeLocation=leibnitz-beta)
-  78%, so the same solar plant weighs 253 t on one and 728 t on the other.
+  78%, so the same solar plant weighs 262 t on one and 756 t on the other.
   ([how](docs/model-ridge-sites-v039.md))
+- **Small molten-soil plants waste most of their heat.** One 10 kg/day reactor
+  needs 47 kWh per kilogram of oxygen, twice what 55 kg/day reactors need.
+  ([how](docs/model-mre-reactor-v040.md))
 - **Less power does not mean less mass.**
   [Ilmenite](https://dogum.github.io/selene-isru/?equatorialProcess=ilmenite)
   needs 854 kW but lands 94.7 t and a second lander, so its payback slips from
@@ -109,7 +112,7 @@ has the storyboards and capture commands.
 | Part | What is modeled | Main sources |
 |---|---|---|
 | Mining | Soil and overburden moved, whole excavators, haul trips | NASA RASSOR and polar mining studies |
-| Oxygen from soil | Molten regolith electrolysis; hydrogen reduction of ilmenite from soil or basalt | Mostly design assumptions for molten regolith (Sibille et al. for cell voltage); Eagle Engineering 1988 for ilmenite |
+| Oxygen from soil | Molten regolith electrolysis; hydrogen reduction of ilmenite from soil or basalt | MIT's 2015 reactor study for molten regolith; Eagle Engineering 1988 for ilmenite |
 | Polar ice | Sublimation, capture, water splitting, methane | NASA polar propellant and Mars plant designs |
 | Storage | Liquefaction, boil-off, tanks sized to sorties | NASA polar and Mars plant designs for liquefaction; Lockheed insulation correlation; design assumptions |
 | Solar | Arrays, dust, fuel cells, laser beaming into the crater | NASA CR-4404, Chang'e-3, NASA Glenn |
@@ -166,6 +169,7 @@ stays out. Later notes correct earlier ones.
 | v0.37 | Dust on the solar arrays | [read](docs/model-array-dust-v037.md) |
 | v0.38 | The Moon Base site and its crew camp | [read](docs/model-moon-base-v038.md) |
 | v0.39 | Real ridges, with NASA terrain and their own sunlight | [read](docs/model-ridge-sites-v039.md) |
+| v0.40 | A sourced molten regolith reactor, with its own heat balance | [read](docs/model-mre-reactor-v040.md) |
 
 </details>
 
@@ -183,9 +187,10 @@ stays out. Later notes correct earlier ones.
   study's and its solar option 1.9 times heavier
   ([why](docs/model-moon-base-v038.md)). Tests pin misses like that one so they
   cannot drift unnoticed.
-- **Not every input has a source.** 96 of the 259 are design assumptions, among
-  them most of the molten regolith reactor, which is the default plant. Treat
-  its results as comparisons between designs, not predictions.
+- **Not every input has a source.** 85 of the 260 are design assumptions.
+  The default plant's reactor now follows a published study, but of a reactor
+  nobody has built at that size. Treat its results as comparisons between
+  designs, not predictions.
 - **Custom Site is separate.** Its capacity and route checks are screening
   estimates in TypeScript only, outside the Python comparison.
 

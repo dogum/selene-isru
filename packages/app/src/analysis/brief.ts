@@ -138,8 +138,8 @@ export function briefGrid(site: SimParams["site"]): BriefGrid {
     reserves: [5, 14, 30],
     pvEfficiencies: [0.2, 0.29, 0.38],
     conversionSpecificMass: [4, 12, 30],
-    processA: minesSoil(site) ? [3.6, 4.2, 4.8] : [0.01, 0.03, 0.06, 0.1],
-    processB: minesSoil(site) ? [0.62, 0.8, 0.93] : [650, 800, 1050]
+    processA: minesSoil(site) ? [3.6, 5, 6.5] : [0.01, 0.03, 0.06, 0.1],
+    processB: minesSoil(site) ? [0.55, 0.72, 0.88] : [650, 800, 1050]
   };
 }
 

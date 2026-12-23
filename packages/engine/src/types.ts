@@ -254,7 +254,6 @@ export interface SimParams {
   Tambient: number;
   /** [J/kg] */
   dHfus: number;
-  fParasitic: number;
   /** [Pa*s/K] */
   Amu: number;
   /** [K] */
@@ -279,8 +278,12 @@ export interface SimParams {
   mreActivationOverpotentialV: number;
   /** [ohm*m^2] */
   mreAreaSpecificResistanceOhmM2: number;
-  /** [kg/(kg/day)] */
+  /** [kg/(kg/day)] at the reference reactor size */
   kReactorMass: number;
+  /** [kg/day] largest single MRE reactor */
+  mreReactorKgPerDay: number;
+  /** [kW] shell loss at the reference reactor size */
+  mreShellLossKw: number;
   /** [V] */
   Vel: number;
   etaFaradayEl: number;
@@ -811,6 +814,7 @@ export interface SimResult {
     /** [A] */
     currentA: number;
     /** [V] */
+    /** [V] the higher of the voltage set and the heat-balance voltage */
     cellVoltageV: number;
     /** [A/m^2] */
     jLimit_APerM2: number;
@@ -845,6 +849,13 @@ export interface SimResult {
     chemicalPowerW: number;
     /** [W] */
     modeledLossPowerW: number;
+    reactorCount: number;
+    /** [kg/day] oxygen each reactor makes */
+    reactorKgPerDay: number;
+    /** [W] heat all the reactor shells shed */
+    shellLossW: number;
+    /** [V] voltage at which the current alone keeps the melt hot */
+    heatBalanceVoltageV: number;
   };
   thermal: {
     /** heat delivered to the feed per kg of captured water [J/kg H2O] */

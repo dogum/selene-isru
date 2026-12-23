@@ -21,6 +21,7 @@ describe("README", () => {
       `weighs ${tonnes(equator.power.solarMassKg)} at the equator and ${tonnes(ridge.power.solarMassKg)} on the`,
       `needs ${kw({ equatorialProcess: "ilmenite" })} but lands ${tonnes(ilmenite.logistics.totalInfraMassKg)} and a second lander`,
       `day ${Math.ceil(equator.campaign.paybackDays!)} to day ${Math.ceil(ilmenite.campaign.paybackDays!)}`,
+      `needs ${Math.round(run({ targetKgPerDay: 10 }).energy.secTotal_kWhPerKg)} kWh per kilogram of oxygen, twice what ${Math.round(run({ targetKgPerDay: 54.8 }).electrolysis.reactorKgPerDay)} kg/day reactors need`,
       `takes ${kw({ site: "polar", chiIce: 0.1 })} where`,
       `and ${kw({ site: "polar", chiIce: 0.01 })} where`
     ]) {

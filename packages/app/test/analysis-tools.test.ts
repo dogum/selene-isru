@@ -76,13 +76,13 @@ describe("one-at-a-time sensitivity", () => {
   const sec = (result: ReturnType<typeof simulate>): number => result.energy.secTotal_kWhPerKg;
 
   it("caps a step that would leave the engine range and says so", () => {
-    // Default etaCurrent is 0.9; +12% would request 1.008 against a 0.99 maximum.
-    const [row] = oneAtATimeSensitivity(DEFAULTS, [{ key: "etaCurrent", rel: 0.12 }], sec);
+    // From 0.9, +12% would request 1.008 against a 0.99 maximum.
+    const [row] = oneAtATimeSensitivity({ ...DEFAULTS, etaCurrent: 0.9 }, [{ key: "etaCurrent", rel: 0.12 }], sec);
     expect(row!.highInput).toBe(0.99);
     expect(row!.lowInput).toBeCloseTo(0.792, 12);
     expect(row!.capped).toBe(true);
     const capped = simulate({ ...DEFAULTS, etaCurrent: 0.99 });
-    const base = simulate(DEFAULTS);
+    const base = simulate({ ...DEFAULTS, etaCurrent: 0.9 });
     expect(row!.high).toBeCloseTo(((sec(capped) - sec(base)) / sec(base)) * 100, 9);
   });
 

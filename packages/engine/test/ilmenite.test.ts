@@ -150,7 +150,7 @@ describe("ilmenite reduction", () => {
     };
     expect(simulate(ilmeniteInputs)).toEqual(mre);
     const ilmenite = simulate(ILMENITE);
-    const changedMre = simulate({ ...ILMENITE, Vcell: 3.6, etaCurrent: 0.6, kReactorMass: 30, overburdenRatio: 3, fParasitic: 0.4 });
+    const changedMre = simulate({ ...ILMENITE, Vcell: 3.6, etaCurrent: 0.6, kReactorMass: 30, overburdenRatio: 3, mreShellLossKw: 45 });
     expect(changedMre.energy).toEqual(ilmenite.energy);
     expect(changedMre.logistics).toEqual(ilmenite.logistics);
     expect(changedMre.campaign).toEqual(ilmenite.campaign);

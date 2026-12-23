@@ -23,6 +23,10 @@ of them are public.
 
 ## The ridges
 
+> Superseded in part by [v0.40](model-mre-reactor-v040.md): with a small reactor's
+> real heat loss the Phase 1 pilot runs on fission on all six ridges, and the
+> solar masses below rise about 4%.
+
 | | Position | Sunlit | Longest shadow | Solar option | Phase 1 pilot runs on |
 |---|---|---|---|---|---|
 | Connecting ridge | 89.45°S 222.8°E | 93% | 101 h | 253 t | solar |

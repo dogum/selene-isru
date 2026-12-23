@@ -73,6 +73,13 @@ describe("inputs renamed or retired in v0.9", () => {
     expect(parseParams("rpBrayton=2.5&Tsink=420")).toEqual({ Tsink: 420 });
   });
 
+  it("drops the reactor's loss fraction v0.40 replaced with a shell loss", () => {
+    const held = upgradeLegacyParams({ ...DEFAULTS, fParasitic: 0.4, kReactorMass: 12 });
+    expect(held).not.toHaveProperty("fParasitic");
+    expect(held).toMatchObject({ mreShellLossKw: DEFAULTS.mreShellLossKw, kReactorMass: 12 });
+    expect(parseParams("fParasitic=0.4&Vcell=4.6")).toEqual({ Vcell: 4.6 });
+  });
+
   it("reads a shared link made before v0.9", () => {
     expect(parseParams("equatorialProcess=ilmenite&eIlmMining=50000&kIlmMiningMass=0.1")).toEqual({
       equatorialProcess: "ilmenite",

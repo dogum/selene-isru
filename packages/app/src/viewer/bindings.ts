@@ -93,8 +93,8 @@ export function panelRackCount(panelInstances: number, panelCap: number): number
   );
 }
 
-/** MRE reactor visible activity from cell current: 0 A → 0.08, 600 kA → 1.0 */
-export const REACTOR_FULL_CURRENT_A = 600_000;
+/** MRE reactor visible activity from cell current: 0 A → 0.08, 750 kA → 1.0 */
+export const REACTOR_FULL_CURRENT_A = 750_000;
 export function reactorActivity(currentA: number): number {
   return clamp(currentA / REACTOR_FULL_CURRENT_A, 0.08, 1);
 }
@@ -102,7 +102,7 @@ export function reactorActivity(currentA: number): number {
 /**
  * Ilmenite reactor activity from its heater power: the feed heat, reduction
  * heat, and losses. Full at 520 kW, which matches the MRE scale per kg of
- * oxygen at the defaults (600 kA and 520 kW both near 3.9 t/day).
+ * oxygen at the defaults (750 kA and 520 kW both near 3.9 t/day).
  */
 export const ILMENITE_REACTOR_FULL_HEAT_W = 520_000;
 export function ilmeniteReactorHeatW(result: Pick<SimResult, "ilmenite" | "production">): number {
@@ -118,9 +118,9 @@ export function processReactorActivity(result: Pick<SimResult, "ilmenite" | "pro
     : clamp(ilmeniteReactorHeatW(result) / ILMENITE_REACTOR_FULL_HEAT_W, 0.08, 1);
 }
 
-/** melt thermal load from target melt temperature, normalized over 1400–2300 K */
-export const MELT_LOAD_FLOOR_K = 1_400;
-export const MELT_LOAD_SPAN_K = 900;
+/** melt thermal load from target melt temperature, normalized over 1700–2650 K, so the default 2200 K melt glows mid-scale */
+export const MELT_LOAD_FLOOR_K = 1_700;
+export const MELT_LOAD_SPAN_K = 950;
 export function meltThermalLoad(TmeltK: number): number {
   return clamp01((TmeltK - MELT_LOAD_FLOOR_K) / MELT_LOAD_SPAN_K);
 }

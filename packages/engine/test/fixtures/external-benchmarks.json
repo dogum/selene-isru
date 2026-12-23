@@ -6,7 +6,10 @@
       "id": "faraday-o2-default",
       "kind": "computed",
       "quantity": "oxygen electrolysis SEC",
-      "inputs": { "cellVoltageV": 4.2, "currentEfficiency": 0.9 },
+      "inputs": {
+        "cellVoltageV": 4.2,
+        "currentEfficiency": 0.9
+      },
       "expected": 15.63,
       "unit": "kWh/kg-O2",
       "relativeTolerance": 0.005,
@@ -19,7 +22,12 @@
       "id": "polar-sublimation-5wt",
       "kind": "computed",
       "quantity": "thermodynamic lower-bound sublimation SEC",
-      "inputs": { "iceMassFraction": 0.05, "regolithHeatCapacity": 800, "startTemperatureK": 40, "sublimationTemperatureK": 263 },
+      "inputs": {
+        "iceMassFraction": 0.05,
+        "regolithHeatCapacity": 800,
+        "startTemperatureK": 40,
+        "sublimationTemperatureK": 263
+      },
       "expected": 1.78,
       "unit": "kWh/kg-H2O",
       "relativeTolerance": 0.01,
@@ -32,7 +40,12 @@
       "id": "polar-sublimation-0p5wt",
       "kind": "computed",
       "quantity": "thermodynamic lower-bound sublimation SEC",
-      "inputs": { "iceMassFraction": 0.005, "regolithHeatCapacity": 800, "startTemperatureK": 40, "sublimationTemperatureK": 263 },
+      "inputs": {
+        "iceMassFraction": 0.005,
+        "regolithHeatCapacity": 800,
+        "startTemperatureK": 40,
+        "sublimationTemperatureK": 263
+      },
       "expected": 10.7,
       "unit": "kWh/kg-H2O",
       "relativeTolerance": 0.01,
@@ -45,7 +58,10 @@
       "id": "shackleton-rim-profile",
       "kind": "configuration",
       "quantity": "conservative polar illumination design point",
-      "expected": { "illuminationFraction": 0.71, "longestShadowHours": 117 },
+      "expected": {
+        "illuminationFraction": 0.71,
+        "longestShadowHours": 117
+      },
       "source": "NASA lunar polar illumination review; site and height specific",
       "sourceUrl": "https://ntrs.nasa.gov/archive/nasa/casi.ntrs.nasa.gov/20080045536.pdf",
       "sourceLocator": "South-pole illumination and storage-duration cases",
@@ -66,7 +82,14 @@
       "id": "mazarico-2011-ridge-sunlight",
       "kind": "cross-check",
       "quantity": "average Sun visibility at ground level at each named ridge's building spot",
-      "expected": {"connecting-ridge": 0.818, "shackleton-rim": 0.793, "peak-near-shackleton": 0.795, "de-gerlache-rim": 0.772, "leibnitz-beta": 0.716, "malapert-massif": 0.735},
+      "expected": {
+        "connecting-ridge": 0.818,
+        "shackleton-rim": 0.793,
+        "peak-near-shackleton": 0.795,
+        "de-gerlache-rim": 0.772,
+        "leibnitz-beta": 0.716,
+        "malapert-massif": 0.735
+      },
       "source": "NASA Goddard average-visibility map AVGVISIB_85S_060M_201608 (Mazarico et al. 2011, Icarus 211, 1066-1081)",
       "sourceUrl": "https://pgda.gsfc.nasa.gov/products/69",
       "sourceLocator": "60 m map read at the coordinates python/tools/ridge_sites.py prints",
@@ -76,7 +99,11 @@
       "id": "connecting-ridge-best-site",
       "kind": "documentation-only",
       "quantity": "best-site illumination and longest darkness on the Shackleton-de Gerlache ridge",
-      "expected": { "illuminationFraction2m": 0.9227, "illuminationFraction10m": 0.9565, "longestDarknessDaysMax": 5 },
+      "expected": {
+        "illuminationFraction2m": 0.9227,
+        "illuminationFraction10m": 0.9565,
+        "longestDarknessDaysMax": 5
+      },
       "source": "Glaser et al. 2014, Icarus 243, 78-90 (LOLA 20 m/pixel DTM, 19-year study)",
       "sourceUrl": "https://elib.dlr.de/94240",
       "sourceLocator": "Connecting Ridge results: 92.27% at 2 m, 95.65% at 10 m; longest continuous darkness typically 3-5 days",
@@ -86,8 +113,15 @@
       "id": "kleinhenz-paz-2020-polar-water",
       "kind": "calibration",
       "quantity": "polar water-extractor mass and heater power for the NASA baseline case",
-      "inputs": { "targetKgPerDay": 66.7, "chiIce": 0.05, "etaIceCapture": 0.75 },
-      "expected": { "extractorMassKg": 330, "heaterPowerKW": 16.7 },
+      "inputs": {
+        "targetKgPerDay": 66.7,
+        "chiIce": 0.05,
+        "etaIceCapture": 0.75
+      },
+      "expected": {
+        "extractorMassKg": 330,
+        "heaterPowerKW": 16.7
+      },
       "relativeTolerance": 0.1,
       "source": "Kleinhenz & Paz 2020, Case Studies for Lunar ISRU Systems Utilizing Polar Water, AIAA 2020-4042",
       "sourceUrl": "https://ntrs.nasa.gov/api/citations/20205007966/downloads/PolarWaterISRUstudy_Kleinhenz_final.pdf",
@@ -116,8 +150,19 @@
       "id": "kleinhenz-paz-2020-polar-propellant",
       "kind": "calibration",
       "quantity": "electrolysis power, LOX/LH2 liquefaction power, and liquefier and electrolyzer mass for the NASA baseline propellant case",
-      "inputs": { "targetKgPerDay": 67.26, "chiIce": 0.05, "etaIceCapture": 0.75 },
-      "expected": { "electrolysisPowerKW": 17.5, "h2LiquefactionPowerKW": 16.9, "o2LiquefactionPowerKW": 3.28, "electrolyzerMassKg": 98, "h2LiquefierMassKg": 1753, "o2LiquefierMassKg": 150 },
+      "inputs": {
+        "targetKgPerDay": 67.26,
+        "chiIce": 0.05,
+        "etaIceCapture": 0.75
+      },
+      "expected": {
+        "electrolysisPowerKW": 17.5,
+        "h2LiquefactionPowerKW": 16.9,
+        "o2LiquefactionPowerKW": 3.28,
+        "electrolyzerMassKg": 98,
+        "h2LiquefierMassKg": 1753,
+        "o2LiquefierMassKg": 150
+      },
       "relativeTolerance": 0.01,
       "source": "Kleinhenz & Paz 2020, Case Studies for Lunar ISRU Systems Utilizing Polar Water, AIAA 2020-4042",
       "sourceUrl": "https://ntrs.nasa.gov/api/citations/20205007966/downloads/PolarWaterISRUstudy_Kleinhenz_final.pdf",
@@ -128,7 +173,14 @@
       "id": "doe-pem-electrolysis-bop",
       "kind": "documentation-only",
       "quantity": "PEM electrolysis balance of plant: system energy over stack energy, minus one",
-      "inputs": { "stack2022KWhPerKg": 51, "system2022KWhPerKg": 55, "stack2026KWhPerKg": 48, "system2026KWhPerKg": 51, "stackUltimateKWhPerKg": 43, "systemUltimateKWhPerKg": 46 },
+      "inputs": {
+        "stack2022KWhPerKg": 51,
+        "system2022KWhPerKg": 55,
+        "stack2026KWhPerKg": 48,
+        "system2026KWhPerKg": 51,
+        "stackUltimateKWhPerKg": 43,
+        "systemUltimateKWhPerKg": 46
+      },
       "expected": 0.078,
       "unit": "1",
       "source": "U.S. Department of Energy, Hydrogen and Fuel Cell Technologies Office, Technical Targets for Proton Exchange Membrane Electrolysis",
@@ -553,8 +605,16 @@
       "id": "kleinhenz-paz-2020-polar-excavation",
       "kind": "documentation-only",
       "quantity": "polar mine excavator mass and power for the NASA baseline case",
-      "inputs": { "targetKgPerDay": 67.26, "chiIce": 0.05, "etaIceCapture": 0.75, "overburdenRatio": 0.667 },
-      "expected": { "excavatorMassKg": 161, "excavatorPowerW": 212 },
+      "inputs": {
+        "targetKgPerDay": 67.26,
+        "chiIce": 0.05,
+        "etaIceCapture": 0.75,
+        "overburdenRatio": 0.667
+      },
+      "expected": {
+        "excavatorMassKg": 161,
+        "excavatorPowerW": 212
+      },
       "source": "Kleinhenz & Paz 2020, Case Studies for Lunar ISRU Systems Utilizing Polar Water, AIAA 2020-4042",
       "sourceUrl": "https://ntrs.nasa.gov/api/citations/20205007966/downloads/PolarWaterISRUstudy_Kleinhenz_final.pdf",
       "sourceLocator": "Table 3 (398 t of icy regolith over 225 days less 48 h commissioning; 20 cm of overburden over a 30 cm mined depth); Sec. IV.C (two RASSOR excavators); Fig. 8 excavator mass (~161 kg) and mine power (~212 W), measured on the log axes, both including the study's margins.",
@@ -564,7 +624,13 @@
       "id": "kleinhenz-paz-2017-sabatier-block",
       "kind": "calibration",
       "quantity": "Sabatier reactor, gas-handling, and methane dryer mass per kg/day of methane; methane liquefier mass",
-      "inputs": { "atmosphereProcessingKg": 450, "methaneDryerKg": 25, "methaneLiquefactionKg": 50, "methaneKg": 6978, "productionDays": 480 },
+      "inputs": {
+        "atmosphereProcessingKg": 450,
+        "methaneDryerKg": 25,
+        "methaneLiquefactionKg": 50,
+        "methaneKg": 6978,
+        "productionDays": 480
+      },
       "expected": 33,
       "unit": "kg/(kg/day)",
       "relativeTolerance": 0.05,
@@ -577,7 +643,12 @@
       "id": "pnnl-2005-sabatier-reactor",
       "kind": "documentation-only",
       "quantity": "Sabatier reactor alone, with its recuperator, per kg/day of methane",
-      "inputs": { "reactorKg": 22, "propellantKg": 14200, "productionDays": 300, "oxygenToMethane": 3.8 },
+      "inputs": {
+        "reactorKg": 22,
+        "propellantKg": 14200,
+        "productionDays": 300,
+        "oxygenToMethane": 3.8
+      },
       "expected": 2.3,
       "unit": "kg/(kg/day)",
       "source": "Brooks, Rassat & TeGrotenhuis 2005, Development of a Microchannel In Situ Propellant Production System, PNNL-15456",
@@ -589,7 +660,13 @@
       "id": "guerrero-zabel-2023-rassor-rate",
       "kind": "calibration",
       "quantity": "soil one RASSOR excavator moves per day on 100 m hauls",
-      "inputs": { "haulDistanceM": 100, "excavatorSpeedMps": 0.27, "excavatorLoadingMin": 9, "excavatorHoursPerDay": 16, "excavatorPayloadKg": 80 },
+      "inputs": {
+        "haulDistanceM": 100,
+        "excavatorSpeedMps": 0.27,
+        "excavatorLoadingMin": 9,
+        "excavatorHoursPerDay": 16,
+        "excavatorPayloadKg": 80
+      },
       "expected": 2700,
       "unit": "kg/day",
       "relativeTolerance": 0.01,
@@ -602,7 +679,11 @@
       "id": "eagle-1988-no-separation-trade",
       "kind": "calibration",
       "quantity": "reduction reactor mass added by feeding sized soil instead of an ilmenite concentrate",
-      "inputs": { "targetKgPerDay": 438.4, "concentrateGrade": 0.9, "soilGrade": 0.075 },
+      "inputs": {
+        "targetKgPerDay": 438.4,
+        "concentrateGrade": 0.9,
+        "soilGrade": 0.075
+      },
       "expected": 5600,
       "unit": "kg",
       "relativeTolerance": 0.05,
@@ -615,7 +696,12 @@
       "id": "ilmenite-reduction-activation-energy",
       "kind": "documentation-only",
       "quantity": "apparent activation energy of ilmenite reduction by hydrogen",
-      "expected": { "zhaoShadmanKJPerMol": 93.3, "eagleCitedTimesKJPerMol": 80.9, "gasLimitedBedKJPerMol": 50.4, "briggsSaccoKJPerMol": 180.7 },
+      "expected": {
+        "zhaoShadmanKJPerMol": 93.3,
+        "eagleCitedTimesKJPerMol": 80.9,
+        "gasLimitedBedKJPerMol": 50.4,
+        "briggsSaccoKJPerMol": 180.7
+      },
       "unit": "kJ/mol",
       "source": "Zhao & Shadman 1991, Kinetics and mechanism of ilmenite reduction with hydrogen, Ind. Eng. Chem. Res. 30(9); Eagle Engineering 1988, EEI 88-182, Sec. 4; Briggs & Sacco 1991, Hydrogen reduction mechanisms of ilmenite between 823 and 1353 K, J. Mater. Res. 6(3)",
       "sourceUrl": "https://ntrs.nasa.gov/citations/19910015054",
@@ -626,8 +712,15 @@
       "id": "eagle-1988-basalt-feed",
       "kind": "calibration",
       "quantity": "basalt fed, layer mined, and beneficiation power and mass for Eagle's basalt-fed plants",
-      "inputs": { "runningO2KgPerDay": 3044.1 },
-      "expected": { "basaltFedPerKgO2": 88.23, "minedPerKgO2": 185.74, "beneficiationKW": 526, "beneficiationMassKg": 73400 },
+      "inputs": {
+        "runningO2KgPerDay": 3044.1
+      },
+      "expected": {
+        "basaltFedPerKgO2": 88.23,
+        "minedPerKgO2": 185.74,
+        "beneficiationKW": 526,
+        "beneficiationMassKg": 73400
+      },
       "relativeTolerance": 0.01,
       "source": "Eagle Engineering 1988, Conceptual Design of a Lunar Oxygen Pilot Plant, EEI 88-182",
       "sourceUrl": "https://ntrs.nasa.gov/citations/19890004515",
@@ -638,7 +731,10 @@
       "id": "eagle-1988-basalt-vs-soil",
       "kind": "documentation-only",
       "quantity": "basalt-fed plant relative to the soil-fed plant at 1,000 t/yr",
-      "expected": { "powerRatio": 0.797, "landedMassRatio": 0.827 },
+      "expected": {
+        "powerRatio": 0.797,
+        "landedMassRatio": 0.827
+      },
       "unit": "1",
       "source": "Eagle Engineering 1988, Conceptual Design of a Lunar Oxygen Pilot Plant, EEI 88-182",
       "sourceUrl": "https://ntrs.nasa.gov/citations/19890004515",
@@ -716,6 +812,51 @@
       "sourceUrl": "https://ntrs.nasa.gov/citations/20200001622",
       "sourceLocator": "Section 4.4 (28.05 kW), Section 6.2, and the summary's system masses",
       "modelSimplification": "The study's camp is at 30 degrees north and its fission option is three 10 kWe Kilopower units 1.99 km away. The model's reactor is one plant sized to the load, so it lands 41% less for the camp, and its equatorial solar option lands 1.9 times the study's: both lean toward fission more than the study does."
+    },
+    {
+      "id": "schreiner-2015-mre-reactor",
+      "kind": "comparison",
+      "quantity": "Molten regolith reactor mass, shell heat loss, and energy per kilogram of oxygen, by reactor size",
+      "inputs": {
+        "operatingDaysPerYear": 182.625,
+        "massKgPerYear": [
+          2000,
+          5000,
+          10000
+        ],
+        "massKg": [
+          239,
+          403,
+          600
+        ],
+        "lossKgPerYear": [
+          4000,
+          6000,
+          8000,
+          10000
+        ],
+        "shellLossKw": [
+          19.4,
+          21.9,
+          23.2,
+          24.5
+        ],
+        "energyKgPerYear": [
+          5000,
+          10000
+        ],
+        "reactorKwhPerKg": [
+          30.2,
+          21.0
+        ]
+      },
+      "expected": "mass within 3%, shell loss within 4%, and reaction, melting, and shell loss together within 5% of the study's high-titanium mare designs",
+      "relativeTolerance": 0.05,
+      "unit": "kg, kW, kWh/kg",
+      "source": "Schreiner 2015, Molten Regolith Electrolysis Reactor Modeling and Optimization of In-Situ Resource Utilization Systems, MIT S.M. thesis (hdl:1721.1/98589)",
+      "sourceUrl": "https://dspace.mit.edu/handle/1721.1/98589",
+      "sourceLocator": "Figure 3-11, dashed lines, read from the plot; mass is the reactor, feed system, hopper, and YSZ separator; energy is electrolysis, endothermic, regolith heating, and radiative loss",
+      "modelSimplification": "The mass exponent, reference mass, and loss curve are fitted to these same points, so they check the fit; the energy per kilogram is not fitted. The study picks a temperature for each size (about 2,140 K at 5,000 kg/yr) and the model holds 2,200 K. It is an optimization model of a reactor nobody has built, not test data."
     },
     {
       "id": "mli-layer-density-units",

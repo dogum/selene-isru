@@ -65,7 +65,7 @@ describe("panel exports carry the data behind each chart", () => {
   });
 
   it("sensitivity rows record the capped bounds actually simulated", () => {
-    const rows = oneAtATimeSensitivity(DEFAULTS, [{ key: "etaCurrent", rel: 0.12 }], (r) => r.energy.secTotal_kWhPerKg);
+    const rows = oneAtATimeSensitivity({ ...DEFAULTS, etaCurrent: 0.9 }, [{ key: "etaCurrent", rel: 0.12 }], (r) => r.energy.secTotal_kWhPerKg);
     const [, row] = lines(sensitivityCsv(rows, "sec"));
     expect(row!.slice(0, 6)).toEqual(["etaCurrent", "1", "0.12", String(rows[0]!.lowInput), "0.99", "true"]);
   });
