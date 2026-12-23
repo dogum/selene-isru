@@ -61,7 +61,7 @@ import {
 import { frameEquipment } from "./framing";
 import { Sky } from "./sky";
 import { TweenManager } from "./tween";
-import { loadTerrain, terrainFor } from "./dioramas/measuredTerrain";
+import { groundToBuild, loadTerrain, terrainFor } from "./dioramas/measuredTerrain";
 import { RidgeDiorama } from "./dioramas/ridge";
 import { measuredRidge, type MeasuredRidge } from "../lib/ridgeSites";
 import { ridgeSunElevationRad, sunAzimuthRad } from "./bindings";
@@ -283,7 +283,8 @@ export class Viewer {
   private customViewMode: SiteViewMode = "planner";
   private activeSite: SiteMode | null = null;
   /** the measured ridge the current scene was built on */
-  private activeRidge: MeasuredRidge | null = null;
+  /** What `groundToBuild` said the scene stands on. */
+  private activeRidge: MeasuredRidge | null | undefined = null;
   private customDesign: SiteDesignDocument | null = null;
   private customEvaluation: SiteDesignEvaluation | null = null;
   private customPlacementKind: string | null = null;
@@ -868,7 +869,8 @@ export class Viewer {
 
   private buildSite(site: SiteMode): void {
     this.activeSite = site;
-    this.activeRidge = site === "ridge" && this.lastParams !== null ? measuredRidge(this.lastParams) : null;
+    const ground = groundToBuild(site === "ridge" && this.lastParams !== null ? measuredRidge(this.lastParams) : null);
+    this.activeRidge = ground.ridge;
     this.setHoveredAsset(null);
     this.removeOutline("selection");
     if (this.diorama !== null) {
@@ -920,7 +922,7 @@ export class Viewer {
         this.wake();
       };
       const soil: EquatorialDiorama = site === "ridge"
-        ? new RidgeDiorama(this.quality, onAssetReady, this.activeRidge === null ? null : terrainFor(this.activeRidge) ?? null)
+        ? new RidgeDiorama(this.quality, onAssetReady, ground.terrain)
         : new EquatorialDiorama(this.quality, onAssetReady);
       this.diorama = soil;
     } else {

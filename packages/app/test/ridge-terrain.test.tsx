@@ -7,7 +7,7 @@ import { ControlGroups } from "../src/components/ControlRail";
 import { caseSummary } from "../src/analysis/summary";
 import { MEASURED_RIDGES, measuredRidge, ridgeLightText, ridgePosition } from "../src/lib/ridgeSites";
 import { useStore } from "../src/state/store";
-import { loadTerrain, MeasuredTerrain, terrainFor } from "../src/viewer/dioramas/measuredTerrain";
+import { groundToBuild, loadTerrain, MeasuredTerrain, terrainFor } from "../src/viewer/dioramas/measuredTerrain";
 import { makeTerrain } from "../src/viewer/dioramas/shared";
 
 function bytes(ridge: string): ArrayBuffer {
@@ -69,6 +69,14 @@ describe("measured ridges (v0.39)", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(bytes("de-gerlache-rim"))));
     await loadTerrain("de-gerlache-rim");
     expect(terrainFor("de-gerlache-rim")).toBeInstanceOf(MeasuredTerrain);
+  });
+
+  it("does not call a ridge shown while its terrain is still on the way", async () => {
+    expect(groundToBuild(null)).toEqual({ ridge: null, terrain: null });
+    expect(groundToBuild("leibnitz-beta")).toEqual({ ridge: undefined, terrain: null });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(bytes("leibnitz-beta"))));
+    await loadTerrain("leibnitz-beta");
+    expect(groundToBuild("leibnitz-beta")).toEqual({ ridge: "leibnitz-beta", terrain: terrainFor("leibnitz-beta") });
   });
 
   it("picks a location from the rail, at the Moon Base only", () => {

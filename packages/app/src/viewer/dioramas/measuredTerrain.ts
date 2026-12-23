@@ -69,6 +69,19 @@ export function terrainFor(ridge: MeasuredRidge): MeasuredTerrain | null | undef
   return ready.get(ridge);
 }
 
+/**
+ * What a scene for this ridge stands on now. A transition can finish before the
+ * ridge's terrain arrives: `ridge` is then undefined, which matches no ridge, so
+ * the scene is rebuilt when it does.
+ */
+export function groundToBuild(ridge: MeasuredRidge | null): {
+  ridge: MeasuredRidge | null | undefined;
+  terrain: MeasuredTerrain | null;
+} {
+  const terrain = ridge === null ? null : terrainFor(ridge);
+  return terrain === undefined ? { ridge: undefined, terrain: null } : { ridge, terrain };
+}
+
 export async function loadTerrain(ridge: MeasuredRidge): Promise<void> {
   try {
     ready.set(ridge, new MeasuredTerrain(await modelBytes(TERRAIN_URLS[ridge])));
