@@ -119,6 +119,15 @@ describe("campaign panel", () => {
     expect(screen.getByText(/The 62% of the plant that every train needs lands first: the digging fleet, the reactor and its radiator/)).toBeTruthy();
     expect(screen.getByText(/full output day 638/)).toBeTruthy();
     cleanup();
+    // A two-year strip holds the last trains back past a one-year campaign: the chart stops at its end.
+    act(() => useStore.getState().applyPatch({ ...DEFAULTS, site: "polar", stripAheadDays: 730, nPlantTrains: 12, missionYears: 1 }));
+    const { container } = render(<CampaignPanel />);
+    expect(screen.getByText(/the last on day 871, after the campaign ends/)).toBeTruthy();
+    const ramp = container.querySelector(".campaign-phase-commission")!;
+    const chart = container.querySelector(".chart-well svg")!;
+    expect(Number(ramp.getAttribute("x")) + Number(ramp.getAttribute("width"))).toBeLessThan(Number(chart.getAttribute("width")));
+    expect(container.querySelector(".campaign-phase-operate")).toBeNull();
+    cleanup();
     // On one lander, trains change nothing and the panel says so.
     act(() => useStore.getState().applyPatch({ ...DEFAULTS, nPlantTrains: 8 }));
     render(<CampaignPanel />);

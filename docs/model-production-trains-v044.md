@@ -105,6 +105,11 @@ last one, up to its load. Oxygen and hydrogen are counted apart.
 - An hour-by-hour count of the running trains reproduces the ledger for seven cases,
   three of them with sorties.
 - Payback is the first day, or the first sortie, that covers the whole plant.
+  That holds even when it comes before full output and spares then outrun the
+  sorties: a few trains can fill a small demand while the plant's spares are
+  still growing. (The first release reported those cases as never paying back.)
+- A long strip can hold the last trains back past the end of the campaign. The
+  ledger and its chart stop at the campaign's end.
 - 249 parity vectors, two of them named trains, plus a train timeline and drawdown.
 
 There is no published schedule to compare against. The checks show that the arithmetic is

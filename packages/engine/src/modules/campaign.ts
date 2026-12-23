@@ -253,30 +253,39 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
     cumulativeUsedKg = deployable ? usedBy(sortiesBy(campaignEndDay - firstProductDay, sortieIntervalDays)) : 0;
     leoMassSavedKg = params.gearRatio * cumulativeUsedKg;
     const netPerSortieKg = params.gearRatio * usedPerSortieKg - resupplyLeoPerDay * sortieIntervalDays;
-    if (netPerSortieKg > 0) {
-      const rampDays = fullProductionDay - firstProductDay;
-      const netBy = (sorties: number): number =>
-        params.gearRatio * usedBy(sorties) - resupplyLeoBy(outputDaysBy(startDays, firstProductDay + sorties * sortieIntervalDays));
-      // Past the ramp every sortie earns the same; within it each earns at least as much as the last.
-      let paying = 0;
-      const steadyFrom = rampDays > 0 ? Math.ceil(rampDays / sortieIntervalDays) : 0;
-      const earnedKg = steadyFrom > 0 ? netBy(steadyFrom) : 0;
-      if (earnedKg < infraLeoKg) {
-        paying = steadyFrom + Math.max(1, Math.ceil((infraLeoKg - earnedKg) / netPerSortieKg - 1e-9));
-      } else {
-        let short = 0;
-        paying = Math.max(1, steadyFrom);
-        while (paying - short > 1) {
-          const middle = Math.floor((short + paying) / 2);
-          if (netBy(middle) < infraLeoKg) short = middle;
-          else paying = middle;
-        }
+    const netBy = (sorties: number): number =>
+      params.gearRatio * usedBy(sorties) - resupplyLeoBy(outputDaysBy(startDays, firstProductDay + sorties * sortieIntervalDays));
+    const rampDays = fullProductionDay - firstProductDay;
+    const steadyFrom = rampDays > 0 && deployable ? Math.ceil(rampDays / sortieIntervalDays) : 0;
+    const landed = Math.max(1, Math.ceil((deploymentDays - firstProductDay) / sortieIntervalDays - 1e-9));
+    // A few trains can fill the sorties while spares are still small, so within the ramp the ledger may rise and then fall.
+    let peak = steadyFrom;
+    if (steadyFrom > 0 && netBy(steadyFrom) <= netBy(steadyFrom - 1)) {
+      let rising = 0;
+      while (peak - rising > 1) {
+        const middle = Math.floor((rising + peak) / 2);
+        if (netBy(middle) > netBy(middle - 1)) rising = middle;
+        else peak = middle;
       }
-      const landed = Math.ceil((deploymentDays - firstProductDay) / sortieIntervalDays - 1e-9);
-      paybackDays = firstProductDay + Math.max(paying, landed) * sortieIntervalDays;
-    } else {
-      paybackDays = null;
+      peak = rising;
     }
+    let paying: number | null = null;
+    if (landed <= peak && netBy(peak) >= infraLeoKg) {
+      let short = landed - 1;
+      paying = peak;
+      while (paying - short > 1) {
+        const middle = Math.floor((short + paying) / 2);
+        if (netBy(middle) < infraLeoKg) short = middle;
+        else paying = middle;
+      }
+    } else if (steadyFrom > 0 && netBy(landed) >= infraLeoKg) {
+      paying = landed;
+    } else if (netPerSortieKg > 0) {
+      // Past the ramp every sortie earns the same.
+      const earnedKg = steadyFrom > 0 ? netBy(steadyFrom) : 0;
+      paying = Math.max(landed, steadyFrom + Math.max(1, Math.ceil((infraLeoKg - earnedKg) / netPerSortieKg - 1e-9)));
+    }
+    paybackDays = paying === null ? null : firstProductDay + paying * sortieIntervalDays;
   }
 
   const warnings: Warning[] = [];
@@ -477,6 +486,8 @@ export function campaignTimeline(params: SimParams, source: CampaignSource, step
   campaign.trainStartDays.forEach((start, index) => {
     // Trains that start together are one event.
     if (index > 0 && start === campaign.trainStartDays[index - 1]) return;
+    // A long strip can hold a train back past the end of the campaign.
+    if (start > campaign.campaignEndDay) return;
     add(start, index === 0 ? "production start" : `train ${index + 1} starts`);
   });
   if (campaign.sortieIntervalDays !== null) {

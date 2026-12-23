@@ -147,3 +147,23 @@ def test_propellant_what_if_loses_both_gases_in_proportion(stream: str) -> None:
     ratio = params["mixtureRatio"]
     usable = min(o2, ratio * h2) + min(h2, o2 / ratio)
     assert_rel(result["campaign"]["deliveredKgPerDay"], usable * kept * params["plantAvailability"], 1e-12)
+
+
+def test_payback_during_the_ramp_counts() -> None:
+    # The same case as campaign.test.ts: at full output spares outrun the sorties, but the ramp has already paid.
+    _, result = run(
+        {
+            "site": "polar", "polarProduct": "propellant", "nPlantTrains": 12, "landerPayloadKg": 12_000,
+            "targetKgPerDay": 20_000, "landingsPerYear": 6, "refuelDemand": "lander", "sortiesPerYear": 12,
+            "sparesFracPerYear": 0.3, "gearRatio": 10,
+        }
+    )
+    assert_rel(result["campaign"]["paybackDays"], 8120.833333333334, 1e-9)
+    assert result["campaign"]["paysBackInCampaign"]
+
+
+def test_timeline_stops_at_campaign_end_when_the_strip_holds_trains_back() -> None:
+    params, result = run({"site": "polar", "stripAheadDays": 730, "nPlantTrains": 12, "missionYears": 1})
+    campaign = result["campaign"]
+    assert campaign["fullProductionDay"] > campaign["campaignEndDay"]
+    assert campaign_timeline(params, result)[-1]["tDays"] == campaign["campaignEndDay"]
