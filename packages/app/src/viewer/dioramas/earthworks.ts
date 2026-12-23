@@ -139,6 +139,8 @@ export class Heap {
     // Sized and sorted: finer and a shade darker than the ground it stands on.
     this.mesh = new THREE.Mesh(geo, regolithMat(0x625e58));
     this.mesh.name = "Tailings heap";
+    // Labels and flow arrows point at an asset's origin, so it stands under the crest.
+    this.mesh.position.copy(center);
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.setHeight(1);
   }
@@ -163,7 +165,8 @@ export class Heap {
         const grain = 0.045 * height * noise.noise(x * 1.4, z * 1.4) * (1 - s);
         // A dropped cone's point is rounded, and its toe sinks so no edge floats over a terrain facet.
         const crown = height * (1 - Math.hypot(s, 0.09)) / (1 - 0.09);
-        position.setXYZ(i * (HEAP_SPOKES + 1) + j, x, this.sampleHeight(x, z) + (i === HEAP_RINGS ? -0.12 : Math.max(0, crown) + grain), z);
+        const y = this.sampleHeight(x, z) + (i === HEAP_RINGS ? -0.12 : Math.max(0, crown) + grain);
+        position.setXYZ(i * (HEAP_SPOKES + 1) + j, x - center.x, y - center.y, z - center.z);
         uv.setXY(i * (HEAP_SPOKES + 1) + j, x / 240 + 0.5, 0.5 - z / 240);
       }
     }

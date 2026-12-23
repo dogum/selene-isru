@@ -107,9 +107,8 @@ export class IlmeniteProcess implements SoilProcess {
     hardware.conveyor(this.tailings.from, this.tailings.to);
 
     this.heap = new Heap(heapAt, HEAP_SLOPE, sampleHeight);
-    this.assets.tailings = new THREE.Group();
+    this.assets.tailings = this.heap.mesh;
     this.assets.tailings.userData.assetKey = "tailings";
-    this.assets.tailings.add(this.heap.mesh);
     this.group.add(this.assets.tailings);
 
     // Power runs on to the reactor and electrolyzer; the oxygen line goes back to the tank farm.

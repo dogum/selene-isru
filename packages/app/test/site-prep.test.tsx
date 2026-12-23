@@ -11,7 +11,7 @@ import { GROUPS, railParamsForGroup } from "../src/controls/manifest";
 import { parseParams, serializeParams } from "../src/lib/url";
 import { useStore } from "../src/state/store";
 import { habitatCoverThickness, landingBermHeight, landingPadCount, landingZoneCount, LANDING_ZONE_CAP } from "../src/viewer/bindings";
-import { Berm } from "../src/viewer/dioramas/earthworks";
+import { Berm, Heap } from "../src/viewer/dioramas/earthworks";
 
 const group = GROUPS.find((item) => item.id === "site-prep")!;
 const shown = (patch: Partial<SimParams>) => railParamsForGroup(group, { ...DEFAULTS, ...patch }).map((def) => def.key);
@@ -99,5 +99,19 @@ describe("site preparation in the app (v0.35)", () => {
     berm.setHeight(2);
     expect(top() / low).toBeCloseTo(2, 1);
     expect(berm.mesh.geometry.boundingBox!.min.y).toBeLessThan(0);
+  });
+
+  it("stands a heap where its label and flow arrows point, whatever the ground does", () => {
+    const heap = new Heap(new THREE.Vector3(-20, 1.5, 14), 0.65, (x) => 1.5 + 0.02 * (x + 20));
+    heap.setHeight(3);
+    expect(heap.mesh.getWorldPosition(new THREE.Vector3()).toArray()).toEqual([-20, 1.5, 14]);
+    heap.mesh.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(heap.mesh);
+    const middle = box.getCenter(new THREE.Vector3());
+    expect(Math.hypot(middle.x + 20, middle.z - 14)).toBeLessThan(0.6);
+    expect(box.max.y - 1.5).toBeCloseTo(3, 0);
+    expect(box.max.x - box.min.x).toBeGreaterThan(2 * (3 / 0.65) * 0.85);
+    heap.setHeight(0);
+    expect(heap.mesh.visible).toBe(false);
   });
 });
