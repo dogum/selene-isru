@@ -246,21 +246,30 @@ const ILMENITE_KNOWLEDGE: Record<string, AssetKnowledge> = {
     ],
     maturity: "LITERATURE-DERIVED"
   },
-  reactor: {
-    purpose: "Size (or crush and grind basalt) and magnetically concentrate the ilmenite, reduce it with hydrogen near 1,000 °C, and split the water into oxygen and recycled hydrogen.",
-    inputs: ["Soil feed", "Ilmenite grade", "Concentrate grade", "Electrical power"],
+  separator: {
+    purpose: "Size the soil, or crush and grind basalt, and lift the ilmenite out magnetically, so the reactor heats a small, rich feed.",
+    inputs: ["Soil or ground basalt", "Ilmenite grade", "Concentrate grade", "Handling energy"],
     assumptions: [
-      "Soil, basalt, beneficiation, and reactor terms are calibrated to Eagle Engineering's 1988 lunar oxygen pilot-plant design; conversion follows from temperature and residence time, with the rate pinned to Eagle's design.",
-      "The diorama shows the MRE reactor model as a stand-in for the separation plant, fluidized bed, and electrolyzer."
+      "Sizing, recovery, energy, and mass are calibrated to Eagle Engineering's 1988 lunar oxygen pilot-plant design.",
+      "Screens, drum, crusher, and mill are drawn as one line. The model sizes them as one plant, not machine by machine."
     ],
     maturity: "LITERATURE-DERIVED"
   },
-  castingYard: {
-    purpose: "Idle on this route: ilmenite reduction leaves granular tailings and spent solids, not a castable melt.",
-    inputs: ["Slag throughput (none)", "Casting temperature drop", "Slag density", "Pad geometry"],
+  reactor: {
+    purpose: "Reduce the ilmenite with hydrogen near 1,000 °C, condense the water that makes, and split it into oxygen and recycled hydrogen.",
+    inputs: ["Concentrate", "Reactor temperature", "Residence time", "Electrical power"],
+    assumptions: [
+      "Reactor terms are calibrated to Eagle Engineering's 1988 design; conversion follows from temperature and residence time, with the rate pinned to Eagle's design.",
+      "The three stacked beds follow Eagle's layout. Vessel, cyclone, and piping sizes in the scene are illustrative."
+    ],
+    maturity: "LITERATURE-DERIVED"
+  },
+  tailings: {
+    purpose: "Heap what separation rejects and what the reactor has spent. This route leaves loose solids, not a castable melt.",
+    inputs: ["Tailings", "Spent solids", "Regolith density"],
     assumptions: [
       "No slag is cast, so no pads or shielding are produced.",
-      "Bagging or berming the tailings for shielding is not modelled."
+      "Stacking, spreading, or berming the tailings for shielding costs nothing in the model and earns nothing."
     ],
     maturity: "DESIGN ASSUMPTION"
   },
@@ -304,9 +313,16 @@ export function processEdges(result: SimResult, params: SimParams): ProcessEdgeV
       },
       {
         from: "hauler",
-        to: "reactor",
+        to: "separator",
         shortLabel: feed,
-        label: `${feed} · ${q(basalt ? ilmenite.basaltFedKgPerDay : ilmenite.soilKgPerDay, "kg/day")} → CONCENTRATE ${q(ilmenite.concentrateKgPerDay, "kg/day")}`,
+        label: `${feed} · ${q(basalt ? ilmenite.basaltFedKgPerDay : ilmenite.soilKgPerDay, "kg/day")}`,
+        kind: "material"
+      },
+      {
+        from: "separator",
+        to: "reactor",
+        shortLabel: "CONCENTRATE",
+        label: `CONCENTRATE · ${q(ilmenite.concentrateKgPerDay, "kg/day")}`,
         kind: "material"
       },
       {
@@ -324,10 +340,17 @@ export function processEdges(result: SimResult, params: SimParams): ProcessEdgeV
         kind: "material"
       },
       {
-        from: "reactor",
-        to: "hauler",
+        from: "separator",
+        to: "tailings",
         shortLabel: "TAILINGS",
-        label: `TAILINGS + SPENT SOLIDS · ${q(ilmenite.tailingsKgPerDay + ilmenite.spentSolidsKgPerDay, "kg/day")}`,
+        label: `TAILINGS · ${q(ilmenite.tailingsKgPerDay, "kg/day")}`,
+        kind: "material"
+      },
+      {
+        from: "reactor",
+        to: "tailings",
+        shortLabel: "SPENT SOLIDS",
+        label: `SPENT SOLIDS · ${q(ilmenite.spentSolidsKgPerDay, "kg/day")}`,
         kind: "material"
       },
       {

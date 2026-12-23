@@ -74,10 +74,8 @@ export class MreReactorAsset {
   }
 
   apply(result: SimResult, params: SimParams, glow: number): void {
-    // The ilmenite plant borrows this model as a stand-in: it runs cooler than
-    // a melt, so its thermal glow reads from the reduction temperature.
     this.activity = processReactorActivity(result);
-    this.thermalLoad = meltThermalLoad(result.ilmenite === null ? params.Tmelt : params.TIlmReactor);
+    this.thermalLoad = meltThermalLoad(params.Tmelt);
     this.glow = glow;
     if (this.loaded) {
       this.updateState(0);

@@ -5,6 +5,8 @@ import cryogenicFarm from "../../assets/models/cryogenic-farm.glb?url";
 import excavator from "../../assets/models/excavator.glb?url";
 import habitat from "../../assets/models/habitat.glb?url";
 import hauler from "../../assets/models/hauler.glb?url";
+import ilmeniteBeneficiation from "../../assets/models/ilmenite-beneficiation.glb?url";
+import ilmeniteReduction from "../../assets/models/ilmenite-reduction.glb?url";
 import landingSystem from "../../assets/models/landing-system.glb?url";
 import mreReactor from "../../assets/models/mre-reactor.glb?url";
 import polarCryogenicFarm from "../../assets/models/polar-cryogenic-farm.glb?url";
@@ -29,6 +31,8 @@ export const MODEL_URLS = {
   excavator,
   habitat,
   hauler,
+  ilmeniteBeneficiation,
+  ilmeniteReduction,
   landingSystem,
   mreReactor,
   polarCryogenicFarm,
@@ -66,6 +70,13 @@ export const SITE_MODELS: Record<SiteMode, readonly string[]> = {
   ]
 };
 
+/** The equatorial plant when it reduces ilmenite: its own two models in place of the reactor and the casting yard. */
+export const ILMENITE_MODELS: readonly string[] = [
+  ilmeniteBeneficiation,
+  ilmeniteReduction,
+  ...SOIL_PLANT.filter((url) => url !== mreReactor && url !== castingYard)
+];
+
 /** NASA elevation around each named ridge, written by python/tools/ridge_sites.py. */
 export const TERRAIN_URLS: Record<MeasuredRidge, string> = {
   "connecting-ridge": connectingRidge,
@@ -99,8 +110,9 @@ export function modelBytes(url: string): Promise<ArrayBuffer> {
 }
 
 /** Starts a site's downloads before its scene exists to ask for them. */
-export function prefetchSiteModels(site: SiteMode, ridge: MeasuredRidge | null = null): void {
-  for (const url of ridge === null ? SITE_MODELS[site] : [TERRAIN_URLS[ridge], ...SITE_MODELS[site]]) {
+export function prefetchSiteModels(site: SiteMode, ridge: MeasuredRidge | null = null, reducesIlmenite = false): void {
+  const models = site === "equatorial" && reducesIlmenite ? ILMENITE_MODELS : SITE_MODELS[site];
+  for (const url of ridge === null ? models : [TERRAIN_URLS[ridge], ...models]) {
     // The scene asks again and reports the failure if there is one.
     modelBytes(url).catch(() => undefined);
   }

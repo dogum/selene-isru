@@ -21,6 +21,7 @@ import { parseParams, serializeParams } from "../src/lib/url";
 import { PRESETS } from "../src/presets";
 import { useStore } from "../src/state/store";
 import { GROUP_CAMERA, ILMENITE_REACTOR_FULL_HEAT_W, ilmeniteReactorHeatW, processReactorActivity, reactorActivity } from "../src/viewer/bindings";
+import { interactiveAssetLabels } from "../src/viewer/Viewer";
 
 const mre: SimParams = { ...DEFAULTS, site: "equatorial" };
 const ilmenite: SimParams = { ...DEFAULTS, site: "equatorial", equatorialProcess: "ilmenite" };
@@ -172,12 +173,19 @@ describe("ilmenite route across the app", () => {
     expect(energyDrivers(simulate(mre)).map((driver) => driver.label)[0]).toBe("Molten-regolith electrolysis");
   });
 
-  it("draws soil and tailings, not slag, and explains the borrowed reactor", () => {
+  it("draws soil, concentrate, and tailings, not slag, through its own two plants", () => {
     const edges = processEdges(result, ilmenite);
-    expect(edges.map((edge) => edge.shortLabel)).toEqual(expect.arrayContaining(["SOIL", "SOIL FEED", "O₂ PRODUCT", "TAILINGS"]));
+    expect(edges.map((edge) => edge.shortLabel)).toEqual(expect.arrayContaining(["SOIL", "SOIL FEED", "CONCENTRATE", "O₂ PRODUCT", "TAILINGS", "SPENT SOLIDS"]));
+    // Every flow joins two things that are in the scene.
+    const drawn = Object.keys(interactiveAssetLabels(result));
+    for (const edge of edges) expect(drawn, `${edge.from} → ${edge.to}`).toEqual(expect.arrayContaining([edge.from, edge.to]));
+    expect(drawn).toEqual(expect.arrayContaining(["separator", "reactor", "tailings"]));
+    expect(drawn).not.toContain("castingYard");
+    expect(Object.keys(interactiveAssetLabels(simulate(mre)))).toContain("castingYard");
     expect(edges.some((edge) => edge.shortLabel === "SLAG")).toBe(false);
-    expect(assetKnowledge("equatorial", "reactor", true)?.assumptions.join(" ")).toMatch(/stand-in/);
-    expect(assetKnowledge("equatorial", "castingYard", true)?.purpose).toMatch(/Idle/);
+    expect(assetKnowledge("equatorial", "separator", true)?.purpose).toMatch(/magnetically/);
+    expect(assetKnowledge("equatorial", "reactor", true)?.purpose).toMatch(/hydrogen/);
+    expect(assetKnowledge("equatorial", "tailings", true)?.purpose).toMatch(/not a castable melt/);
     expect(assetKnowledge("equatorial", "reactor", false)?.purpose).toMatch(/molten regolith/);
   });
 
@@ -394,14 +402,22 @@ describe("asset inspector on the ilmenite route", () => {
     expect(screen.getByText("Overburden stripped")).toBeTruthy();
     expect(screen.queryByText("Soil moved")).toBeNull();
     cleanup();
-    inspect({ site: "equatorial", equatorialProcess: "ilmenite", ilmFeed: "basalt" }, "reactor");
+    inspect({ site: "equatorial", equatorialProcess: "ilmenite", ilmFeed: "basalt" }, "separator");
     expect(screen.getByText("Basalt ground")).toBeTruthy();
     expect(screen.getByText("Ilmenite in basalt")).toBeTruthy();
     expect(screen.queryByText("Ilmenite in soil")).toBeNull();
   });
 
   it("stays nominal when an unsafe casting input carries over from MRE", () => {
-    inspect({ site: "equatorial", equatorialProcess: "ilmenite", castDeltaT: 200 }, "castingYard");
+    inspect({ site: "equatorial", equatorialProcess: "ilmenite", castDeltaT: 200 }, "tailings");
     expect(screen.getByText("NOMINAL")).toBeTruthy();
+  });
+
+  it("closes on equipment the running process does not have", () => {
+    inspect({ site: "equatorial", equatorialProcess: "ilmenite" }, "castingYard");
+    expect(screen.queryByRole("complementary")).toBeNull();
+    cleanup();
+    inspect({ site: "equatorial" }, "separator");
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
 });

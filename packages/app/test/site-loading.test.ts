@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MODEL_URLS, modelBytes, prefetchSiteModels, SITE_MODELS } from "../src/viewer/assets/modelFiles";
+import { ILMENITE_MODELS, MODEL_URLS, modelBytes, prefetchSiteModels, SITE_MODELS } from "../src/viewer/assets/modelFiles";
 import { Simplex2 } from "../src/viewer/simplex";
 
 const read = (path: string): string => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
@@ -15,6 +15,11 @@ describe("site loading", () => {
     expect(new Set(Object.values(MODEL_URLS)).size).toBe(files.length);
     expect(read("../src/viewer/Viewer.ts")).toContain('site === "polar" ? 7 : 8');
     expect([SITE_MODELS.equatorial, SITE_MODELS.ridge, SITE_MODELS.polar].map((urls) => new Set(urls).size)).toEqual([8, 8, 7]);
+    // The ilmenite plant brings its own two models and leaves the reactor and casting yard behind.
+    expect(new Set(ILMENITE_MODELS).size).toBe(8);
+    expect(ILMENITE_MODELS).toEqual(expect.arrayContaining([MODEL_URLS.ilmeniteBeneficiation, MODEL_URLS.ilmeniteReduction]));
+    expect(ILMENITE_MODELS).not.toContain(MODEL_URLS.mreReactor);
+    expect(ILMENITE_MODELS).not.toContain(MODEL_URLS.castingYard);
   });
 
   it("downloads a model once, and tries again after a failure", async () => {

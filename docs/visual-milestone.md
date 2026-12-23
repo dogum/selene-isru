@@ -38,6 +38,27 @@ The [detail registry](../packages/app/src/viewer/assets/detail/index.ts) matches
 
 The table counts index entries divided by three before visibility filtering. All 15 sets of fitments together use 16,600,772 bytes of geometry attributes and indices. Actual draw counts depend on camera range, plant configuration, clones, shadow maps and postprocessing. Custom Site shares geometry across copies and preserves per-instance materials. Low omits the added fittings. Desktop Medium, High and Ultra switch them out at 40, 56 and 85 m with 12% hysteresis. Mobile Medium and High use 40 m, and mobile Ultra uses 56 m. Higher detail levels also add generated surface maps for thermal coverings, machined parts and solar cells. All existing GLBs together still occupy 4,235,492 bytes.
 
+### Ilmenite plant
+
+Choosing ilmenite at the equatorial site now builds its own plant. It used to borrow the molten regolith reactor and leave the casting yard idle.
+
+| Soil feed | Basalt feed |
+| --- | --- |
+| ![Haul road, separation tower, reduction column, and tailings heap](screenshots/ilmenite-plant/overview.jpg) | ![The crusher and mill beside the feed belt](screenshots/ilmenite-plant/separation-basalt.jpg) |
+| ![Three stacked beds, cyclone, condenser, and electrolyzer stacks](screenshots/ilmenite-plant/reduction.jpg) | ![The stacker dropping tailings on the heap](screenshots/ilmenite-plant/tailings.jpg) |
+
+- **Separation** (ILM-01) stands where the reactor did: hopper, belt, screens, magnetic drum, and concentrate bin. The crusher and mill appear only for a basalt feed.
+- **Reduction** (ILM-02) stands where the casting yard did: three stacked beds, as in Eagle Engineering's design, then a cyclone, a condenser, and an electrolyzer.
+- **Tailings** (TY-01) leave on a stacker. The heap is a cone holding one day's tailings at the soil's density, until the yard runs out of room at 4.6 m.
+- The number of electrolyzer stacks, how full each conveyor runs, the glow in the sight ports, and the deck gauge come from the case's water, solids, reactor temperature, and conversion.
+
+| GLB | Bytes | Triangles | Primitives | Added fittings |
+| --- | ---: | ---: | ---: | ---: |
+| ilmenite-beneficiation | 349,564 | 12,776 | 26 | 10,184 |
+| ilmenite-reduction | 622,776 | 24,132 | 52 | 11,580 |
+
+The site still loads eight models: these two take the place of the reactor and the casting yard, so the plant carries 11,012 fewer model triangles. The molten regolith and Moon Base scenes are unchanged, pixel for pixel. The tables above cover the original 15 models. `pnpm asset:audit --adopt` records a new model's first export as its own baseline.
+
 ### Terrain, motion and interpretation
 
 - Since [v0.39](model-ridge-sites-v039.md) the Moon Base's named ridges stand on NASA laser altimetry instead of the generated ground described here.

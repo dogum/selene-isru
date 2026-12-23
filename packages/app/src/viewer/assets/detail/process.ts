@@ -4,13 +4,13 @@
  */
 import type { DetailKit, Finish, Point } from "./kit";
 
-const X: Point = [1, 0, 0];
-const Y: Point = [0, 1, 0];
-const Z: Point = [0, 0, 1];
-const sides = [-1, 1];
-const tau = 2 * Math.PI;
+export const X: Point = [1, 0, 0];
+export const Y: Point = [0, 1, 0];
+export const Z: Point = [0, 0, 1];
+export const sides = [-1, 1];
+export const tau = 2 * Math.PI;
 
-function polar(x: number, y: number, z: number, radius: number, angle: number): Point {
+export function polar(x: number, y: number, z: number, radius: number, angle: number): Point {
   return [x + radius * Math.cos(angle), y + radius * Math.sin(angle), z];
 }
 
@@ -19,11 +19,11 @@ function offset(p: Point, axis: Point, length: number): Point {
 }
 
 // Short machined collars on existing lines. Axes are unit length.
-function sleeve(d: DetailKit, p: Point, axis: Point, radius: number, length: number, finish: Finish, n = 12): void {
+export function sleeve(d: DetailKit, p: Point, axis: Point, radius: number, length: number, finish: Finish, n = 12): void {
   d.rod(offset(p, axis, -length / 2), offset(p, axis, length / 2), radius, finish, n);
 }
 
-function flange(d: DetailKit, p: Point, axis: Point, radius: number, bolts = 6): void {
+export function flange(d: DetailKit, p: Point, axis: Point, radius: number, bolts = 6): void {
   const depth = radius * 0.17;
   sleeve(d, p, axis, radius * 0.94, depth * 1.4, "rubber");
   for (const sign of sides) {
@@ -39,7 +39,7 @@ function flange(d: DetailKit, p: Point, axis: Point, radius: number, bolts = 6):
 
 // All handwheels face the service side (-Y). The GLBs already have spokes
 // on the animated wheels, so only add the lock nut and eccentric grip there.
-function handle(d: DetailKit, p: Point, r: number, existing = false): void {
+export function handle(d: DetailKit, p: Point, r: number, existing = false): void {
   if (!existing) {
     d.ring(p, Y, r, r * 0.115, "red", 18);
     for (let i = 0; i < 3; i++) {
@@ -56,7 +56,7 @@ function handle(d: DetailKit, p: Point, r: number, existing = false): void {
 }
 
 // The lower rail sits below the embossed circuit strips on each source panel.
-function controls(d: DetailKit, x: number, faceY: number, z: number): void {
+export function controls(d: DetailKit, x: number, faceY: number, z: number): void {
   const p: Point = [x, faceY - 0.012, z - 0.314];
   d.box(p, [0.528, 0.032, 0.12], "steel", 0.009);
   for (let i = 0; i < 5; i++) {

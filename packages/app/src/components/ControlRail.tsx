@@ -479,7 +479,7 @@ function OxygenProcessControls({ process: showProcess, feed: showFeed }: { proce
             ? "Basalt is mined from under its overburden, crushed and ground to free the ilmenite, and its ilmenite concentrated,"
             : "Soil is sized and its ilmenite concentrated,"}{" "}
           reduced by hydrogen at about 1,000 °C, and the water split. Calibrated to Eagle Engineering's 1988 pilot plant
-          design; the diorama still shows the MRE reactor.
+          design.
         </p>
       )}
     </div>

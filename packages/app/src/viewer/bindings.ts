@@ -126,6 +126,35 @@ export function meltThermalLoad(TmeltK: number): number {
   return clamp01((TmeltK - MELT_LOAD_FLOOR_K) / MELT_LOAD_SPAN_K);
 }
 
+/** glow of the reduction bed from its temperature, over the input's 1073–1373 K range */
+export function bedThermalLoad(TreactorK: number): number {
+  return clamp01((TreactorK - 1_073) / 300);
+}
+
+/** Water electrolyzer stacks the ilmenite plant has room for. */
+export const ELECTROLYZER_STACK_CAP = 6;
+
+/** Stacks drawn for the water split [count]: log-scaled over 100 kg to 10 t a day, so a pilot plant and a large one both read. */
+export function electrolyzerStackCount(waterKgPerDay: number): number {
+  return waterKgPerDay > 0 ? 1 + Math.round((ELECTROLYZER_STACK_CAP - 1) * logNorm(waterKgPerDay, 100, 10_000)) : 0;
+}
+
+/** Share of a conveyor's drawn load that moves on it [0–1]: log-scaled over 100 kg to 1,000 t a day. */
+export function beltLoadFraction(kgPerDay: number): number {
+  return kgPerDay > 0 ? 0.15 + 0.85 * logNorm(kgPerDay, 100, 1e6) : 0;
+}
+
+/** Slope a dumped regolith heap rests at [rise/run]; about 33 degrees. */
+export const HEAP_SLOPE = 0.65;
+/** Tallest tailings heap the yard has room for [scene m]. */
+export const TAILINGS_HEAP_CAP_M = 4.6;
+
+/** Crest height of a cone holding one day's tailings at the soil's own density [scene m], up to the yard's room. */
+export function tailingsHeapHeight(result: Pick<SimResult, "ilmenite">, params: Pick<SimParams, "rhoReg">): number {
+  const volumeM3 = (result.ilmenite?.tailingsKgPerDay ?? 0) / params.rhoReg;
+  return Math.min(TAILINGS_HEAP_CAP_M, Math.cbrt((3 * volumeM3 * HEAP_SLOPE ** 2) / Math.PI));
+}
+
 /** habitat shield sections drawn, from the shell step count: 1–6 */
 export const SHIELD_STEPS_PER_SECTION = 7;
 export function shieldSectionCount(shieldDesignM: number): number {
@@ -176,6 +205,20 @@ export type PolarScene = "crater" | "ridge-cable" | "ridge-beam" | "ridge-reacto
 
 export function polarScene(params: Pick<SimParams, "site" | "polarLayout" | "minePower">): PolarScene {
   return plantOnRidge(params) ? `ridge-${params.minePower}` : "crater";
+}
+
+/** What a soil plant's scene has to build: the molten regolith reactor and its casting yard, or the ilmenite plant. */
+export type SoilScene = "mre" | "ilmenite";
+
+export function soilScene(params: Pick<SimParams, "site" | "equatorialProcess">): SoilScene {
+  return params.site === "equatorial" && params.equatorialProcess === "ilmenite" ? "ilmenite" : "mre";
+}
+
+export type ScenePlan = PolarScene | SoilScene;
+
+/** Which of its scenes a site has to build for a case; changing it rebuilds the scene. */
+export function scenePlan(params: Pick<SimParams, "site" | "equatorialProcess" | "polarLayout" | "minePower">): ScenePlan {
+  return params.site === "polar" ? polarScene(params) : soilScene(params);
 }
 
 /** Laser power collected on the crater floor [W]: the whole plant's, or a ridge plant's mine; null without a beam. */
@@ -419,9 +462,20 @@ const RIDGE_PLANT_POSES: Record<string, CameraPose> = {
   mineSupply: { position: [14, 0, 12], target: [0, -8, -6] }
 };
 
-/** The named views of a site, for the layout it is running. */
-export function sitePoses(site: SiteMode, scene: PolarScene = "crater"): Record<string, CameraPose> {
-  return site === "polar" && scene !== "crater" ? { ...CAMERA_POSES.polar, ...RIDGE_PLANT_POSES } : CAMERA_POSES[site];
+/** Views of the ilmenite plant: separation stands on the reactor's bench, reduction on the yard's. */
+const ILMENITE_POSES: Record<string, CameraPose> = {
+  overview: { position: [11, 27, 70], target: [-4, 3, -3] },
+  separator: { position: [-31, 12, 24], target: [-20, 3.2, 0] },
+  reactor: { position: [7, 11, 33], target: [-5, 4, 14] },
+  tailings: { position: [-34, 11, 34], target: [-20.5, 2, 13] },
+  // Nothing is cast here: the construction group looks at where the solids go instead.
+  castingYard: { position: [-34, 11, 34], target: [-20.5, 2, 13] }
+};
+
+/** The named views of a site, for the scene it is running. */
+export function sitePoses(site: SiteMode, scene: ScenePlan = "crater"): Record<string, CameraPose> {
+  if (site === "polar") return scene.startsWith("ridge") ? { ...CAMERA_POSES.polar, ...RIDGE_PLANT_POSES } : CAMERA_POSES.polar;
+  return site === "equatorial" && scene === "ilmenite" ? { ...SOIL_PLANT_POSES, ...ILMENITE_POSES } : CAMERA_POSES[site];
 }
 
 /** Camp modules a Moon Base scene has room for. */
@@ -525,6 +579,7 @@ export const GROUP_CAMERA: Record<SiteMode, Record<string, string>> = {
 const SOIL_PLANT_MODULES: Record<string, string> = {
   excavation: "excavator",
   electrolysis: "reactor",
+  ilmenite: "reactor",
   cryo: "tanks",
   power: "station",
   construction: "castingYard",

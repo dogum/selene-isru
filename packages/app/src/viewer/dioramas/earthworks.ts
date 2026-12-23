@@ -27,9 +27,9 @@ export interface BermOptions {
 const PROFILE = 9;
 const noise = new Simplex2(34);
 
-function regolithMat(): THREE.MeshStandardMaterial {
+function regolithMat(color = 0x7b7771): THREE.MeshStandardMaterial {
   const { normalMap, roughnessMap } = materialMaps("regolith");
-  return pbrMat(0x7b7771, {
+  return pbrMat(color, {
     normalMap, roughnessMap, roughness: 1, metalness: 0, normalScale: 0.5, envMapIntensity: 0.14
   });
 }
@@ -107,6 +107,72 @@ export class Berm {
       surfaceColors(this.mesh.geometry, impacts);
       copyUvToAo(this.mesh.geometry);
     }
+    this.mesh.geometry.computeBoundingSphere();
+  }
+}
+
+const HEAP_RINGS = 14;
+const HEAP_SPOKES = 48;
+
+/** Loose solids dropped from a stacker: a cone at its angle of repose, draped on the ground and reshaped in place. */
+export class Heap {
+  readonly mesh: THREE.Mesh;
+  private height = -1;
+
+  constructor(
+    private readonly center: THREE.Vector3,
+    private readonly slope: number,
+    private readonly sampleHeight: (x: number, z: number) => number
+  ) {
+    const count = (HEAP_RINGS + 1) * (HEAP_SPOKES + 1);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+    geo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+    const index: number[] = [];
+    for (let i = 0; i < HEAP_RINGS; i++) {
+      for (let j = 0; j < HEAP_SPOKES; j++) {
+        const a = i * (HEAP_SPOKES + 1) + j;
+        index.push(a, a + 1, a + HEAP_SPOKES + 1, a + 1, a + HEAP_SPOKES + 2, a + HEAP_SPOKES + 1);
+      }
+    }
+    geo.setIndex(index);
+    // Sized and sorted: finer and a shade darker than the ground it stands on.
+    this.mesh = new THREE.Mesh(geo, regolithMat(0x625e58));
+    this.mesh.name = "Tailings heap";
+    // Labels and flow arrows point at an asset's origin, so it stands under the crest.
+    this.mesh.position.copy(center);
+    this.mesh.castShadow = this.mesh.receiveShadow = true;
+    this.setHeight(1);
+  }
+
+  setHeight(height: number): void {
+    if (height === this.height) return;
+    this.height = height;
+    this.mesh.visible = height > 0;
+    if (!this.mesh.visible) return;
+    const { center, slope } = this;
+    const position = this.mesh.geometry.attributes.position as THREE.BufferAttribute;
+    const uv = this.mesh.geometry.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i <= HEAP_RINGS; i++) {
+      const s = i / HEAP_RINGS;
+      for (let j = 0; j <= HEAP_SPOKES; j++) {
+        const a = (j / HEAP_SPOKES) * Math.PI * 2;
+        // Lobes where the pile has slumped, growing toward the toe.
+        const lobe = 1 + 0.12 * s * noise.noise(Math.cos(a) * 1.7 + center.x, Math.sin(a) * 1.7 + center.z);
+        const reach = (height / slope) * s * lobe;
+        const x = center.x + Math.cos(a) * reach;
+        const z = center.z + Math.sin(a) * reach;
+        const grain = 0.045 * height * noise.noise(x * 1.4, z * 1.4) * (1 - s);
+        // A dropped cone's point is rounded, and its toe sinks so no edge floats over a terrain facet.
+        const crown = height * (1 - Math.hypot(s, 0.09)) / (1 - 0.09);
+        const y = this.sampleHeight(x, z) + (i === HEAP_RINGS ? -0.12 : Math.max(0, crown) + grain);
+        position.setXYZ(i * (HEAP_SPOKES + 1) + j, x - center.x, y - center.y, z - center.z);
+        uv.setXY(i * (HEAP_SPOKES + 1) + j, x / 240 + 0.5, 0.5 - z / 240);
+      }
+    }
+    position.needsUpdate = true;
+    uv.needsUpdate = true;
+    this.mesh.geometry.computeVertexNormals();
     this.mesh.geometry.computeBoundingSphere();
   }
 }

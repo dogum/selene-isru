@@ -287,7 +287,10 @@ Screenshots: [rail](screenshots/ilmenite/ilmenite-rail.png),
 - **Iron and tailings.** Credit the metallic iron, and bag or berm the
   tailings for shielding.
 - **A dedicated scene.** A beneficiation plant, fluidized-bed reactor, and
-  electrolyzer in place of the borrowed MRE model.
+  electrolyzer in place of the borrowed MRE model. *(Done: separation and
+  reduction have their own models, with a conveyor between them and a tailings
+  heap that holds a day's tailings. See
+  [the visual milestone](visual-milestone.md#ilmenite-plant).)*
 - **Basalt feed.** Eagle's crushed-basalt case (25 vol% ilmenite) needs
   crushing and grinding stages. *(v0.11: done, calibrated to Eagle's
   basalt-fed plant. See [`model-basalt-feed-v011.md`](model-basalt-feed-v011.md).)*

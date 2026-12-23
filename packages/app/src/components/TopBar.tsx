@@ -39,7 +39,7 @@ const POLAR_EQUIPMENT = [
   ["habitat", "Polar habitat"]
 ] as const;
 
-/** The site's equipment; the ilmenite plant borrows the reactor model and leaves the yard idle. */
+/** The site's equipment, which follows its layout and process. */
 function equipmentFor(site: string, reducesIlmenite: boolean, scene: PolarScene): ReadonlyArray<readonly [string, string]> {
   if (site === "polar") {
     if (scene === "crater") return POLAR_EQUIPMENT;
@@ -54,14 +54,17 @@ function equipmentFor(site: string, reducesIlmenite: boolean, scene: PolarScene)
     return EQUATORIAL_EQUIPMENT.map(([key, label]) => [key, key === "habitat" ? "Base camp" : key === "station" ? "Base power" : label] as const);
   }
   if (!reducesIlmenite) return EQUATORIAL_EQUIPMENT;
-  return EQUATORIAL_EQUIPMENT.map(([key, label]) =>
-    [key, key === "reactor" ? "Ilmenite plant" : key === "castingYard" ? "Casting yard (idle)" : label] as const
+  return EQUATORIAL_EQUIPMENT.flatMap(([key, label]): ReadonlyArray<readonly [string, string]> =>
+    key === "reactor"
+      ? [["separator", "Ilmenite separation"], [key, "Hydrogen reduction"]]
+      : [key === "castingYard" ? ["tailings", "Tailings yard"] : [key, label]]
   );
 }
 
 export function TopBar(): React.JSX.Element {
   const site = useStore((s) => s.params.site);
   const ridgeLocation = useStore((s) => s.params.ridgeLocation);
+  const equatorialProcess = useStore((s) => s.params.equatorialProcess);
   const workspaceMode = useStore((s) => s.workspaceMode);
   const enterAuthoredSite = useStore((s) => s.enterAuthoredSite);
   const enterCustomSite = useStore((s) => s.enterCustomSite);
@@ -81,7 +84,7 @@ export function TopBar(): React.JSX.Element {
           role="radio"
           aria-checked={workspaceMode === "authored" && site === "equatorial"}
           className={`site-btn ${workspaceMode === "authored" && site === "equatorial" ? "active" : ""}`}
-          onPointerEnter={() => prefetchSiteModels("equatorial")}
+          onPointerEnter={() => prefetchSiteModels("equatorial", null, equatorialProcess === "ilmenite")}
           onClick={() => enterAuthoredSite("equatorial")}
         >
           EQUATORIAL
