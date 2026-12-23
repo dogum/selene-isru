@@ -1,6 +1,6 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
 import { arrayDust } from "./dust";
-import { resolvePolarProfile } from "./siteProfile";
+import { polarLight, resolvePolarProfile } from "./siteProfile";
 import type {
   PolarProfileSummary,
   PowerStrategy,
@@ -623,9 +623,10 @@ export function siteCycleHours(params: SimParams, profile?: PolarProfileSummary)
       nightHours: PHYSICAL_CONSTANTS.tNight.value
     };
   }
-  const nightHours = profile?.longestReceiverOutageHours ?? params.polarLongestShadowHours;
+  const light = polarLight(params);
+  const nightHours = profile?.longestReceiverOutageHours ?? light.longestShadowHours;
   const fraction = profile === undefined
-    ? params.polarIlluminationFraction
+    ? light.fraction
     : profile.averageDeliveredFraction;
   const cycle = profile?.cycleHours ?? nightHours / (1 - fraction);
   const dayHours = Math.max(1e-6, cycle * fraction);

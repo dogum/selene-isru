@@ -67,5 +67,15 @@ regolith and reflection texture, Earth, sky, terrain apron, rock scatter,
 utility runs, operating effects and plant fittings from code under
 `packages/app/src/viewer/`. The runtime additions are generated in the app
 and are absent from the standalone Blender and GLB files. No external image,
-terrain tile, texture or mesh was added. The viewer source follows the
+texture or mesh was added. The viewer source follows the
 repository's MIT license.
+
+## Measured terrain
+
+| Field | Value |
+| --- | --- |
+| Files | `packages/app/src/assets/terrain/*.bin`, one per named Moon Base ridge |
+| Generator | `python/tools/ridge_sites.py` |
+| Origin | NASA LRO LOLA elevation: 5 m south pole sites (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and the 240 m polar map LDEM_75S_240M (NASA PDS) |
+| Changes | Cropped, turned, re-sampled, and compressed with distance for the scene |
+| Terms | US government work, no copyright in the United States; credit NASA / GSFC / LOLA Science Team |

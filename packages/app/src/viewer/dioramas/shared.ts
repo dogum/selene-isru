@@ -704,6 +704,8 @@ export interface TerrainOpts {
   /** extra carve applied after noise: return height delta for (x, z) */
   carve?: (x: number, z: number, h: number) => number;
   noiseAmp?: number;
+  /** measured ground beyond the 240 m square, in place of illustrative ranges */
+  horizon?: (x: number, z: number) => number;
   noiseScale?: number;
   /** plane subdivisions per side (quality-driven) */
   segments?: number;
@@ -766,7 +768,7 @@ export function makeTerrain(opts: TerrainOpts = {}): THREE.Mesh {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   mesh.castShadow = true;
-  const outer = makeHorizonGeometry(geo);
+  const outer = makeHorizonGeometry(geo, opts.horizon);
   copyUvToAo(outer);
   const horizon = new THREE.Mesh(outer, mat);
   horizon.name = "Outer crater rims";

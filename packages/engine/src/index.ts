@@ -76,7 +76,7 @@ export { launchMassPerMissionKg, payloadPerMissionKg } from "./modules/logistics
 export { refuelTimeline, sortiePropellantKg } from "./modules/refuel";
 export type { RefuelSource, RefuelTimelinePoint, SortiePropellant } from "./modules/refuel";
 export type { BraytonCycle, CableDesign } from "./modules/power";
-export type { CableForm, FissionConverter, FissionSiting, PadMethod } from "./types";
+export type { CableForm, FissionConverter, FissionSiting, PadMethod, RidgeLocation } from "./types";
 export {
   beamCapture,
   beamEfficiency,
@@ -116,7 +116,7 @@ export { arrayDust, landingDustMgCm2 } from "./modules/dust";
 export { landingPadDesign } from "./modules/landingPads";
 export { habitatCoverKg, landingZoneGeometry } from "./modules/sitePrep";
 export { sabatierKp } from "./modules/sabatier";
-export { resolvePolarProfile, samplePolarProfile } from "./modules/siteProfile";
+export { polarLight, resolvePolarProfile, samplePolarProfile, RIDGE_SUNLIGHT } from "./modules/siteProfile";
 export { secSubDeliveredJPerKg, secSubJPerKg } from "./modules/thermal";
 export type {
   CampaignResult,

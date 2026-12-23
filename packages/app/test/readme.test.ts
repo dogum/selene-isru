@@ -26,6 +26,10 @@ describe("README", () => {
     ]) {
       expect(readme).toContain(claim);
     }
+    const leibnitz = run({ site: "ridge", ridgeLocation: "leibnitz-beta" });
+    const sunlit = (result: typeof ridge) => `${Math.round(result.power.siteProfile.averageIllumination * 100)}%`;
+    expect(readme).toContain(`is sunlit ${sunlit(ridge)} of the time`);
+    expect(readme).toContain(`${sunlit(leibnitz)}, so the same solar plant weighs ${tonnes(ridge.power.solarMassKg)} on one and ${tonnes(leibnitz.power.solarMassKg)} on the other`);
     expect(ilmenite.logistics.nMissions).toBe(2);
     const blocked = (params: Partial<SimParams>) => Math.round((1 - run(params).power.arrayDustTransmittance) * 100);
     expect(readme).toContain(`block ${blocked({ nDustLandingsPerYear: 2, dArrayLandingKm: 1 })}% of an array's light`);

@@ -28,7 +28,14 @@ describe("Moon Base (v0.38)", () => {
     for (const hidden of ["oxygen-process", "extraction-sub", "propellant", "sabatier"]) expect(groups).not.toContain(hidden);
     const power = GROUPS.find((group) => group.id === "power")!;
     const shown = railParamsForGroup(power, ridge).map((def) => def.key);
-    expect(shown).toEqual(expect.arrayContaining(["outpostLoadKw", "polarIlluminationFraction", "polarLongestShadowHours"]));
+    expect(shown).toContain("outpostLoadKw");
+    // A named ridge brings its own light; a generic one takes it from the rail.
+    for (const key of ["polarIlluminationFraction", "polarLongestShadowHours"] as const) {
+      expect(shown).not.toContain(key);
+      expect(inputActivity(ridge, key).activity).toBe("no-effect");
+      expect(railParamsForGroup(power, { ...ridge, ridgeLocation: "manual" }).map((def) => def.key)).toContain(key);
+      expect(railParamsForGroup(power, { ...ridge, site: "polar" }).map((def) => def.key)).toContain(key);
+    }
     expect(shown).not.toContain("kLaserKgPerKw");
     expect(railModeParamsForGroup(power, ridge)).toContain("polarProfileMode");
     expect(railParamsForGroup(power, DEFAULTS).map((def) => def.key)).not.toContain("outpostLoadKw");

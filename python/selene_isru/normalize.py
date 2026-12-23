@@ -4,6 +4,7 @@ import math
 from typing import Any
 
 from .constants import DEFAULTS, PARAM_META
+from .modules.site_profile import RIDGE_SUNLIGHT
 
 
 def normalize_params(input_params: dict[str, Any] | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -74,6 +75,7 @@ def normalize_params(input_params: dict[str, Any] | None = None) -> tuple[dict[s
             "equatorialProcess": {"mre", "ilmenite"},
             "ilmFeed": {"soil", "basalt"},
             "fissionConverter": {"brayton", "stirling", "thermoelectric"},
+            "ridgeLocation": {"manual", *RIDGE_SUNLIGHT},
             "fissionSiting": {"surface", "berm", "buried"},
             "cableForm": {"dc", "ac"},
             "powerStrings": {"4x25", "2x50", "4x50", "2x100", "3x50", "1x100"},

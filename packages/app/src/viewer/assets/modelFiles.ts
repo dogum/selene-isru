@@ -1,3 +1,4 @@
+import type { MeasuredRidge } from "../../lib/ridgeSites";
 import type { SiteMode } from "../../lib/sites";
 import castingYard from "../../assets/models/casting-yard.glb?url";
 import cryogenicFarm from "../../assets/models/cryogenic-farm.glb?url";
@@ -14,6 +15,12 @@ import polarPowerTowers from "../../assets/models/polar-power-towers.glb?url";
 import powerHub from "../../assets/models/power-hub.glb?url";
 import receiverPlant from "../../assets/models/receiver-plant.glb?url";
 import sublimationCamp from "../../assets/models/sublimation-camp.glb?url";
+import connectingRidge from "../../assets/terrain/connecting-ridge.bin?url";
+import shackletonRim from "../../assets/terrain/shackleton-rim.bin?url";
+import peakNearShackleton from "../../assets/terrain/peak-near-shackleton.bin?url";
+import deGerlacheRim from "../../assets/terrain/de-gerlache-rim.bin?url";
+import leibnitzBeta from "../../assets/terrain/leibnitz-beta.bin?url";
+import malapertMassif from "../../assets/terrain/malapert-massif.bin?url";
 
 /** Hero equipment files. No Three.js here, so the shell can start downloads. */
 export const MODEL_URLS = {
@@ -59,6 +66,16 @@ export const SITE_MODELS: Record<SiteMode, readonly string[]> = {
   ]
 };
 
+/** NASA elevation around each named ridge, written by python/tools/ridge_sites.py. */
+export const TERRAIN_URLS: Record<MeasuredRidge, string> = {
+  "connecting-ridge": connectingRidge,
+  "shackleton-rim": shackletonRim,
+  "peak-near-shackleton": peakNearShackleton,
+  "de-gerlache-rim": deGerlacheRim,
+  "leibnitz-beta": leibnitzBeta,
+  "malapert-massif": malapertMassif
+};
+
 const files = new Map<string, Promise<ArrayBuffer>>();
 
 /**
@@ -82,8 +99,8 @@ export function modelBytes(url: string): Promise<ArrayBuffer> {
 }
 
 /** Starts a site's downloads before its scene exists to ask for them. */
-export function prefetchSiteModels(site: SiteMode): void {
-  for (const url of SITE_MODELS[site]) {
+export function prefetchSiteModels(site: SiteMode, ridge: MeasuredRidge | null = null): void {
+  for (const url of ridge === null ? SITE_MODELS[site] : [TERRAIN_URLS[ridge], ...SITE_MODELS[site]]) {
     // The scene asks again and reports the failure if there is one.
     modelBytes(url).catch(() => undefined);
   }

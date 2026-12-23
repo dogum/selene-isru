@@ -19,6 +19,7 @@ from selene_isru import (  # noqa: E402
     simulate_timeseries,
     size_to_demand,
 )
+from selene_isru.modules.site_profile import RIDGE_SUNLIGHT  # noqa: E402
 from selene_isru.normalize import normalize_params  # noqa: E402
 
 OUT_PATH = ROOT / "packages" / "engine" / "test" / "golden_vectors.json"
@@ -77,6 +78,8 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["equatorialProcess"] = "ilmenite" if i % 4 == 2 else "mre"
         params["ilmFeed"] = "basalt" if i % 8 == 6 else "soil"
         params["fissionConverter"] = "stirling" if i % 6 == 4 else "thermoelectric" if i % 11 == 7 else "brayton"
+        ridges = ["manual", *RIDGE_SUNLIGHT]
+        params["ridgeLocation"] = ridges[(i // 7) % len(ridges)]
         params["fissionSiting"] = "buried" if i % 7 == 3 else "berm" if i % 7 == 5 else "surface"
         params["cableForm"] = "dc" if i % 5 == 2 else "ac"
         params["sitePrepTiming"] = "alongside" if i % 3 == 1 else "before"
@@ -113,6 +116,7 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("ridge-imported-profile", {"site": "ridge", "polarProfileMode": "profile", "polarProfileData": imported_profile}))
     scenarios.append(("ridge-no-outpost-clps", {"site": "ridge", "outpostLoadKw": 0, "targetKgPerDay": 10, "landerPayloadKg": 2000}))
     scenarios.append(("ridge-shared-refuel", {"site": "ridge", "refuelDemand": "lander", "landerPayloadKg": 8000, "deploymentManifest": "shared"}))
+    scenarios.append(("ridge-manual-light", {"site": "ridge", "ridgeLocation": "manual"}))
     # Campaign ledger: multi-lander deployment, and a pilot charged by mass share.
     scenarios.append(("equatorial-campaign-multi-lander", {"targetKgPerDay": 10000, "landingsPerYear": 2}))
     scenarios.append(("polar-campaign-shared-pilot", {"site": "polar", "targetKgPerDay": 10, "deploymentManifest": "shared"}))

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CASE_SCHEMA, CASE_VERSION } from "../src/analysis/caseExport";
 import { previewStudyExport } from "../src/analysis/studyExport";
 import { upgradeLegacyParams } from "../src/lib/legacyParams";
-import { parseParams } from "../src/lib/url";
+import { parseParams, serializeParams } from "../src/lib/url";
 
 // What a library case saved before v0.9 holds: every input, the retired ones included.
 function savedBeforeV09(params: Partial<SimParams>, legacy: Record<string, number> = {}): Record<string, unknown> {
@@ -79,6 +79,18 @@ describe("inputs renamed or retired in v0.9", () => {
       eMining: 50_000
     });
     expect(parseParams("kExcFleet=12&eIlmMining=50000&targetKgPerDay=500")).toEqual({ targetKgPerDay: 500 });
+  });
+
+  it("keeps the sunlight a Moon Base case was saved with before it had a location", () => {
+    const { ridgeLocation: _new, ...saved } = { ...DEFAULTS, site: "ridge" as const, polarIlluminationFraction: 0.85 };
+    expect(upgradeLegacyParams(saved)).toEqual({ ...saved, ridgeLocation: "manual" });
+    expect(parseParams("site=ridge&polarLongestShadowHours=24")).toMatchObject({ ridgeLocation: "manual", polarLongestShadowHours: 24 });
+    // A link that set no sunlight takes the new default, as any unset input does.
+    expect(parseParams("site=ridge")).toEqual({ site: "ridge" });
+    // A new link says which light it means, even when the hand-set values are idle.
+    const idle = { ...DEFAULTS, site: "ridge" as const, polarIlluminationFraction: 0.85 };
+    expect(parseParams(serializeParams(idle))).toEqual({ site: "ridge", ridgeLocation: "connecting-ridge", polarIlluminationFraction: 0.85 });
+    expect(upgradeLegacyParams({ ...saved, site: "polar" })).not.toHaveProperty("ridgeLocation");
   });
 
   it("upgrades study and case files", () => {

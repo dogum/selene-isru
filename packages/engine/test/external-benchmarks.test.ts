@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorEarthworkKg, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
+import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorEarthworkKg, RIDGE_SUNLIGHT, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -66,6 +66,19 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const expected = benchmark("connecting-ridge-best-site").expected as Record<string, number>;
     expect(DEFAULTS.polarLongestShadowHours).toBeLessThanOrEqual(expected.longestDarknessDaysMax! * 24);
     expect(DEFAULTS.polarIlluminationFraction).toBeLessThan(expected.illuminationFraction2m!);
+  });
+
+  test("named ridges sit above NASA's ground map and below the best mast site", () => {
+    const ground = benchmark("mazarico-2011-ridge-sunlight").expected as Record<string, number>;
+    const best = benchmark("connecting-ridge-best-site").expected as Record<string, number>;
+    expect(Object.keys(ground).sort()).toEqual(Object.keys(RIDGE_SUNLIGHT).sort());
+    for (const [ridge, light] of Object.entries(RIDGE_SUNLIGHT)) {
+      const gain = light.fraction - ground[ridge]!;
+      expect(gain, ridge).toBeGreaterThan(0.05);
+      expect(gain, ridge).toBeLessThan(0.12);
+      expect(light.fraction, ridge).toBeLessThan(best.illuminationFraction10m!);
+    }
+    expect(RIDGE_SUNLIGHT["connecting-ridge"].longestShadowHours).toBeLessThanOrEqual(best.longestDarknessDaysMax! * 24);
   });
 
   test("polar extraction calibration reproduces the NASA baseline case", () => {

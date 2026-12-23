@@ -40,6 +40,7 @@ The table counts index entries divided by three before visibility filtering. All
 
 ### Terrain, motion and interpretation
 
+- Since [v0.39](model-ridge-sites-v039.md) the Moon Base's named ridges stand on NASA laser altimetry instead of the generated ground described here.
 - The 240 m build surface meets a stitched terrain apron and a distant ring of ridges. The outer surface is excluded from design picking. Fractured scatter, small impact rims, local grades, regolith grain and polar cliff outcrops use deterministic procedural geometry or textures.
 - Earth moves with the eye to keep its apparent size stable. Stars appear only in dark lighting. Planner hides the sky. Earth, geology and bright-mode fill are illustrative artwork. The scene does not use an orbital ephemeris or a surveyed elevation map.
 - The authored sites add cable supports, inclined slag transport, cooling racks, landing sectors, tank vents and mission markers. The receiver beam meets the offset aperture. Dust follows ballistic paths and vapor uses soft points to avoid opaque ambient-occlusion squares.
@@ -163,6 +164,6 @@ Custom Site release evidence is in [its performance record](performance/custom-s
 
 - Equipment remains a meter-scaled engineering illustration, not fabrication CAD or a pressure-vessel/thermal/structural validation. Existing nominal planner footprints and animated tool reach are not identical physical envelopes.
 - Planner ports and displayed flow arcs are semantic, footprint-relative connection markers. This pass adds plausible local plumbing but does not silently reinterpret the graph as a fully routed piping design.
-- Terrain is deterministic procedural geology, not a surveyed lunar DEM. Earth, stars, glow, flow particles, beamed-power graphics and friendly fill are presentation aids; visible stars and beams are not exposure-accurate lunar photography or vacuum-scattering predictions.
+- Terrain is deterministic procedural geology, not a surveyed lunar DEM, except at the Moon Base's named ridges (v0.39). Earth, stars, glow, flow particles, beamed-power graphics and friendly fill are presentation aids; visible stars and beams are not exposure-accurate lunar photography or vacuum-scattering predictions.
 - Finite real-time shadow-map resolution still produces occasional bands/faceting at close range. Tiny details are deliberately omitted and no new LOD system was added. Wider site framing cannot make every machine legible simultaneously on a phone.
 - The existing Custom Site smoke script does not inject a forced WebGL context loss. Automated tests and production browser smoke checks do not replace a real-device cross-browser/GPU matrix.

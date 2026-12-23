@@ -18,6 +18,7 @@ import { formatQtyProse, formatQtyText } from "../lib/format";
 import { canonicalProfileJson, parseSiteProfileText, SAMPLE_POLAR_PROFILE } from "../lib/siteProfile";
 import { useStore } from "../state/store";
 import { ParamRow } from "./ParamRow";
+import { MEASURED_RIDGES, RIDGE_NAMES, ridgeLightText, ridgePosition } from "../lib/ridgeSites";
 import { hasPolarLight, minesSoil } from "../lib/sites";
 
 interface WarnInfo {
@@ -52,18 +53,18 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
 
-  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear } = params;
+  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation } = params;
   // Custom Site plans the MRE plant only, so its rail has no process switch.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
   const groups = useMemo(() => {
-    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear };
+    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
       .filter((group) => !(customWorkspace && group.id === "oxygen-process"))
       .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams) }));
-  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, customWorkspace, streamKey]);
+  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.
@@ -250,6 +251,7 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
       </div>
       {open && !gatedOff && (
         <div className="rail-group-body">
+          {group.id === "mission" && site === "ridge" && showMode("ridgeLocation") && <RidgeLocationControls />}
           {group.id === "oxygen-process" && (showMode("equatorialProcess") || showMode("ilmFeed")) && (
             <OxygenProcessControls process={showMode("equatorialProcess")} feed={showMode("ilmFeed")} />
           )}
@@ -285,6 +287,34 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
         </div>
       )}
     </section>
+  );
+}
+
+function RidgeLocationControls(): React.JSX.Element {
+  const location = useStore((s) => s.params.ridgeLocation);
+  const imported = useStore((s) => s.params.polarProfileMode === "profile");
+  const setParam = useStore((s) => s.setParam);
+
+  return (
+    <div className="rail-mode-grid">
+      <label>
+        <span>LOCATION</span>
+        <select value={location} onChange={(event) => setParam("ridgeLocation", event.target.value as typeof location)}>
+          {MEASURED_RIDGES.map((ridge) => (
+            <option key={ridge} value={ridge}>{RIDGE_NAMES[ridge].toUpperCase()}</option>
+          ))}
+          <option value="manual">GENERIC RIDGE, SUNLIGHT BY HAND</option>
+        </select>
+      </label>
+      {location === "manual" ? (
+        <p className="rail-mode-note">An illustrated ridge, not a real place. Set its sunlight under Power.</p>
+      ) : (
+        <p className="rail-mode-note">
+          {ridgePosition(location)}: {imported ? "sunlight from the imported profile" : ridgeLightText(location)}. The
+          ground and skyline are NASA laser altimetry (LOLA). Detail finer than 5 m is generated.
+        </p>
+      )}
+    </div>
   );
 }
 

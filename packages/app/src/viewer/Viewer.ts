@@ -61,7 +61,9 @@ import {
 import { frameEquipment } from "./framing";
 import { Sky } from "./sky";
 import { TweenManager } from "./tween";
+import { loadTerrain, terrainFor } from "./dioramas/measuredTerrain";
 import { RidgeDiorama } from "./dioramas/ridge";
+import { measuredRidge, type MeasuredRidge } from "../lib/ridgeSites";
 import { ridgeSunElevationRad, sunAzimuthRad } from "./bindings";
 import { SITE_NAMES } from "../lib/sites";
 
@@ -280,6 +282,8 @@ export class Viewer {
   private customEnvironment: SiteEnvironment = "equatorial";
   private customViewMode: SiteViewMode = "planner";
   private activeSite: SiteMode | null = null;
+  /** the measured ridge the current scene was built on */
+  private activeRidge: MeasuredRidge | null = null;
   private customDesign: SiteDesignDocument | null = null;
   private customEvaluation: SiteDesignEvaluation | null = null;
   private customPlacementKind: string | null = null;
@@ -639,10 +643,18 @@ export class Viewer {
       ? this.customEnvironment
       : result.site;
 
-    if (this.activeSite === null || this.diorama === null) {
+    const ridge = this.workspaceMode === "custom" ? null : measuredRidge(params);
+    if (ridge !== null && terrainFor(ridge) === undefined) {
+      // Keep what is on screen until the ridge's elevation arrives.
+      void loadTerrain(ridge).then(() => {
+        if (!this.disposed && this.lastResult !== null && this.lastParams !== null) {
+          this.apply(this.lastResult, this.lastParams);
+        }
+      });
+    } else if (this.activeSite === null || this.diorama === null) {
       this.buildSite(desiredSite);
       this.applyToDiorama(result, params, true);
-    } else if (desiredSite !== this.activeSite && !this.transitioning) {
+    } else if ((desiredSite !== this.activeSite || ridge !== this.activeRidge) && !this.transitioning) {
       this.siteTransition(desiredSite);
     } else {
       this.applyToDiorama(result, params, false);
@@ -856,6 +868,7 @@ export class Viewer {
 
   private buildSite(site: SiteMode): void {
     this.activeSite = site;
+    this.activeRidge = site === "ridge" && this.lastParams !== null ? measuredRidge(this.lastParams) : null;
     this.setHoveredAsset(null);
     this.removeOutline("selection");
     if (this.diorama !== null) {
@@ -895,8 +908,7 @@ export class Viewer {
       custom.setPlannerMode(this.customViewMode === "planner");
       this.diorama = custom;
     } else if (site !== "polar") {
-      const SoilDiorama = site === "ridge" ? RidgeDiorama : EquatorialDiorama;
-      const soil = new SoilDiorama(this.quality, () => {
+      const onAssetReady = (): void => {
         if (this.diorama !== soil || this.disposed) {
           return;
         }
@@ -906,7 +918,10 @@ export class Viewer {
         this.refreshSelectionOutline();
         this.markAssetReady(site);
         this.wake();
-      });
+      };
+      const soil: EquatorialDiorama = site === "ridge"
+        ? new RidgeDiorama(this.quality, onAssetReady, this.activeRidge === null ? null : terrainFor(this.activeRidge) ?? null)
+        : new EquatorialDiorama(this.quality, onAssetReady);
       this.diorama = soil;
     } else {
       const polar = new PolarDiorama(this.quality, () => {
@@ -1063,6 +1078,10 @@ export class Viewer {
           },
           () => {
             this.transitioning = false;
+            // A site or ridge picked during the fade still has to be shown.
+            if (this.lastResult !== null && this.lastParams !== null) {
+              this.apply(this.lastResult, this.lastParams);
+            }
           }
         );
       }

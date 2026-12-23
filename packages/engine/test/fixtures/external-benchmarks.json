@@ -63,6 +63,16 @@
       "modelSimplification": "Documentation anchor only; not applied as the default because it is site-specific"
     },
     {
+      "id": "mazarico-2011-ridge-sunlight",
+      "kind": "cross-check",
+      "quantity": "average Sun visibility at ground level at each named ridge's building spot",
+      "expected": {"connecting-ridge": 0.818, "shackleton-rim": 0.793, "peak-near-shackleton": 0.795, "de-gerlache-rim": 0.772, "leibnitz-beta": 0.716, "malapert-massif": 0.735},
+      "source": "NASA Goddard average-visibility map AVGVISIB_85S_060M_201608 (Mazarico et al. 2011, Icarus 211, 1066-1081)",
+      "sourceUrl": "https://pgda.gsfc.nasa.gov/products/69",
+      "sourceLocator": "60 m map read at the coordinates python/tools/ridge_sites.py prints",
+      "modelSimplification": "The map is for the ground and the engine's values are for a 10 m mast, so the engine should sit a few points above it and below the ridge's best published mast site"
+    },
+    {
       "id": "connecting-ridge-best-site",
       "kind": "documentation-only",
       "quantity": "best-site illumination and longest darkness on the Shackleton-de Gerlache ridge",

@@ -22,6 +22,10 @@ between.
 > planned scales, not NASA's designs. TypeScript/Python parity proves the two
 > implementations agree, not that the answer is right.
 
+> Since [v0.39](model-ridge-sites-v039.md) the Moon Base stands on a named ridge with its
+> own sunlight, and Phase 1 runs on solar there. The table below is the generic ridge
+> (`ridgeLocation=manual`), which still gives these numbers.
+
 ## The three phases
 
 Highlands regolith in each:
@@ -80,7 +84,7 @@ differences favour fission, so treat a close call as leaning solar.
 ## What stays out
 
 - The camp itself: habitats, rovers, suits, supplies, and crew landers.
-- Where on the ridge. NASA's candidate regions differ in light and shadow; the
+- Where on the ridge (done in [v0.39](model-ridge-sites-v039.md)). NASA's candidate regions differ in light and shadow; the
   defaults are the polar site's Shackleton-rim study values.
 - A ridge's own surface temperature. Soil enters the melt, and the tanks see the
   ground, at the same input temperatures as at the other sites.

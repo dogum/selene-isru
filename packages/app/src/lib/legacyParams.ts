@@ -36,16 +36,26 @@
  * efficiency, so `rpBrayton` (a held pressure ratio) is an outcome, not an
  * input. It is dropped and the case takes the optimum, which at the default
  * temperatures gives the same 26.3%.
+ *
+ * v0.39 gives the Moon Base a location whose sunlight replaces the two
+ * sunlight inputs. A Moon Base case that sets either one and names no
+ * location was saved on hand-set sunlight, so it becomes "manual".
  */
 const RENAMED: Readonly<Record<string, string>> = {
   eIlmMining: "eMining"
 };
 const RETIRED: readonly string[] = ["kExcFleet", "fIlmConversion", "kIlmReactorMass", "kMiningMass", "kIlmMiningMass", "alphaSpecific", "etaMech", "rpBrayton"];
 
+/** Whether a record sets the polar sunlight inputs. */
+export function setsPolarLight(raw: object): boolean {
+  return "polarIlluminationFraction" in raw || "polarLongestShadowHours" in raw;
+}
+
 export function upgradeLegacyParams<T extends object>(raw: T): T {
   const renamed = Object.keys(RENAMED).filter((key) => key in raw);
   const retired = RETIRED.filter((key) => key in raw);
-  if (renamed.length === 0 && retired.length === 0) return raw;
+  const unplaced = "site" in raw && raw.site === "ridge" && !("ridgeLocation" in raw) && setsPolarLight(raw);
+  if (renamed.length === 0 && retired.length === 0 && !unplaced) return raw;
   const next = { ...raw } as Record<string, unknown>;
   const ilmenite = next.equatorialProcess === "ilmenite" && next.site !== "polar" && next.site !== "ridge";
   for (const key of renamed) {
@@ -53,5 +63,6 @@ export function upgradeLegacyParams<T extends object>(raw: T): T {
     delete next[key];
   }
   for (const key of retired) delete next[key];
+  if (unplaced) next.ridgeLocation = "manual";
   return next as T;
 }

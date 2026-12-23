@@ -461,6 +461,90 @@
     "description": "Approximate lunar night duration",
     "source": "lunar synodic period"
   },
+  "fSunConnectingRidge": {
+    "value": 0.9258,
+    "unit": "1",
+    "kind": "physical",
+    "description": "Connecting ridge, 89.45°S 222.8°E: average share of the Sun's disc seen from 10 m up",
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+  },
+  "hDarkConnectingRidge": {
+    "value": 101,
+    "unit": "h",
+    "kind": "physical",
+    "description": "Connecting ridge, 89.45°S 222.8°E: longest spell with less than half the Sun's disc in sight from 10 m up",
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+  },
+  "fSunShackletonRim": {
+    "value": 0.8645,
+    "unit": "1",
+    "kind": "physical",
+    "description": "Shackleton rim, 89.78°S 204.1°E: average share of the Sun's disc seen from 10 m up",
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+  },
+  "hDarkShackletonRim": {
+    "value": 68,
+    "unit": "h",
+    "kind": "physical",
+    "description": "Shackleton rim, 89.78°S 204.1°E: longest spell with less than half the Sun's disc in sight from 10 m up",
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+  },
+  "fSunPeakNearShackleton": {
+    "value": 0.8498,
+    "unit": "1",
+    "kind": "physical",
+    "description": "Peak near Shackleton, 88.81°S 123.8°E: average share of the Sun's disc seen from 10 m up",
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+  },
+  "hDarkPeakNearShackleton": {
+    "value": 186,
+    "unit": "h",
+    "kind": "physical",
+    "description": "Peak near Shackleton, 88.81°S 123.8°E: longest spell with less than half the Sun's disc in sight from 10 m up",
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+  },
+  "fSunDeGerlacheRim": {
+    "value": 0.8408,
+    "unit": "1",
+    "kind": "physical",
+    "description": "de Gerlache rim, 88.67°S 291.6°E: average share of the Sun's disc seen from 10 m up",
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+  },
+  "hDarkDeGerlacheRim": {
+    "value": 148,
+    "unit": "h",
+    "kind": "physical",
+    "description": "de Gerlache rim, 88.67°S 291.6°E: longest spell with less than half the Sun's disc in sight from 10 m up",
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+  },
+  "fSunLeibnitzBeta": {
+    "value": 0.7841,
+    "unit": "1",
+    "kind": "physical",
+    "description": "Leibnitz beta plateau, 85.41°S 31.7°E: average share of the Sun's disc seen from 10 m up",
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+  },
+  "hDarkLeibnitzBeta": {
+    "value": 309,
+    "unit": "h",
+    "kind": "physical",
+    "description": "Leibnitz beta plateau, 85.41°S 31.7°E: longest spell with less than half the Sun's disc in sight from 10 m up",
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+  },
+  "fSunMalapertMassif": {
+    "value": 0.8216,
+    "unit": "1",
+    "kind": "physical",
+    "description": "Malapert massif, 85.97°S 357.7°E: average share of the Sun's disc seen from 10 m up",
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+  },
+  "hDarkMalapertMassif": {
+    "value": 280,
+    "unit": "h",
+    "kind": "physical",
+    "description": "Malapert massif, 85.97°S 357.7°E: longest spell with less than half the Sun's disc in sight from 10 m up",
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+  },
   "site": {
     "value": "equatorial",
     "unit": "mode",
@@ -1428,6 +1512,14 @@
     "group": "cryo",
     "description": "Methane liquefier mass",
     "source": "derived from Kleinhenz & Paz 2017, An ISRU Propellant Production System for a Fully Fueled Mars Ascent Vehicle, AIAA 2017-0423 (NTRS 20170001421), Fig. 10A: CH4 liquefaction about 50 kg for 6,978 kg of methane in 480 days, margins included"
+  },
+  "ridgeLocation": {
+    "value": "connecting-ridge",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "global",
+    "description": "Moon Base location: a named south polar ridge with its own sunlight, or sunlight set by hand",
+    "source": "model switch; NASA LOLA south pole sites (Barker et al. 2021, doi:10.1016/j.pss.2020.105119)"
   },
   "polarIlluminationFraction": {
     "value": 0.71,

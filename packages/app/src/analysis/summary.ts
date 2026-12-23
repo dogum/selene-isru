@@ -1,5 +1,6 @@
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { formatQtyProse } from "../lib/format";
+import { measuredRidge, RIDGE_NAMES } from "../lib/ridgeSites";
 
 type Stream = SimResult["cryo"]["inventories"][number]["stream"];
 
@@ -68,6 +69,7 @@ export function perKgBasis(params: SimParams, result: SimResult): string {
  * number is an engine output.
  */
 export function caseSummary(params: SimParams, result: SimResult): string {
+  const ridge = measuredRidge(params);
   const plant =
     params.site === "polar"
       ? params.enableSabatier
@@ -78,7 +80,7 @@ export function caseSummary(params: SimParams, result: SimResult): string {
       : result.ilmenite !== null
         ? `Equatorial ilmenite-reduction plant mining ${formatQtyProse(result.ilmenite.soilKgPerDay, "kg/day")} of ${params.ilmFeed === "basalt" ? "high-Ti basalt layer" : "soil"}`
         : params.site === "ridge"
-          ? "Moon Base molten-regolith plant"
+          ? `Moon Base molten-regolith plant${ridge === null ? "" : ` at ${RIDGE_NAMES[ridge]}`}`
           : "Equatorial molten-regolith plant";
   const named = [...deliveredInventories(result)]
     .sort((a, b) => b.rateKgPerDay - a.rateKgPerDay)

@@ -1,5 +1,29 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
-import type { PolarProfilePoint, PolarProfileSummary, SimParams, Warning } from "../types";
+import type { PolarProfilePoint, PolarProfileSummary, RidgeLocation, SimParams, Warning } from "../types";
+
+/** Average sunlight [1] and longest shadow [h] a mast sees at each named ridge. */
+export const RIDGE_SUNLIGHT: Record<Exclude<RidgeLocation, "manual">, PolarLight> = {
+  "connecting-ridge": { fraction: PHYSICAL_CONSTANTS.fSunConnectingRidge.value, longestShadowHours: PHYSICAL_CONSTANTS.hDarkConnectingRidge.value },
+  "shackleton-rim": { fraction: PHYSICAL_CONSTANTS.fSunShackletonRim.value, longestShadowHours: PHYSICAL_CONSTANTS.hDarkShackletonRim.value },
+  "peak-near-shackleton": { fraction: PHYSICAL_CONSTANTS.fSunPeakNearShackleton.value, longestShadowHours: PHYSICAL_CONSTANTS.hDarkPeakNearShackleton.value },
+  "de-gerlache-rim": { fraction: PHYSICAL_CONSTANTS.fSunDeGerlacheRim.value, longestShadowHours: PHYSICAL_CONSTANTS.hDarkDeGerlacheRim.value },
+  "leibnitz-beta": { fraction: PHYSICAL_CONSTANTS.fSunLeibnitzBeta.value, longestShadowHours: PHYSICAL_CONSTANTS.hDarkLeibnitzBeta.value },
+  "malapert-massif": { fraction: PHYSICAL_CONSTANTS.fSunMalapertMassif.value, longestShadowHours: PHYSICAL_CONSTANTS.hDarkMalapertMassif.value },
+};
+
+export interface PolarLight {
+  /** [1] */
+  fraction: number;
+  /** [h] */
+  longestShadowHours: number;
+}
+
+/** The light a polar site runs on when no profile is imported: a named ridge's own, or the two inputs. */
+export function polarLight(params: SimParams): PolarLight {
+  return params.site === "ridge" && params.ridgeLocation !== "manual"
+    ? RIDGE_SUNLIGHT[params.ridgeLocation]
+    : { fraction: params.polarIlluminationFraction, longestShadowHours: params.polarLongestShadowHours };
+}
 
 interface ImportedProfile {
   version?: number;
@@ -19,8 +43,8 @@ export interface SiteProfileResult {
 
 function scalarProfile(params: SimParams): PolarProfileSummary {
   const equatorial = params.site === "equatorial";
-  const shadow = equatorial ? PHYSICAL_CONSTANTS.tNight.value : params.polarLongestShadowHours;
-  const fraction = equatorial ? 0.5 : params.polarIlluminationFraction;
+  const light = equatorial ? { fraction: 0.5, longestShadowHours: PHYSICAL_CONSTANTS.tNight.value } : polarLight(params);
+  const { fraction, longestShadowHours: shadow } = light;
   const day = shadow * fraction / (1 - fraction);
   const cycle = day + shadow;
   const transition = Math.min(1e-6, shadow / 1000);

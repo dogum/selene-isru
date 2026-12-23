@@ -123,7 +123,11 @@ function rangeHeight(x: number, z: number, radius: number): number {
 /** Extend the exact square boundary into concentric mountain belts. Each
  * tier uses one additional draw. The first band joins two grid edges to each
  * mountain edge. Logarithmic spacing keeps triangles compact at every range. */
-export function makeHorizonGeometry(ground: THREE.PlaneGeometry): THREE.BufferGeometry {
+export function makeHorizonGeometry(
+  ground: THREE.PlaneGeometry,
+  /** measured ground beyond the square; without it the ranges are illustrative */
+  measured?: (x: number, z: number) => number
+): THREE.BufferGeometry {
   const sides = ground.parameters.widthSegments;
   const columns = 2 * sides;
   const rings = Math.max(10, Math.round(sides * 0.27));
@@ -166,11 +170,11 @@ export function makeHorizonGeometry(ground: THREE.PlaneGeometry): THREE.BufferGe
       const a = angle + (jitter ? 0.86 * relief.noise(i * 0.73, j * 0.96) / columns : 0);
       const r = base * (996 / base) ** t;
       const x = r * Math.cos(a), z = r * Math.sin(a);
-      const y = rangeHeight(x, z, r);
+      const y = measured?.(x, z) ?? lerp(py, rangeHeight(x, z, r), smoothstep(r - base, 0, 46)) - 24 * smoothstep(r, 867, 996);
       const u = startRow + j * columns + i;
       const v = startRow + j * columns + next;
       points[u * 3] = x;
-      points[u * 3 + 1] = lerp(py, y, smoothstep(r - base, 0, 46)) - 24 * smoothstep(r, 867, 996);
+      points[u * 3 + 1] = y;
       points[u * 3 + 2] = z;
       if (j === 0) {
         tri(2 * i, 2 * i + 1, u);

@@ -28,6 +28,7 @@ from selene_isru import (
     shield_mass_kg,
     simulate,
 )
+from selene_isru.modules.site_profile import RIDGE_SUNLIGHT
 from selene_isru.constants import DEFAULTS, PARAM_META, c
 from selene_isru.modules.electrolysis import sec_elec_j_per_kg
 from selene_isru.modules.thermal import sec_sub_j_per_kg
@@ -67,6 +68,9 @@ def test_site_profile_anchor_and_open_mli_status() -> None:
 
 def test_polar_defaults_inside_best_site_darkness_range() -> None:
     expected = item("connecting-ridge-best-site")["expected"]
+    ground = item("mazarico-2011-ridge-sunlight")["expected"]
+    for ridge, (fraction, _hours) in RIDGE_SUNLIGHT.items():
+        assert ground[ridge] + 0.05 < fraction < min(ground[ridge] + 0.12, expected["illuminationFraction10m"])
     assert DEFAULTS["polarLongestShadowHours"] <= expected["longestDarknessDaysMax"] * 24
     assert DEFAULTS["polarIlluminationFraction"] < expected["illuminationFraction2m"]
 

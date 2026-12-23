@@ -875,6 +875,31 @@ describe("regression anchors", () => {
     expectRel(unseparated.ilmenite!.reactorMassKg / 1000, 20.62, 0.001);
   });
 
+  test("named ridges carry their own sunlight (v0.39)", () => {
+    // Deliberate: the Moon Base default moves from hand-set light to Connecting ridge's.
+    const base = simulate({ site: "ridge" });
+    const manual = simulate({ site: "ridge", ridgeLocation: "manual" });
+    expect(base.power.siteProfile.averageIllumination).toBe(0.9258);
+    expect(base.power.siteProfile.longestShadowHours).toBe(101);
+    expectRel(manual.power.solarMassKg / 1000, 307.4, 0.001);
+    expectRel(base.power.solarMassKg / 1000, 252.5, 0.001);
+    expectRel(simulate({ site: "ridge", ridgeLocation: "leibnitz-beta" }).power.solarMassKg / 1000, 728.0, 0.001);
+    // The default plant runs on fission, so its landed mass barely moves.
+    expectRel(base.logistics.totalInfraMassKg, manual.logistics.totalInfraMassKg, 0.001);
+    // A pilot plant without a camp goes solar on the two brightest ridges only.
+    const pilot = (ridgeLocation: SimParams["ridgeLocation"]) =>
+      simulate({ site: "ridge", ridgeLocation, targetKgPerDay: 10, outpostLoadKw: 0 }).power.architecture;
+    expect((["connecting-ridge", "shackleton-rim"] as const).map(pilot)).toEqual(["solar", "solar"]);
+    expect((["manual", "peak-near-shackleton", "de-gerlache-rim", "leibnitz-beta", "malapert-massif"] as const).map(pilot))
+      .toEqual(Array(5).fill("nuclear"));
+    // A named ridge replaces the hand-set light, an imported profile replaces both, and no other site reads it.
+    expect(simulate({ site: "ridge", polarIlluminationFraction: 0.4, polarLongestShadowHours: 300 }).power).toEqual(base.power);
+    expect(simulate({ site: "polar", ridgeLocation: "malapert-massif" })).toEqual(simulate({ site: "polar" }));
+    const reset = simulate({ site: "ridge", ridgeLocation: "toString" } as unknown as Partial<SimParams>);
+    expect(reset.power).toEqual(base.power);
+    expect(reset.warnings.some((warning) => warning.id === "param-clamped")).toBe(true);
+  });
+
   test("the Moon Base site and its camp (v0.38)", () => {
     // New and deliberate: a third site; the other two do not move.
     const base = simulate({ site: "ridge" });

@@ -5,7 +5,7 @@ from typing import Any
 
 from ..constants import c
 from .dust import array_dust
-from .site_profile import resolve_polar_profile
+from .site_profile import polar_light, resolve_polar_profile
 
 
 def shield_mass_kg(m_shield_kg: float, ref_kw: float, n_shield: float, kw: float) -> float:
@@ -456,8 +456,9 @@ def fission_crossover_kw(params: dict[str, Any], beta: float, t_years: float = 0
 def site_cycle_hours(params: dict[str, Any], profile: dict[str, Any] | None = None) -> tuple[float, float]:
     if params["site"] == "equatorial":
         return c("tDay"), c("tNight")
-    night_hours = params["polarLongestShadowHours"] if profile is None else profile["longestReceiverOutageHours"]
-    fraction = params["polarIlluminationFraction"] if profile is None else profile["averageDeliveredFraction"]
+    fraction, night_hours = polar_light(params)
+    if profile is not None:
+        fraction, night_hours = profile["averageDeliveredFraction"], profile["longestReceiverOutageHours"]
     cycle = night_hours / (1 - fraction) if profile is None else profile["cycleHours"]
     day_hours = max(1e-6, cycle * fraction)
     return day_hours, night_hours
