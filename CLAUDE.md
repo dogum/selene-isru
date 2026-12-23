@@ -31,7 +31,7 @@ packages/engine              TypeScript physics engine (zero runtime deps, pure 
   src/site-design/             Custom Site: schema, catalog, connections, placement,
                                validate, evaluate (TS-only screening layer)
   scripts/gen-constants.ts     codegen + `--check` mode used by CI
-  scripts/check-size.mjs       272 KiB ratchet on built JS output (see below)
+  scripts/check-size.mjs       288 KiB ratchet on built JS output (see below)
   test/                        parity, conservation, regression, benchmarks, site-design
 packages/app                 React 18 + Three.js frontend (Vite)
   src/state/store.ts           zustand store: setParam → simulate() → render + URL sync
@@ -153,7 +153,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (238 vectors) plus
+`packages/engine/test/golden_vectors.json` (239 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -179,7 +179,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
+`beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -234,7 +234,7 @@ shows at both.
 
 - Zero runtime dependencies, pure ESM, strict TS (`exactOptionalPropertyTypes`,
   `noUncheckedIndexedAccess`).
-- `scripts/check-size.mjs` enforces a **272 KiB** comment/whitespace-stripped JS
+- `scripts/check-size.mjs` enforces a **288 KiB** comment/whitespace-stripped JS
   budget. See [Size budget](#the-size-budget-is-a-ratchet-not-a-ceiling) — it is
   a tripwire against accidental bulk, not a load-time target.
 - **Units are mixed and explicitly annotated — there is no SI invariant, not
@@ -263,7 +263,7 @@ shows at both.
 #### The size budget is a ratchet, not a ceiling
 
 `limitBytes` in `check-size.mjs` is not derived from a load-time target or any
-measurement. It has been raised twelve times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 KiB —
+measurement. It has been raised thirteen times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 → 288 KiB —
 each time to a round number just above what the engine then weighed, with a
 comment naming the feature that caused the growth. Nothing breaks one KiB over;
 `three.js` alone is roughly 9× the whole engine, so the engine has never been
@@ -274,7 +274,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~274 KB of ~279 KB. A ratchet
+The current build sits at ~283 KB of ~295 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -501,6 +501,7 @@ in `assets/ASSET_LICENSES.md`.
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
 | README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
+| Reactor behind terrain: clear distance from NASA's dose, shield never above a surface one, converter radiators and control power, NASA 40 kWe heat check | v0.41 anchors in `regression.test.ts` / `test_regression.py`, `levinsky-2026-terrain-dose` and `oleson-2022-converter-heat` in `external-benchmarks.test.ts`, `fission-converter.test.tsx`, `bindings.test.ts` |
 | Whole molten regolith reactors: count, mass and shell loss by size, heat-balance voltage, energy closure, MIT study's curves, retired `fParasitic` | v0.40 anchors in `regression.test.ts` / `test_regression.py`, `schreiner-2015-mre-reactor` in `external-benchmarks.test.ts`, `legacy-params.test.ts` |
 | Named ridges: sunlight table against NASA's visibility map, light inputs replaced, terrain files, skyline, fallback, old cases kept on hand-set light | v0.39 anchors in `regression.test.ts` / `test_regression.py`, `mazarico-2011-ridge-sunlight` in `external-benchmarks.test.ts`, `ridge-terrain.test.tsx`, `legacy-params.test.ts` |
 | Moon Base ridge site: camp load on the plant's power, smaller landers, NASA phases, camp study's masses, rail, tour, scene counts | v0.38 anchors in `regression.test.ts` / `test_regression.py`, `colozza-2020-base-camp` in `external-benchmarks.test.ts`, `moon-base.test.tsx` |
@@ -597,7 +598,8 @@ script run on a clean checkout at all.
   `model-storage-beaming-v033.md` → `model-reactor-berm-v034.md` →
   `model-site-prep-v035.md` → `model-landing-pads-v036.md` →
   `model-array-dust-v037.md` → `model-moon-base-v038.md` →
-  `model-ridge-sites-v039.md` → `model-mre-reactor-v040.md`) is
+  `model-ridge-sites-v039.md` → `model-mre-reactor-v040.md` →
+  `model-terrain-shield-v041.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -734,6 +736,9 @@ script run on a clean checkout at all.
 - [`docs/model-mre-reactor-v040.md`](docs/model-mre-reactor-v040.md) — the
   default molten regolith reactor from MIT's 2015 study: whole reactors, their
   shell loss, and a cell voltage that has to keep the melt hot.
+- [`docs/model-terrain-shield-v041.md`](docs/model-terrain-shield-v041.md) — a
+  reactor hidden by natural ground, from NASA's terrain dose study and the ridges'
+  own elevation, and radiators for the converters at each end of the cable.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

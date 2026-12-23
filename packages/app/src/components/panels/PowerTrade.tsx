@@ -233,14 +233,19 @@ export function PowerTrade(): React.JSX.Element {
           STRINGS <b className="num">{STRING_LABELS[params.powerStrings]} · {formatQtyText(result.power.stringFixedKg, "kg")} fixed</b>
         </div>
         <div>
-          CONVERTERS <b className="num">{formatQtyText(result.power.converterLossW, "W")} lost at the two ends</b>
+          CONVERTERS <b className="num">{formatQtyText(result.power.converterLossW, "W")} lost at the two ends · {formatQtyText(result.power.converterRadiatorM2, "m^2")} · {formatQtyText(result.power.converterRadiatorKg, "kg")} to cool them</b>
         </div>
-        {params.fissionSiting !== "surface" && (
+        {(params.fissionSiting === "berm" || params.fissionSiting === "buried") && (
           <div>
             {params.fissionSiting === "berm" ? "REACTOR BERM" : "REACTOR HOLE"} <b className="num">{formatQtyText(result.power.reactorEarthworkKg, "kg")} · {formatQtyText(result.excavation.reactorEarthworkDays, "days")} digging</b>
           </div>
         )}
-        {result.power.architecture === "nuclear" && (
+        {params.fissionSiting === "terrain" && (
+          <div>
+            TERRAIN <b className="num">hides the reactor · crew needs no shield past {formatQtyText(result.power.terrainClearKm, "km")}</b>
+          </div>
+        )}
+        {result.power.architecture === "nuclear" && params.fissionSiting !== "terrain" && (
           <div>
             HORIZON <b className="num">{formatQtyText(result.power.horizonKm, "km")} · outpost {result.warnings.some((w) => w.id === "outpost-beyond-horizon") ? "beyond, shield not credited" : "in view"}</b>
           </div>

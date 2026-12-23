@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorEarthworkKg, RIDGE_SUNLIGHT, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate } from "../src/index";
+import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorEarthworkKg, RIDGE_SUNLIGHT, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, terrainClearKm } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -26,6 +26,13 @@ function expectRelative(actual: number, item: ReturnType<typeof benchmark>): voi
   expect(typeof item.expected).toBe("number");
   const expected = item.expected as number;
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(Math.abs(expected) * (item.relativeTolerance ?? 0));
+}
+
+/** Conversion and power management at the scaling reference, the converters' own radiators included [kg per generated kWe]. */
+function conversionWithCooling(params: typeof DEFAULTS): number {
+  const run = simulate(params);
+  const sentKw = (run.power.fissionThermalW / 1000) * fissionEfficiency(params);
+  return conversionKgPerKwe(params, params.QscaleRefKwt) + run.power.converterRadiatorKg / sentKw;
 }
 
 function expectRelative2(actual: number, expected: number, relTol: number): void {
@@ -164,10 +171,10 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const modelKg = (kwe: number) => nuclearMassAtKwe(DEFAULTS, kwe);
     const modelMarginal = (modelKg(i.power500Kwe!) - modelKg(i.power100Kwe!)) / (i.power500Kwe! - i.power100Kwe!);
     expectRelative2(modelMarginal, marginal, 0.001);
-    expectRelative2(mass100 - modelKg(i.power100Kwe!), 1452, 0.01);
-    expectRelative2(mass500 - modelKg(i.power500Kwe!), 1452, 0.01);
+    expectRelative2(mass100 - modelKg(i.power100Kwe!), 1427, 0.01);
+    expectRelative2(mass500 - modelKg(i.power500Kwe!), 1427, 0.01);
     const masonLayout = { ...DEFAULTS, powerStrings: "3x50" as const };
-    expectRelative2((nuclearMassAtKwe(masonLayout, 500) - nuclearMassAtKwe(masonLayout, 100)) / 400, 38.14, 0.002);
+    expectRelative2((nuclearMassAtKwe(masonLayout, 500) - nuclearMassAtKwe(masonLayout, 100)) / 400, 38.06, 0.002);
   });
 
   test("fission economy of scale from NASA's spacecraft Brayton systems, 0.1 to 10 MWe (v0.22)", () => {
@@ -234,7 +241,9 @@ describe("external analytical benchmarks (separate from implementation parity)",
     // kWe, 18.81 kg/kWe; with the converters' losses charged, the refit is 17.74 kg/kWe, 6% under.
     // v0.32: refit with the Stirling's efficiency from its Carnot fraction, 18.17 kg/kWe, 3% under.
     const fsp = (i.fspConversionKg! + i.fspPowerManagementKg!) / i.fspGrossPowerKwe!;
-    expectRelative2(DEFAULTS.kConversionStirlingKgPerKwe, fsp, 0.06);
+    // v0.41: the converters' radiators are charged on their own. FSP's power management includes its cooling,
+    // so the two are compared together: 18.8 kg/kWe, within 1%, not fitted.
+    expectRelative2(conversionWithCooling({ ...DEFAULTS, fissionConverter: "stirling" }), fsp, 0.01);
     // Stirling is heavier than Brayton at megawatt scale, as Mason 2001 finds above 50 kWe.
     // v0.31: 1.17, with the Brayton's heavier strings (Mason 2001: 1.15).
     // v0.32: 1.16, with the Stirling's efficiency rising with its Carnot fraction and the strings refit.
@@ -287,14 +296,16 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expectRelative2(te(850, 420, 0.97) / te(850, 530, 0.97), i.fig7aKwtAt530K! / i.fig7aKwtAt420K!, 0.12);
     expectRelative2(te(850, 600, 0.97) / te(850, 530, 0.97), i.fig7aKwtAt530K! / i.fig7aKwtAt600K!, 0.2);
     // Conversion mass, read from Fig. 8 as a share of the Stirling's.
-    expectRelative2(DEFAULTS.kConversionThermoelectricKgPerKwe / DEFAULTS.kConversionStirlingKgPerKwe, i.conversionToStirlingRatio!, 0.005);
+    // v0.41: with each one's converter radiators, which Mason's power management includes.
+    const share = conversionWithCooling({ ...DEFAULTS, fissionConverter: "thermoelectric" }) / conversionWithCooling({ ...DEFAULTS, fissionConverter: "stirling" });
+    expectRelative2(share, i.conversionToStirlingRatio!, 0.005);
     // DC output: one switching stage at the cable.
     expect(converterEfficiencies({ ...DEFAULTS, fissionConverter: "thermoelectric" }).sending).toBe(DEFAULTS.etaDcDcConverter);
     // Disclosed: Mason 2006's 50 kWe systems, buried, 500 m at 98%, against the model's.
     const m06 = { ...DEFAULTS, fissionSiting: "buried" as const, dSeparationKm: 0.5, fCableLossPerKm: 0.04 };
     const sige = { ...m06, fissionConverter: "thermoelectric" as const, Tsource: i.sigeHotK!, Tsink: i.sigeColdK! };
     const lithium = { ...m06, fissionConverter: "stirling" as const, Tsource: 1050, Tsink: 500, powerStrings: "2x50" as const };
-    expectRelative2(nuclearMassAtKwe(sige, 50) / nuclearMassAtKwe(lithium, 50), 1.529, 0.01);
+    expectRelative2(nuclearMassAtKwe(sige, 50) / nuclearMassAtKwe(lithium, 50), 1.474, 0.01);
     expect(i.sigeSystemKg! / i.lithiumStirlingSystemKg!).toBeLessThan(1.2);
   });
 
@@ -351,7 +362,7 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(Math.abs(change(brayton, "2x100") - i.braytonTwoBy100Increase!)).toBeLessThan(0.05);
     expect(Math.abs(change(stirling, "2x100") - i.stirlingTwoBy100Increase!)).toBeLessThan(0.05);
     // Not fitted: the Stirling is lighter at small power and heavier at large. Disclosed miss: the
-    // crossover is 148 kWe against Mason's 90, since the model's Stirling radiator (cold end, no
+    // crossover is 141 kWe against Mason's 90, since the model's Stirling radiator (cold end, no
     // heat-pipe drop) is 89 m^2 at 40 kWe against Mason's 140 m^2.
     let lo = 10;
     let hi = 500;
@@ -360,7 +371,7 @@ describe("external analytical benchmarks (separate from implementation parity)",
       if (nuclearMassAtKwe(stirling, mid) < nuclearMassAtKwe(brayton, mid)) lo = mid;
       else hi = mid;
     }
-    expectRelative2(lo, 147.6, 0.02);
+    expectRelative2(lo, 140.5, 0.02);  // v0.41: 148 before the converters paid for their cooling
     expect(lo).toBeGreaterThan(i.crossoverKwe!);
     expectRelative2(radiatorM2PerKw(stirling) * i.userPowerKwe!, 88.7, 0.01);
     const at10 = nuclearMassAtKwe(stirling, 10) / nuclearMassAtKwe(brayton, 10);
@@ -445,8 +456,8 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(i.campFissionKg!).toBeLessThan(i.campSolarFuelCellKg!);
     expect(both).toBeLessThan(camp + nuclearMassAtKwe(stirling, i.oxygenPlantKw!));
     // Disclosed miss: both options sit on fission's side of the study's masses.
-    expectRelative2(camp / i.campFissionKg!, 0.59, 0.01);
-    expectRelative2(both / i.bothScaledFissionKg!, 0.424, 0.01);
+    expectRelative2(camp / i.campFissionKg!, 0.598, 0.01);
+    expectRelative2(both / i.bothScaledFissionKg!, 0.429, 0.01);
     expectRelative2(solar / i.campSolarFuelCellKg!, 1.88, 0.01);
   });
 
@@ -499,6 +510,39 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expectRelative2(reactorEarthworkKg(berm, 4000), ring, 1e-12);
   });
 
+  test("crew dose from a reactor hidden by terrain (v0.41)", () => {
+    const item = benchmark("levinsky-2026-terrain-dose");
+    const i = item.inputs as Record<string, number>;
+    const dose = i.unshieldedNeutronRemPerYr! + i.unshieldedPhotonRemPerYr!;
+    expectRelative2(dose, item.expected as number, 1e-9);
+    expect(PHYSICAL_CONSTANTS.HTerrainRemPerYr.value).toBe(item.expected);
+    expect(PHYSICAL_CONSTANTS.HCrewLimitRemPerYr.value).toBe(i.crewLimitRemPerYr);
+    // Even with no shield at all, 1 km leaves the dose 52 times under the limit.
+    expect(i.crewLimitRemPerYr! / dose).toBeGreaterThan(50);
+    const clear = terrainClearKm(DEFAULTS, DEFAULTS.QshieldRefKwt);
+    expectRelative2(dose / clear ** 2, i.crewLimitRemPerYr!, 1e-9);
+    expectRelative2(clear, 0.1386, 0.001);
+  });
+
+  test("the converters' heat and radiators, from NASA's 40 kWe design (v0.41)", () => {
+    const item = benchmark("oleson-2022-converter-heat");
+    const i = item.inputs as Record<string, number>;
+    const mass = i.reactorEndRadiatorKg! + i.reactorEndHeatPipesKg! + i.reactorEndColdPlatesKg! + i.outpostEndRadiatorKg! + i.outpostEndHeatPipesKg! + i.outpostEndColdPlatesKg!;
+    const area = i.reactorEndAreaM2! + i.outpostEndAreaM2!;
+    expectRelative2(mass / area, item.expected as number, 0.005);
+    expect(DEFAULTS.kConverterRadiatorKgPerM2).toBe(item.expected);
+    // Not fitted: a DC Stirling plant's losses at each end, and the area they need at 333 K.
+    const plant = { ...DEFAULTS, fissionConverter: "stirling" as const, cableForm: "dc" as const };
+    const { sending, receiving } = converterEfficiencies(plant);
+    const load = i.userPowerKwe! + plant.PControlKw;
+    const reactorEnd = (load / lineEfficiency(plant)) * (1 - sending);
+    const outpostEnd = load / receiving - i.userPowerKwe!;
+    expectRelative2(reactorEnd, i.reactorEndHeatKw!, 0.06);
+    expectRelative2(outpostEnd - plant.PControlKw, i.outpostEndHeatKw!, 0.17);
+    const flux = 0.85 * 0.85 * PHYSICAL_CONSTANTS.sigma.value * (333 ** 4 - 250 ** 4);
+    expectRelative2(((reactorEnd + outpostEnd) * 1000) / flux, area, 0.13);
+  });
+
   test("the lunar horizon a surface reactor hides behind, from NASA's transmission study (v0.29)", () => {
     const item = benchmark("barth-pike-2022-lunar-horizon");
     expect(item.kind).toBe("documentation-only");
@@ -509,7 +553,7 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expectRelative2(horizonKm(DEFAULTS), i.horizonKm!, 0.02);
     const far = simulate({ dSeparationKm: i.separationKm! });
     expect(far.warnings.some((w) => w.id === "outpost-beyond-horizon")).toBe(true);
-    // Disclosed: terrain shielding is not credited; the shield is the same as without the note.
+    // A surface siting is not credited for the horizon (v0.41 adds a siting that is); the shield is the same as without the note.
     expect(far.power.shieldMassKg).toBe(fissionShieldKg({ ...DEFAULTS, dSeparationKm: i.separationKm! }, far.power.fissionThermalW / 1000));
   });
 
@@ -614,6 +658,7 @@ describe("external analytical benchmarks (separate from implementation parity)",
         conversionKgPerKwe({ ...DEFAULTS, ...fsp }, run.power.fissionThermalW / 1000) *
           ((run.energy.gridPowerW + run.power.cableLossW + run.power.converterLossW) / 1000) +
         run.power.radiatorMassKg +
+        run.power.converterRadiatorKg +
         run.power.cableMassKg +
         run.power.stringFixedKg,
       1e-12

@@ -22,6 +22,7 @@ describe("README", () => {
       `needs ${kw({ equatorialProcess: "ilmenite" })} but lands ${tonnes(ilmenite.logistics.totalInfraMassKg)} and a second lander`,
       `day ${Math.ceil(equator.campaign.paybackDays!)} to day ${Math.ceil(ilmenite.campaign.paybackDays!)}`,
       `needs ${Math.round(run({ targetKgPerDay: 10 }).energy.secTotal_kWhPerKg)} kWh per kilogram of oxygen, twice what ${Math.round(run({ targetKgPerDay: 54.8 }).electrolysis.reactorKgPerDay)} kg/day reactors need`,
+      `default plant lands ${tonnes(run({ fissionSiting: "terrain", dSeparationKm: 0.7 }).logistics.totalInfraMassKg)}; bury it and it lands ${tonnes(run({ fissionSiting: "buried", dSeparationKm: 0.1 }).logistics.totalInfraMassKg)}`,
       `takes ${kw({ site: "polar", chiIce: 0.1 })} where`,
       `and ${kw({ site: "polar", chiIce: 0.01 })} where`
     ]) {

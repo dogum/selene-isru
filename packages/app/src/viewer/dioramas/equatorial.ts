@@ -15,6 +15,7 @@ import {
   landingPadCount,
   landingZoneCount,
   reactorBermHeight,
+  reactorRiseHeight,
   reserveFillFraction,
   shieldSectionCount,
   MISSION_FLAG_CAP,
@@ -110,6 +111,7 @@ export class EquatorialDiorama implements Diorama {
   private lines: THREE.Mesh[] = [];
   private hardware: THREE.InstancedMesh;
   private reactorBerm: Berm;
+  private reactorRise: Berm;
   private siteWorks: SiteWorks;
   private hotLine = new THREE.Group();
   private dust: DustBurst;
@@ -447,6 +449,14 @@ export class EquatorialDiorama implements Diorama {
     });
     this.reactorBerm.mesh.visible = false;
     this.group.add(this.reactorBerm.mesh);
+    // A natural swell between the station and the plant; the feeder runs under it.
+    this.reactorRise = new Berm({
+      center: STATION_POS, radiusX: 16.5, radiusZ: 14.5, spread: 1.9,
+      from: -Math.PI * 0.14, to: Math.PI * 0.52, segments: 60, natural: terrain.material as THREE.Material,
+      sampleHeight: this.sampleTriangles
+    });
+    this.reactorRise.mesh.visible = false;
+    this.group.add(this.reactorRise.mesh);
     this.siteWorks = new SiteWorks({
       zones: [PAD_POS, ...layout.zones],
       zoneRadius: 8.2, existingPad: 0, padOrder: [1, 2, 0], toward: REACTOR_POS,
@@ -538,6 +548,9 @@ export class EquatorialDiorama implements Diorama {
     const berm = reactorBermHeight(params, result);
     this.reactorBerm.mesh.visible = berm > 0;
     if (berm > 0) this.reactorBerm.setHeight(berm);
+    const rise = reactorRiseHeight(params, result);
+    this.reactorRise.mesh.visible = rise > 0;
+    if (rise > 0) this.reactorRise.setHeight(rise);
     this.siteWorks.apply({
       zones: landingZoneCount(result),
       bermHeight: landingBermHeight(params),

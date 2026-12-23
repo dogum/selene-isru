@@ -22,7 +22,7 @@ export type RidgeLocation =
   | "de-gerlache-rim"
   | "leibnitz-beta"
   | "malapert-massif";
-export type FissionSiting = "surface" | "berm" | "buried";
+export type FissionSiting = "surface" | "terrain" | "berm" | "buried";
 export type CableForm = "dc" | "ac";
 export type PowerStrings = "4x25" | "2x50" | "4x50" | "2x100" | "3x50" | "1x100";
 export type WarningSeverity = "info" | "caution" | "alarm";
@@ -411,6 +411,8 @@ export interface SimParams {
   MshieldBuriedKg: number;
   /** [kg] */
   MshieldBermKg: number;
+  /** shield behind terrain, protecting the plant's own equipment, at QshieldRefKwt [kg] */
+  MshieldTerrainKg: number;
   /** [m] */
   hReactorBermM: number;
   /** [m] */
@@ -438,6 +440,8 @@ export interface SimParams {
   etaDcDcConverter: number;
   /** [1] */
   etaPowerDistribution: number;
+  /** the distribution module's own control power [kW] */
+  PControlKw: number;
   /** [Hz] */
   fAcHz: number;
   fCableLossPerKm: number;
@@ -449,6 +453,10 @@ export interface SimParams {
   /** Exponent of reactor and conversion mass with reactor heat [1] */
   bFissionScale: number;
   kRadiatorKgPerM2: number;
+  /** power electronics radiator mass per radiating area [kg/m^2] */
+  kConverterRadiatorKgPerM2: number;
+  /** converters' radiator temperature [K] */
+  TConverterK: number;
   /** [1/yr] */
   dSolar: number;
   /** [kW], ridge site only */
@@ -924,8 +932,14 @@ export interface SimResult {
     cableMassKg: number;
     /** power the cable's conductors lose between the reactor's converter and the outpost's [W] */
     cableLossW: number;
-    /** power the converters at both ends of the cable lose [W] */
+    /** power the converters at both ends of the cable lose, and the outpost end's own control power [W] */
     converterLossW: number;
+    /** radiating area that cools both ends' converters and the outpost's control electronics [m^2] */
+    converterRadiatorM2: number;
+    /** mass of the converters' radiators, part of nuclearMassKg [kg] */
+    converterRadiatorKg: number;
+    /** separation past which terrain alone keeps the crew's dose from a hidden reactor under its limit [km] */
+    terrainClearKm: number;
     /** an AC conductor's radius over its skin depth at fAcHz; 0 for DC [1] */
     cableRadiusToSkinDepth: number;
     /** regolith moved to site the reactor: a buried one's hole or a berm; 0 on the open surface [kg] */

@@ -1,7 +1,8 @@
 import type { PadMethod } from "@selene-isru/engine";
 import * as THREE from "three";
 import { Simplex2 } from "../simplex";
-import { makeLander, makeScuffedRegolith, materialMaps, pbrMat } from "./shared";
+import { surfaceColors } from "./geology";
+import { copyUvToAo, impacts, makeLander, makeScuffedRegolith, materialMaps, pbrMat } from "./shared";
 
 export interface BermOptions {
   /** centre of the ring in scene coordinates */
@@ -18,6 +19,8 @@ export interface BermOptions {
   segments?: number;
   /** grade the crest is held above where the ground falls away; omit to follow the ground */
   level?: number;
+  /** the terrain's own material, for a rise that was always there rather than heaped up */
+  natural?: THREE.Material;
   sampleHeight: (x: number, z: number) => number;
 }
 
@@ -55,8 +58,8 @@ export class Berm {
       }
     }
     geo.setIndex(index);
-    this.mesh = new THREE.Mesh(geo, regolithMat());
-    this.mesh.name = "Regolith berm";
+    this.mesh = new THREE.Mesh(geo, opts.natural ?? regolithMat());
+    this.mesh.name = opts.natural ? "Natural rise" : "Regolith berm";
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     this.setHeight(1);
@@ -100,6 +103,10 @@ export class Berm {
     pos.needsUpdate = true;
     uv.needsUpdate = true;
     this.mesh.geometry.computeVertexNormals();
+    if (this.opts.natural) {
+      surfaceColors(this.mesh.geometry, impacts);
+      copyUvToAo(this.mesh.geometry);
+    }
     this.mesh.geometry.computeBoundingSphere();
   }
 }

@@ -390,6 +390,7 @@ function FissionConverterControls({
         <span>REACTOR SITING</span>
         <select value={siting} onChange={(event) => setParam("fissionSiting", event.target.value as typeof siting)}>
           <option value="surface">SURFACE, OWN SHIELD</option>
+          <option value="terrain">BEHIND A HILL OR IN A DIP</option>
           <option value="berm">INSIDE A REGOLITH BERM</option>
           <option value="buried">BURIED IN REGOLITH</option>
         </select>
@@ -399,6 +400,14 @@ function FissionConverterControls({
           Regolith shields the outpost, so separation no longer sizes the shield and the reactor can sit 100 m away, as
           in NASA&apos;s 2008 emplaced design. The excavation fleet digs the hole before the first product; the
           energy to dig it and the crew-assisted installation are not charged.
+        </p>
+      )}
+      {showSiting && siting === "terrain" && (
+        <p className="rail-mode-note">
+          Natural ground hides the reactor from the outpost, so its shield protects only its own equipment. NASA&apos;s
+          2026 dose runs found a 3 m rise or depression enough. The model does not check that the ground is there: all
+          six named ridges have some within 300 m, and flat mare needs a crater. Nobody may walk or land where the
+          reactor is in sight.
         </p>
       )}
       {showSiting && siting === "berm" && (

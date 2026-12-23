@@ -242,7 +242,7 @@ function seeded(seed: number): () => number {
   };
 }
 
-function copyUvToAo(geo: THREE.BufferGeometry): void {
+export function copyUvToAo(geo: THREE.BufferGeometry): void {
   const uv = geo.getAttribute("uv");
   if (uv !== undefined && geo.getAttribute("uv2") === undefined) {
     geo.setAttribute("uv2", uv.clone());
@@ -714,7 +714,7 @@ export interface TerrainOpts {
 export type TerrainHeightSampler = (x: number, z: number) => number;
 
 const impactSeed = seeded(19690720);
-const impacts = Array.from({ length: 24 }, () => ({
+export const impacts = Array.from({ length: 24 }, () => ({
   x: (impactSeed() - 0.5) * 215,
   z: (impactSeed() - 0.5) * 215,
   radius: 3.5 + impactSeed() * 6.5
