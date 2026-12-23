@@ -542,6 +542,36 @@ describe("production trains (v0.44)", () => {
     expectRel(split.cumulativeProductKg, whole.cumulativeProductKg, 1e-9);
   });
 
+  test("payback during the ramp counts, even when spares outrun the sorties at full output", () => {
+    // Monthly sorties are met by a few of the trains; spares for the whole plant then cost more than they save.
+    const { params, result } = run({
+      site: "polar", polarProduct: "propellant", nPlantTrains: 12, landerPayloadKg: 12_000, targetKgPerDay: 20_000,
+      landingsPerYear: 6, refuelDemand: "lander", sortiesPerYear: 12, sparesFracPerYear: 0.3, gearRatio: 10
+    });
+    const { campaign } = result;
+    const interval = campaign.sortieIntervalDays!;
+    const net = (t: number): number => {
+      const point = campaignAt(params, result, t);
+      return point.leoMassSavedKg - point.leoMassSpentKg;
+    };
+    const late = campaign.fullProductionDay + interval;
+    expect(net(late + 10 * interval)).toBeLessThan(net(late));
+    // Counted sortie by sortie: the first after the last landing that covers the plant.
+    let sortie = 1;
+    while (campaign.firstProductDay + sortie * interval < campaign.deploymentDays || net(campaign.firstProductDay + sortie * interval) < 0) sortie += 1;
+    expectRel(campaign.paybackDays!, campaign.firstProductDay + sortie * interval, 1e-12);
+    expectRel(campaign.paybackDays!, 8120.833333333334, 1e-9); // and in test_campaign.py
+    expect(campaign.paysBackInCampaign).toBe(true);
+  });
+
+  test("a train the strip holds back past the end of the campaign is not on the timeline", () => {
+    const { params, result } = run({ site: "polar", stripAheadDays: 730, nPlantTrains: 12, missionYears: 1 });
+    expect(result.campaign.fullProductionDay).toBeGreaterThan(result.campaign.campaignEndDay);
+    const timeline = campaignTimeline(params, result);
+    expect(timeline.at(-1)).toMatchObject({ tDays: result.campaign.campaignEndDay, event: "campaign end" });
+    expect(timeline.some((point) => /^train \d+ starts$/.test(point.event))).toBe(true);
+  });
+
   test("the drawdown marks later trains and never overfills a store", () => {
     const { params, result } = run({ site: "ridge", landerPayloadKg: 12000, nPlantTrains: 8, refuelDemand: "lander", sortiesPerYear: 12 });
     const points = refuelTimeline(params, result);

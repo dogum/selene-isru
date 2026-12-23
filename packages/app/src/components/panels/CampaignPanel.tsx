@@ -81,12 +81,14 @@ export function CampaignPanel(): React.JSX.Element {
   // Trains that start as they land produce while later landers are still arriving.
   const trains = campaign.trainStartDays.length;
   const ramps = campaign.fullProductionDay > campaign.firstProductDay;
+  // A long strip can hold the last trains back past the end of the campaign.
+  const rampEndDay = Math.min(campaign.fullProductionDay, campaign.campaignEndDay);
   const startWaves = new Set(campaign.trainStartDays).size;
   const phases = [
     ...(ramps
       ? [
           { id: "deploy", label: "DEPLOY", from: 0, to: campaign.firstProductDay },
-          { id: "commission", label: "RAMP UP", from: campaign.firstProductDay, to: campaign.fullProductionDay }
+          { id: "commission", label: "RAMP UP", from: campaign.firstProductDay, to: rampEndDay }
         ]
       : [
           { id: "deploy", label: "DEPLOY", from: 0, to: campaign.deploymentDays },
@@ -97,7 +99,7 @@ export function CampaignPanel(): React.JSX.Element {
             to: campaign.firstProductDay
           }
         ]),
-    { id: "operate", label: "OPERATE", from: campaign.fullProductionDay, to: campaign.campaignEndDay }
+    { id: "operate", label: "OPERATE", from: rampEndDay, to: campaign.campaignEndDay }
   ].filter((phase) => phase.to - phase.from > 0);
 
   const xDay = (days: number): number => chart.x(days / 365);
@@ -206,7 +208,7 @@ export function CampaignPanel(): React.JSX.Element {
           plus spares at {formatQtyProse(campaign.leoMassPerLandedKg, "kg/kg", 4)} per kg landed{result.haul === null ? "" : ", less where a refuelled lander brings them down"}. Saved is{" "}
           {refuel === null ? (result.haul === null ? "product delivered" : "product delivered, less what hauling burns,") : "the product the refuelled lander burns"} × gear ratio {params.gearRatio}.{" "}
           {ramps
-            ? `The plant's ${trains} production trains start in ${startWaves} steps as they land, the first on day ${Math.round(campaign.firstProductDay)} and the last on day ${Math.round(campaign.fullProductionDay)}. The ${Math.round(campaign.sharedMassFraction * 100)}% of the plant that every train needs lands first: the digging fleet${result.power.architecture === "nuclear" ? ", the reactor and its radiator," : ""} and anything else they share. Together they average`
+            ? `The plant's ${trains} production trains start in ${startWaves} steps as they land, the first on day ${Math.round(campaign.firstProductDay)} and the last on day ${Math.round(campaign.fullProductionDay)}${campaign.fullProductionDay > campaign.campaignEndDay ? ", after the campaign ends" : ""}. The ${Math.round(campaign.sharedMassFraction * 100)}% of the plant that every train needs lands first: the digging fleet${result.power.architecture === "nuclear" ? ", the reactor and its radiator," : ""} and anything else they share. Together they average`
             : `Production starts on day ${Math.round(campaign.firstProductDay)}, after the last landing and ${
                 groundworkSets
                   ? `${groundworkProse}, which outlasts ${params.commissioningDays} days of commissioning,`

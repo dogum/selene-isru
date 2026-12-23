@@ -187,32 +187,43 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
         cumulative_used_kg = used_by(_sorties_by(campaign_end_day - first_product_day, sortie_interval_days)) if deployable else 0
         leo_mass_saved_kg = params["gearRatio"] * cumulative_used_kg
         net_per_sortie_kg = params["gearRatio"] * used_per_sortie_kg - resupply_leo_per_day * sortie_interval_days
-        if net_per_sortie_kg > 0:
-            ramp_days = full_production_day - first_product_day
 
-            def net_by(sorties: int) -> float:
-                return params["gearRatio"] * used_by(sorties) - resupply_leo_by(
-                    output_days_by(start_days, first_product_day + sorties * sortie_interval_days)
-                )
+        def net_by(sorties: int) -> float:
+            return params["gearRatio"] * used_by(sorties) - resupply_leo_by(
+                output_days_by(start_days, first_product_day + sorties * sortie_interval_days)
+            )
 
-            # Past the ramp every sortie earns the same; within it each earns at least as much as the last.
-            steady_from = math.ceil(ramp_days / sortie_interval_days) if ramp_days > 0 else 0
+        ramp_days = full_production_day - first_product_day
+        steady_from = math.ceil(ramp_days / sortie_interval_days) if ramp_days > 0 and deployable else 0
+        landed = max(1, math.ceil((deployment_days - first_product_day) / sortie_interval_days - 1e-9))
+        # A few trains can fill the sorties while spares are still small, so within the ramp the ledger may rise and then fall.
+        peak = steady_from
+        if steady_from > 0 and net_by(steady_from) <= net_by(steady_from - 1):
+            rising = 0
+            while peak - rising > 1:
+                middle = (rising + peak) // 2
+                if net_by(middle) > net_by(middle - 1):
+                    rising = middle
+                else:
+                    peak = middle
+            peak = rising
+        paying: int | None = None
+        if landed <= peak and net_by(peak) >= infra_leo_kg:
+            short = landed - 1
+            paying = peak
+            while paying - short > 1:
+                middle = (short + paying) // 2
+                if net_by(middle) < infra_leo_kg:
+                    short = middle
+                else:
+                    paying = middle
+        elif steady_from > 0 and net_by(landed) >= infra_leo_kg:
+            paying = landed
+        elif net_per_sortie_kg > 0:
+            # Past the ramp every sortie earns the same.
             earned_kg = net_by(steady_from) if steady_from > 0 else 0
-            if earned_kg < infra_leo_kg:
-                paying = steady_from + max(1, math.ceil((infra_leo_kg - earned_kg) / net_per_sortie_kg - 1e-9))
-            else:
-                short = 0
-                paying = max(1, steady_from)
-                while paying - short > 1:
-                    middle = (short + paying) // 2
-                    if net_by(middle) < infra_leo_kg:
-                        short = middle
-                    else:
-                        paying = middle
-            landed = math.ceil((deployment_days - first_product_day) / sortie_interval_days - 1e-9)
-            payback_days = first_product_day + max(paying, landed) * sortie_interval_days
-        else:
-            payback_days = None
+            paying = max(landed, steady_from + max(1, math.ceil((infra_leo_kg - earned_kg) / net_per_sortie_kg - 1e-9)))
+        payback_days = None if paying is None else first_product_day + paying * sortie_interval_days
 
     warnings: list[dict[str, Any]] = []
     if not deployable:
@@ -387,6 +398,9 @@ def campaign_timeline(params: dict[str, Any], result: dict[str, Any], step_days:
     for index, start in enumerate(starts):
         # Trains that start together are one event.
         if index > 0 and start == starts[index - 1]:
+            continue
+        # A long strip can hold a train back past the end of the campaign.
+        if start > campaign["campaignEndDay"]:
             continue
         add(start, "production start" if index == 0 else f"train {index + 1} starts")
     if campaign["sortieIntervalDays"] is not None:
