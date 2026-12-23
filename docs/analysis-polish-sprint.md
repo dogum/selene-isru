@@ -79,7 +79,7 @@ pnpm demo:analysis -- http://localhost:4173/selene-isru/ /tmp/selene-video-candi
 ```
 
 The current output is [analysis-sprint-demo.mp4](media/analysis-sprint-demo.mp4),
-freshly recorded at native 1080p/30 fps after the visual milestone. Its 86-second
+freshly recorded at native 1080p/30 fps after the visual milestone. Its 94-second
 edit covers selected MRE flows, energy, scenarios, Pareto, the current
 SENSITIVITY tab, the engineering report, and a bounded Mission Brief search.
 See the [video showcase](video-showcase.md) for review requirements and model

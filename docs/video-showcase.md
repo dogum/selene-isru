@@ -1,18 +1,26 @@
 # Video showcase
 
-The complete five-video set is freshly rendered from the production application after the [equipment/environment milestone](visual-milestone.md), not re-encoded from old footage. All deliveries are silent **1920×1080, 30 fps, H.264 High, yuv420p MP4s** with fast-start metadata. No external footage, music, voice, HDRIs or stock imagery is used. The scene, fonts and UI are repository assets; captions are original editorial text.
+The complete five-video set is freshly rendered from the production application, not re-encoded from old footage. This edition adds the ilmenite plant, the polar ridge layout, and the Moon Base; the previous one, recorded after the [equipment/environment milestone](visual-milestone.md), is in Git history. All deliveries are silent **1920×1080, 30 fps, H.264 High, yuv420p MP4s** with fast-start metadata. No external footage, music, voice, HDRIs or stock imagery is used. The scene, fonts and UI are repository assets; captions are original editorial text.
 
 SELENE-ISRU is a conceptual systems and comparative trade tool, **not flight, hardware, safety or mission-readiness validation**. Each cut keeps this boundary on screen. Displayed results come from actual app state; scene movement is illustrative, not a physical time-resolved operational reconstruction.
 
 | Video | Duration | Distinct purpose |
 | --- | ---: | --- |
-| [Product cinematic](media/selene-isru-cinematic-demo.mp4) | 32 s | Equatorial overview, MRE detail, real 1,000 → 10,000 kg/day target change, then a separately identified polar-water case. |
+| [Product cinematic](media/selene-isru-cinematic-demo.mp4) | 56 s | Equatorial overview, MRE detail, real 1,000 → 10,000 kg/day target change, then separate cases: the ilmenite plant, polar water, the plant on the crater's ridge with its tankers, and the Moon Base at two NASA-mapped ridges. |
 | [Extended Custom Site cinematic](media/custom-site-cinematic-60s.mp4) | 60 s | Seven-beat staged assembly, operating topology, route assumptions, and a continuous Explore camera move. |
 | [Short social cut](media/custom-site-cinematic-30s.mp4) | 30 s | Tighter editorial windows from the same new shots, at native speed—not uniformly accelerated UI and captions. |
 | [Custom Site workflow](media/custom-site-sandbox-demo.mp4) | 45 s | Real canvas placement, file import preview/acceptance, route-label selection, Planner/Explore, study save and verified JSON export. |
-| [Engineering/analysis demonstration](media/analysis-sprint-demo.mp4) | 86 s | Subsystem inputs/outputs, energy, scenarios, Pareto, illustrative sensitivity, report, bounded Mission Brief search and limitations. |
+| [Engineering/analysis demonstration](media/analysis-sprint-demo.mp4) | 94 s | Subsystem inputs/outputs, energy, campaign payback, scenarios, Pareto, illustrative sensitivity, report, bounded Mission Brief search and limitations. |
 
-## Inventory and storyboard changes
+## What changed in this edition
+
+- **Product tour, 32 → 56 s.** Five new shots. The ilmenite shot is the default case with the process switched. The ridge shot is the default polar case with `polarLayout=ridge`. The Moon Base shots use the app's Phase 3 preset at Connecting ridge and then Shackleton rim. Each separate case opens in a fresh browser and is captioned as its own case.
+- **Moon Base captions** say what is modeled and what is not. The ground comes from NASA laser altimetry with [distances compressed](model-ridge-sites-v039.md); the camp is a power load, and its habitats are illustrative.
+- **Analysis, 86 → 94 s.** The campaign panel follows the energy view. The film now ends on the app's own **Model caveats** list instead of a second look at the Mission Brief.
+- **Custom Site films** keep their storyboards and lengths, on current equipment, terrain, and results.
+- **Recorder.** Dialogs stay clear of the caption bar, the pointer rests off the canvas so no hover label shows, and loading waits for the scene's ready flag and then for no open requests, because software-rendered Chrome may never report `networkidle0`.
+
+## Inventory and storyboard changes (first edition)
 
 The previous library at `42e96c6` contained four MP4s and one WebM. The showcase had omitted the analysis recording. All five were inventoried with `ffprobe`, and reference frames and their capture scripts were inspected before changes.
 
@@ -66,7 +74,7 @@ pnpm --filter @selene-isru/app preview --host 127.0.0.1 --port 4173
 In another terminal, supply a **candidate directory**, not a final MP4 path:
 
 ```sh
-pnpm demo:videos -- http://127.0.0.1:4173/selene-isru/ /tmp/selene-video-candidates
+pnpm demo:videos -- http://127.0.0.1:4173/selene-isru/ /tmp/selene-video-candidates   # or the four pieces side by side
 pnpm verify:videos -- /tmp/selene-video-candidates /tmp/selene-video-review
 node scripts/check-video-playback.mjs /tmp/selene-video-candidates /tmp/selene-video-review/playback.json
 ```
