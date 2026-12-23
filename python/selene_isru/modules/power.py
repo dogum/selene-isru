@@ -115,6 +115,11 @@ def reactor_earthwork_kg(params: dict[str, Any], thermal_kw: float) -> float:
     return params["rhoReg"] * area * params["zReactorHoleM"]
 
 
+def reactor_earthwork_at_kwe(params: dict[str, Any], kwe: float) -> float:
+    """Regolith moved to site a fission plant that delivers `kwe` [kg]."""
+    return reactor_earthwork_kg(params, (kwe + params["PControlKw"]) / line_efficiency(params) / _fission_plant(params)[0])
+
+
 CABLE_V_MIN = 10.0
 CABLE_BISECTIONS = 80
 

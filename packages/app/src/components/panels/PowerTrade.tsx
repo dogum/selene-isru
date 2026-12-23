@@ -244,7 +244,10 @@ export function PowerTrade(): React.JSX.Element {
         )}
         {(params.fissionSiting === "berm" || params.fissionSiting === "buried") && (
           <div>
-            {params.fissionSiting === "berm" ? "REACTOR BERM" : "REACTOR HOLE"} <b className="num">{formatQtyText(result.power.reactorEarthworkKg, "kg")} · {formatQtyText(result.excavation.reactorEarthworkDays, "days")} digging</b>
+            {params.fissionSiting === "berm" ? "REACTOR BERM" : "REACTOR HOLE"} <b className="num">
+              {formatQtyText(result.power.reactorEarthworkKg, "kg")}
+              {(result.ridgePlant?.mineReactorEarthworkKg ?? 0) > 0 && ` and ${formatQtyText(result.ridgePlant!.mineReactorEarthworkKg, "kg")} at the mine`} · {formatQtyText(result.excavation.reactorEarthworkDays, "days")} digging
+            </b>
           </div>
         )}
         {params.fissionSiting === "terrain" && (

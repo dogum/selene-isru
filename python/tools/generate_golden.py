@@ -123,6 +123,15 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("ridge-manual-light", {"site": "ridge", "ridgeLocation": "manual"}))
     # Campaign ledger: multi-lander deployment, and a pilot charged by mass share.
     scenarios.append(("equatorial-campaign-multi-lander", {"targetKgPerDay": 10000, "landingsPerYear": 2}))
+    outages = json.dumps(
+        {"version": 1, "name": "receiver outages", "points": [{"hour": h, "illumination": 0.8, "receiverVisibility": v} for h, v in ((0, 1), (50, 0), (100, 1))]}
+    )
+    for supply in ("cable", "beam"):
+        layout = {"site": "polar", "polarLayout": "ridge", "minePower": supply, "polarProfileMode": "profile", "polarProfileData": outages}
+        scenarios.append((f"polar-ridge-{supply}-receiver-outages", layout))
+    scenarios.append(
+        ("polar-ridge-bermed-mine-reactor", {"site": "polar", "polarLayout": "ridge", "minePower": "reactor", "fissionSiting": "berm", "targetKgPerDay": 10})
+    )
     scenarios.append(("polar-campaign-shared-pilot", {"site": "polar", "targetKgPerDay": 10, "deploymentManifest": "shared"}))
     # Propellant mode: the NASA baseline rate and a richer mixture ratio.
     scenarios.append(("polar-propellant-baseline", {"site": "polar", "polarProduct": "propellant", "targetKgPerDay": 67.26}))

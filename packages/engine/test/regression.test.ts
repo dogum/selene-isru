@@ -1128,6 +1128,21 @@ describe("regression anchors", () => {
     const far = simulate({ ...base, dTankerRouteKm: 50 });
     expect(far.ridgePlant!.tankerCount).toBe(7);
     expectRel(far.logistics.totalInfraMassKg / 1000, 40.06, 0.001);
+    // An imported crater receiver's outages belong to beamed power alone.
+    const profile = (midday: number): string =>
+      JSON.stringify({ version: 1, name: "steady sun", points: [0, 40, 60, 100].map((hour, i) => ({ hour, illumination: 0.8, receiverVisibility: i % 3 === 0 ? 1 : midday })) });
+    const solarKg = (minePower: "cable" | "beam" | "reactor", visibility: number): number =>
+      simulate({ ...base, minePower, polarProfileMode: "profile", polarProfileData: profile(visibility) }).power.solarMassKg;
+    for (const supply of ["cable", "reactor"] as const) expect(solarKg(supply, 0)).toBe(solarKg(supply, 1));
+    expect(solarKg("beam", 0)).toBeGreaterThan(1.5 * solarKg("beam", 1));
+    // The fleet sites the mine's own reactor too, even under a solar ridge.
+    const bermed = simulate({ ...base, minePower: "reactor", fissionSiting: "berm", targetKgPerDay: 10 });
+    expect(bermed.power.architecture).toBe("solar");
+    expectRel(bermed.ridgePlant!.mineReactorEarthworkKg, bermed.power.reactorEarthworkKg, 1e-12);
+    expect(bermed.excavation.reactorEarthworkDays).toBeGreaterThan(30);
+    const buried = simulate({ ...base, minePower: "reactor", fissionSiting: "buried" });
+    expect(buried.power.architecture).toBe("nuclear");
+    expect(buried.excavation.reactorEarthworkDays).toBeGreaterThan(simulate({ ...base, fissionSiting: "buried" }).excavation.reactorEarthworkDays);
     // The switch belongs to the ice plant.
     expect(simulate({ polarLayout: "ridge" })).toEqual(simulate({}));
     expect(simulate({ site: "ridge", polarLayout: "ridge" })).toEqual(simulate({ site: "ridge" }));

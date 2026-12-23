@@ -93,12 +93,12 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     power = simulate_power(
         params, grid_power_w, site_profile["profile"], None if ridge_plant is None else ridge_plant["busPowerW"]
     )
-    # Before the first product, the fleet digs a buried reactor's hole or raises its berm, then strips the first overburden.
+    # Before the first product, the fleet digs a buried reactor's hole or raises its berm, then strips the first
+    # overburden. A mine with a reactor of its own needs that work whatever powers the ridge.
     reactor_earthwork_days = (
-        power["reactorEarthworkKg"] / excavation["groundworkKgPerDay"]
-        if power["architecture"] == "nuclear"
-        else 0.0
-    )
+        (power["reactorEarthworkKg"] if power["architecture"] == "nuclear" else 0)
+        + (0 if ridge_plant is None else ridge_plant["mineReactorEarthworkKg"])
+    ) / excavation["groundworkKgPerDay"]
     # Propellant mode and the Sabatier loop add the water electrolyzer, and the
     # loop its reactor and gas handling, sized on the methane it makes.
     # Equatorial plants are the MRE reactor, or the ilmenite reactor and its

@@ -12,6 +12,7 @@ from .power import (
     converter_efficiencies,
     converter_radiator_flux,
     nuclear_mass_at_kwe,
+    reactor_earthwork_at_kwe,
 )
 
 
@@ -122,6 +123,7 @@ def simulate_ridge_plant(
         "linkLossW": max(0, link["sentW"] - mine_power_w),
         "linkMassKg": link["massKg"],
         "linkBeams": link["beamLinks"],
+        "mineReactorEarthworkKg": reactor_earthwork_at_kwe(params, mine_power_w / 1000) if params["minePower"] == "reactor" else 0,
         "busPowerW": grid_power_w - mine_power_w + link["sentW"],
     }
     return result, warnings

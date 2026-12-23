@@ -188,6 +188,11 @@ export function reactorEarthworkKg(params: SimParams, thermalKw: number): number
   return params.rhoReg * area * params.zReactorHoleM;
 }
 
+/** Regolith moved to site a fission plant that delivers `kwe` [kg]. */
+export function reactorEarthworkAtKwe(params: SimParams, kwe: number): number {
+  return reactorEarthworkKg(params, (kwe + params.PControlKw) / lineEfficiency(params) / fissionPlant(params).eta);
+}
+
 const CABLE_V_MIN = 10;
 const CABLE_BISECTIONS = 80;
 

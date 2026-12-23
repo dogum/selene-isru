@@ -107,6 +107,7 @@ const LABELS: Record<string, string> = {
   "ridgePlant.linkLossW": "power lost on the way to the mine",
   "ridgePlant.linkMassKg": "mass of the mine's power supply",
   "ridgePlant.linkBeams": "laser beams to the mine",
+  "ridgePlant.mineReactorEarthworkKg": "regolith moved to site the mine's reactor",
   "ridgePlant.busPowerW": "power the ridge plant makes",
   "production.propellantKgPerDay": "usable propellant",
   "production.excessO2KgPerDay": "surplus oxygen",

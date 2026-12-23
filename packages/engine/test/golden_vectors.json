@@ -1586,6 +1586,7 @@
           "linkLossW": 384256.34955282,
           "linkMassKg": 23755.004533656,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 2610430.0221932
         },
         "sitePrep": {
@@ -4763,6 +4764,7 @@
           "linkLossW": 122744.16009721,
           "linkMassKg": 38012.893572554,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 5459163.7494817
         },
         "sitePrep": {
@@ -6357,6 +6359,7 @@
           "linkLossW": 4613160.9125308,
           "linkMassKg": 1162155.6088332,
           "linkBeams": 18,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 7591412.9914614
         },
         "sitePrep": {
@@ -9499,6 +9502,7 @@
           "linkLossW": 37524352.839759,
           "linkMassKg": 1567854.2633338,
           "linkBeams": 77,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 40341395.948438
         },
         "sitePrep": {
@@ -11078,6 +11082,7 @@
           "linkLossW": 0,
           "linkMassKg": 9332403077945.8,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 10844981.949602
         },
         "sitePrep": {
@@ -15871,6 +15876,7 @@
           "linkLossW": 262732.79860264,
           "linkMassKg": 50271.333545531,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 939735.84302908
         },
         "sitePrep": {
@@ -19063,6 +19069,7 @@
           "linkLossW": 1188865.3031691,
           "linkMassKg": 6730998781966700.0,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 3965273.259315
         },
         "sitePrep": {
@@ -20691,6 +20698,7 @@
           "linkLossW": 19666842.262488,
           "linkMassKg": 2428872.4693249,
           "linkBeams": 385,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 36364711.293122
         },
         "sitePrep": {
@@ -23953,6 +23961,7 @@
           "linkLossW": 2552357.8298862,
           "linkMassKg": 19469.696629847,
           "linkBeams": 31,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 7032877.3876928
         },
         "sitePrep": {
@@ -28720,6 +28729,7 @@
           "linkLossW": 0,
           "linkMassKg": 1806879343585.2,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 47608.90412748
         },
         "sitePrep": {
@@ -30293,6 +30303,7 @@
           "linkLossW": 1244445.5433322,
           "linkMassKg": 167367.25324966,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 9230079.1782074
         },
         "sitePrep": {
@@ -33559,6 +33570,7 @@
           "linkLossW": 553960.0999145,
           "linkMassKg": 83873.935447732,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 6533122.9887009
         },
         "sitePrep": {
@@ -35128,6 +35140,7 @@
           "linkLossW": 111634518.16809,
           "linkMassKg": 2137811.248871,
           "linkBeams": 44827,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 121855434.49091
         },
         "sitePrep": {
@@ -38283,6 +38296,7 @@
           "linkLossW": 8799645.6145762,
           "linkMassKg": 1567718.6347117,
           "linkBeams": 75,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 11591196.311587
         },
         "sitePrep": {
@@ -39874,6 +39888,7 @@
           "linkLossW": 0,
           "linkMassKg": 802713.55381642,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 5919159.7520872
         },
         "sitePrep": {
@@ -43138,6 +43153,7 @@
           "linkLossW": 0,
           "linkMassKg": 6671192974358.1,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 4011505.0375303
         },
         "sitePrep": {
@@ -44713,6 +44729,7 @@
           "linkLossW": 2273789.9673741,
           "linkMassKg": 313162.48875518,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 7671606.7980832
         },
         "sitePrep": {
@@ -49461,6 +49478,7 @@
           "linkLossW": 21337183.618877,
           "linkMassKg": 1186633.0443662,
           "linkBeams": 91,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 35653835.082767
         },
         "sitePrep": {
@@ -52741,6 +52759,7 @@
           "linkLossW": 18590674.572263,
           "linkMassKg": 1120602.4847065,
           "linkBeams": 275,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 26148263.563096
         },
         "sitePrep": {
@@ -54313,6 +54332,7 @@
           "linkLossW": 0,
           "linkMassKg": 52222950671934.0,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 730095.78956638
         },
         "sitePrep": {
@@ -57538,6 +57558,7 @@
           "linkLossW": 0,
           "linkMassKg": 8646034911630.1,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 328184.07130716
         },
         "sitePrep": {
@@ -62299,6 +62320,7 @@
           "linkLossW": 71489.772132999,
           "linkMassKg": 9750.3643630452,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 665616.71137188
         },
         "sitePrep": {
@@ -63866,6 +63888,7 @@
           "linkLossW": 21407093.688932,
           "linkMassKg": 1151529.1051357,
           "linkBeams": 508,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 23460799.865287
         },
         "sitePrep": {
@@ -67091,6 +67114,7 @@
           "linkLossW": 29764976.811263,
           "linkMassKg": 2225929.0471726,
           "linkBeams": 15,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 33604830.645849
         },
         "sitePrep": {
@@ -68672,6 +68696,7 @@
           "linkLossW": 0,
           "linkMassKg": 2612340.6653359,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 5751741.0977752
         },
         "sitePrep": {
@@ -71461,7 +71486,7 @@
           "excavatorTripsPerDay": 11,
           "excavatorKgPerDay": 769.8330666838,
           "initialStripDays": 220.67299438711,
-          "reactorEarthworkDays": 0.0,
+          "reactorEarthworkDays": 1.7688842155468,
           "soilMovedKgPerDay": 279125.16433793,
           "overburdenKgPerDay": 215737.51677161
         },
@@ -71723,8 +71748,8 @@
         "campaign": {
           "leoMassPerLandedKg": 9.2031081336026,
           "deploymentDays": 14092026819.357,
-          "firstProductDay": 14092027096.754,
-          "campaignEndDay": 14092028738.963,
+          "firstProductDay": 14092027098.523,
+          "campaignEndDay": 14092028740.732,
           "deliveredKgPerDay": 1647.5144528584,
           "usedKgPerDay": 1647.5144528584,
           "sortieIntervalDays": null,
@@ -71827,6 +71852,7 @@
           "linkLossW": 0,
           "linkMassKg": 8141058798302.3,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 539251.24186415,
           "busPowerW": 2275883.6117558
         },
         "sitePrep": {
@@ -73415,6 +73441,7 @@
           "linkLossW": 1753852.7921274,
           "linkMassKg": 1.2288246849457e+16,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 8075165.0329839
         },
         "sitePrep": {
@@ -76518,6 +76545,7 @@
           "linkLossW": 632337.79772163,
           "linkMassKg": 208641.3647473,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 3446408.0186246
         },
         "sitePrep": {
@@ -78127,6 +78155,7 @@
           "linkLossW": 120949366.24482,
           "linkMassKg": 12580511.171791,
           "linkBeams": 17569,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 141909809.81619
         },
         "sitePrep": {
@@ -82650,7 +82679,7 @@
           "excavatorTripsPerDay": 10,
           "excavatorKgPerDay": 2162.4471301367,
           "initialStripDays": 478.98999938369,
-          "reactorEarthworkDays": 3.4296859027243,
+          "reactorEarthworkDays": 6.8593718054486,
           "soilMovedKgPerDay": 1715779.5948985,
           "overburdenKgPerDay": 1348572.0291206
         },
@@ -82874,8 +82903,8 @@
         "campaign": {
           "leoMassPerLandedKg": 22.270423176769,
           "deploymentDays": 37945.739912822,
-          "firstProductDay": 38428.159598108,
-          "campaignEndDay": 44401.807014361,
+          "firstProductDay": 38431.589284011,
+          "campaignEndDay": 44405.236700264,
           "deliveredKgPerDay": 5568.351080196,
           "usedKgPerDay": 5568.351080196,
           "sortieIntervalDays": null,
@@ -82959,6 +82988,7 @@
           "linkLossW": 0,
           "linkMassKg": 1477006.3286371,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 6237288.6420354,
           "busPowerW": 155816.09410475
         },
         "sitePrep": {
@@ -86158,6 +86188,7 @@
           "linkLossW": 0,
           "linkMassKg": 1.2153003105534e+25,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 145161.75337389
         },
         "sitePrep": {
@@ -87767,6 +87798,7 @@
           "linkLossW": 2344788.3203154,
           "linkMassKg": 378834.0440494,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 13748025.516054
         },
         "sitePrep": {
@@ -91035,6 +91067,7 @@
           "linkLossW": 1262804.4039016,
           "linkMassKg": 369864.11595178,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 11654072.289635
         },
         "sitePrep": {
@@ -95809,6 +95842,7 @@
           "linkLossW": 20207225.821545,
           "linkMassKg": 1461603.6840038,
           "linkBeams": 510,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 23638684.109097
         },
         "sitePrep": {
@@ -97421,6 +97455,7 @@
           "linkLossW": 0,
           "linkMassKg": 13036220943222.0,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 9132609.6170443
         },
         "sitePrep": {
@@ -100647,6 +100682,7 @@
           "linkLossW": 0,
           "linkMassKg": 6102891297899.8,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 6298727.8686719
         },
         "sitePrep": {
@@ -102241,6 +102277,7 @@
           "linkLossW": 4589590.4123684,
           "linkMassKg": 347559.17014905,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 8927601.5982928
         },
         "sitePrep": {
@@ -105359,6 +105396,7 @@
           "linkLossW": 72372.518331734,
           "linkMassKg": 10895.490340018,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 184661.5353801
         },
         "sitePrep": {
@@ -106910,6 +106948,7 @@
           "linkLossW": 14438459.668167,
           "linkMassKg": 589652.65729047,
           "linkBeams": 41,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 27349140.392922
         },
         "sitePrep": {
@@ -110196,6 +110235,7 @@
           "linkLossW": 34912911.567302,
           "linkMassKg": 4387281.3079637,
           "linkBeams": 163,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 46689338.935599
         },
         "sitePrep": {
@@ -111773,6 +111813,7 @@
           "linkLossW": 0,
           "linkMassKg": 4078842690853300.0,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 292206.12384901
         },
         "sitePrep": {
@@ -116547,6 +116588,7 @@
           "linkLossW": 1850368.5054399,
           "linkMassKg": 171551.12416523,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 16301536.612473
         },
         "sitePrep": {
@@ -119797,6 +119839,7 @@
           "linkLossW": 1504771.8261801,
           "linkMassKg": 333152.59076551,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 12601669.863695
         },
         "sitePrep": {
@@ -121321,6 +121364,7 @@
           "linkLossW": 201071193.60835,
           "linkMassKg": 4463200.5400517,
           "linkBeams": 300,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 217295539.37521
         },
         "sitePrep": {
@@ -124517,6 +124561,7 @@
           "linkLossW": 44474978.479361,
           "linkMassKg": 5476825.1014769,
           "linkBeams": 1057,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 52973760.803183
         },
         "sitePrep": {
@@ -129361,6 +129406,7 @@
           "linkLossW": 0,
           "linkMassKg": 603837.89231237,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 13356834.303685
         },
         "sitePrep": {
@@ -130914,6 +130960,7 @@
           "linkLossW": 3010810.0987375,
           "linkMassKg": 116652.85988123,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 7715133.0830768
         },
         "sitePrep": {
@@ -134109,6 +134156,7 @@
           "linkLossW": 2413742.0102984,
           "linkMassKg": 458901.58425522,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 7509235.6506972
         },
         "sitePrep": {
@@ -135684,6 +135732,7 @@
           "linkLossW": 5953941.5626533,
           "linkMassKg": 516973.85708939,
           "linkBeams": 14,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 12175340.332122
         },
         "sitePrep": {
@@ -138872,6 +138921,7 @@
           "linkLossW": 8004953.4652072,
           "linkMassKg": 1121067.6806528,
           "linkBeams": 6,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 10770625.484763
         },
         "sitePrep": {
@@ -140439,6 +140489,7 @@
           "linkLossW": 0,
           "linkMassKg": 2192622948367.0,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 132889.69219814
         },
         "sitePrep": {
@@ -143622,6 +143673,7 @@
           "linkLossW": 0,
           "linkMassKg": 1639362.335592,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 366985.71792634
         },
         "sitePrep": {
@@ -145267,6 +145319,7 @@
           "linkLossW": 1060762.6728755,
           "linkMassKg": 211235.7682011,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 16177528.83365
         },
         "sitePrep": {
@@ -150030,6 +150083,7 @@
           "linkLossW": 57645.382865397,
           "linkMassKg": 11176.768805883,
           "linkBeams": 1,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 88502.773616564
         },
         "sitePrep": {
@@ -153267,6 +153321,7 @@
           "linkLossW": 17763593.724327,
           "linkMassKg": 431255.12168798,
           "linkBeams": 20,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 19548571.639444
         },
         "sitePrep": {
@@ -154835,6 +154890,7 @@
           "linkLossW": 0,
           "linkMassKg": 529759.39099678,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 11253091.996018
         },
         "sitePrep": {
@@ -158090,6 +158146,7 @@
           "linkLossW": 0,
           "linkMassKg": 3108610989769.1,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 4562448.9539741
         },
         "sitePrep": {
@@ -170669,6 +170726,1388 @@
       }
     },
     {
+      "name": "polar-ridge-cable-receiver-outages",
+      "params": {
+        "site": "polar",
+        "polarLayout": "ridge",
+        "minePower": "cable",
+        "polarProfileMode": "profile",
+        "polarProfileData": "{\"version\": 1, \"name\": \"receiver outages\", \"points\": [{\"hour\": 0, \"illumination\": 0.8, \"receiverVisibility\": 1}, {\"hour\": 50, \"illumination\": 0.8, \"receiverVisibility\": 0}, {\"hour\": 100, \"illumination\": 0.8, \"receiverVisibility\": 1}]}"
+      },
+      "result": {
+        "site": "polar",
+        "production": {
+          "targetKgPerDay": 1000,
+          "regolithKgPerDay": 26666.666666667,
+          "slagKgPerDay": 0,
+          "o2KgPerDay": 0,
+          "waterKgPerDay": 1000,
+          "grossH2KgPerDay": 0,
+          "h2KgPerDay": 0,
+          "co2ImportedKgPerDay": 0,
+          "ch4KgPerDay": 0,
+          "waterRecycleKgPerDay": 0,
+          "propellantKgPerDay": 0,
+          "excessO2KgPerDay": 0
+        },
+        "energy": {
+          "secTotal_kWhPerKg": 6.6869957189901,
+          "flows": [
+            {
+              "from": "mine",
+              "to": "sublimation",
+              "kWhPerKg": 0.1247162962963
+            },
+            {
+              "from": "sublimation",
+              "to": "product",
+              "kWhPerKg": 2.3696296296296
+            },
+            {
+              "from": "sublimation",
+              "to": "parasitic",
+              "kWhPerKg": 3.7914074074074
+            },
+            {
+              "from": "cryo",
+              "to": "product",
+              "kWhPerKg": 0.19579552714994
+            },
+            {
+              "from": "tankers",
+              "to": "product",
+              "kWhPerKg": 0.20544685850685
+            }
+          ],
+          "gridPowerW": 278624.82162459,
+          "outpostPowerW": 0,
+          "balances": [
+            {
+              "id": "excavation-energy",
+              "label": "Excavation drive",
+              "electricalInputW": 5196.512345679,
+              "coupledInputW": 0,
+              "usefulOutputW": 151.13194583333,
+              "rejectedHeatW": 5045.3803998457,
+              "accumulationW": 0,
+              "residualW": 0
+            },
+            {
+              "id": "sublimation-energy",
+              "label": "Polar heating and sublimation",
+              "electricalInputW": 98734.567901235,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 0,
+              "accumulationW": 98734.567901235,
+              "residualW": 0
+            },
+            {
+              "id": "polar-aux-energy",
+              "label": "Heater loss, vapor handling, and process allowance",
+              "electricalInputW": 157975.30864198,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 157975.30864198,
+              "accumulationW": 0,
+              "residualW": 0
+            },
+            {
+              "id": "tanker-energy",
+              "label": "Water tankers",
+              "electricalInputW": 8560.2857711188,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 1191.1306785262,
+              "accumulationW": 7369.1550925926,
+              "residualW": 0
+            },
+            {
+              "id": "storage-conditioning-energy",
+              "label": "Product conditioning",
+              "electricalInputW": 6250.0,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 0,
+              "accumulationW": 6250.0,
+              "residualW": 0
+            },
+            {
+              "id": "storage-cooling-energy",
+              "label": "Storage heat lift",
+              "electricalInputW": 1908.1469645808,
+              "coupledInputW": 199.6923322022,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 2107.839296783,
+              "accumulationW": 0,
+              "residualW": 0
+            }
+          ],
+          "maxAbsResidualW": 0,
+          "gridAllocationResidualW": 0
+        },
+        "excavation": {
+          "cuttingForceN": 1813.58335,
+          "mechPowerW": 151.13194583333,
+          "fleetMassKg": 1122,
+          "excavatorCount": 17,
+          "excavatorTripsPerDay": 34,
+          "excavatorKgPerDay": 2720,
+          "initialStripDays": 11.539792387543,
+          "reactorEarthworkDays": 0.0,
+          "soilMovedKgPerDay": 44453.333333333,
+          "overburdenKgPerDay": 17786.666666667
+        },
+        "electrolysis": {
+          "secElec_JPerKg": 0,
+          "secThermal_JPerKg": 0,
+          "currentA": 0,
+          "reactorCount": 0,
+          "reactorKgPerDay": 0,
+          "shellLossW": 0,
+          "heatBalanceVoltageV": 0,
+          "cellVoltageV": 5.0,
+          "jLimit_APerM2": 1929.7066,
+          "jOperating_APerM2": 1200,
+          "meltViscosityPaS": 1.6194989380462,
+          "drainVelocityMPerS": 9.2920512832904,
+          "xO2Effective": 0.26293577835468,
+          "oxideYield": [
+            {
+              "oxide": "SiO2",
+              "o2KgPerKg": 0.1485912293228,
+              "decomposed": true
+            },
+            {
+              "oxide": "TiO2",
+              "o2KgPerKg": 0.0099366438784965,
+              "decomposed": true
+            },
+            {
+              "oxide": "Al2O3",
+              "o2KgPerKg": 0.037943808091894,
+              "decomposed": true
+            },
+            {
+              "oxide": "FeO",
+              "o2KgPerKg": 0.024853850008351,
+              "decomposed": true
+            },
+            {
+              "oxide": "MgO",
+              "o2KgPerKg": 0.022151427635692,
+              "decomposed": true
+            },
+            {
+              "oxide": "CaO",
+              "o2KgPerKg": 0.019458819417448,
+              "decomposed": true
+            }
+          ],
+          "reversibleVoltageV": 1.9350987978628,
+          "activationOverpotentialV": 0.45,
+          "ohmicOverpotentialV": 0.6,
+          "concentrationOverpotentialV": 0.046091033723625,
+          "unallocatedVoltageV": 1.9688101684136,
+          "voltageMarginV": 1.9688101684136,
+          "electrodeAreaM2": 161.5637089817,
+          "currentUtilization": 0.62185619306064,
+          "electricalInputW": 969382.25389017,
+          "chemicalPowerW": 349694.22178009,
+          "modeledLossPowerW": 619688.03211009
+        },
+        "thermal": {
+          "secSub_JPerKg": 8530666.6666667,
+          "heaterLoss_JPerKg": 12796000.0,
+          "extractorMassKg": 4800.0,
+          "knudsenD_M2PerS": 0.0018539902601813,
+          "conductivity_WPerMK": 0.00156382894
+        },
+        "cryo": {
+          "stream": "water-ice",
+          "controlMode": "zero-boiloff",
+          "densityKgPerM3": 917.0,
+          "storageTemperatureK": 150.0,
+          "conditioningSecKWhPerKg": 0.15,
+          "qLeakW": 199.6923322022,
+          "qRemovedW": 199.6923322022,
+          "qResidualW": 0,
+          "unmitigatedBoiloffKgPerDay": 6.0966139583994,
+          "boiloffKgPerDay": 0.0,
+          "cryocoolerPowerW": 1908.1469645808,
+          "mliFlux_WPerM2": 3.9357736186417,
+          "inventories": [
+            {
+              "id": "water-product",
+              "stream": "water-ice",
+              "role": "product",
+              "rateKgPerDay": 1000,
+              "reserveInventoryKg": 30000,
+              "volumeM3": 32.715376226827,
+              "storageMassKg": 6000,
+              "liquefierMassKg": 0,
+              "densityKgPerM3": 917.0,
+              "storageTemperatureK": 150.0,
+              "conditioningSecKWhPerKg": 0.15,
+              "conditioningPowerW": 6250.0,
+              "qLeakW": 199.6923322022,
+              "qRemovedW": 199.6923322022,
+              "qResidualW": 0,
+              "unmitigatedLossKgPerDay": 6.0966139583994,
+              "actualLossKgPerDay": 0.0
+            }
+          ],
+          "totalStorageMassKg": 6000,
+          "totalReserveVolumeM3": 32.715376226827,
+          "totalConditioningPowerW": 6250.0
+        },
+        "power": {
+          "architecture": "solar",
+          "solarMassKg": 6961.1198046675,
+          "nuclearMassKg": 12527.745111138,
+          "solarArrayM2": 1038.3180008474,
+          "arrayDustMgCm2": 0.107,
+          "arrayDustTransmittance": 0.958513147352,
+          "radiatorM2": 626.53660692059,
+          "radiatorMassKg": 2818.489011065,
+          "radiatorEffectiveK": 449.32751613679,
+          "shieldMassKg": 2654.4899396602,
+          "cableMassKg": 613.54562339603,
+          "cableLossW": 5590.6802825019,
+          "converterLossW": 19077.230422675,
+          "converterRadiatorM2": 54.855231831413,
+          "converterRadiatorKg": 559.52336468041,
+          "terrainClearKm": 0.37767644421181,
+          "radiatorHotK": 521.16910117417,
+          "converterOutputFraction": 1.0,
+          "cableVoltageV": 4898.9794855664,
+          "cableRadiusToSkinDepth": 1.02450756238,
+          "reactorEarthworkKg": 0.0,
+          "stringFixedKg": 1032,
+          "horizonKm": 2.43046497609,
+          "fissionThermalW": 1298746.7164247,
+          "nuclearSpecificKgPerKw": 25.873119594668,
+          "pCritW": 407237391.05903,
+          "pCritDynamicW": 3166877.422598,
+          "beamHardwareKg": 0,
+          "beamReceiverM2": 0,
+          "beamLinks": 0,
+          "beamedFloorPowerW": null,
+          "beamDeliveryMarginW": null,
+          "solarDeliveredCapacityW": 278624.82162459,
+          "siteDayHours": 80.0,
+          "siteNightHours": 0.0,
+          "siteProfile": {
+            "mode": "profile",
+            "name": "receiver outages",
+            "cycleHours": 100.0,
+            "averageIllumination": 0.8,
+            "averageReceiverVisibility": 1.0,
+            "averageDeliveredFraction": 0.8,
+            "longestShadowHours": 0.0,
+            "longestReceiverOutageHours": 0.0,
+            "minimumSurfaceTemperatureK": 400.0,
+            "maximumSurfaceTemperatureK": 400.0,
+            "points": [
+              {
+                "hour": 0.0,
+                "illumination": 0.8,
+                "receiverVisibility": 1.0,
+                "surfaceTemperatureK": 400.0
+              },
+              {
+                "hour": 50.0,
+                "illumination": 0.8,
+                "receiverVisibility": 1.0,
+                "surfaceTemperatureK": 400.0
+              },
+              {
+                "hour": 100.0,
+                "illumination": 0.8,
+                "receiverVisibility": 1.0,
+                "surfaceTemperatureK": 400.0
+              }
+            ]
+          }
+        },
+        "logistics": {
+          "payloadPerMissionKg": 100961.02396776,
+          "launchMassPerMissionKg": 1100000,
+          "productKgPerDay": 1000,
+          "totalInfraMassKg": 29827.757166974,
+          "nMissions": 1,
+          "leverageL": 367.10772247147,
+          "plantMassThroughputDays": 29.827757166974,
+          "manifest": [
+            {
+              "subsystem": "excavation fleet",
+              "massKg": 1122
+            },
+            {
+              "subsystem": "reactor/plant",
+              "massKg": 4800.0
+            },
+            {
+              "subsystem": "power system",
+              "massKg": 6961.1198046675
+            },
+            {
+              "subsystem": "cryo block",
+              "massKg": 6000
+            },
+            {
+              "subsystem": "water tankers",
+              "massKg": 2689.0297594376
+            },
+            {
+              "subsystem": "mine power supply",
+              "massKg": 8255.607602869
+            }
+          ]
+        },
+        "campaign": {
+          "leoMassPerLandedKg": 12.817992490568,
+          "deploymentDays": 0.0,
+          "firstProductDay": 30.0,
+          "campaignEndDay": 1855.0,
+          "deliveredKgPerDay": 900.0,
+          "usedKgPerDay": 900.0,
+          "sortieIntervalDays": null,
+          "resupplyKgPerYear": 2982.7757166974,
+          "feedKgPerYear": 0.0,
+          "cumulativeProductKg": 1642500.0,
+          "cumulativeUsedKg": 1642500.0,
+          "landedMassKg": 44741.635750461,
+          "leoMassSpentKg": 1291165.9836884,
+          "leoMassSavedKg": 9855000.0,
+          "netLeoMassKg": 8563834.0163116,
+          "returnRatio": 7.632636023951,
+          "paybackDays": 237.73328645872,
+          "paysBackInCampaign": true
+        },
+        "refuel": null,
+        "ilmenite": null,
+        "materials": {
+          "flows": [
+            {
+              "material": "icy-regolith",
+              "from": "terrain",
+              "to": "sublimation",
+              "kgPerDay": 26666.666666667
+            },
+            {
+              "material": "water",
+              "from": "sublimation",
+              "to": "product-storage",
+              "kgPerDay": 1000
+            },
+            {
+              "material": "water-vapor",
+              "from": "sublimation",
+              "to": "uncaptured-loss",
+              "kgPerDay": 333.33333333333
+            },
+            {
+              "material": "dry-tailings",
+              "from": "sublimation",
+              "to": "tailings",
+              "kgPerDay": 25333.333333333
+            }
+          ],
+          "balances": [
+            {
+              "id": "polar-extraction",
+              "label": "Polar water extraction",
+              "massInKgPerDay": 26666.666666667,
+              "massOutKgPerDay": 26666.666666667,
+              "residualKgPerDay": 0
+            }
+          ],
+          "maxAbsResidualKgPerDay": 0
+        },
+        "construction": {
+          "slagPerYearT": 0.0,
+          "shieldFullBalanceM": 23.079814131475,
+          "shieldDesignM": 2.5,
+          "maxSafeCoolingDeltaK": 40.178571428571,
+          "padShearPa": 225.0,
+          "padJointUtilization": 2.25e-05,
+          "padsPerYear": 0,
+          "daysToShieldHabitat": 0,
+          "warnings": []
+        },
+        "ridgePlant": {
+          "tankerCount": 3,
+          "tankerMassKg": 896.34325314586,
+          "tankerBatteryKg": 12.942190266189,
+          "tankerFleetKg": 2689.0297594376,
+          "tripsPerDay": 1.25,
+          "driveHours": 5.3497942386831,
+          "cycleHours": 39.899588477366,
+          "roundTripWh": 1845.7090277036,
+          "haulPowerW": 8560.2857711188,
+          "thawPowerW": 7369.1550925926,
+          "minePowerW": 262271.38888889,
+          "ridgePowerW": 16353.4327357,
+          "linkSentW": 300581.99778495,
+          "linkLossW": 38310.608896057,
+          "linkMassKg": 8255.607602869,
+          "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
+          "busPowerW": 316935.43052065
+        },
+        "sitePrep": {
+          "landingZones": 0,
+          "landingZoneDiameterM": 15.0,
+          "landingSpacingM": 19.906428132534,
+          "ejectaAngleDeg": 12.054328237349,
+          "zoneCutKg": 0.0,
+          "landingBermKg": 0.0,
+          "habitatCoverKg": 0.0,
+          "movedKg": 0.0,
+          "days": 0.0,
+          "energyKWh": 0.0,
+          "extraExcavatorKg": 0,
+          "coverPressurePa": 0.0,
+          "landingPads": 0,
+          "padAreaM2": 2290.221044467,
+          "padDays": 0.0,
+          "padEnergyKWh": 0.0,
+          "padMassKg": 0.0
+        },
+        "warnings": []
+      }
+    },
+    {
+      "name": "polar-ridge-beam-receiver-outages",
+      "params": {
+        "site": "polar",
+        "polarLayout": "ridge",
+        "minePower": "beam",
+        "polarProfileMode": "profile",
+        "polarProfileData": "{\"version\": 1, \"name\": \"receiver outages\", \"points\": [{\"hour\": 0, \"illumination\": 0.8, \"receiverVisibility\": 1}, {\"hour\": 50, \"illumination\": 0.8, \"receiverVisibility\": 0}, {\"hour\": 100, \"illumination\": 0.8, \"receiverVisibility\": 1}]}"
+      },
+      "result": {
+        "site": "polar",
+        "production": {
+          "targetKgPerDay": 1000,
+          "regolithKgPerDay": 26666.666666667,
+          "slagKgPerDay": 0,
+          "o2KgPerDay": 0,
+          "waterKgPerDay": 1000,
+          "grossH2KgPerDay": 0,
+          "h2KgPerDay": 0,
+          "co2ImportedKgPerDay": 0,
+          "ch4KgPerDay": 0,
+          "waterRecycleKgPerDay": 0,
+          "propellantKgPerDay": 0,
+          "excessO2KgPerDay": 0
+        },
+        "energy": {
+          "secTotal_kWhPerKg": 6.6869957189901,
+          "flows": [
+            {
+              "from": "mine",
+              "to": "sublimation",
+              "kWhPerKg": 0.1247162962963
+            },
+            {
+              "from": "sublimation",
+              "to": "product",
+              "kWhPerKg": 2.3696296296296
+            },
+            {
+              "from": "sublimation",
+              "to": "parasitic",
+              "kWhPerKg": 3.7914074074074
+            },
+            {
+              "from": "cryo",
+              "to": "product",
+              "kWhPerKg": 0.19579552714994
+            },
+            {
+              "from": "tankers",
+              "to": "product",
+              "kWhPerKg": 0.20544685850685
+            }
+          ],
+          "gridPowerW": 278624.82162459,
+          "outpostPowerW": 0,
+          "balances": [
+            {
+              "id": "excavation-energy",
+              "label": "Excavation drive",
+              "electricalInputW": 5196.512345679,
+              "coupledInputW": 0,
+              "usefulOutputW": 151.13194583333,
+              "rejectedHeatW": 5045.3803998457,
+              "accumulationW": 0,
+              "residualW": 0
+            },
+            {
+              "id": "sublimation-energy",
+              "label": "Polar heating and sublimation",
+              "electricalInputW": 98734.567901235,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 0,
+              "accumulationW": 98734.567901235,
+              "residualW": 0
+            },
+            {
+              "id": "polar-aux-energy",
+              "label": "Heater loss, vapor handling, and process allowance",
+              "electricalInputW": 157975.30864198,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 157975.30864198,
+              "accumulationW": 0,
+              "residualW": 0
+            },
+            {
+              "id": "tanker-energy",
+              "label": "Water tankers",
+              "electricalInputW": 8560.2857711188,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 1191.1306785262,
+              "accumulationW": 7369.1550925926,
+              "residualW": 0
+            },
+            {
+              "id": "storage-conditioning-energy",
+              "label": "Product conditioning",
+              "electricalInputW": 6250.0,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 0,
+              "accumulationW": 6250.0,
+              "residualW": 0
+            },
+            {
+              "id": "storage-cooling-energy",
+              "label": "Storage heat lift",
+              "electricalInputW": 1908.1469645808,
+              "coupledInputW": 199.6923322022,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 2107.839296783,
+              "accumulationW": 0,
+              "residualW": 0
+            }
+          ],
+          "maxAbsResidualW": 0,
+          "gridAllocationResidualW": 0
+        },
+        "excavation": {
+          "cuttingForceN": 1813.58335,
+          "mechPowerW": 151.13194583333,
+          "fleetMassKg": 1122,
+          "excavatorCount": 17,
+          "excavatorTripsPerDay": 34,
+          "excavatorKgPerDay": 2720,
+          "initialStripDays": 11.539792387543,
+          "reactorEarthworkDays": 0.0,
+          "soilMovedKgPerDay": 44453.333333333,
+          "overburdenKgPerDay": 17786.666666667
+        },
+        "electrolysis": {
+          "secElec_JPerKg": 0,
+          "secThermal_JPerKg": 0,
+          "currentA": 0,
+          "reactorCount": 0,
+          "reactorKgPerDay": 0,
+          "shellLossW": 0,
+          "heatBalanceVoltageV": 0,
+          "cellVoltageV": 5.0,
+          "jLimit_APerM2": 1929.7066,
+          "jOperating_APerM2": 1200,
+          "meltViscosityPaS": 1.6194989380462,
+          "drainVelocityMPerS": 9.2920512832904,
+          "xO2Effective": 0.26293577835468,
+          "oxideYield": [
+            {
+              "oxide": "SiO2",
+              "o2KgPerKg": 0.1485912293228,
+              "decomposed": true
+            },
+            {
+              "oxide": "TiO2",
+              "o2KgPerKg": 0.0099366438784965,
+              "decomposed": true
+            },
+            {
+              "oxide": "Al2O3",
+              "o2KgPerKg": 0.037943808091894,
+              "decomposed": true
+            },
+            {
+              "oxide": "FeO",
+              "o2KgPerKg": 0.024853850008351,
+              "decomposed": true
+            },
+            {
+              "oxide": "MgO",
+              "o2KgPerKg": 0.022151427635692,
+              "decomposed": true
+            },
+            {
+              "oxide": "CaO",
+              "o2KgPerKg": 0.019458819417448,
+              "decomposed": true
+            }
+          ],
+          "reversibleVoltageV": 1.9350987978628,
+          "activationOverpotentialV": 0.45,
+          "ohmicOverpotentialV": 0.6,
+          "concentrationOverpotentialV": 0.046091033723625,
+          "unallocatedVoltageV": 1.9688101684136,
+          "voltageMarginV": 1.9688101684136,
+          "electrodeAreaM2": 161.5637089817,
+          "currentUtilization": 0.62185619306064,
+          "electricalInputW": 969382.25389017,
+          "chemicalPowerW": 349694.22178009,
+          "modeledLossPowerW": 619688.03211009
+        },
+        "thermal": {
+          "secSub_JPerKg": 8530666.6666667,
+          "heaterLoss_JPerKg": 12796000.0,
+          "extractorMassKg": 4800.0,
+          "knudsenD_M2PerS": 0.0018539902601813,
+          "conductivity_WPerMK": 0.00156382894
+        },
+        "cryo": {
+          "stream": "water-ice",
+          "controlMode": "zero-boiloff",
+          "densityKgPerM3": 917.0,
+          "storageTemperatureK": 150.0,
+          "conditioningSecKWhPerKg": 0.15,
+          "qLeakW": 199.6923322022,
+          "qRemovedW": 199.6923322022,
+          "qResidualW": 0,
+          "unmitigatedBoiloffKgPerDay": 6.0966139583994,
+          "boiloffKgPerDay": 0.0,
+          "cryocoolerPowerW": 1908.1469645808,
+          "mliFlux_WPerM2": 3.9357736186417,
+          "inventories": [
+            {
+              "id": "water-product",
+              "stream": "water-ice",
+              "role": "product",
+              "rateKgPerDay": 1000,
+              "reserveInventoryKg": 30000,
+              "volumeM3": 32.715376226827,
+              "storageMassKg": 6000,
+              "liquefierMassKg": 0,
+              "densityKgPerM3": 917.0,
+              "storageTemperatureK": 150.0,
+              "conditioningSecKWhPerKg": 0.15,
+              "conditioningPowerW": 6250.0,
+              "qLeakW": 199.6923322022,
+              "qRemovedW": 199.6923322022,
+              "qResidualW": 0,
+              "unmitigatedLossKgPerDay": 6.0966139583994,
+              "actualLossKgPerDay": 0.0
+            }
+          ],
+          "totalStorageMassKg": 6000,
+          "totalReserveVolumeM3": 32.715376226827,
+          "totalConditioningPowerW": 6250.0
+        },
+        "power": {
+          "architecture": "nuclear",
+          "solarMassKg": 66398.043572991,
+          "nuclearMassKg": 43711.352803192,
+          "solarArrayM2": 6867.2002864592,
+          "arrayDustMgCm2": 0.107,
+          "arrayDustTransmittance": 0.958513147352,
+          "radiatorM2": 2932.7404669041,
+          "radiatorMassKg": 13192.99891973,
+          "radiatorEffectiveK": 449.32751613679,
+          "shieldMassKg": 4417.627099657,
+          "cableMassKg": 1488.8371457098,
+          "cableLossW": 26169.283838979,
+          "converterLossW": 87457.720940459,
+          "converterRadiatorM2": 251.47851398458,
+          "converterRadiatorKg": 2565.0808426427,
+          "terrainClearKm": 0.81711557583881,
+          "radiatorHotK": 521.16910117417,
+          "converterOutputFraction": 1.0,
+          "cableVoltageV": 4898.9794855664,
+          "cableRadiusToSkinDepth": 2.2165562602995,
+          "reactorEarthworkKg": 0.0,
+          "stringFixedKg": 1032,
+          "horizonKm": 2.43046497609,
+          "fissionThermalW": 6079272.9577897,
+          "nuclearSpecificKgPerKw": 24.73841886226,
+          "pCritW": 210817.82748288,
+          "pCritDynamicW": 113824.86288635,
+          "beamHardwareKg": 0,
+          "beamReceiverM2": 0,
+          "beamLinks": 0,
+          "beamedFloorPowerW": null,
+          "beamDeliveryMarginW": null,
+          "solarDeliveredCapacityW": 393190.94893733,
+          "siteDayHours": 40.0,
+          "siteNightHours": 6.25,
+          "siteProfile": {
+            "mode": "profile",
+            "name": "receiver outages",
+            "cycleHours": 100.0,
+            "averageIllumination": 0.8,
+            "averageReceiverVisibility": 0.5,
+            "averageDeliveredFraction": 0.4,
+            "longestShadowHours": 0.0,
+            "longestReceiverOutageHours": 6.25,
+            "minimumSurfaceTemperatureK": 400.0,
+            "maximumSurfaceTemperatureK": 400.0,
+            "points": [
+              {
+                "hour": 0.0,
+                "illumination": 0.8,
+                "receiverVisibility": 1.0,
+                "surfaceTemperatureK": 400.0
+              },
+              {
+                "hour": 50.0,
+                "illumination": 0.8,
+                "receiverVisibility": 0.0,
+                "surfaceTemperatureK": 400.0
+              },
+              {
+                "hour": 100.0,
+                "illumination": 0.8,
+                "receiverVisibility": 1.0,
+                "surfaceTemperatureK": 400.0
+              }
+            ]
+          }
+        },
+        "logistics": {
+          "payloadPerMissionKg": 100961.02396776,
+          "launchMassPerMissionKg": 1100000,
+          "productKgPerDay": 1000,
+          "totalInfraMassKg": 136422.79646005,
+          "nMissions": 2,
+          "leverageL": 80.265177698558,
+          "plantMassThroughputDays": 136.42279646005,
+          "manifest": [
+            {
+              "subsystem": "excavation fleet",
+              "massKg": 1122
+            },
+            {
+              "subsystem": "reactor/plant",
+              "massKg": 4800.0
+            },
+            {
+              "subsystem": "power system",
+              "massKg": 43711.352803192
+            },
+            {
+              "subsystem": "cryo block",
+              "massKg": 6000
+            },
+            {
+              "subsystem": "water tankers",
+              "massKg": 2689.0297594376
+            },
+            {
+              "subsystem": "mine power supply",
+              "massKg": 78100.413897419
+            }
+          ]
+        },
+        "campaign": {
+          "leoMassPerLandedKg": 12.817992490568,
+          "deploymentDays": 121.66666666667,
+          "firstProductDay": 151.66666666667,
+          "campaignEndDay": 1976.6666666667,
+          "deliveredKgPerDay": 900.0,
+          "usedKgPerDay": 900.0,
+          "sortieIntervalDays": null,
+          "resupplyKgPerYear": 13642.279646005,
+          "feedKgPerYear": 0.0,
+          "cumulativeProductKg": 1642500.0,
+          "cumulativeUsedKg": 1642500.0,
+          "landedMassKg": 204634.19469007,
+          "leoMassSpentKg": 3074333.1902836,
+          "leoMassSavedKg": 9855000.0,
+          "netLeoMassKg": 6780666.8097164,
+          "returnRatio": 3.2055731731182,
+          "paybackDays": 598.73814644321,
+          "paysBackInCampaign": true
+        },
+        "refuel": null,
+        "ilmenite": null,
+        "materials": {
+          "flows": [
+            {
+              "material": "icy-regolith",
+              "from": "terrain",
+              "to": "sublimation",
+              "kgPerDay": 26666.666666667
+            },
+            {
+              "material": "water",
+              "from": "sublimation",
+              "to": "product-storage",
+              "kgPerDay": 1000
+            },
+            {
+              "material": "water-vapor",
+              "from": "sublimation",
+              "to": "uncaptured-loss",
+              "kgPerDay": 333.33333333333
+            },
+            {
+              "material": "dry-tailings",
+              "from": "sublimation",
+              "to": "tailings",
+              "kgPerDay": 25333.333333333
+            }
+          ],
+          "balances": [
+            {
+              "id": "polar-extraction",
+              "label": "Polar water extraction",
+              "massInKgPerDay": 26666.666666667,
+              "massOutKgPerDay": 26666.666666667,
+              "residualKgPerDay": 0
+            }
+          ],
+          "maxAbsResidualKgPerDay": 0
+        },
+        "construction": {
+          "slagPerYearT": 0.0,
+          "shieldFullBalanceM": 23.079814131475,
+          "shieldDesignM": 2.5,
+          "maxSafeCoolingDeltaK": 40.178571428571,
+          "padShearPa": 225.0,
+          "padJointUtilization": 2.25e-05,
+          "padsPerYear": 0,
+          "daysToShieldHabitat": 0,
+          "warnings": []
+        },
+        "ridgePlant": {
+          "tankerCount": 3,
+          "tankerMassKg": 896.34325314586,
+          "tankerBatteryKg": 12.942190266189,
+          "tankerFleetKg": 2689.0297594376,
+          "tripsPerDay": 1.25,
+          "driveHours": 5.3497942386831,
+          "cycleHours": 39.899588477366,
+          "roundTripWh": 1845.7090277036,
+          "haulPowerW": 8560.2857711188,
+          "thawPowerW": 7369.1550925926,
+          "minePowerW": 262271.38888889,
+          "ridgePowerW": 16353.4327357,
+          "linkSentW": 1469022.6077604,
+          "linkLossW": 1206751.2188715,
+          "linkMassKg": 78100.413897419,
+          "linkBeams": 245,
+          "mineReactorEarthworkKg": 0,
+          "busPowerW": 1485376.0404961
+        },
+        "sitePrep": {
+          "landingZones": 0,
+          "landingZoneDiameterM": 15.0,
+          "landingSpacingM": 19.906428132534,
+          "ejectaAngleDeg": 12.054328237349,
+          "zoneCutKg": 0.0,
+          "landingBermKg": 0.0,
+          "habitatCoverKg": 0.0,
+          "movedKg": 0.0,
+          "days": 0.0,
+          "energyKWh": 0.0,
+          "extraExcavatorKg": 0,
+          "coverPressurePa": 0.0,
+          "landingPads": 0,
+          "padAreaM2": 2290.221044467,
+          "padDays": 0.0,
+          "padEnergyKWh": 0.0,
+          "padMassKg": 0.0
+        },
+        "warnings": [
+          {
+            "id": "cable-skin-effect",
+            "severity": "info",
+            "module": "power",
+            "message": "The AC conductor is thicker than its skin depth; it is taken as stranded (Litz wire or parallel feeds) at no extra mass, so its resistance stays its DC value.",
+            "value": 2.2165562602995,
+            "limit": 1
+          },
+          {
+            "id": "beam-links",
+            "severity": "info",
+            "module": "transport",
+            "message": "NASA's beaming station design sends one 3 kW beam to a 1 kW user; the mine needs many such beams at once, at no economy of scale.",
+            "value": 245,
+            "limit": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "polar-ridge-bermed-mine-reactor",
+      "params": {
+        "site": "polar",
+        "polarLayout": "ridge",
+        "minePower": "reactor",
+        "fissionSiting": "berm",
+        "targetKgPerDay": 10
+      },
+      "result": {
+        "site": "polar",
+        "production": {
+          "targetKgPerDay": 10.0,
+          "regolithKgPerDay": 266.66666666667,
+          "slagKgPerDay": 0,
+          "o2KgPerDay": 0,
+          "waterKgPerDay": 10.0,
+          "grossH2KgPerDay": 0,
+          "h2KgPerDay": 0,
+          "co2ImportedKgPerDay": 0,
+          "ch4KgPerDay": 0,
+          "waterRecycleKgPerDay": 0,
+          "propellantKgPerDay": 0,
+          "excessO2KgPerDay": 0
+        },
+        "energy": {
+          "secTotal_kWhPerKg": 8.6691604658917,
+          "flows": [
+            {
+              "from": "mine",
+              "to": "sublimation",
+              "kWhPerKg": 0.1247162962963
+            },
+            {
+              "from": "sublimation",
+              "to": "product",
+              "kWhPerKg": 2.3696296296296
+            },
+            {
+              "from": "sublimation",
+              "to": "parasitic",
+              "kWhPerKg": 3.7914074074074
+            },
+            {
+              "from": "cryo",
+              "to": "product",
+              "kWhPerKg": 0.45224027405154
+            },
+            {
+              "from": "tankers",
+              "to": "product",
+              "kWhPerKg": 1.9311668585069
+            }
+          ],
+          "gridPowerW": 3612.1501941216,
+          "outpostPowerW": 0,
+          "balances": [
+            {
+              "id": "excavation-energy",
+              "label": "Excavation drive",
+              "electricalInputW": 51.96512345679,
+              "coupledInputW": 0,
+              "usefulOutputW": 51.96512345679,
+              "rejectedHeatW": 0.0,
+              "accumulationW": 0,
+              "residualW": 0
+            },
+            {
+              "id": "sublimation-energy",
+              "label": "Polar heating and sublimation",
+              "electricalInputW": 987.34567901235,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 0,
+              "accumulationW": 987.34567901235,
+              "residualW": 0
+            },
+            {
+              "id": "polar-aux-energy",
+              "label": "Heater loss, vapor handling, and process allowance",
+              "electricalInputW": 1579.7530864198,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 1579.7530864198,
+              "accumulationW": 0,
+              "residualW": 0
+            },
+            {
+              "id": "tanker-energy",
+              "label": "Water tankers",
+              "electricalInputW": 804.65285771119,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 730.96130678526,
+              "accumulationW": 73.691550925926,
+              "residualW": 0
+            },
+            {
+              "id": "storage-conditioning-energy",
+              "label": "Product conditioning",
+              "electricalInputW": 62.5,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 0,
+              "accumulationW": 62.5,
+              "residualW": 0
+            },
+            {
+              "id": "storage-cooling-energy",
+              "label": "Storage heat lift",
+              "electricalInputW": 125.93344752147,
+              "coupledInputW": 13.57100542483,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 139.50445294631,
+              "accumulationW": 0,
+              "residualW": 0
+            }
+          ],
+          "maxAbsResidualW": 0,
+          "gridAllocationResidualW": 0
+        },
+        "excavation": {
+          "cuttingForceN": 1813.58335,
+          "mechPowerW": 151.13194583333,
+          "fleetMassKg": 66,
+          "excavatorCount": 1,
+          "excavatorTripsPerDay": 34,
+          "excavatorKgPerDay": 2720,
+          "initialStripDays": 1.9617647058824,
+          "reactorEarthworkDays": 203.19773766949,
+          "soilMovedKgPerDay": 444.53333333333,
+          "overburdenKgPerDay": 177.86666666667
+        },
+        "electrolysis": {
+          "secElec_JPerKg": 0,
+          "secThermal_JPerKg": 0,
+          "currentA": 0,
+          "reactorCount": 0,
+          "reactorKgPerDay": 0,
+          "shellLossW": 0,
+          "heatBalanceVoltageV": 0,
+          "cellVoltageV": 5.0,
+          "jLimit_APerM2": 1929.7066,
+          "jOperating_APerM2": 1200,
+          "meltViscosityPaS": 1.6194989380462,
+          "drainVelocityMPerS": 9.2920512832904,
+          "xO2Effective": 0.26293577835468,
+          "oxideYield": [
+            {
+              "oxide": "SiO2",
+              "o2KgPerKg": 0.1485912293228,
+              "decomposed": true
+            },
+            {
+              "oxide": "TiO2",
+              "o2KgPerKg": 0.0099366438784965,
+              "decomposed": true
+            },
+            {
+              "oxide": "Al2O3",
+              "o2KgPerKg": 0.037943808091894,
+              "decomposed": true
+            },
+            {
+              "oxide": "FeO",
+              "o2KgPerKg": 0.024853850008351,
+              "decomposed": true
+            },
+            {
+              "oxide": "MgO",
+              "o2KgPerKg": 0.022151427635692,
+              "decomposed": true
+            },
+            {
+              "oxide": "CaO",
+              "o2KgPerKg": 0.019458819417448,
+              "decomposed": true
+            }
+          ],
+          "reversibleVoltageV": 1.9350987978628,
+          "activationOverpotentialV": 0.45,
+          "ohmicOverpotentialV": 0.6,
+          "concentrationOverpotentialV": 0.046091033723625,
+          "unallocatedVoltageV": 6.5474863510977,
+          "voltageMarginV": 6.5474863510977,
+          "electrodeAreaM2": 1.615637089817,
+          "currentUtilization": 0.62185619306064,
+          "electricalInputW": 18570.797414509,
+          "chemicalPowerW": 3496.9422178009,
+          "modeledLossPowerW": 15073.855196708
+        },
+        "thermal": {
+          "secSub_JPerKg": 8530666.6666667,
+          "heaterLoss_JPerKg": 12796000.0,
+          "extractorMassKg": 48.0,
+          "knudsenD_M2PerS": 0.0018539902601813,
+          "conductivity_WPerMK": 0.00156382894
+        },
+        "cryo": {
+          "stream": "water-ice",
+          "controlMode": "zero-boiloff",
+          "densityKgPerM3": 917.0,
+          "storageTemperatureK": 150.0,
+          "conditioningSecKWhPerKg": 0.15,
+          "qLeakW": 13.57100542483,
+          "qRemovedW": 13.57100542483,
+          "qResidualW": 0,
+          "unmitigatedBoiloffKgPerDay": 0.41432327516089,
+          "boiloffKgPerDay": 0.0,
+          "cryocoolerPowerW": 125.93344752147,
+          "mliFlux_WPerM2": 3.7329000883795,
+          "inventories": [
+            {
+              "id": "water-product",
+              "stream": "water-ice",
+              "role": "product",
+              "rateKgPerDay": 10.0,
+              "reserveInventoryKg": 300.0,
+              "volumeM3": 0.32715376226827,
+              "storageMassKg": 60.0,
+              "liquefierMassKg": 0.0,
+              "densityKgPerM3": 917.0,
+              "storageTemperatureK": 150.0,
+              "conditioningSecKWhPerKg": 0.15,
+              "conditioningPowerW": 62.5,
+              "qLeakW": 13.57100542483,
+              "qRemovedW": 13.57100542483,
+              "qResidualW": 0,
+              "unmitigatedLossKgPerDay": 0.41432327516089,
+              "actualLossKgPerDay": 0.0
+            }
+          ],
+          "totalStorageMassKg": 60.0,
+          "totalReserveVolumeM3": 0.32715376226827,
+          "totalConditioningPowerW": 62.5
+        },
+        "power": {
+          "architecture": "solar",
+          "solarMassKg": 189.77694967861,
+          "nuclearMassKg": 3498.8836201976,
+          "solarArrayM2": 4.2694296724574,
+          "arrayDustMgCm2": 0.107,
+          "arrayDustTransmittance": 0.958513147352,
+          "radiatorM2": 2.2265547511027,
+          "radiatorMassKg": 10.016206601816,
+          "radiatorEffectiveK": 449.32751613679,
+          "shieldMassKg": 2143.0,
+          "cableMassKg": 274.41743093428,
+          "cableLossW": 19.867882590423,
+          "converterLossW": 566.01884104304,
+          "converterRadiatorM2": 1.6275472937339,
+          "converterRadiatorKg": 16.600982396086,
+          "terrainClearKm": 0.022514554746797,
+          "radiatorHotK": 521.16910117417,
+          "converterOutputFraction": 1.0,
+          "cableVoltageV": 1238.3637413709,
+          "cableRadiusToSkinDepth": 0.24161062334104,
+          "reactorEarthworkKg": 552697.846461,
+          "stringFixedKg": 1032,
+          "horizonKm": 2.43046497609,
+          "fissionThermalW": 4615.4217327336,
+          "nuclearSpecificKgPerKw": 30.850032010773,
+          "pCritW": 12841.690599173,
+          "pCritDynamicW": 9735.8965153715,
+          "beamHardwareKg": 0,
+          "beamReceiverM2": 0,
+          "beamLinks": 0,
+          "beamedFloorPowerW": null,
+          "beamDeliveryMarginW": null,
+          "solarDeliveredCapacityW": 7494.7430640076,
+          "siteDayHours": 286.44827586207,
+          "siteNightHours": 117,
+          "siteProfile": {
+            "mode": "scalar",
+            "name": "Scalar polar assumptions",
+            "cycleHours": 403.44827586207,
+            "averageIllumination": 0.71,
+            "averageReceiverVisibility": 1,
+            "averageDeliveredFraction": 0.71,
+            "longestShadowHours": 117,
+            "longestReceiverOutageHours": 117,
+            "minimumSurfaceTemperatureK": 40,
+            "maximumSurfaceTemperatureK": 400,
+            "points": [
+              {
+                "hour": 0,
+                "illumination": 1,
+                "receiverVisibility": 1,
+                "surfaceTemperatureK": 400
+              },
+              {
+                "hour": 286.44827586207,
+                "illumination": 1,
+                "receiverVisibility": 1,
+                "surfaceTemperatureK": 400
+              },
+              {
+                "hour": 286.44827686207,
+                "illumination": 0,
+                "receiverVisibility": 1,
+                "surfaceTemperatureK": 40
+              },
+              {
+                "hour": 403.44827586207,
+                "illumination": 0,
+                "receiverVisibility": 1,
+                "surfaceTemperatureK": 40
+              }
+            ]
+          }
+        },
+        "logistics": {
+          "payloadPerMissionKg": 100961.02396776,
+          "launchMassPerMissionKg": 1100000,
+          "productKgPerDay": 10.0,
+          "totalInfraMassKg": 5733.989652452,
+          "nMissions": 1,
+          "leverageL": 19.096651134202,
+          "plantMassThroughputDays": 573.3989652452,
+          "manifest": [
+            {
+              "subsystem": "excavation fleet",
+              "massKg": 66
+            },
+            {
+              "subsystem": "reactor/plant",
+              "massKg": 48.0
+            },
+            {
+              "subsystem": "power system",
+              "massKg": 189.77694967861
+            },
+            {
+              "subsystem": "cryo block",
+              "massKg": 60.0
+            },
+            {
+              "subsystem": "water tankers",
+              "massKg": 1792.6865062917
+            },
+            {
+              "subsystem": "mine power supply",
+              "massKg": 3577.5261964817
+            }
+          ]
+        },
+        "campaign": {
+          "leoMassPerLandedKg": 12.817992490568,
+          "deploymentDays": 0.0,
+          "firstProductDay": 205.15950237537,
+          "campaignEndDay": 2030.1595023754,
+          "deliveredKgPerDay": 9.0,
+          "usedKgPerDay": 9.0,
+          "sortieIntervalDays": null,
+          "resupplyKgPerYear": 573.3989652452,
+          "feedKgPerYear": 0.0,
+          "cumulativeProductKg": 16425.0,
+          "cumulativeUsedKg": 16425.0,
+          "landedMassKg": 8600.984478678,
+          "leoMassSpentKg": 1136749.1181531,
+          "leoMassSavedKg": 98550.0,
+          "netLeoMassKg": -1038199.1181531,
+          "returnRatio": 0.086694591116217,
+          "paybackDays": 32688.514755654,
+          "paysBackInCampaign": false
+        },
+        "refuel": null,
+        "ilmenite": null,
+        "materials": {
+          "flows": [
+            {
+              "material": "icy-regolith",
+              "from": "terrain",
+              "to": "sublimation",
+              "kgPerDay": 266.66666666667
+            },
+            {
+              "material": "water",
+              "from": "sublimation",
+              "to": "product-storage",
+              "kgPerDay": 10.0
+            },
+            {
+              "material": "water-vapor",
+              "from": "sublimation",
+              "to": "uncaptured-loss",
+              "kgPerDay": 3.3333333333333
+            },
+            {
+              "material": "dry-tailings",
+              "from": "sublimation",
+              "to": "tailings",
+              "kgPerDay": 253.33333333333
+            }
+          ],
+          "balances": [
+            {
+              "id": "polar-extraction",
+              "label": "Polar water extraction",
+              "massInKgPerDay": 266.66666666667,
+              "massOutKgPerDay": 266.66666666667,
+              "residualKgPerDay": 0
+            }
+          ],
+          "maxAbsResidualKgPerDay": 0
+        },
+        "construction": {
+          "slagPerYearT": 0.0,
+          "shieldFullBalanceM": 23.079814131475,
+          "shieldDesignM": 2.5,
+          "maxSafeCoolingDeltaK": 40.178571428571,
+          "padShearPa": 225.0,
+          "padJointUtilization": 2.25e-05,
+          "padsPerYear": 0,
+          "daysToShieldHabitat": 0,
+          "warnings": []
+        },
+        "ridgePlant": {
+          "tankerCount": 2,
+          "tankerMassKg": 896.34325314586,
+          "tankerBatteryKg": 12.942190266189,
+          "tankerFleetKg": 1792.6865062917,
+          "tripsPerDay": 0.0125,
+          "driveHours": 5.3497942386831,
+          "cycleHours": 1940.6995884774,
+          "roundTripWh": 1845.7090277036,
+          "haulPowerW": 804.65285771119,
+          "thawPowerW": 73.691550925926,
+          "minePowerW": 2984.0638888889,
+          "ridgePowerW": 628.08630523266,
+          "linkSentW": 0,
+          "linkLossW": 0,
+          "linkMassKg": 3577.5261964817,
+          "linkBeams": 0,
+          "mineReactorEarthworkKg": 552697.846461,
+          "busPowerW": 628.08630523266
+        },
+        "sitePrep": {
+          "landingZones": 0,
+          "landingZoneDiameterM": 15.0,
+          "landingSpacingM": 19.906428132534,
+          "ejectaAngleDeg": 12.054328237349,
+          "zoneCutKg": 0.0,
+          "landingBermKg": 0.0,
+          "habitatCoverKg": 0.0,
+          "movedKg": 0.0,
+          "days": 0.0,
+          "energyKWh": 0.0,
+          "extraExcavatorKg": 0,
+          "coverPressurePa": 0.0,
+          "landingPads": 0,
+          "padAreaM2": 2290.221044467,
+          "padDays": 0.0,
+          "padEnergyKWh": 0.0,
+          "padMassKg": 0.0
+        },
+        "warnings": []
+      }
+    },
+    {
       "name": "polar-campaign-shared-pilot",
       "params": {
         "site": "polar",
@@ -172573,6 +174012,7 @@
           "linkLossW": 2626.5019145111,
           "linkMassKg": 1549.9513827871,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 65301.649556249
         },
         "sitePrep": {
@@ -173103,6 +174543,7 @@
           "linkLossW": 82732.55053983,
           "linkMassKg": 5354.4146787705,
           "linkBeams": 17,
+          "mineReactorEarthworkKg": 0,
           "busPowerW": 145407.69818157
         },
         "sitePrep": {
@@ -173642,6 +175083,7 @@
           "linkLossW": 0,
           "linkMassKg": 3258.1132628393,
           "linkBeams": 0,
+          "mineReactorEarthworkKg": 0.0,
           "busPowerW": 44694.323925071
         },
         "sitePrep": {

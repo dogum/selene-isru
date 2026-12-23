@@ -263,11 +263,11 @@ export function simulate(
     options.powerStrategy ?? "auto",
     ridge === null ? gridPowerW : ridge.result.busPowerW
   );
-  // Before the first product, the fleet digs a buried reactor's hole or raises its berm, then strips the first overburden.
+  // Before the first product, the fleet digs a buried reactor's hole or raises its berm, then strips the first
+  // overburden. A mine with a reactor of its own needs that work whatever powers the ridge.
   const reactorEarthworkDays =
-    power.architecture === "nuclear"
-      ? power.reactorEarthworkKg / excavation.groundworkKgPerDay
-      : 0;
+    ((power.architecture === "nuclear" ? power.reactorEarthworkKg : 0) + (ridge === null ? 0 : ridge.result.mineReactorEarthworkKg)) /
+    excavation.groundworkKgPerDay;
   // Polar plants always carry the water extractor; propellant mode and the
   // Sabatier loop add the water electrolyzer, and the loop its reactor and gas
   // handling, sized on the methane it makes. Equatorial plants are the MRE

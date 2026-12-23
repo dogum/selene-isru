@@ -1224,7 +1224,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   minePower: {
     maturity: "DESIGN ASSUMPTION",
-    validity: "A cable is designed like the reactor's, at the same peak voltage, with a converter and its radiator at each end. Beams are NASA's 2026 beaming station repeated. A reactor of the mine's own takes the site's siting, separation, and converter inputs. NASA's study sketches solar on the ridge and a small reactor at the mine, and counts neither.",
+    validity: "A cable is designed like the reactor's, at the same peak voltage, with a converter and its radiator at each end. Beams are NASA's 2026 beaming station repeated. A reactor of the mine's own takes the site's siting, separation, and converter inputs, and the fleet digs for it too. An imported profile's receiver visibility counts only with beams, and then for the whole plant's arrays, which is conservative. NASA's study sketches solar on the ridge and a small reactor at the mine, and counts neither.",
     applicability: "Polar site · ridge layout"
   },
   tankerWaterKg: {

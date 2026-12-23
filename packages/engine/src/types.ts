@@ -1233,6 +1233,8 @@ export interface RidgePlantResult {
   linkMassKg: number;
   /** whole laser beams to the mine [1] */
   linkBeams: number;
+  /** regolith moved to bury or berm the mine's own reactor; 0 without one [kg] */
+  mineReactorEarthworkKg: number;
   /** what the ridge's power system makes: the ridge's own load and what it sends the mine [W] */
   busPowerW: number;
 }

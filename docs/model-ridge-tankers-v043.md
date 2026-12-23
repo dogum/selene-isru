@@ -128,6 +128,8 @@ reactor that would do it.
   3.5 times more, the plant gains 0.1 t.
 - **A cable for the crater plant's solar option.** It still beams. A cable would make it
   much lighter and stays in the [backlog](backlog.md).
+- **Beam outages at the mine alone.** With beams, an imported profile's lost sight of
+  the receiver is charged to the whole ridge plant's arrays, which is conservative.
 - **The mine's own rest.** Its loads run around the clock, and the ridge's storage carries
   them through the dark.
 - **A crew's trips** between the two sites, and spares for tankers beyond the fleet-wide
@@ -135,5 +137,5 @@ reactor that would do it.
 
 ## Size and tests
 
-- 244 parity vectors, three of them named ridge plants.
+- 247 parity vectors, six of them named ridge plants.
 - The engine's size limit rises from 288 to 304 KiB for the new model and its sources.

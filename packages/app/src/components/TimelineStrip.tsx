@@ -6,6 +6,8 @@ export function TimelineStrip(): React.JSX.Element {
   const time = useStore((s) => s.time);
   const point = useStore((s) => s.timePoint);
   const site = useStore((s) => s.params.site);
+  // A receiver matters only where power is beamed into the crater.
+  const beamed = useStore((s) => s.params.site === "polar" && (s.params.polarLayout === "crater" || s.params.minePower === "beam"));
   const timeseries = useStore((s) => s.timeseries);
   const setTimeHours = useStore((s) => s.setTimeHours);
   const setPlaying = useStore((s) => s.setPlaying);
@@ -72,8 +74,8 @@ export function TimelineStrip(): React.JSX.Element {
       <div className="timeline-readouts mono">
         <span>{formatQtyText(point.tHours, "h")}</span>
         <span>{point.daylight ? "DAY" : "NIGHT"}</span>
-        {site === "ridge" && <span>SUN {Math.round(point.illumination * 100)}%</span>}
-        {site === "polar" && <span>SUN {Math.round(point.illumination * 100)}% · RX {Math.round(point.receiverVisibility * 100)}%</span>}
+        {site !== "equatorial" && !beamed && <span>SUN {Math.round(point.illumination * 100)}%</span>}
+        {beamed && <span>SUN {Math.round(point.illumination * 100)}% · RX {Math.round(point.receiverVisibility * 100)}%</span>}
         <span>SOC {Math.round(point.batterySoC * 100)}%</span>
         <span>{formatQtyText(point.tankFillKg, "kg")}</span>
       </div>

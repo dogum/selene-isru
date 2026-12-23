@@ -1041,3 +1041,8 @@ def test_polar_plant_on_the_ridge_fed_by_tankers_v043() -> None:
     assert_rel(crater["power"]["solarMassKg"] / 1000, 313.7, 0.001)
     assert_rel(cable["power"]["solarMassKg"] / 1000, 95.72, 0.001)
     assert simulate({**base, "dTankerRouteKm": 50})["ridgePlant"]["tankerCount"] == 7
+    # The fleet sites the mine's own reactor too, even under a solar ridge.
+    bermed = simulate({**base, "minePower": "reactor", "fissionSiting": "berm", "targetKgPerDay": 10})
+    assert bermed["power"]["architecture"] == "solar"
+    assert bermed["ridgePlant"]["mineReactorEarthworkKg"] == bermed["power"]["reactorEarthworkKg"]
+    assert bermed["excavation"]["reactorEarthworkDays"] > 30

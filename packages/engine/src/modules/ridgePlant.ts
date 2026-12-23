@@ -7,7 +7,8 @@ import {
   cableMassKg,
   converterEfficiencies,
   converterRadiatorFlux,
-  nuclearMassAtKwe
+  nuclearMassAtKwe,
+  reactorEarthworkAtKwe
 } from "./power";
 
 /**
@@ -171,6 +172,7 @@ export function simulateRidgePlant(
       linkLossW: Math.max(0, link.sentW - minePowerW),
       linkMassKg: link.massKg,
       linkBeams: link.beamLinks,
+      mineReactorEarthworkKg: params.minePower === "reactor" ? reactorEarthworkAtKwe(params, minePowerW / 1000) : 0,
       busPowerW: gridPowerW - minePowerW + link.sentW
     },
     warnings
