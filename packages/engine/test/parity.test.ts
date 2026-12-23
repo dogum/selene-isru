@@ -23,7 +23,7 @@ describe("python golden parity", () => {
   test("fixture shape is the expected deterministic harness", () => {
     expect(golden.schemaVersion).toBe(1);
     expect(golden.seed).toBe(42);
-    expect(golden.vectors).toHaveLength(238);
+    expect(golden.vectors).toHaveLength(239);
   });
 
   test.each(golden.vectors)("$name", (vector) => {

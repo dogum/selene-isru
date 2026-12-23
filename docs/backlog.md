@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-mre-reactor-v040.md`](model-mre-reactor-v040.md)), plus the
+[`model-terrain-shield-v041.md`](model-terrain-shield-v041.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -20,20 +20,20 @@ Size: **S** a day or less, **M** a phase like v0.9, **L** more than one phase.
 
 | # | Item | Size | Source in hand | From |
 |---|---|---|---|---|
-| 1 | **Terrain attenuation, and the converters' mass and heat.** A dose credit for terrain beyond the line-of-sight horizon, which v0.29 computes and notes but does not credit; the converters' own mass by form and their radiators, the outpost's control power and auxiliary loads; and the hole's digging energy and spoil. | M | terrain attenuation unsourced; Mason 2006 (NASA/TM-2006-214120) PMAD radiators at 333 K and 500 W control power; Oleson 2022 (NASA/TM-20220012395) Metcalf converter masses | v0.29, v0.30 |
-| 2 | **A Brayton converter designed once, and the gas cooler and radiator by temperature.** A design-point pressure ratio the converter then runs off-design from; a gas cooler sized by its effectiveness and mass in place of the fitted 50 K approach; and a radiator areal mass that rises above about 400 K, where heat pipes change working fluid. | M | Fuller 2010 (NASA/CR-2010-215673) off-design maps; Mason 2006 (NASA/TM-2006-214120) | v0.24 |
+| 1 | **A Brayton converter designed once, and the gas cooler and radiator by temperature.** A design-point pressure ratio the converter then runs off-design from; a gas cooler sized by its effectiveness and mass in place of the fitted 50 K approach; and a radiator areal mass that rises above about 400 K, where heat pipes change working fluid. | M | Fuller 2010 (NASA/CR-2010-215673) off-design maps; Mason 2006 (NASA/TM-2006-214120) | v0.24 |
 
 ## Model depth, larger
 
 | Item | Size | From |
 |---|---|---|
 | Rim solar down a cable to the crater floor instead of hundreds of laser beams; beam station overheads; fuel cell round trip by scale and site, and a battery option | M | v0.33 |
-| The Stirling's heat-pipe interfaces and later efficiency levels (FSP 2008's 0.51 and Mason 2025's 0.48 of Carnot), which would bring the Stirling/Brayton crossover from 148 kWe toward Mason's 90; a thermoelectric reactor that does not grow per kWt as fast, ZT with temperature, and thermoelectric auxiliary loads | M | v0.32 |
+| The Stirling's heat-pipe interfaces and later efficiency levels (FSP 2008's 0.51 and Mason 2025's 0.48 of Carnot), which would bring the Stirling/Brayton crossover from 141 kWe toward Mason's 90; a thermoelectric reactor that does not grow per kWt as fast, ZT with temperature, and thermoelectric auxiliary loads | M | v0.32 |
 | A second fission reactor, convertor unit-size limits (a megawatt Stirling needs many convertors per string), and NASA's heavier near-term 10–100 kWe masses | M | v0.31 |
 | The auger dryer's own size: heated length, speed, torque, and number of units, once a source gives its geometry and a tested heat transfer rate | S | v0.4 |
 | Dust and sunlight on radiators, dust thrown by larger landers, incomplete cleaning and its hardware, and dust from driving and digging | M | v0.37 |
 | Landing pads: paver pads once a source's time, energy, and power agree, pad size from the lander's plume, and wear and repair | M | v0.36 |
 | Site works: access roads and shared berms, bags or straps holding a habitat's cover, a free-standing heap, and radiation dose behind it | M | v0.35 |
+| Terrain siting: a dose for the plant's own reactor size and ground instead of one 3 m depression, the exclusion zone on the reactor's open side, which ridge pad to use in the 3D scene, and the solar option's control power | M | v0.41 |
 | Dose against berm height and thickness, a lander-mounted reactor with regolith packed around it, and the energy of the reactor's earthworks | S | v0.34 |
 | Molten regolith reactor: yield, current efficiency, and shell loss that follow the melt temperature; highland soil at the Moon Base; electrodes at the study's current density with sourced transport limits; reactors cooling between batches | M | v0.40 |
 | Named ridges: the real order of light and shadow instead of one average cycle, arrays lower or taller than 10 m, and the dark-period load each ridge's winter needs; the crater plant's own rim site | M | v0.39 |

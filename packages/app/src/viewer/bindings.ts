@@ -414,6 +414,14 @@ export function reactorBermHeight(params: SimParams, result: SimResult): number 
     : 0;
 }
 
+/**
+ * Crest height in scene units of the natural rise that hides a reactor sited behind terrain [scene m]; 0 hides it.
+ * The polar reactor stands on the crater rim, which already hides it from the floor.
+ */
+export function reactorRiseHeight(params: SimParams, result: SimResult): number {
+  return result.power.architecture === "nuclear" && params.fissionSiting === "terrain" && params.site !== "polar" ? 3.1 : 0;
+}
+
 const SOIL_PLANT_GROUPS: Record<string, string> = {
   mission: "overview",
   excavation: "excavator",

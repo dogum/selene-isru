@@ -590,6 +590,20 @@ export const PHYSICAL_CONSTANTS = {
     "description": "Separation at which a bermed reactor's shield is quoted",
     "source": "NASA/TM-2010-216772, Fission Surface Power System Initial Concept Definition (Fission Surface Power Team 2010), Sec. 2.3, case B: 200 m, twice its buried case's 100 m, at the same dose"
   },
+  "HTerrainRemPerYr": {
+    "value": 0.0961,
+    "unit": "rem/yr",
+    "kind": "physical",
+    "description": "Dose at 1 km from an unshielded reactor in a 3 m depression, out of line of sight",
+    "source": "Levinsky et al. 2026, NETS 2026, Impact of Terrain on Doses for Fission Surface Power (NTRS 20260002517), Table II: 0.093 neutron and 0.0031 photon rem/yr, 3 m crater, no shield"
+  },
+  "HCrewLimitRemPerYr": {
+    "value": 5,
+    "unit": "rem/yr",
+    "kind": "physical",
+    "description": "Crew dose limit from the reactor",
+    "source": "Levinsky et al. 2026, NETS 2026, Impact of Terrain on Doses for Fission Surface Power (NTRS 20260002517), Sec. 3: 5 rem/yr above background at 1 km; the limit Mason 2025's surface shield also meets"
+  },
   "rhoBerm": {
     "value": 1400,
     "unit": "kg/m^3",
@@ -1909,8 +1923,8 @@ export const PARAM_META = {
     "unit": "mode",
     "kind": "parameter",
     "group": "power",
-    "description": "Fission reactor siting: on the surface behind its own directional shield, on the surface inside a regolith berm, or buried in an excavated hole with regolith shielding the outpost",
-    "source": "model switch; Mason, Poston & Qualls 2008, NASA/TM-2008-215166: emplaced and landed configurations; Mason 2006, NASA/TM-2006-214120: excavation and on-board shields; NASA/TM-2010-216772, Fission Surface Power System Initial Concept Definition (Fission Surface Power Team 2010): bermed configuration"
+    "description": "Fission reactor siting: on the surface behind its own directional shield, behind natural terrain that hides it, on the surface inside a regolith berm, or buried in an excavated hole with regolith shielding the outpost",
+    "source": "model switch; Mason, Poston & Qualls 2008, NASA/TM-2008-215166: emplaced and landed configurations; Mason 2006, NASA/TM-2006-214120: excavation and on-board shields; NASA/TM-2010-216772, Fission Surface Power System Initial Concept Definition (Fission Surface Power Team 2010): bermed configuration; Levinsky et al. 2026, NETS 2026, Impact of Terrain on Doses for Fission Surface Power (NTRS 20260002517): behind a hill or in a depression"
   },
   "cableForm": {
     "value": "ac",
@@ -1949,17 +1963,17 @@ export const PARAM_META = {
     "source": "Mason 2006, NASA/TM-2006-214120, Table 1: 0.564 of Carnot at a Carnot efficiency of 0.459 and 0.613 at 0.524, (0.613 - 0.564) / (0.524 - 0.459) = 0.75; Fig. 7(a): the 850 K Stirling's reactor power from 370 to 550 K cold ends follows the same slope"
   },
   "kConversionStirlingKgPerKwe": {
-    "value": 18.17,
+    "value": 14.64,
     "min": 2,
     "max": 60,
     "unit": "kg/kW",
     "kind": "parameter",
     "group": "power",
     "description": "Stirling power conversion and power management mass per kW of electrical output",
-    "source": "Mason 2001, NASA/TM-2001-210593, Table 3: surface Stirling systems add 36.2 kg per kWe from 100 to 500 kWe (74.7 and 43.9 kg/kWe); after the reactor, radiator, shield, and 1 km cable at its designed voltage with the converters at each end, at Mason 2006's 1050/500 K Stirling design point"
+    "source": "Mason 2001, NASA/TM-2001-210593, Table 3: surface Stirling systems add 36.2 kg per kWe from 100 to 500 kWe (74.7 and 43.9 kg/kWe); after the reactor, radiator, shield, and 1 km cable at its designed voltage with the converters at each end and their radiators, at Mason 2006's 1050/500 K Stirling design point"
   },
   "mStringBraytonKg": {
-    "value": 261,
+    "value": 262,
     "min": 0,
     "max": 2000,
     "unit": "kg",
@@ -1969,7 +1983,7 @@ export const PARAM_META = {
     "source": "Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, Sec. III: two 50% strings in place of four 25% strings save 12% of the 40 kWe GC-Brayton's system mass (at its 46.7 kWe gross from 230 kWt), 'due to the favorable economies-of-scale with the turbomachinery'"
   },
   "mStringStirlingKg": {
-    "value": 137,
+    "value": 138,
     "min": 0,
     "max": 2000,
     "unit": "kg",
@@ -1999,14 +2013,14 @@ export const PARAM_META = {
     "source": "Mason 2006, NASA/TM-2006-214120, Table 1: SiGe thermoelectrics at 5.8% between 1250 and 750 K give ZT = 0.62; PbTe/TAGS at 7.5% between 850 and 530 K give 0.97"
   },
   "kConversionThermoelectricKgPerKwe": {
-    "value": 11.63,
+    "value": 9.9,
     "min": 2,
     "max": 60,
     "unit": "kg/kW",
     "kind": "parameter",
     "group": "power",
     "description": "Thermoelectric power conversion and power management mass per kW of electrical output",
-    "source": "Mason 2006, NASA/TM-2006-214120, Fig. 8: the 50 kWe thermoelectric systems' power conversion and PMAD are about 0.64 of the Stirling systems' per kWe for both the stainless (PbTe/TAGS) and refractory (SiGe) reactors; 0.64 of this model's Stirling conversion mass"
+    "source": "Mason 2006, NASA/TM-2006-214120, Fig. 8: the 50 kWe thermoelectric systems' power conversion and PMAD are about 0.64 of the Stirling systems' per kWe for both the stainless (PbTe/TAGS) and refractory (SiGe) reactors; 0.64 of this model's Stirling conversion mass and converter radiator, less its own converter radiator"
   },
   "etaCompressor": {
     "value": 0.84,
@@ -2117,6 +2131,16 @@ export const PARAM_META = {
     "group": "power",
     "description": "Nuclear shielding mass for a reactor inside a regolith berm at its reference heat",
     "source": "NASA/TM-2010-216772, Fission Surface Power System Initial Concept Definition (Fission Surface Power Team 2010), Sec. 2.3: its bermed shield is 1.279 times its buried one (2660 against 2080 kg) at twice the distance for the same dose; applied to MshieldBuriedKg's 1676 kg"
+  },
+  "MshieldTerrainKg": {
+    "value": 700,
+    "min": 200,
+    "max": 8000,
+    "unit": "kg",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Nuclear shielding mass for a reactor behind natural terrain at its reference heat, protecting the plant's own equipment",
+    "source": "Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, Sec. VII and Fig. 10: the 2 km design's 700 kg shield, the lightest that NASA design gives, still protects its power converters; Levinsky et al. 2026, NETS 2026, Impact of Terrain on Doses for Fission Surface Power (NTRS 20260002517), Sec. 4.1 and 5: behind terrain the shield is left to protect maintenance, the converters, and power management"
   },
   "hReactorBermM": {
     "value": 2,
@@ -2288,6 +2312,16 @@ export const PARAM_META = {
     "description": "Efficiency of the power distribution unit at the outpost",
     "source": "Oleson et al. 2022, NASA/TM-20220012395, Fig. 4.2: the 40 kW power distribution unit is 98.4% efficient"
   },
+  "PControlKw": {
+    "value": 0.5,
+    "min": 0,
+    "max": 10,
+    "unit": "kW",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Power the fission plant's distribution module uses for its own control",
+    "source": "Mason 2006, NASA/TM-2006-214120, Power Management and Distribution Concept: an estimated control power requirement of 500 W at the Power Distribution Module"
+  },
   "fAcHz": {
     "value": 1000,
     "min": 50,
@@ -2299,24 +2333,24 @@ export const PARAM_META = {
     "source": "Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System: 3 kVac, 1 kHz long-distance power transmission"
   },
   "kReactorKgPerKwt": {
-    "value": 1.91,
+    "value": 1.69,
     "min": 1,
     "max": 15,
     "unit": "kg/kWt",
     "kind": "parameter",
     "group": "power",
     "description": "Fission reactor mass per kW of reactor heat, excluding the shield",
-    "source": "Mason 2001, NASA/TM-2001-210593, Table 3: surface Brayton systems add 29.25 kg per kWe from 100 to 500 kWe; after the radiator, the shield's growth, the 1 km cable at its designed voltage with the converters at each end, and the power^0.95 scale, quoted at 1 MWt and split as NASA FSP's (Mason, Poston & Qualls 2008, NASA/TM-2008-215166, Table II: reactor 913 of 1,816 kg) at the 26.3% design point"
+    "source": "Mason 2001, NASA/TM-2001-210593, Table 3: surface Brayton systems add 29.25 kg per kWe from 100 to 500 kWe; after the radiator, the shield's growth, the 1 km cable at its designed voltage with the converters at each end and their radiators, and the power^0.95 scale, quoted at 1 MWt and split as NASA FSP's (Mason, Poston & Qualls 2008, NASA/TM-2008-215166, Table II: reactor 913 of 1,816 kg) at the 26.3% design point"
   },
   "kConversionKgPerKwe": {
-    "value": 7.21,
+    "value": 6.37,
     "min": 3,
     "max": 60,
     "unit": "kg/kW",
     "kind": "parameter",
     "group": "power",
     "description": "Fission power conversion and power management mass per kW of electrical output",
-    "source": "Mason 2001, NASA/TM-2001-210593, Table 3: surface Brayton systems add 29.25 kg per kWe from 100 to 500 kWe; after the radiator, the shield's growth, the 1 km cable at its designed voltage with the converters at each end, and the power^0.95 scale, quoted at 1 MWt and split as NASA FSP's (Mason, Poston & Qualls 2008, NASA/TM-2008-215166, Table II: reactor 913 of 1,816 kg) at the 26.3% design point"
+    "source": "Mason 2001, NASA/TM-2001-210593, Table 3: surface Brayton systems add 29.25 kg per kWe from 100 to 500 kWe; after the radiator, the shield's growth, the 1 km cable at its designed voltage with the converters at each end and their radiators, and the power^0.95 scale, quoted at 1 MWt and split as NASA FSP's (Mason, Poston & Qualls 2008, NASA/TM-2008-215166, Table II: reactor 913 of 1,816 kg) at the 26.3% design point"
   },
   "QscaleRefKwt": {
     "value": 1000,
@@ -2347,6 +2381,26 @@ export const PARAM_META = {
     "group": "power",
     "description": "Fission radiator mass per square metre of radiating area",
     "source": "Mason, Poston & Qualls 2008, NASA/TM-2008-215166, Table II: 615 kg heat rejection for 175 m^2 radiating area incl. 10% margin"
+  },
+  "kConverterRadiatorKgPerM2": {
+    "value": 10.2,
+    "min": 0,
+    "max": 20,
+    "unit": "kg/m^2",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Power electronics radiator mass per radiating area, heat pipes and cold plates included",
+    "source": "Oleson et al. 2022, NASA/TM-20220012395, Tables 4.14, 4.16, 4.24 and 4.25: radiators, heat pipes, and cold plates of 156.2 and 61.6 kg before growth for 15.3 and 6.0 m^2"
+  },
+  "TConverterK": {
+    "value": 333,
+    "min": 280,
+    "max": 420,
+    "unit": "K",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Radiating temperature of the power converters' own radiators",
+    "source": "Mason 2006, NASA/TM-2006-214120, Power Management and Distribution Concept: thermal radiators on both modules hold the electronics at 333 K"
   },
   "dSolar": {
     "value": 0.05,
@@ -3441,12 +3495,12 @@ export const DEFAULTS = {
   "powerStrings": "4x25",
   "fCarnotStirling": 0.595,
   "dfCarnotStirling": 0.75,
-  "kConversionStirlingKgPerKwe": 18.17,
-  "mStringBraytonKg": 261,
-  "mStringStirlingKg": 137,
+  "kConversionStirlingKgPerKwe": 14.64,
+  "mStringBraytonKg": 262,
+  "mStringStirlingKg": 138,
   "bStirlingScale": 1,
   "zTThermoelectric": 0.62,
-  "kConversionThermoelectricKgPerKwe": 11.63,
+  "kConversionThermoelectricKgPerKwe": 9.9,
   "etaCompressor": 0.84,
   "etaTurbine": 0.87,
   "epsRecuperator": 0.9,
@@ -3458,6 +3512,7 @@ export const DEFAULTS = {
   "MshieldKg": 1370,
   "MshieldBuriedKg": 1676,
   "MshieldBermKg": 2143,
+  "MshieldTerrainKg": 700,
   "hReactorBermM": 2,
   "rReactorBermM": 10,
   "dReactorHoleM": 2,
@@ -3475,12 +3530,15 @@ export const DEFAULTS = {
   "etaRectifier": 0.926,
   "etaDcDcConverter": 0.961,
   "etaPowerDistribution": 0.984,
+  "PControlKw": 0.5,
   "fAcHz": 1000,
-  "kReactorKgPerKwt": 1.91,
-  "kConversionKgPerKwe": 7.21,
+  "kReactorKgPerKwt": 1.69,
+  "kConversionKgPerKwe": 6.37,
   "QscaleRefKwt": 1000,
   "bFissionScale": 0.95,
   "kRadiatorKgPerM2": 3.87,
+  "kConverterRadiatorKgPerM2": 10.2,
+  "TConverterK": 333,
   "dSolar": 0.05,
   "outpostLoadKw": 28.05,
   "dustNaturalMgCm2Yr": 0.0214,

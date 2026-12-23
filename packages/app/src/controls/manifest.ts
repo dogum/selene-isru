@@ -274,6 +274,7 @@ export function readsFissionConverter(key: keyof SimParams, params: Pick<SimPara
 /** Shield and earthwork inputs each siting reads; the others hide them. */
 const SITING_INPUTS: Record<SimParams["fissionSiting"], ReadonlyArray<keyof SimParams>> = {
   surface: ["MshieldKg", "nShieldDistance", "hReactorM"],
+  terrain: ["MshieldTerrainKg", "MshieldKg", "nShieldDistance", "hReactorM"],
   berm: ["MshieldBermKg", "hReactorBermM", "rReactorBermM", "nShieldDistance", "hReactorM"],
   buried: ["MshieldBuriedKg", "dReactorHoleM", "zReactorHoleM"]
 };

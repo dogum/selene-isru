@@ -290,11 +290,11 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Every site · nuclear architecture"
   },
   cableForm: {
-    validity: "DC: a bipolar line of two conductors, each at half the line voltage to ground. AC: a three-phase line of three conductors at unity power factor, each insulated for its peak voltage to ground, which NASA's current 3 kVac design uses. Both are held to the same peak voltage to ground (VCableMaxV / 2) and the same loss per km, so the AC line runs at 4.9 kVrms where DC runs at 8 kV, and its cable is about 1.5 times heavier: 1,132 kg against 743 kg at the default plant. Barth & Pike find the AC cable heavier for the same reason and lightest at 3,000 Vrms line to neutral; the model gives 3,027 V. Since v0.30 the converters at each end are charged, and they decide the trade: a Brayton feeds an AC line through one transformer, where a DC line needs a rectifier and a DC-DC converter at the reactor and another DC-DC converter at the outpost. DC then loses 189 kW in conversion against AC's 58 kW and lands the default plant 2.7 t heavier, so AC, NASA's current design, is the default. The 1 kHz skin effect is noted, not charged: an AC conductor thicker than its skin depth is taken as stranded.",
+    validity: "DC: a bipolar line of two conductors, each at half the line voltage to ground. AC: a three-phase line of three conductors at unity power factor, each insulated for its peak voltage to ground, which NASA's current 3 kVac design uses. Both are held to the same peak voltage to ground (VCableMaxV / 2) and the same loss per km, so the AC line runs at 4.9 kVrms where DC runs at 8 kV, and its cable is about 1.5 times heavier: 1,132 kg against 743 kg at the default plant. Barth & Pike find the AC cable heavier for the same reason and lightest at 3,000 Vrms line to neutral; the model gives 3,027 V. Since v0.30 the converters at each end are charged, and they decide the trade: a Brayton feeds an AC line through one transformer, where a DC line needs a rectifier and a DC-DC converter at the reactor and another DC-DC converter at the outpost. DC then loses 197 kW in conversion against AC's 61 kW, needs three times the radiator to cool it (v0.41), and lands the default plant 6.7 t heavier, so AC, NASA's current design, is the default. The 1 kHz skin effect is noted, not charged: an AC conductor thicker than its skin depth is taken as stranded.",
     applicability: "Every site · nuclear architecture"
   },
   fissionSiting: {
-    validity: "Surface: the reactor stands on the regolith behind its own directional shield, which must shadow the outpost, so it shrinks with separation (Mason 2025, NASA's current design). Berm: the reactor stands inside a 2 m ring of heaped regolith, with an Earth-delivered shield that no longer shrinks past 200 m (NASA/TM-2010-216772). Buried: the reactor sits in an excavated hole, the regolith shields the outpost, and an Earth-delivered plug shield protects the converters and radiator above it, so separation no longer sizes the shield and the reactor can sit 100 m away (FSP 2008's emplaced design). Burial pays only through the shorter cable. On the AC default (v0.30) a buried reactor at 100 m and a surface reactor at its best separation land within 0.1 t of each other for the default 1 MWe plant (49.84 t against 49.91 t at 1.55 km); a 40 kWe system and the polar plant stay lighter on the surface, and a 10 t/day plant saves about 8 t buried. The plant's own excavation fleet digs the hole (Mason 2006's 2 m by 4 m, widened with the plug shield: 63 t for the default plant, 12 days) before the first product; the energy to dig it and crew-assisted installation are not charged. A berm is never the lightest siting in the model: at 200 m it lands 52.35 t for the default plant, and its fleet needs 102 days to raise the ring. It beats a surface reactor only for plants near 10 t/day, and burial beats both there.",
+    validity: "Behind terrain (v0.41): a hill or a depression hides the reactor from the outpost, so its shield protects only its own equipment. It is the lightest siting for every plant tried except 10 t/day: the default plant lands 49.3 t at 0.7 km, against 51.3 t on the surface and 51.2 t buried, each at its best separation. The model does not check that the ground is there; NASA's elevation maps show it within 300 m of all six named ridges. Surface: the reactor stands on the regolith behind its own directional shield, which must shadow the outpost, so it shrinks with separation (Mason 2025, NASA's current design). Berm: the reactor stands inside a 2 m ring of heaped regolith, with an Earth-delivered shield that no longer shrinks past 200 m (NASA/TM-2010-216772). Buried: the reactor sits in an excavated hole, the regolith shields the outpost, and an Earth-delivered plug shield protects the converters and radiator above it, so separation no longer sizes the shield and the reactor can sit 100 m away (FSP 2008's emplaced design). Burial pays only through the shorter cable. On the AC default (v0.30) a buried reactor at 100 m and a surface reactor at its best separation land within 0.1 t of each other for the default 1 MWe plant (51.18 t against 51.26 t at 1.55 km); a 40 kWe system and the polar plant stay lighter on the surface, and a 10 t/day plant saves about 8 t buried. The plant's own excavation fleet digs the hole (Mason 2006's 2 m by 4 m, widened with the plug shield: 63 t for the default plant, 12 days) before the first product; the energy to dig it and crew-assisted installation are not charged. A berm is never the lightest siting in the model: at 200 m it lands 52.66 t for the default plant, and its fleet needs 102 days to raise the ring. It beats a surface reactor only for plants near 10 t/day, and burial beats both there.",
     applicability: "Every site · nuclear architecture"
   },
   fCarnotStirling: {
@@ -328,7 +328,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceUrl: "https://ntrs.nasa.gov/citations/20060011236",
     sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Fig. 8",
     rangeRationale: "From advanced lightweight couples to heavy early modules.",
-    validity: "Thermoelectric converters, power conditioning, and distribution per kW of electrical output, linear in power: couples are added, not enlarged, and there is no fixed mass per string. Set at 0.64 of the Stirling's, the ratio of Mason 2006's Fig. 8 bars for both reactors. The model's whole thermoelectric systems against its Stirlings come to 1.53 and 1.37, against Mason's 1.19 and 1.58, because the model charges the reactor per kWt and a thermoelectric needs four to six times a Stirling's heat.",
+    validity: "Thermoelectric converters, power conditioning, and distribution per kW of electrical output, linear in power: couples are added, not enlarged, and there is no fixed mass per string. Set so that, with each one's converter radiators, it is 0.64 of the Stirling's, the ratio of Mason 2006's Fig. 8 bars for both reactors. The model's whole thermoelectric systems against its Stirlings come to 1.47 and 1.34, against Mason's 1.19 and 1.58, because the model charges the reactor per kWt and a thermoelectric needs four to six times a Stirling's heat.",
     applicability: "Every site · nuclear architecture · thermoelectric",
     defaultUncertainty: 0.3
   },
@@ -342,7 +342,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     maturity: "SIMPLIFIED CORRELATION",
     sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. III, power string number and size",
     rangeRationale: "From no fixed mass, a converter that scales down freely, to 2 t a string.",
-    validity: "The mass each Brayton string carries whatever its power: turbomachinery, recuperator and gas loop that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 12% against four 25% strings at its 40 kWe GC-Brayton design point, run at Mason's own 46.7 kWe gross from 230 kWt; not fitted, the same mass gives 4 x 50% and 2 x 100% +23% and +11%, against Mason's +18% and +7%. Four strings add 1.04 t to the default plant. With the Stirling's lighter strings it makes a Stirling lighter below 148 kWe, against Mason 2025's 90 kWe: the model's Stirling radiator, with no heat-pipe drop, is smaller than Mason's.",
+    validity: "The mass each Brayton string carries whatever its power: turbomachinery, recuperator and gas loop that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 12% against four 25% strings at its 40 kWe GC-Brayton design point, run at Mason's own 46.7 kWe gross from 230 kWt; not fitted, the same mass gives 4 x 50% and 2 x 100% +23% and +11%, against Mason's +18% and +7%. Four strings add 1.04 t to the default plant. With the Stirling's lighter strings it makes a Stirling lighter below 141 kWe, against Mason 2025's 90 kWe: the model's Stirling radiator, with no heat-pipe drop, is smaller than Mason's.",
     applicability: "Every site · nuclear architecture · Brayton",
     defaultUncertainty: 0.4
   },
@@ -356,7 +356,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   kConversionStirlingKgPerKwe: {
     rangeRationale: "From advanced convertors to small heavy units; NASA FSP's Stirling design carries 22.6 kg/kW of conversion and power management.",
-    validity: "Stirling convertors, power conditioning, and distribution per kW of electrical output, quoted at QscaleRefKwt and scaled by bStirlingScale. Set so the model's Stirling marginal mass from 100 to 500 kWe is Mason 2001's 36.2 kg/kWe at Mason 2006's 1,050/500 K Stirling design point; 3% under FSP's own per gross kWe. Thermoelectric conversion is charged at 0.64 of this.",
+    validity: "Stirling convertors, power conditioning, and distribution per kW of electrical output, quoted at QscaleRefKwt and scaled by bStirlingScale. Set so the model's Stirling marginal mass from 100 to 500 kWe is Mason 2001's 36.2 kg/kWe at Mason 2006's 1,050/500 K Stirling design point; with the converters' radiators, charged on their own since v0.41, it matches FSP's own mass per gross kWe within 1%.",
     applicability: "Every site · nuclear architecture · Stirling",
     defaultUncertainty: 0.3
   },
@@ -729,6 +729,15 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Every site · nuclear architecture · buried",
     defaultUncertainty: 0.3
   },
+  MshieldTerrainKg: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. VII and Fig. 10; Levinsky et al. 2026, Impact of Terrain on Doses for Fission Surface Power (NETS 2026), Table II",
+    rangeRationale: "From a bare gamma shield in front of the converters to a full crew-rated surface shield.",
+    validity: "The Earth-delivered shield of a reactor hidden behind a hill or in a depression, at its reference heat (QshieldRefKwt). It protects the plant's own converters and power electronics; the ground protects the crew. NASA's Monte Carlo runs put the dose 1 km away from an unshielded reactor in a 3 m depression at 0.096 rem/yr, against a 5 rem/yr limit. No source gives a shield for this case, so the default is the lightest one NASA's current design uses, 700 kg at 2 km, which still protects its converters. Closer than the plant's clear distance (139 m at 175 kWt, growing with the square root of reactor heat) the shield grows as a surface one does. One geometry was run, with the reactor's power unstated; anyone who walks or lands within sight of the reactor is not protected.",
+    applicability: "Every site · nuclear architecture · behind terrain",
+    defaultUncertainty: 0.4
+  },
   MshieldBermKg: {
     sourceUrl: "https://ntrs.nasa.gov/citations/20100033102",
     sourceSection: "Fission Surface Power Team 2010, Fission Surface Power System Initial Concept Definition (NASA/TM-2010-216772), Sec. 2.3 and Fig. 2-4, case B",
@@ -771,7 +780,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceUrl: "https://ntrs.nasa.gov/citations/20220002315",
     sourceSection: "Barth & Pike 2022, Lunar Power Transmission for Fission Surface Power (NETS 2022), Sec. I, introduction: the 2.4 km lunar horizon",
     rangeRationale: "From the ground to 20 m, a mast or a habitat roof that must not see the reactor.",
-    validity: "Sets only the line-of-sight horizon: sqrt(2 R h) for the outpost plus the same for the reactor's core, over a smooth Moon of 1,737.4 km radius. The default 1.7 m, a standing crew member's eyes, reproduces Barth & Pike's 2.4 km lunar horizon. Beyond the horizon the plant notes that terrain blocks direct radiation, but the shield is still charged in full: no source quantifies how much terrain attenuates, and real topography can put the horizon nearer or farther. No mass depends on it.",
+    validity: "Sets only the line-of-sight horizon: sqrt(2 R h) for the outpost plus the same for the reactor's core, over a smooth Moon of 1,737.4 km radius. The default 1.7 m, a standing crew member's eyes, reproduces Barth & Pike's 2.4 km lunar horizon. Beyond the horizon the plant notes that terrain blocks direct radiation, but a surface siting's shield is still charged in full; the behind-terrain siting credits the ground. Real topography can put the horizon nearer or farther. No mass depends on it.",
     applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.5
   },
@@ -780,7 +789,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceUrl: "https://ntrs.nasa.gov/citations/20220002315",
     sourceSection: "Barth & Pike 2022, Lunar Power Transmission for Fission Surface Power (NETS 2022), Sec. I, introduction: the 2.4 km lunar horizon",
     rangeRationale: "From a core at the surface to 10 m, a reactor left high on its lander.",
-    validity: "Sets only the line-of-sight horizon, which a raised core pushes out: at 4 m it is 6.2 km rather than 2.4 km. The default 0 m is Barth & Pike's reading, a reactor at the surface. A buried reactor's core sits below the surface whatever this says, so the rail hides it under buried. No mass depends on it; the shield is sized for line of sight either way.",
+    validity: "Sets only the line-of-sight horizon, which a raised core pushes out: at 4 m it is 6.2 km rather than 2.4 km. The default 0 m is Barth & Pike's reading, a reactor at the surface. A buried reactor's core sits below the surface whatever this says, so the rail hides it under buried. No mass depends on it; a surface shield is sized for line of sight either way.",
     applicability: "Every site · nuclear architecture · surface",
     defaultUncertainty: 0
   },
@@ -826,9 +835,33 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   etaPowerDistribution: {
     rangeRationale: "From 90% to an ideal distribution unit.",
-    validity: "The power distribution unit at the outpost, after the step-down stage (Oleson 2022's 98.4%). Its control power (Mason 2006's 500 W) and auxiliary loads are not charged.",
+    validity: "The power distribution unit at the outpost, after the step-down stage (Oleson 2022's 98.4%). Its control power is PControlKw.",
     applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.01
+  },
+  PControlKw: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20060011236",
+    sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Power Management and Distribution Concept",
+    rangeRationale: "From none to 10 kW, a large plant's switchgear and controls.",
+    validity: "Power the outpost's distribution module uses for its own control, made by the reactor on top of the plant's load and shed as heat. Mason's 500 W is for a 50 kWe plant and is held constant here, so it matters only for a pilot: 2.6% of the 10 kg/day plant's load. The solar option is not charged for its own controls.",
+    applicability: "Every site · nuclear architecture",
+    defaultUncertainty: 0.5
+  },
+  TConverterK: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20060011236",
+    sourceSection: "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications (NASA/TM-2006-214120), Power Management and Distribution Concept",
+    rangeRationale: "From 280 K, near Oleson 2022's 288 to 300 K electronics, to 420 K, past what silicon power electronics tolerate.",
+    validity: "The temperature at which the converters' radiators run, far below the reactor's own, so each kilowatt lost in conversion needs about 2.9 m² to shed. The surroundings are Tenv, the same as the main radiator's. Oleson 2022 found no working layout for its electronics radiator at the equator at noon, where the ground is hotter than the electronics; the model's 250 K average hides that.",
+    applicability: "Every site · nuclear architecture",
+    defaultUncertainty: 0.05
+  },
+  kConverterRadiatorKgPerM2: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20220012395",
+    sourceSection: "Oleson et al. 2022, 40 kW Fission Surface Power System Deployability (NASA/TM-20220012395), Tables 4.14, 4.16, 4.24 and 4.25",
+    rangeRationale: "From 0, cooling already inside the conversion mass as before v0.41, to twice NASA's design.",
+    validity: "Radiators, heat pipes, and cold plates that keep the converters cool at both ends of the cable, per m² of radiating area, before growth. Heavier than the main radiator's 3.9 kg/m² because the panels are small and deployable. Not fitted: the model's DC Stirling chain at 40 kWe loses 5.4 and 2.3 kW against NASA's 5.1 and 2.0. The refit keeps Mason 2001's marginal masses, so the default plant hardly moves; a line that loses more, such as DC, now pays for it.",
+    applicability: "Every site · nuclear architecture",
+    defaultUncertainty: 0.3
   },
   fAcHz: {
     rangeRationale: "From 50 Hz, a Stirling alternator's frequency, to 5 kHz, above the 0.8–2.25 kHz Brayton alternators NASA has studied.",

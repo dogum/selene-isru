@@ -80,7 +80,7 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["fissionConverter"] = "stirling" if i % 6 == 4 else "thermoelectric" if i % 11 == 7 else "brayton"
         ridges = ["manual", *RIDGE_SUNLIGHT]
         params["ridgeLocation"] = ridges[(i // 7) % len(ridges)]
-        params["fissionSiting"] = "buried" if i % 7 == 3 else "berm" if i % 7 == 5 else "surface"
+        params["fissionSiting"] = "buried" if i % 7 == 3 else "berm" if i % 7 == 5 else "terrain" if i % 7 == 1 else "surface"
         params["cableForm"] = "dc" if i % 5 == 2 else "ac"
         params["sitePrepTiming"] = "alongside" if i % 3 == 1 else "before"
         params["padMethod"] = "polymer" if i % 4 == 1 else "gravel" if i % 4 == 3 else "sintered"
@@ -147,6 +147,7 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("equatorial-ilmenite-basalt-eagle", {"equatorialProcess": "ilmenite", "ilmFeed": "basalt"}))
     scenarios.append(("fission-stirling-lithium", {"fissionConverter": "stirling", "Tsource": 1050, "Tsink": 500}))
     scenarios.append(("fission-buried-100m", {"fissionSiting": "buried", "dSeparationKm": 0.1}))
+    scenarios.append(("fission-terrain-300m", {"fissionSiting": "terrain", "dSeparationKm": 0.3, "site": "ridge"}))
     scenarios.append(("fission-berm-200m", {"fissionSiting": "berm", "dSeparationKm": 0.2, "site": "polar"}))
     scenarios.append(("site-prep-polar-before", {"site": "polar", "nLandingZones": 3, "tHabitatCoverM": 2.5}))
     scenarios.append(("site-prep-alongside-extra", {"nLandingZones": 1, "sitePrepTiming": "alongside", "nPrepExcavators": 4}))

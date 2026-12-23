@@ -47,7 +47,7 @@ describe("the nuclear curve is the engine's", () => {
     const params = normalizeParams(input).params;
     const result = simulate(params);
     const kw = result.energy.gridPowerW / 1000;
-    expect(result.power.nuclearSpecificKgPerKw).toBe(nuclearSpecificKgPerKw(params, kw));
+    expect(result.power.nuclearSpecificKgPerKw).toBe(nuclearSpecificKgPerKw(params, kw + params.PControlKw));
     expect(Math.abs(result.power.nuclearMassKg - nuclearMassAtKwe(params, kw))).toBeLessThan(1e-9 * result.power.nuclearMassKg);
     const beta = result.power.solarMassKg / kw;
     const dynamic = fissionCrossoverKw(params, beta, params.missionYears);

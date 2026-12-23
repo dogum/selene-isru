@@ -22,6 +22,9 @@ export interface PowerOutput {
   cableMassKg: number;
   cableLossW: number;
   converterLossW: number;
+  converterRadiatorM2: number;
+  converterRadiatorKg: number;
+  terrainClearKm: number;
   cableRadiusToSkinDepth: number;
   reactorEarthworkKg: number;
   stringFixedKg: number;
@@ -60,6 +63,18 @@ export function shieldDistanceFactor(params: SimParams): number {
 }
 
 /**
+ * Separation past which terrain alone keeps a hidden reactor's dose under the
+ * crew's limit [km]. NASA's Monte Carlo runs give 0.096 rem/yr at 1 km from an
+ * unshielded reactor in a 3 m depression; the dose is taken as proportional to
+ * reactor heat and falling as 1/d^2. The study does not state its reactor's
+ * heat; it is taken as the shield's reference, NASA's 40 kWe design.
+ */
+export function terrainClearKm(params: SimParams, thermalKw: number): number {
+  const share = PHYSICAL_CONSTANTS.HTerrainRemPerYr.value / PHYSICAL_CONSTANTS.HCrewLimitRemPerYr.value;
+  return Math.sqrt((share * thermalKw) / params.QshieldRefKwt);
+}
+
+/**
  * Fission shield at a reactor heat and the case's siting and separation [kg].
  * A surface reactor's shield follows the power law of `shieldMassKg` times the
  * distance factor: a closer outpost needs a thicker shield and a wider shadow
@@ -69,7 +84,10 @@ export function shieldDistanceFactor(params: SimParams): number {
  * (FSP 2008's emplaced reactor). A bermed reactor stands on the surface inside
  * a regolith ring; its Earth-delivered shield is mostly sized by the equipment
  * above it, so moving out past dBermRefKm saves nothing, and moving in costs
- * what a surface shield would (NASA/TM-2010-216772 case B).
+ * what a surface shield would (NASA/TM-2010-216772 case B). A reactor hidden
+ * behind terrain keeps only the shield that protects its own equipment, past
+ * terrainClearKm; closer in it grows as a surface shield does, and it is never
+ * heavier than that shield.
  */
 export function fissionShieldKg(params: SimParams, thermalKw: number): number {
   if (params.fissionSiting === "buried") {
@@ -79,7 +97,12 @@ export function fissionShieldKg(params: SimParams, thermalKw: number): number {
     const closer = Math.max(1, PHYSICAL_CONSTANTS.dBermRefKm.value / params.dSeparationKm) ** params.nShieldDistance;
     return shieldMassKg(params.MshieldBermKg, params.QshieldRefKwt, params.nShield, thermalKw) * closer;
   }
-  return shieldMassKg(params.MshieldKg, params.QshieldRefKwt, params.nShield, thermalKw) * shieldDistanceFactor(params);
+  const surface = shieldMassKg(params.MshieldKg, params.QshieldRefKwt, params.nShield, thermalKw) * shieldDistanceFactor(params);
+  if (params.fissionSiting === "terrain") {
+    const closer = Math.max(1, terrainClearKm(params, thermalKw) / params.dSeparationKm) ** params.nShieldDistance;
+    return Math.min(surface, shieldMassKg(params.MshieldTerrainKg, params.QshieldRefKwt, params.nShield, thermalKw) * closer);
+  }
+  return surface;
 }
 
 /**
@@ -117,6 +140,24 @@ export function cableEfficiency(params: SimParams): number {
 export function lineEfficiency(params: SimParams): number {
   const { sending, receiving } = converterEfficiencies(params);
   return sending * cableEfficiency(params) * receiving;
+}
+
+/**
+ * Radiating area for the converters' losses, per kW reaching the outpost's
+ * loads and control electronics [m^2/kW]. Each power string has its own sending
+ * converter and radiator (Mason 2006), so spare strings carry spare ones; the
+ * outpost has one. They run at TConverterK, far cooler than the reactor's.
+ */
+function converterRadiatorM2PerKw(params: SimParams): number {
+  const { sending, receiving } = converterEfficiencies(params);
+  const lossKw = (powerStrings(params).capacity * (1 - sending)) / lineEfficiency(params) + (1 / receiving - 1);
+  return (1000 * lossKw) / converterRadiatorFlux(params);
+}
+
+/** Net flux from the converters' radiators, with the main radiator's emissivity and fin efficiency [W/m^2]. */
+function converterRadiatorFlux(params: SimParams): number {
+  const k = params.etaRad * params.epsRad * PHYSICAL_CONSTANTS.sigma.value;
+  return Math.max(1e-9, k * (params.TConverterK ** 4 - params.Tenv ** 4));
 }
 
 /** Power entering the cable for a delivered output [kW]: grossed up for the cable and the outpost's converter. */
@@ -249,7 +290,7 @@ export function horizonKm(params: SimParams): number {
 
 /** Delivered output at which the shield reaches its reference heat [kW]. */
 export function shieldRefKwe(params: SimParams): number {
-  return params.QshieldRefKwt * fissionEfficiency(params) * lineEfficiency(params);
+  return Math.max(1e-6, params.QshieldRefKwt * fissionEfficiency(params) * lineEfficiency(params) - params.PControlKw);
 }
 
 /**
@@ -544,7 +585,8 @@ export function stringFixedKg(params: SimParams): number {
 
 /**
  * Per delivered kW: reactor, conversion, and radiator, all sized on the sent
- * power; conversion and radiator on the installed capacity, spare strings included.
+ * power; conversion and radiator on the installed capacity, spare strings
+ * included; and the converters' own radiators.
  */
 function specificKgPerKwe(params: SimParams, eta: number, radiatorKgPerKwe: number, kwe: number): number {
   const line = lineEfficiency(params);
@@ -553,7 +595,7 @@ function specificKgPerKwe(params: SimParams, eta: number, radiatorKgPerKwe: numb
   const perSentKwe =
     (params.kReactorKgPerKwt / eta) * fissionScaleFactor(params, heatKw) +
     capacity * (conversionKgPerKwe(params, heatKw) + radiatorKgPerKwe);
-  return perSentKwe / line;
+  return perSentKwe / line + params.kConverterRadiatorKgPerM2 * converterRadiatorM2PerKw(params);
 }
 
 /**
@@ -574,11 +616,14 @@ function massCurve(params: SimParams): (kwe: number, tYears: number) => number {
   const line = lineEfficiency(params);
   const radiatorKgPerKwe = params.kRadiatorKgPerM2 * radiatorM2PerKwAt(params, eta);
   const strings = stringFixedKg(params);
+  // The control electronics turn their own power to heat at the outpost.
+  const control = (params.kConverterRadiatorKgPerM2 * 1000 * params.PControlKw) / converterRadiatorFlux(params);
   return (kwe, tYears) => {
-    const shield = fissionShieldKg(params, kwe / line / eta);
-    const cable = cableMassKg(params, cableInputKw(params, kwe));
-    const specific = specificKgPerKwe(params, eta, radiatorKgPerKwe, kwe);
-    return shield + cable + strings + nuclearSlopeAtYear(specific, params.dNuclear, tYears) * kwe;
+    const load = kwe + params.PControlKw;
+    const shield = fissionShieldKg(params, load / line / eta);
+    const cable = cableMassKg(params, cableInputKw(params, load));
+    const specific = specificKgPerKwe(params, eta, radiatorKgPerKwe, load);
+    return shield + cable + strings + control + nuclearSlopeAtYear(specific, params.dNuclear, tYears) * load;
   };
 }
 
@@ -662,7 +707,9 @@ export function simulatePower(
 
   const etaTherm = fissionEfficiency(params);
   // The reactor sends enough to cover the cable's loss to the outpost.
-  const Psent = Pgrid / lineEfficiency(params);
+  // It also powers the distribution module's own control electronics.
+  const Pload = Pgrid + params.PControlKw * 1000;
+  const Psent = Pload / lineEfficiency(params);
   const Qfission = Psent / etaTherm;
   const Qreject = Qfission - Psent;
   const radiatorFlux = radiatorFluxWPerM2(params);
@@ -680,20 +727,24 @@ export function simulatePower(
   const radiatorMassKg = params.kRadiatorKgPerM2 * radiatorM2;
   const shieldKg = fissionShieldKg(params, Qfission / 1000);
   // The cable carries what the reactor's converter sends; the outpost's converter takes what it delivers.
-  const Pcable = cableInputKw(params, Pgrid / 1000) * 1000;
+  const Pcable = cableInputKw(params, Pload / 1000) * 1000;
   const PcableOut = Pcable * cableEfficiency(params);
   const cableKg = cableMassKg(params, Pcable / 1000);
   const design = cableDesign(params, Pcable / 1000);
   const cableVoltageV = design.voltageV;
   const scale = fissionScaleFactor(params, Qfission / 1000);
+  const converterRadiatorM2 =
+    converterRadiatorM2PerKw(params) * (Pload / 1000) + (params.PControlKw * 1000) / converterRadiatorFlux(params);
+  const converterRadiatorKg = params.kConverterRadiatorKgPerM2 * converterRadiatorM2;
   const nuclearMassKg =
     shieldKg +
     params.kReactorKgPerKwt * (Qfission / 1000) * scale +
     capacity * conversionKgPerKwe(params, Qfission / 1000) * (Psent / 1000) +
     radiatorMassKg +
+    converterRadiatorKg +
     cableKg +
     stringFixedKg(params);
-  const alphaWithRadiator = nuclearSpecificKgPerKw(params, Pgrid / 1000);
+  const alphaWithRadiator = nuclearSpecificKgPerKw(params, Pload / 1000);
   const architecture = strategy === "auto"
     ? solarMassKg <= nuclearMassKg ? "solar" : "nuclear"
     : strategy;
@@ -766,13 +817,34 @@ export function simulatePower(
     });
   }
   const horizon = horizonKm(params);
-  if (architecture === "nuclear" && params.dSeparationKm > horizon) {
+  const terrainKm = terrainClearKm(params, Qfission / 1000);
+  if (architecture === "nuclear" && params.fissionSiting === "terrain" && params.dSeparationKm < terrainKm) {
+    warnings.push({
+      id: "terrain-too-close",
+      severity: "info",
+      module: "power",
+      message: "Closer than this, a reactor hidden behind terrain still needs shield mass for the crew.",
+      value: params.dSeparationKm,
+      limit: terrainKm
+    });
+  }
+  if (params.TConverterK <= params.Tenv) {
+    warnings.push({
+      id: "converter-radiator-temperature",
+      severity: architecture === "nuclear" ? "alarm" : "caution",
+      module: "power",
+      message: "The power converters' radiators must run hotter than their surroundings.",
+      value: params.TConverterK,
+      limit: params.Tenv
+    });
+  }
+  if (architecture === "nuclear" && params.fissionSiting !== "terrain" && params.dSeparationKm > horizon) {
     warnings.push({
       id: "outpost-beyond-horizon",
       severity: "info",
       module: "power",
       message:
-        "The outpost is beyond the reactor's line-of-sight horizon; terrain blocks direct radiation, which the shield, sized for line of sight, does not credit.",
+        "The outpost is beyond the reactor's line-of-sight horizon; the ground blocks direct radiation, which only the behind-terrain siting credits.",
       value: params.dSeparationKm,
       limit: horizon
     });
@@ -831,6 +903,9 @@ export function simulatePower(
     cableMassKg: cableKg,
     cableLossW: Pcable - PcableOut,
     converterLossW: Psent - Pcable + (PcableOut - Pgrid),
+    converterRadiatorM2,
+    converterRadiatorKg,
+    terrainClearKm: terrainKm,
     cableRadiusToSkinDepth: design.radiusToSkinDepth,
     reactorEarthworkKg: reactorEarthworkKg(params, Qfission / 1000),
     stringFixedKg: stringFixedKg(params),

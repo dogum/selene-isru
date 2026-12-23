@@ -134,6 +134,8 @@ Screenshot: [the outpost height's evidence at 3 km, with the power panel's HORIZ
 
 - **Terrain attenuation.** A credit for the regolith between reactor and
   outpost needs a ground profile and a dose model; no source in hand sizes it.
+  *(v0.41: a siting credits it, from a 2026 NASA dose study; see
+  [`model-terrain-shield-v041.md`](model-terrain-shield-v041.md).)*
 - **The buried reactor's excavation,** from v0.26.
 - **The converters at each end, and skin effect,** from v0.28.
   *(v0.30: both done; see [`model-excavation-converters-v030.md`](model-excavation-converters-v030.md).)*

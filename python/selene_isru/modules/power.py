@@ -18,20 +18,35 @@ def shield_distance_factor(params: dict[str, Any]) -> float:
     return (c("dShieldRefKm") / params["dSeparationKm"]) ** params["nShieldDistance"]
 
 
+def terrain_clear_km(params: dict[str, Any], thermal_kw: float) -> float:
+    """Separation past which terrain alone keeps a hidden reactor's dose under the crew's limit [km].
+
+    NASA's 0.096 rem/yr at 1 km from an unshielded reactor in a 3 m depression, taken as proportional to reactor
+    heat and falling as 1/d^2; the study's reactor is taken at the shield's reference heat."""
+    share = c("HTerrainRemPerYr") / c("HCrewLimitRemPerYr")
+    return math.sqrt(share * thermal_kw / params["QshieldRefKwt"])
+
+
 def fission_shield_kg(params: dict[str, Any], thermal_kw: float) -> float:
     """Fission shield at a reactor heat and the case's siting and separation [kg].
 
     A surface reactor's shield casts the outpost's shadow, so it shrinks with separation. A buried reactor's
     regolith shields the outpost; its Earth-delivered shield protects the equipment above the hole, so it does
     not depend on separation. A bermed reactor's delivered shield is mostly sized by the equipment above it:
-    farther than dBermRefKm saves nothing, closer costs what a surface shield would."""
+    farther than dBermRefKm saves nothing, closer costs what a surface shield would. A reactor hidden behind terrain
+    keeps only the shield that protects its own equipment past terrain_clear_km, and never more than a surface one."""
     if params["fissionSiting"] == "buried":
         return shield_mass_kg(params["MshieldBuriedKg"], params["QshieldRefKwt"], params["nShield"], thermal_kw)
     if params["fissionSiting"] == "berm":
         closer = max(1.0, c("dBermRefKm") / params["dSeparationKm"]) ** params["nShieldDistance"]
         return shield_mass_kg(params["MshieldBermKg"], params["QshieldRefKwt"], params["nShield"], thermal_kw) * closer
-    shield = shield_mass_kg(params["MshieldKg"], params["QshieldRefKwt"], params["nShield"], thermal_kw)
-    return shield * shield_distance_factor(params)
+    surface = shield_mass_kg(params["MshieldKg"], params["QshieldRefKwt"], params["nShield"], thermal_kw)
+    surface *= shield_distance_factor(params)
+    if params["fissionSiting"] == "terrain":
+        closer = max(1.0, terrain_clear_km(params, thermal_kw) / params["dSeparationKm"]) ** params["nShieldDistance"]
+        own = shield_mass_kg(params["MshieldTerrainKg"], params["QshieldRefKwt"], params["nShield"], thermal_kw)
+        return min(surface, own * closer)
+    return surface
 
 
 def converter_efficiencies(params: dict[str, Any]) -> tuple[float, float]:
@@ -64,6 +79,21 @@ def line_efficiency(params: dict[str, Any]) -> float:
     at both ends and the cable between them."""
     sending, receiving = converter_efficiencies(params)
     return sending * cable_efficiency(params) * receiving
+
+
+def _converter_radiator_flux(params: dict[str, Any]) -> float:
+    """Net flux from the converters' radiators, with the main radiator's emissivity and fin efficiency [W/m^2]."""
+    k = params["etaRad"] * params["epsRad"] * c("sigma")
+    return max(1e-9, k * (params["TConverterK"] ** 4 - params["Tenv"] ** 4))
+
+
+def _converter_radiator_m2_per_kw(params: dict[str, Any]) -> float:
+    """Radiating area for the converters' losses, per kW reaching the outpost's loads and control electronics [m^2/kW].
+
+    Each power string has its own sending converter and radiator, so spare strings carry spare ones."""
+    sending, receiving = converter_efficiencies(params)
+    loss_kw = power_strings(params)[1] * (1 - sending) / line_efficiency(params) + (1 / receiving - 1)
+    return 1000 * loss_kw / _converter_radiator_flux(params)
 
 
 def cable_input_kw(params: dict[str, Any], delivered_kwe: float) -> float:
@@ -167,7 +197,7 @@ def horizon_km(params: dict[str, Any]) -> float:
 
 def shield_ref_kwe(params: dict[str, Any]) -> float:
     """Delivered output at which the shield reaches its reference heat [kW]."""
-    return params["QshieldRefKwt"] * fission_efficiency(params) * line_efficiency(params)
+    return max(1e-6, params["QshieldRefKwt"] * fission_efficiency(params) * line_efficiency(params) - params["PControlKw"])
 
 
 def p_crit_kw(m_shield_kg: float, beta: float, alpha: float, shield_ref_kw: float = 1.0, n_shield: float = 0.0) -> float | None:
@@ -391,14 +421,14 @@ def string_fixed_kg(params: dict[str, Any]) -> float:
 
 def _specific_kg_per_kwe(params: dict[str, Any], eta: float, radiator_kg_per_kwe: float, kwe: float) -> float:
     """Per delivered kW: reactor, conversion, and radiator, all sized on the sent power; conversion and radiator
-    on the installed capacity, spare strings included."""
+    on the installed capacity, spare strings included; and the converters' own radiators."""
     line = line_efficiency(params)
     heat_kw = kwe / line / eta
     capacity = power_strings(params)[1]
     per_sent_kwe = params["kReactorKgPerKwt"] / eta * fission_scale_factor(params, heat_kw) + capacity * (
         conversion_kg_per_kwe(params, heat_kw) + radiator_kg_per_kwe
     )
-    return per_sent_kwe / line
+    return per_sent_kwe / line + params["kConverterRadiatorKgPerM2"] * _converter_radiator_m2_per_kw(params)
 
 
 def nuclear_specific_kg_per_kw(params: dict[str, Any], kwe: float | None = None) -> float:
@@ -417,11 +447,15 @@ def _mass_curve(params: dict[str, Any]):
     radiator_kg_per_kwe = params["kRadiatorKgPerM2"] * _radiator_m2_per_kw_at(params, eta)
     strings = string_fixed_kg(params)
 
+    # The control electronics turn their own power to heat at the outpost.
+    control = params["kConverterRadiatorKgPerM2"] * 1000 * params["PControlKw"] / _converter_radiator_flux(params)
+
     def mass(kwe: float, t_years: float) -> float:
-        shield = fission_shield_kg(params, kwe / line / eta)
-        cable = cable_mass_kg(params, cable_input_kw(params, kwe))
-        specific = _specific_kg_per_kwe(params, eta, radiator_kg_per_kwe, kwe)
-        return shield + cable + strings + nuclear_slope_at_year(specific, params["dNuclear"], t_years) * kwe
+        load = kwe + params["PControlKw"]
+        shield = fission_shield_kg(params, load / line / eta)
+        cable = cable_mass_kg(params, cable_input_kw(params, load))
+        specific = _specific_kg_per_kwe(params, eta, radiator_kg_per_kwe, load)
+        return shield + cable + strings + control + nuclear_slope_at_year(specific, params["dNuclear"], t_years) * load
 
     return mass
 
@@ -508,7 +542,9 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     beta_solar = solar_mass_kg / (p_grid / 1000)
 
     eta_therm = fission_efficiency(params)
-    p_sent = p_grid / line_efficiency(params)
+    # The reactor also powers the distribution module's own control electronics.
+    p_load = p_grid + params["PControlKw"] * 1000
+    p_sent = p_load / line_efficiency(params)
     q_fission = p_sent / eta_therm
     q_reject = q_fission - p_sent
     radiator_flux = radiator_flux_w_per_m2(params)
@@ -524,21 +560,25 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     radiator_mass_kg = params["kRadiatorKgPerM2"] * radiator_m2
     shield_kg = fission_shield_kg(params, q_fission / 1000)
     # The cable carries what the reactor's converter sends; the outpost's converter takes what it delivers.
-    p_cable = cable_input_kw(params, p_grid / 1000) * 1000
+    p_cable = cable_input_kw(params, p_load / 1000) * 1000
     p_cable_out = p_cable * cable_efficiency(params)
     cable_kg = cable_mass_kg(params, p_cable / 1000)
     design = cable_design(params, p_cable / 1000)
     cable_voltage_v = design["voltageV"]
     scale = fission_scale_factor(params, q_fission / 1000)
+    converter_radiator_m2 = _converter_radiator_m2_per_kw(params) * (p_load / 1000)
+    converter_radiator_m2 += params["PControlKw"] * 1000 / _converter_radiator_flux(params)
+    converter_radiator_kg = params["kConverterRadiatorKgPerM2"] * converter_radiator_m2
     nuclear_mass_kg = (
         shield_kg
         + params["kReactorKgPerKwt"] * (q_fission / 1000) * scale
         + capacity * conversion_kg_per_kwe(params, q_fission / 1000) * (p_sent / 1000)
         + radiator_mass_kg
+        + converter_radiator_kg
         + cable_kg
         + string_fixed_kg(params)
     )
-    alpha_with_radiator = nuclear_specific_kg_per_kw(params, p_grid / 1000)
+    alpha_with_radiator = nuclear_specific_kg_per_kw(params, p_load / 1000)
     architecture = "solar" if solar_mass_kg <= nuclear_mass_kg else "nuclear"
     selected_power_mass_kg = solar_mass_kg if architecture == "solar" else nuclear_mass_kg
     p_crit = fission_crossover_kw(params, beta_solar)
@@ -558,8 +598,13 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     if architecture == "solar" and dust["transmittance"] < 0.5:
         warnings.append({"id": "array-dust", "severity": "caution", "module": "power", "message": "Dust blocks more than half the light on the solar arrays; clean them, move them, or build a landing pad.", "value": dust["transmittance"], "limit": 0.5})
     horizon = horizon_km(params)
-    if architecture == "nuclear" and params["dSeparationKm"] > horizon:
-        warnings.append({"id": "outpost-beyond-horizon", "severity": "info", "module": "power", "message": "The outpost is beyond the reactor's line-of-sight horizon; terrain blocks direct radiation, which the shield, sized for line of sight, does not credit.", "value": params["dSeparationKm"], "limit": horizon})
+    terrain_km = terrain_clear_km(params, q_fission / 1000)
+    if architecture == "nuclear" and params["fissionSiting"] == "terrain" and params["dSeparationKm"] < terrain_km:
+        warnings.append({"id": "terrain-too-close", "severity": "info", "module": "power", "message": "Closer than this, a reactor hidden behind terrain still needs shield mass for the crew.", "value": params["dSeparationKm"], "limit": terrain_km})
+    if params["TConverterK"] <= params["Tenv"]:
+        warnings.append({"id": "converter-radiator-temperature", "severity": "alarm" if architecture == "nuclear" else "caution", "module": "power", "message": "The power converters' radiators must run hotter than their surroundings.", "value": params["TConverterK"], "limit": params["Tenv"]})
+    if architecture == "nuclear" and params["fissionSiting"] != "terrain" and params["dSeparationKm"] > horizon:
+        warnings.append({"id": "outpost-beyond-horizon", "severity": "info", "module": "power", "message": "The outpost is beyond the reactor's line-of-sight horizon; the ground blocks direct radiation, which only the behind-terrain siting credits.", "value": params["dSeparationKm"], "limit": horizon})
     if radiator_cold_k <= params["Tenv"]:
         warnings.append({"id": "radiator-temperature", "severity": "alarm", "module": "power", "message": "Radiator cold end must exceed its environment temperature.", "value": radiator_cold_k, "limit": params["Tenv"]})
 
@@ -584,6 +629,9 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
         "cableMassKg": cable_kg,
         "cableLossW": p_cable - p_cable_out,
         "converterLossW": (p_sent - p_cable) + (p_cable_out - p_grid),
+        "converterRadiatorM2": converter_radiator_m2,
+        "converterRadiatorKg": converter_radiator_kg,
+        "terrainClearKm": terrain_km,
         "cableVoltageV": cable_voltage_v,
         "cableRadiusToSkinDepth": design["radiusToSkinDepth"],
         "reactorEarthworkKg": reactor_earthwork_kg(params, q_fission / 1000),

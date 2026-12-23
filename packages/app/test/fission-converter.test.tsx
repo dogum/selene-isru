@@ -82,6 +82,23 @@ describe("fission converter (v0.23)", () => {
     expect(parseParams("fissionSiting=underground")).toEqual({});
   });
 
+  it("hides the reactor behind terrain, reading only its own shield (v0.41)", () => {
+    const hidden: SimParams = { ...DEFAULTS, fissionSiting: "terrain", dSeparationKm: 0.3 };
+    expect(shown(hidden)).toEqual(expect.arrayContaining(["MshieldTerrainKg", "nShieldDistance", "kConverterRadiatorKgPerM2", "TConverterK", "PControlKw"]));
+    for (const key of ["MshieldBermKg", "MshieldBuriedKg", "dReactorHoleM", "hReactorBermM"] as const) {
+      expect(shown(hidden)).not.toContain(key);
+      expect(inputActivity(hidden, key).activity).toBe("no-effect");
+    }
+    expect(shown(brayton)).not.toContain("MshieldTerrainKg");
+    expect(inputActivity(brayton, "MshieldTerrainKg").activity).toBe("no-effect");
+    render(<ControlGroups />);
+    fireEvent.click(screen.getByRole("button", { name: /^\W*Power$/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: /REACTOR SITING/ }), { target: { value: "terrain" } });
+    expect(useStore.getState().result.power.shieldMassKg).toBeLessThan(simulate(DEFAULTS).power.shieldMassKg);
+    expect(screen.getByText(/does not check that the ground is there/)).toBeTruthy();
+    expect(parseParams(serializeParams(hidden))).toEqual({ fissionSiting: "terrain", dSeparationKm: 0.3 });
+  });
+
   it("offers a regolith berm, reading only its own shield and ring (v0.34)", () => {
     const berm: SimParams = { ...DEFAULTS, fissionSiting: "berm", dSeparationKm: 0.15 };
     expect(shown(berm)).toEqual(expect.arrayContaining(["MshieldBermKg", "hReactorBermM", "rReactorBermM", "nShieldDistance"]));

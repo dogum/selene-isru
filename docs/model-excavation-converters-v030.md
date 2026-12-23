@@ -333,3 +333,6 @@ Screenshots:
   or parallel feeds' extra insulation, would add some.
 - **Digging energy, a berm, and the hole's spoil as feedstock.**
 - **Terrain attenuation,** from v0.29.
+  *(v0.41: terrain, the converters' radiators, and control power are charged; their
+  mass by form is deliberately not. See
+  [`model-terrain-shield-v041.md`](model-terrain-shield-v041.md).)*

@@ -88,3 +88,5 @@ landscapes, open where the power feeder leaves. Its height follows
 
 - The energy to raise the ring, and dose against berm height and thickness.
 - The study's lander-mounted layout with regolith packed around the reactor.
+  *(v0.41: a hill that is already there does better than either; see
+  [`model-terrain-shield-v041.md`](model-terrain-shield-v041.md).)*

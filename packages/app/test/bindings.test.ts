@@ -16,6 +16,7 @@ import {
   padTileFraction,
   reactorActivity,
   reactorBermHeight,
+  reactorRiseHeight,
   receiverGlow,
   reserveFillFraction,
   shieldSectionCount,
@@ -41,6 +42,15 @@ describe("bindings clamp behavior (§3.4)", () => {
     const solar = { ...berm, site: "ridge" as const, ridgeLocation: "shackleton-rim" as const, outpostLoadKw: 0, targetKgPerDay: 10, MshieldBermKg: 8000 };
     expect(simulate(solar).power.architecture).toBe("solar");
     expect(reactorBermHeight(solar, simulate(solar))).toBe(0);
+    const hidden = { ...DEFAULTS, fissionSiting: "terrain" as const };
+    expect(reactorRiseHeight(hidden, simulate(hidden))).toBeGreaterThan(0);
+    expect(reactorBermHeight(hidden, simulate(hidden))).toBe(0);
+    const polar = { ...hidden, site: "polar" as const };
+    expect(reactorRiseHeight(polar, simulate(polar))).toBe(0);
+    expect(reactorRiseHeight(berm, simulate(berm))).toBe(0);
+    const hiddenSolar = { ...solar, fissionSiting: "terrain" as const, MshieldTerrainKg: 8000, MshieldKg: 8000 };
+    expect(simulate(hiddenSolar).power.architecture).toBe("solar");
+    expect(reactorRiseHeight(hiddenSolar, simulate(hiddenSolar))).toBe(0);
   });
 
   it("excavator loop period maps log [1e3,1e5] kg/day → [60,8] s and clamps", () => {

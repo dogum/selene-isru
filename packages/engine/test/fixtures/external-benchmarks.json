@@ -473,6 +473,53 @@
       "modelSimplification": "The study's buried and bermed shields share one reactor and one dose, so their ratio is applied to the model's own buried shield (FSP 2008's 1676 kg). The study says the equipment usually sets the shield, so a longer separation saves nothing. The dose against berm height and thickness is not published, so the berm's size moves only the regolith dug. Its digging energy is not charged."
     },
     {
+      "id": "levinsky-2026-terrain-dose",
+      "kind": "calibration",
+      "quantity": "Crew dose from a fission reactor hidden by terrain, and the separation it needs",
+      "inputs": {
+        "craterDepthM": 3,
+        "separationKm": 1,
+        "unshieldedNeutronRemPerYr": 0.093,
+        "unshieldedPhotonRemPerYr": 0.0031,
+        "shieldedNeutronRemPerYr": 0.068,
+        "shieldedPhotonRemPerYr": 0.0063,
+        "crewLimitRemPerYr": 5,
+        "hillHeightM": 3,
+        "hillSlopeDeg": 5,
+        "reactorHeightM": 1.5
+      },
+      "expected": 0.0961,
+      "unit": "rem/yr at 1 km",
+      "source": "Levinsky et al. 2026, Impact of Terrain on Doses for Fission Surface Power, NETS 2026",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20260002517",
+      "sourceLocator": "Table II (3 m crater, position 3, unshielded: 0.093 neutron and 0.0031 photon rem/yr); Sec. 3 (5 rem/yr limit at 1 km); Sec. 4.1 (reactor 1.5 m up, 5 degree, 68 m wide hill; no direct line of sight)",
+      "modelSimplification": "The dose is taken as proportional to reactor heat and falling as 1/d^2, which gives the separation where terrain alone meets the limit: 139 m at the reference heat. The paper does not state its reactor's heat; it is taken as the 40 kWe design's 175 kWt. Its hill table repeats the shielded crater table's numbers, so only the crater table is used. One geometry was run; the model does not check that a real hill is there."
+    },
+    {
+      "id": "oleson-2022-converter-heat",
+      "kind": "calibration",
+      "quantity": "Power electronics radiators of a 40 kWe fission plant",
+      "inputs": {
+        "userPowerKwe": 40,
+        "reactorEndHeatKw": 5.1,
+        "reactorEndAreaM2": 15.3,
+        "reactorEndRadiatorKg": 119.9,
+        "reactorEndHeatPipesKg": 33.9,
+        "reactorEndColdPlatesKg": 2.4,
+        "outpostEndHeatKw": 2.0,
+        "outpostEndAreaM2": 6.0,
+        "outpostEndRadiatorKg": 46.5,
+        "outpostEndHeatPipesKg": 14.0,
+        "outpostEndColdPlatesKg": 1.1
+      },
+      "expected": 10.2,
+      "unit": "kg/m^2",
+      "source": "Oleson et al. 2022, 40 kW Fission Surface Power System Deployability, NASA/TM-20220012395",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20220012395",
+      "sourceLocator": "Tables 4.14 and 4.16 (power dissipation and area at the pole), Tables 4.24 and 4.25 (basic masses before growth)",
+      "modelSimplification": "Radiators, heat pipes and cold plates per m^2. The model radiates at Mason 2006's 333 K to its own environment, where this design runs at 288 to 300 K facing a cold polar sky, so the two areas agree only roughly. Heat is not fitted: the model's DC Stirling chain loses 5.4 kW at the reactor and 2.8 kW at the outpost, control power included."
+    },
+    {
       "id": "mason-2025-power-strings",
       "kind": "calibration",
       "quantity": "Mass each fission power string carries whatever its power, from NASA's power-string trade, and the Stirling/Brayton crossover it sets",

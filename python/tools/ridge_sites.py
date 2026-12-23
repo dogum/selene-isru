@@ -8,7 +8,8 @@
 
 Missing inputs (about 400 MB) are downloaded into the data directory. For each site the
 script picks a building spot, traces its skyline, follows the Sun for 18.6 years, prints the
-sunlight table that constants/constants.json carries, and writes the scene's terrain file to
+sunlight table that constants/constants.json carries and the nearest ground that would hide a
+reactor from the plant, and writes the scene's terrain file to
 packages/app/src/assets/terrain/. The app and the engine never run this.
 
 Sources
@@ -73,6 +74,12 @@ RING_AZIMUTHS = 240
 RINGS = 56
 HEIGHT_STEP_M = 0.02
 ANGLE_STEP_DEG = 0.002
+
+# A pad for a reactor hidden from the plant: ground this thick between them, over a plant PLANT_M across.
+# 34 m blocks more than NASA's 3 m high, 68 m wide hill does halfway up (Levinsky et al. 2026).
+HIDDEN_CHORD_M = 34.0
+HIDDEN_SLOPE_DEG = 10.0
+HIDDEN_EYES_M = (2.0, 10.0)
 HIDDEN_FILL_DEG = 0.5
 # Where the scene draws Earth, as a bearing from its -z axis toward +x.
 SCENE_EARTH_DEG = float(np.degrees(np.arctan2(-0.74, 1.0)))
@@ -279,6 +286,35 @@ def scene_file(near: Grid, far: Grid, x: float, y: float) -> tuple[bytes, float]
     return encoded.astype("<i2").tobytes(), earth_azimuth
 
 
+def hidden_pads(near: Grid, x: float, y: float) -> dict[str, dict[str, float]]:
+    """Nearest gentle ground hidden from the whole plant, and how much of the compass is hidden 0.5, 1 and 2 km out."""
+    azimuth, distance = np.radians(np.arange(0, 360, 2)), np.arange(150.0, 2001, 25)
+    A, D = np.meshgrid(azimuth, distance, indexing="ij")
+    tx, ty = x + np.sin(A) * D, y + np.cos(A) * D
+    ground = near.at(tx, ty)
+    rise = np.hypot(near.at(tx + 15, ty) - near.at(tx - 15, ty), near.at(tx, ty + 15) - near.at(tx, ty - 15)) / 30
+    gentle = np.degrees(np.arctan(rise)) <= HIDDEN_SLOPE_DEG
+    result = {}
+    for eye in HIDDEN_EYES_M:
+        thinnest = np.full(ground.shape, np.inf)
+        half = PLANT_M / 2
+        for ox, oy in ((0, 0), (half, 0), (-half, 0), (0, half), (0, -half)):
+            ex, ey = x + ox, y + oy
+            top = float(near.at(ex, ey)) + eye
+            length = np.hypot(tx - ex, ty - ey)
+            blocked = np.zeros(ground.shape)
+            for u in (np.arange(400) + 0.5) / 400:
+                bulge = u * (1 - u) * length**2 / (2 * MOON_M)
+                line = top + (ground + 1.5 - top) * u  # to a reactor core 1.5 m up
+                blocked += near.at(ex + (tx - ex) * u, ey + (ty - ey) * u) + bulge > line
+            thinnest = np.minimum(thinnest, blocked / 400 * length)
+        hidden = thinnest >= HIDDEN_CHORD_M
+        pads = np.flatnonzero((hidden & gentle).any(0))
+        share = {f"hidden{km}km": round(float(hidden[:, np.argmin(abs(distance - km * 1000))].mean()), 2) for km in (0.5, 1, 2)}
+        result[f"eye{eye:g}m"] = {"nearestPadM": float(distance[pads[0]]) if pads.size else float("nan"), **share}
+    return result
+
+
 def main() -> None:
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
@@ -307,6 +343,7 @@ def main() -> None:
             **{key: round(value, 4) for key, value in spot.items()},
             "groundAverageDisc": round(ground["averageDisc"], 4),
             "groundLongestBelowHalfH": ground["longestBelowHalfH"],
+            "hiddenReactorPads": hidden_pads(near, x, y),
             "skylineDeg": [round(float(value), 2) for value in horizon[::10]],
         }
         print(json.dumps(row), flush=True)
