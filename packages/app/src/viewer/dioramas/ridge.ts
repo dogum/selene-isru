@@ -11,6 +11,7 @@ import {
 import { enableBloom } from "../layers";
 import { Simplex2 } from "../simplex";
 import type { TweenManager } from "../tween";
+import type { MeasuredTerrain } from "./measuredTerrain";
 import { EquatorialDiorama, type SoilSiteLayout } from "./equatorial";
 import { flatMat, makeContactShadow, materialMaps, roundedBox } from "./shared";
 
@@ -38,6 +39,15 @@ export function ridgeRelief(x: number, z: number, h: number): number {
   return h - 15 * flank + 3 * flank * relief.fbm(x * 0.03, z * 0.03, 3);
 }
 
+/** Generated detail finer than NASA's 5 m samples: soil texture and small craters [scene m]. */
+const FINE_DETAIL = 0.45;
+
+function ridgeLayout(terrain: MeasuredTerrain | null): SoilSiteLayout {
+  if (terrain === null) return LAYOUT;
+  const horizon = (x: number, z: number): number => terrain.height(x, z);
+  return { ...LAYOUT, relief: (x, z, h) => h + horizon(x, z), noiseAmp: FINE_DETAIL, horizon };
+}
+
 const LAYOUT: SoilSiteLayout = {
   relief: ridgeRelief,
   zones: [new THREE.Vector3(56, 0, -20), new THREE.Vector3(58, 0, 6)],
@@ -58,8 +68,9 @@ export class RidgeDiorama extends EquatorialDiorama {
   private readonly arrays: VerticalArrays;
   private readonly camp: CrewCamp;
 
-  constructor(quality: QualityProfile, onAssetReady: () => void = () => undefined) {
-    super(quality, onAssetReady, LAYOUT);
+  /** Without measured terrain the ridge is an illustration of one. */
+  constructor(quality: QualityProfile, onAssetReady: () => void = () => undefined, terrain: MeasuredTerrain | null = null) {
+    super(quality, onAssetReady, ridgeLayout(terrain));
     this.arrays = new VerticalArrays(
       ARRAY_SPOTS.map((spot) => new THREE.Vector3(spot.x, this.sampleTriangles(spot.x, spot.z) - 0.12, spot.z))
     );

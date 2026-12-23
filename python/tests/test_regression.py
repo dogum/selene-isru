@@ -412,6 +412,23 @@ def test_fission_shield_scales_with_power_v021() -> None:
     assert fixed["power"]["shieldMassKg"] == V021_FISSION["MshieldKg"]
 
 
+def test_ridge_sunlight_v039() -> None:
+    # Deliberate: the Moon Base default moves from hand-set light to Connecting ridge's.
+    base = simulate({"site": "ridge"})
+    manual = simulate({"site": "ridge", "ridgeLocation": "manual"})
+    assert base["power"]["siteProfile"]["averageIllumination"] == 0.9258
+    assert base["power"]["siteProfile"]["longestShadowHours"] == 101
+    assert_rel(manual["power"]["solarMassKg"] / 1000, 307.4, 0.001)
+    assert_rel(base["power"]["solarMassKg"] / 1000, 252.5, 0.001)
+    assert_rel(simulate({"site": "ridge", "ridgeLocation": "leibnitz-beta"})["power"]["solarMassKg"] / 1000, 728.0, 0.001)
+    assert_rel(base["logistics"]["totalInfraMassKg"], manual["logistics"]["totalInfraMassKg"], 0.001)
+    assert simulate({"site": "ridge", "polarIlluminationFraction": 0.4, "polarLongestShadowHours": 300})["power"] == base["power"]
+    assert simulate({"site": "polar", "ridgeLocation": "malapert-massif"}) == simulate({"site": "polar"})
+    reset = simulate({"site": "ridge", "ridgeLocation": "nowhere"})
+    assert reset["power"] == base["power"]
+    assert any(warning["id"] == "param-clamped" for warning in reset["warnings"])
+
+
 def test_moon_base_site_v038() -> None:
     # New and deliberate: a third site; the other two do not move.
     base = simulate({"site": "ridge"})

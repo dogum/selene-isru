@@ -7,10 +7,27 @@ from typing import Any
 from ..constants import c
 
 
+# Average sunlight [1] and longest shadow [h] a mast sees at each named ridge.
+RIDGE_SUNLIGHT = {
+    "connecting-ridge": (c("fSunConnectingRidge"), c("hDarkConnectingRidge")),
+    "shackleton-rim": (c("fSunShackletonRim"), c("hDarkShackletonRim")),
+    "peak-near-shackleton": (c("fSunPeakNearShackleton"), c("hDarkPeakNearShackleton")),
+    "de-gerlache-rim": (c("fSunDeGerlacheRim"), c("hDarkDeGerlacheRim")),
+    "leibnitz-beta": (c("fSunLeibnitzBeta"), c("hDarkLeibnitzBeta")),
+    "malapert-massif": (c("fSunMalapertMassif"), c("hDarkMalapertMassif")),
+}
+
+
+def polar_light(params: dict[str, Any]) -> tuple[float, float]:
+    """The light a polar site runs on when no profile is imported: a named ridge's own, or the two inputs."""
+    if params["site"] == "ridge" and params["ridgeLocation"] != "manual":
+        return RIDGE_SUNLIGHT[params["ridgeLocation"]]
+    return params["polarIlluminationFraction"], params["polarLongestShadowHours"]
+
+
 def _scalar_profile(params: dict[str, Any]) -> dict[str, Any]:
     equatorial = params["site"] == "equatorial"
-    shadow = c("tNight") if equatorial else params["polarLongestShadowHours"]
-    fraction = 0.5 if equatorial else params["polarIlluminationFraction"]
+    fraction, shadow = (0.5, c("tNight")) if equatorial else polar_light(params)
     day = shadow * fraction / (1 - fraction)
     cycle = day + shadow
     transition = min(1e-6, shadow / 1000)

@@ -1,0 +1,316 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["numpy", "tifffile", "imagecodecs", "spiceypy"]
+# ///
+"""Sunlight and terrain for the named Moon Base ridges, from NASA's maps of the south pole.
+
+    uv run python/tools/ridge_sites.py <data-directory> [site-id ...]
+
+Missing inputs (about 400 MB) are downloaded into the data directory. For each site the
+script picks a building spot, traces its skyline, follows the Sun for 18.6 years, prints the
+sunlight table that constants/constants.json carries, and writes the scene's terrain file to
+packages/app/src/assets/terrain/. The app and the engine never run this.
+
+Sources
+    5 m elevation, near ground   LOLA, Barker et al. 2021, doi:10.1016/j.pss.2020.105119
+    240 m elevation, far ground  LRO LOLA GDR LDEM_75S_240M, NASA PDS
+    average sunlight, a check    AVGVISIB_85S_060M_201608, Mazarico et al. 2011,
+                                 doi:10.1016/j.icarus.2010.10.030
+    Sun and Moon orientation     NAIF DE440s and the DE421 lunar frame
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import tifffile
+
+PGDA = "https://pgda.gsfc.nasa.gov/data"
+PDS = "https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx/data/lola_gdr/polar/img"
+NAIF = "https://naif.jpl.nasa.gov/pub/naif/generic_kernels"
+KERNELS = (
+    f"{NAIF}/lsk/naif0012.tls",
+    f"{NAIF}/spk/planets/de440s.bsp",
+    f"{NAIF}/pck/moon_pa_de421_1900-2050.bpc",
+    f"{NAIF}/fk/satellites/moon_080317.tf",
+    f"{NAIF}/fk/satellites/moon_assoc_me.tf",
+)
+FAR_MAP = f"{PDS}/ldem_75s_240m.img"
+LIGHT_MAP = f"{PGDA}/MoonIllumination/AVGVISIB_85S_060M_201608.TIF"
+SITES = {
+    "connecting-ridge": "01",
+    "shackleton-rim": "04",
+    "peak-near-shackleton": "07",
+    "de-gerlache-rim": "11",
+    "leibnitz-beta": "20",
+    "malapert-massif": "23",
+}
+OUT = Path(__file__).resolve().parents[2] / "packages" / "app" / "src" / "assets" / "terrain"
+
+MOON_M = 1_737_400.0
+SUN_KM = 695_700.0
+# The top half of a vertical array on a 10 m mast.
+MAST_M = 10.0
+STEP_H = 1.0
+YEARS = 18.6
+AZIMUTHS = 720
+
+# A building spot: mean slope over the 240 m scene, and relief about that slope where the plant stands.
+BUILD_M = 240
+PLANT_M = 120
+MAX_SLOPE_DEG = 5.0
+MAX_RELIEF_M = 8.0
+
+# The scene file: a 5 m grid out to NEAR_M, then rings whose distance grows geometrically to FAR_M.
+NEAR_M = 240.0
+FAR_M = 300_000.0
+RING_AZIMUTHS = 240
+RINGS = 56
+HEIGHT_STEP_M = 0.02
+ANGLE_STEP_DEG = 0.002
+HIDDEN_FILL_DEG = 0.5
+# Where the scene draws Earth, as a bearing from its -z axis toward +x.
+SCENE_EARTH_DEG = float(np.degrees(np.arctan2(-0.74, 1.0)))
+
+
+def fetch(folder: Path, url: str) -> Path:
+    path = folder / url.rsplit("/", 1)[1]
+    if not path.exists():
+        print(f"downloading {url}", file=sys.stderr)
+        partial = path.with_suffix(".part")
+        urllib.request.urlretrieve(url, partial)  # noqa: S310
+        partial.rename(path)
+    return path
+
+
+class Grid:
+    """A south polar stereographic map; x0, y0 is the outer corner of the upper-left pixel [m]."""
+
+    def __init__(self, values: np.ndarray, step: float, x0: float, y0: float) -> None:
+        self.values, self.step, self.x0, self.y0 = values, step, x0, y0
+
+    @classmethod
+    def geotiff(cls, path: Path, scale: float = 1.0) -> Grid:
+        with tifffile.TiffFile(path) as tiff:
+            page = tiff.pages[0]
+            tags = {tag.name: tag.value for tag in page.tags.values()}
+            values = page.asarray().astype(np.float32) * scale
+        step, tie = tags["ModelPixelScaleTag"][0], tags["ModelTiepointTag"]
+        return cls(values, step, tie[3] - tie[0] * step, tie[4] + tie[1] * step)
+
+    def at(self, x: Any, y: Any) -> np.ndarray:
+        """Bilinear value; NaN off the map."""
+        col = (np.asarray(x) - self.x0) / self.step - 0.5
+        row = (self.y0 - np.asarray(y)) / self.step - 0.5
+        i, j = np.floor(row).astype(int), np.floor(col).astype(int)
+        rows, cols = self.values.shape
+        inside = (i >= 0) & (j >= 0) & (i < rows - 1) & (j < cols - 1)
+        i, j = np.clip(i, 0, rows - 2), np.clip(j, 0, cols - 2)
+        u, v, a = col - j, row - i, self.values
+        top = a[i, j] * (1 - u) + a[i, j + 1] * u
+        bottom = a[i + 1, j] * (1 - u) + a[i + 1, j + 1] * u
+        return np.where(inside, top * (1 - v) + bottom * v, np.nan)
+
+
+def unit(x: float, y: float) -> np.ndarray:
+    """Unit vector from the Moon's centre to a map point, in the Moon's own frame."""
+    colat, lon = 2 * np.arctan(np.hypot(x, y) / (2 * MOON_M)), np.arctan2(x, y)
+    return np.array([np.sin(colat) * np.cos(lon), np.sin(colat) * np.sin(lon), -np.cos(colat)])
+
+
+def frame(x: float, y: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Up, and the level directions that run toward the map's +X and +Y."""
+    up = unit(x, y)
+    east = unit(x + 1, y) - unit(x - 1, y)
+    east -= up * (east @ up)
+    east /= np.linalg.norm(east)
+    north = np.cross(up, east)
+    if north @ (unit(x, y + 1) - unit(x, y - 1)) < 0:
+        north = -north
+    return up, east, north
+
+
+def sight_angles(near: Grid, far: Grid, x: float, y: float, eye_m: float, azimuth: np.ndarray, distance: np.ndarray):
+    """Elevation angle of the ground along great circles, over the Moon's curve [deg], and its distances."""
+    up, east, north = frame(x, y)
+    along = np.cos(azimuth)[:, None] * north + np.sin(azimuth)[:, None] * east
+    arc = distance / MOON_M
+    points = np.cos(arc)[None, :, None] * up + np.sin(arc)[None, :, None] * along[:, None, :]
+    radius = 2 * MOON_M * np.tan(np.arccos(np.clip(-points[..., 2], -1, 1)) / 2)
+    lon = np.arctan2(points[..., 1], points[..., 0])
+    px, py = radius * np.sin(lon), radius * np.cos(lon)
+    ground = near.at(px, py)
+    ground = np.where(np.isnan(ground), far.at(px, py), ground)
+    eye = MOON_M + float(near.at(x, y)) + eye_m
+    r = MOON_M + ground
+    return np.degrees(np.arctan2(r * np.cos(arc) - eye, r * np.sin(arc)))
+
+
+def ray_distances() -> np.ndarray:
+    return np.concatenate(
+        [np.arange(5.0, 9_000, 5), np.arange(9_000.0, 60_000, 120), np.arange(60_000.0, FAR_M + 1, 240)]
+    )
+
+
+def skyline(near: Grid, far: Grid, x: float, y: float, eye_m: float) -> np.ndarray:
+    azimuth = np.arange(AZIMUTHS) * 2 * np.pi / AZIMUTHS
+    return np.nanmax(sight_angles(near, far, x, y, eye_m, azimuth, ray_distances()), axis=1)
+
+
+def sun_positions(folder: Path) -> np.ndarray:
+    """The Sun from the Moon's centre in the Moon's mean-Earth frame [km], hourly over one nodal cycle."""
+    import spiceypy
+
+    for url in KERNELS:
+        spiceypy.furnsh(str(fetch(folder, url)))
+    start = spiceypy.str2et("2028-01-01")
+    times = start + np.arange(0, YEARS * 365.25 * 24, STEP_H) * 3600
+    return np.asarray(spiceypy.spkpos("SUN", times, "MOON_ME", "LT+S", "MOON")[0])
+
+
+def longest_run(mask: np.ndarray) -> float:
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], mask.astype(int), [0]])))
+    return float((edges[1::2] - edges[::2]).max() * STEP_H) if len(edges) else 0.0
+
+
+def sunlight(sun: np.ndarray, near: Grid, x: float, y: float, eye_m: float, horizon: np.ndarray) -> dict[str, float]:
+    up, east, north = frame(x, y)
+    to_sun = sun - up * (MOON_M + float(near.at(x, y)) + eye_m) / 1000
+    distance = np.linalg.norm(to_sun, axis=1)
+    elevation = np.degrees(np.arcsin(to_sun @ up / distance))
+    azimuth = np.degrees(np.arctan2(to_sun @ east, to_sun @ north)) % 360
+    edge = np.interp(azimuth, np.arange(AZIMUTHS + 1) * 360 / AZIMUTHS, np.append(horizon, horizon[0]))
+    # Share of the Sun's disc above the skyline.
+    q = np.clip((elevation - edge) / np.degrees(SUN_KM / distance), -1, 1)
+    disc = (np.arccos(-q) + q * np.sqrt(1 - q * q)) / np.pi
+    return {
+        "averageDisc": float(disc.mean()),
+        "longestBelowHalfH": longest_run(disc < 0.5),
+        "longestDarkH": longest_run(disc <= 0),
+    }
+
+
+def building_spot(near: Grid, far: Grid, light: Grid, sun: np.ndarray) -> tuple[float, float, dict[str, float]]:
+    """The spot whose mast sees the most Sun among the eight that NASA's map ranks brightest and are flat enough."""
+    height = near.values.astype(float)
+    rows, cols = height.shape
+    margin, half = 300, int(BUILD_M / near.step / 2)
+    total = np.cumsum(np.cumsum(np.pad(height, ((1, 0), (1, 0))), 0), 1)
+
+    def mean(i0: Any, j0: Any, i1: Any, j1: Any) -> np.ndarray:
+        return (total[i1, j1] - total[i0, j1] - total[i1, j0] + total[i0, j0]) / ((i1 - i0) * (j1 - j0))
+
+    i, j = np.meshgrid(np.arange(margin, rows - margin, 4), np.arange(margin, cols - margin, 4), indexing="ij")
+    east = (mean(i - half, j, i + half, j + half) - mean(i - half, j - half, i + half, j)) / (BUILD_M / 2)
+    north = (mean(i - half, j - half, i, j + half) - mean(i, j - half, i + half, j + half)) / (BUILD_M / 2)
+    slope = np.degrees(np.arctan(np.hypot(east, north)))
+    x, y = near.x0 + j * near.step, near.y0 - i * near.step
+    score = np.where(slope < MAX_SLOPE_DEG, light.at(x, y), -1)
+    offsets = np.arange(-PLANT_M / 2, PLANT_M / 2 + 1, 5)
+    ox, oy = np.meshgrid(offsets, offsets)
+    plane = np.c_[ox.ravel(), oy.ravel(), np.ones(ox.size)]
+    spots: list[tuple[float, float, dict[str, float]]] = []
+    for k in np.argsort(-score, axis=None):
+        cx, cy = float(x.flat[k]), float(y.flat[k])
+        if any(np.hypot(cx - px, cy - py) < 150 for px, py, _ in spots):
+            continue
+        patch = near.at(cx + ox, cy + oy).ravel()
+        relief = float(np.ptp(patch - plane @ np.linalg.lstsq(plane, patch, rcond=None)[0]))
+        if relief > MAX_RELIEF_M:
+            continue
+        seen = sunlight(sun, near, cx, cy, MAST_M, skyline(near, far, cx, cy, MAST_M))
+        nasa = float(light.at(cx, cy))
+        spots.append((cx, cy, {"slopeDeg": float(slope.flat[k]), "plantReliefM": relief, "nasaAverage": nasa, **seen}))
+        if len(spots) == 8:
+            break
+    return max(spots, key=lambda spot: spot[2]["averageDisc"])
+
+
+def scene_file(near: Grid, far: Grid, x: float, y: float) -> tuple[bytes, float]:
+    """Terrain turned so Earth's true bearing is where the scene draws Earth.
+
+    Little-endian int16: the near grid, row by row from the scene's -z edge, in HEIGHT_STEP_M
+    about the plant's mean level; then for each ring, going outward, the sight angle from
+    MAST_M above that level at each bearing from -z toward +x, in ANGLE_STEP_DEG. A ring
+    keeps the highest angle in its band of distance, so the skyline survives, and ground
+    hidden behind a nearer crest is raised to HIDDEN_FILL_DEG under it.
+    """
+    up, east, north = frame(x, y)
+    earth = np.array([1.0, 0.0, 0.0]) - up * up[0]
+    earth_azimuth = float(np.degrees(np.arctan2(earth @ east, earth @ north)))
+    turn = np.radians(earth_azimuth - SCENE_EARTH_DEG)
+    axis = np.arange(-NEAR_M, NEAR_M + 1, near.step)
+    sx, sz = np.meshgrid(axis, axis)
+    # Scene (right, away) to map (+X, +Y); the bearing turns clockwise seen from above.
+    right, away = sx, -sz
+    mx = right * np.cos(turn) + away * np.sin(turn)
+    my = -right * np.sin(turn) + away * np.cos(turn)
+    ground = near.at(x + mx, y + my)
+    plant = (np.abs(sx) <= PLANT_M / 2) & (np.abs(sz) <= PLANT_M / 2)
+    level = float(ground[plant].mean())
+    grid = np.round((ground - level) / HEIGHT_STEP_M)
+
+    azimuth = np.arange(RING_AZIMUTHS) * 2 * np.pi / RING_AZIMUTHS + turn
+    eye = level + MAST_M - float(near.at(x, y))
+    distance = ray_distances()
+    distance = distance[distance >= NEAR_M]
+    angles = np.stack(
+        [sight_angles(near, far, x, y, eye, azimuth + d, distance) for d in np.radians([-0.5, 0.0, 0.5])]
+    ).max(0)
+    band = np.log(distance / NEAR_M) / np.log(FAR_M / NEAR_M) * (RINGS - 1)
+    rings = np.empty((RINGS, RING_AZIMUTHS))
+    for ring in range(RINGS):
+        inside = np.abs(band - ring) <= 0.5
+        if ring == 0 or not inside.any():
+            inside = np.abs(band - ring) == np.abs(band - ring).min()
+        rings[ring] = angles[:, inside].max(1)
+    # Compressed distance would open valleys no one at the base can see, so fill them to just under the sight line.
+    inner = sight_angles(near, far, x, y, eye, azimuth, np.arange(5.0, NEAR_M, 5)).max(1)
+    crest = np.maximum.accumulate(np.vstack([inner, rings]), axis=0)[:-1]
+    rings[1:] = np.maximum(rings[1:], crest[1:] - HIDDEN_FILL_DEG)
+    encoded = np.concatenate([grid.ravel(), np.round(rings / ANGLE_STEP_DEG).ravel()])
+    if not np.isfinite(encoded).all() or np.abs(encoded).max() > 32_767:
+        raise ValueError("terrain does not fit the scene file")
+    return encoded.astype("<i2").tobytes(), earth_azimuth
+
+
+def main() -> None:
+    folder = Path(sys.argv[1])
+    folder.mkdir(parents=True, exist_ok=True)
+    wanted = sys.argv[2:] or list(SITES)
+    sun = sun_positions(folder)
+    raw = np.fromfile(fetch(folder, FAR_MAP), "<i2").reshape(3812, 3812).astype(np.float32) * 0.5
+    far = Grid(raw, 240.0, -3812 * 120.0, 3812 * 120.0)
+    light = Grid.geotiff(fetch(folder, LIGHT_MAP), 4e-5)
+    OUT.mkdir(parents=True, exist_ok=True)
+    for site in wanted:
+        number = SITES[site]
+        near = Grid.geotiff(fetch(folder, f"{PGDA}/LOLA_5mpp/Site{number}/Site{number}_final_adj_5mpp_surf.tif"))
+        x, y, spot = building_spot(near, far, light, sun)
+        data, earth = scene_file(near, far, x, y)
+        (OUT / f"{site}.bin").write_bytes(data)
+        horizon = skyline(near, far, x, y, MAST_M)
+        ground = sunlight(sun, near, x, y, 0.5, skyline(near, far, x, y, 0.5))
+        colat = np.degrees(2 * np.arctan(np.hypot(x, y) / (2 * MOON_M)))
+        row = {
+            "site": site,
+            "xM": x,
+            "yM": y,
+            "latitudeDeg": round(float(colat) - 90, 3),
+            "longitudeEDeg": round(float(np.degrees(np.arctan2(x, y))) % 360, 1),
+            "earthMapBearingDeg": round(earth, 1),
+            **{key: round(value, 4) for key, value in spot.items()},
+            "groundAverageDisc": round(ground["averageDisc"], 4),
+            "groundLongestBelowHalfH": ground["longestBelowHalfH"],
+            "skylineDeg": [round(float(value), 2) for value in horizon[::10]],
+        }
+        print(json.dumps(row), flush=True)
+
+
+if __name__ == "__main__":
+    main()

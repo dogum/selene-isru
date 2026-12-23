@@ -24,7 +24,7 @@ It runs entirely in your browser, on a desktop or a phone.
 | Equator | Polar crater | Moon Base |
 |---|---|---|
 | [![Equatorial plant with its reactor, excavators, power hub, and habitat](docs/screenshots/lunar-hardware/equatorial-plant.jpg)](https://dogum.github.io/selene-isru/) | [![Polar crater camp with ice excavators, a beam receiver, and cryogenic tanks](docs/screenshots/lunar-hardware/polar-camp.jpg)](https://dogum.github.io/selene-isru/?site=polar) | [![Moon Base on a sunlit ridge with a crew camp, an oxygen plant, and a reactor](docs/screenshots/lunar-hardware/ridge-base.jpg)](https://dogum.github.io/selene-isru/?site=ridge) |
-| Oxygen from molten soil, or from ilmenite, through a 14-day night. | Water, LOX/LH₂, or methane from ice in permanent shadow. | Oxygen and a crew camp on one power system, on a ridge lit 71% of the time. |
+| Oxygen from molten soil, or from ilmenite, through a 14-day night. | Water, LOX/LH₂, or methane from ice in permanent shadow. | Oxygen and a crew camp on one power system, on a choice of six real ridges near the south pole. |
 
 A fourth workspace, **Custom Site**, lets you lay out your own.
 
@@ -37,8 +37,14 @@ Follow a link and change anything.
   [equator](https://dogum.github.io/selene-isru/) draws 990 kW, and the power
   plant is 30.8 t of the 51.4 t landed.
 - **Night decides the power source.** For that load, fission weighs 30.8 t.
-  Solar with storage weighs 847 t at the equator and 307 t on the
+  Solar with storage weighs 847 t at the equator and 253 t on the
   [Moon Base ridge](https://dogum.github.io/selene-isru/?site=ridge).
+- **Where on the pole matters.** At 10 m up,
+  [Connecting ridge](https://dogum.github.io/selene-isru/?site=ridge) is sunlit
+  93% of the time and the
+  [Leibnitz beta plateau](https://dogum.github.io/selene-isru/?site=ridge&ridgeLocation=leibnitz-beta)
+  78%, so the same solar plant weighs 253 t on one and 728 t on the other.
+  ([how](docs/model-ridge-sites-v039.md))
 - **Less power does not mean less mass.**
   [Ilmenite](https://dogum.github.io/selene-isru/?equatorialProcess=ilmenite)
   needs 854 kW but lands 94.7 t and a second lander, so its payback slips from
@@ -68,7 +74,7 @@ Follow a link and change anything.
 
 [![The power panel, plotting solar and fission mass against plant power](docs/screenshots/readme/power.jpg)](https://dogum.github.io/selene-isru/?site=ridge)
 
-*Solar and fission mass against power on the Moon Base ridge. They cross at about 10 kW.*
+*Solar and fission mass against power on the Moon Base ridge. They cross at about 12 kW.*
 
 ### Build your own site
 
@@ -159,13 +165,14 @@ stays out. Later notes correct earlier ones.
 | v0.36 | Reusable landing pads | [read](docs/model-landing-pads-v036.md) |
 | v0.37 | Dust on the solar arrays | [read](docs/model-array-dust-v037.md) |
 | v0.38 | The Moon Base site and its crew camp | [read](docs/model-moon-base-v038.md) |
+| v0.39 | Real ridges, with NASA terrain and their own sunlight | [read](docs/model-ridge-sites-v039.md) |
 
 </details>
 
 ## How far to trust it
 
 - **Two implementations.** The TypeScript engine the app runs and an independent
-  Python mirror agree on every number to 1 part in 10⁹, across 237 test cases.
+  Python mirror agree on every number to 1 part in 10⁹, across 238 test cases.
   CI regenerates them on every push.
 - **Conservation.** Mass and energy ledgers must close.
 - **Outside checks.** Results are compared with published NASA and industry
@@ -176,7 +183,7 @@ stays out. Later notes correct earlier ones.
   study's and its solar option 1.9 times heavier
   ([why](docs/model-moon-base-v038.md)). Tests pin misses like that one so they
   cannot drift unnoticed.
-- **Not every input has a source.** 96 of the 258 are design assumptions, among
+- **Not every input has a source.** 96 of the 259 are design assumptions, among
   them most of the molten regolith reactor, which is the default plant. Treat
   its results as comparisons between designs, not predictions.
 - **Custom Site is separate.** Its capacity and route checks are screening
@@ -232,8 +239,9 @@ packages/app (React + Three.js)
 assets/blender/               generators and sources for the equipment models
 ```
 
-The app never re-derives physics; it draws what the engine returns. Terrain,
-materials, sky, and lighting are generated in code. The equipment is modeled in
+The app never re-derives physics; it draws what the engine returns. The Moon
+Base stands on NASA laser altimetry; other terrain, materials, sky, and lighting
+are generated in code. The equipment is modeled in
 Blender from checked-in scripts, and the
 [hardware gallery](docs/visual-milestone.md#in-simulator-hardware-and-landscape-pass)
 shows it close up.

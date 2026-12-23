@@ -585,16 +585,23 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Every site · storage heat-leak sensitivity",
     defaultUncertainty: 0.25
   },
+  ridgeLocation: {
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://pgda.gsfc.nasa.gov/products/78",
+    sourceSection: "NASA Goddard, High-Resolution LOLA Topography for Lunar South Pole Sites (Barker et al. 2021)",
+    validity: "Each named ridge carries its own sunlight: the average share of the Sun's disc seen from a 10 m mast over 18.6 years, and the longest spell with less than half the disc in sight, traced against a skyline from NASA's 5 m and 240 m laser altimetry. At ground level the same calculation matches NASA's average-visibility map to 3-6 points at 25 random spots per site. Most 5 m pixels are interpolated between laser tracks, and the spot is chosen for its light, so real ground will tend to do a little worse. Arrays lower than 10 m see far less: 23% rather than 86% at Shackleton rim. The model runs the average as one lit spell and one dark spell, not the real sequence.",
+    applicability: "Moon Base solar architecture, storage sizing, and scene terrain"
+  },
   polarIlluminationFraction: {
     rangeRationale: "Site-profile envelope rather than a lunar-global constant.",
     validity: "Default reflects a Shackleton-rim study case; mission design requires a location and height-specific illumination trace.",
-    applicability: "Polar and Moon Base solar architecture and storage sizing",
+    applicability: "Polar, and a Moon Base with sunlight set by hand · solar architecture and storage sizing",
     defaultUncertainty: 0.15
   },
   polarLongestShadowHours: {
     rangeRationale: "One-hour favorable access through a full equatorial half-cycle.",
     validity: "Default is a conservative Shackleton-rim study value. NASA reported 62 h for a different favorable reduced-DEM site.",
-    applicability: "Polar and Moon Base storage sizing and time-domain display",
+    applicability: "Polar, and a Moon Base with sunlight set by hand · storage sizing and time-domain display",
     defaultUncertainty: 0.2
   },
   polarProfileMode: {

@@ -68,6 +68,10 @@ const HABITAT_POS = new THREE.Vector3(18, 0, 16);
 export interface SoilSiteLayout {
   /** ground before the benches are graded: height for (x, z) from the base noise */
   relief?: (x: number, z: number, h: number) => number;
+  /** height of the generated noise under `relief` [scene m] */
+  noiseAmp?: number;
+  /** measured ground beyond the 240 m square */
+  horizon?: (x: number, z: number) => number;
   /** landing zone spots after the pad itself */
   zones: readonly [THREE.Vector3, THREE.Vector3];
   /** level benches for equipment the site adds, at their own height or that of `level` */
@@ -139,7 +143,7 @@ export class EquatorialDiorama implements Diorama {
     // Terrain and all equipment use the same deterministic height function. Every
     // fixed facility receives a compact graded bench with natural shoulders.
     const relief = layout.relief ?? ((_x: number, _z: number, h: number) => h);
-    const ungradedHeight = makeTerrainHeightSampler({ carve: relief });
+    const ungradedHeight = makeTerrainHeightSampler({ carve: relief, noiseAmp: layout.noiseAmp });
     const grades = [
       { position: REACTOR_POS, radius: 7.2, y: ungradedHeight(REACTOR_POS.x, REACTOR_POS.z) },
       { position: YARD_POS, radius: 7.4, y: ungradedHeight(YARD_POS.x, YARD_POS.z) },
@@ -150,6 +154,8 @@ export class EquatorialDiorama implements Diorama {
       ...(layout.benches ?? []).map(({ position, radius, level = position }) => ({ position, radius, y: ungradedHeight(level.x, level.z) }))
     ];
     const terrainOpts = {
+      noiseAmp: layout.noiseAmp,
+      horizon: layout.horizon,
       segments: quality.terrainSegments,
       carve: (x: number, z: number, h: number) => {
         h = relief(x, z, h);

@@ -14,6 +14,7 @@ import { WarningsDock } from "./components/WarningsDock";
 import { MobileOverlay } from "./components/mobile/MobileShell";
 import { useIsMobile } from "./lib/hooks";
 import { preloadPanels } from "./components/panels/lazyPanels";
+import { measuredRidge } from "./lib/ridgeSites";
 import { useStore } from "./state/store";
 import { prefetchSiteModels } from "./viewer/assets/modelFiles";
 
@@ -23,7 +24,8 @@ const Scene = lazy(async () => {
   const { Scene } = await import("./components/Scene");
   // Ahead of the scene, which keeps the page busy before it asks for them, but
   // behind the engine, whose download they would otherwise slow.
-  prefetchSiteModels(useStore.getState().params.site);
+  const { params } = useStore.getState();
+  prefetchSiteModels(params.site, measuredRidge(params));
   return { default: Scene };
 });
 const loadCustomSite = () => import("./components/site-design/CustomSiteWorkspace");

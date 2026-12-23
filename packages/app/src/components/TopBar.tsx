@@ -13,6 +13,7 @@ import {
 import { paramsToUrl } from "../lib/url";
 import { useMenu } from "../lib/a11y";
 import { useIsMobile } from "../lib/hooks";
+import { measuredRidge } from "../lib/ridgeSites";
 import { prefetchSiteModels } from "../viewer/assets/modelFiles";
 import { useStore } from "../state/store";
 
@@ -51,6 +52,7 @@ function equipmentFor(site: string, reducesIlmenite: boolean): ReadonlyArray<rea
 
 export function TopBar(): React.JSX.Element {
   const site = useStore((s) => s.params.site);
+  const ridgeLocation = useStore((s) => s.params.ridgeLocation);
   const workspaceMode = useStore((s) => s.workspaceMode);
   const enterAuthoredSite = useStore((s) => s.enterAuthoredSite);
   const enterCustomSite = useStore((s) => s.enterCustomSite);
@@ -89,7 +91,7 @@ export function TopBar(): React.JSX.Element {
           aria-checked={workspaceMode === "authored" && site === "ridge"}
           className={`site-btn ridge ${workspaceMode === "authored" && site === "ridge" ? "active" : ""}`}
           title="A south polar ridge: soil oxygen, direct Sun, and a crew camp on the same power system"
-          onPointerEnter={() => prefetchSiteModels("ridge")}
+          onPointerEnter={() => prefetchSiteModels("ridge", measuredRidge({ site: "ridge", ridgeLocation }))}
           onClick={() => enterAuthoredSite("ridge")}
         >
           MOON BASE

@@ -13,6 +13,15 @@ export type SitePrepTiming = "before" | "alongside";
 /** Outer ring of a reusable landing pad; the inner disc is always sintered. */
 export type PadMethod = "sintered" | "polymer" | "gravel";
 
+/** Where the Moon Base stands: a ridge with measured terrain, or "manual" sunlight. */
+export type RidgeLocation =
+  | "manual"
+  | "connecting-ridge"
+  | "shackleton-rim"
+  | "peak-near-shackleton"
+  | "de-gerlache-rim"
+  | "leibnitz-beta"
+  | "malapert-massif";
 export type FissionSiting = "surface" | "berm" | "buried";
 export type CableForm = "dc" | "ac";
 export type PowerStrings = "4x25" | "2x50" | "4x50" | "2x100" | "3x50" | "1x100";
@@ -337,6 +346,8 @@ export interface SimParams {
   kLiquefierLh2: number;
   /** [kg/(kg/day)] per liquid-methane product */
   kLiquefierCh4: number;
+  /** used at the ridge site only; a named ridge replaces the two inputs below */
+  ridgeLocation: RidgeLocation;
   polarIlluminationFraction: number;
   /** [h] */
   polarLongestShadowHours: number;

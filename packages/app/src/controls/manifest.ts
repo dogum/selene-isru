@@ -1,6 +1,7 @@
 import { DEFAULTS, PARAM_META, reducesIlmenite } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { evidenceForParam, type ParamEvidence } from "./evidence";
+import { measuredRidge } from "../lib/ridgeSites";
 import { hasPolarLight, minesSoil } from "../lib/sites";
 
 type SiteMode = SimParams["site"];
@@ -237,6 +238,7 @@ export type RailVisibilityParams = Pick<
   | "nLandingPads"
   | "nDustLandingsPerYear"
   | "padMethod"
+  | "ridgeLocation"
 >;
 
 /** Fission inputs that only act on one converter; the other converter hides them. */
@@ -383,7 +385,8 @@ export function railParamsForGroup(
         // How far the landings are matters only while landings throw dust.
         (def.key !== "dArrayLandingKm" || (params.nDustLandingsPerYear > 0 && params.nLandingPads < 1))
     );
-    if (hasPolarLight(params.site) && params.polarProfileMode === "profile") {
+    // An imported profile or a named ridge brings its own light.
+    if (hasPolarLight(params.site) && (params.polarProfileMode === "profile" || measuredRidge(params) !== null)) {
       return converter.filter((def) => def.key !== "polarIlluminationFraction" && def.key !== "polarLongestShadowHours");
     }
     return converter;
@@ -434,6 +437,7 @@ export function matchesParamQuery(def: NumericParamDef, groupLabel: string, quer
  * and the Sabatier switch). They count toward CHANGED like any slider.
  */
 const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
+  mission: ["ridgeLocation"],
   "oxygen-process": ["equatorialProcess", "ilmFeed"],
   "extraction-sub": ["polarProduct"],
   cryo: ["storageStream", "cryoControlMode"],
@@ -454,6 +458,7 @@ export function railModeParamsForGroup(
 ): Array<keyof SimParams> {
   // The illumination profile belongs to polar light; the converter and siting to every site.
   if (group.id === "power" && !hasPolarLight(params.site)) return ["fissionConverter", "fissionSiting", "cableForm", "powerStrings"];
+  if (group.id === "mission" && params.site !== "ridge") return [];
   // The feed choice belongs to the ilmenite plant.
   if (group.id === "oxygen-process" && params.equatorialProcess !== "ilmenite") return ["equatorialProcess"];
   if (group.id === "refuel" && !makesLanderPropellant(params)) return [];
