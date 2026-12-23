@@ -11,7 +11,11 @@ export interface ElectrolysisOutput {
   jOperating_APerM2: number;
   meltViscosityPaS: number;
   drainVelocityMPerS: number;
+  reactorCount: number;
+  reactorKgPerDay: number;
   reactorMassKg: number;
+  shellLossW: number;
+  heatBalanceVoltageV: number;
   xO2Effective: number;
   oxideYield: OxideYield[];
   reversibleVoltageV: number;
@@ -41,6 +45,7 @@ interface OxideModelOutput {
   xO2Effective: number;
   oxideYield: OxideYield[];
   reversibleVoltageV: number;
+  thermoneutralVoltageV: number;
   availableVoltageV: number;
 }
 
@@ -157,7 +162,8 @@ export function mreVoltageLosses(params: SimParams): VoltageLosses {
   };
 }
 
-function compositionWeightedVoltage(params: SimParams, active: boolean[]): number {
+/** Oxygen-weighted decomposition voltage at temperature `T`; at 0 K it is the voltage of the reaction's whole heat, entropy included. */
+function compositionWeightedVoltage(params: SimParams, active: boolean[], T: number): number {
   const rawFractions = OXIDES.map((oxide) => Math.max(0, oxide.fraction(params)));
   const scale = Math.max(1, rawFractions.reduce((total, value) => total + value, 0));
   let weighted = 0;
@@ -166,7 +172,7 @@ function compositionWeightedVoltage(params: SimParams, active: boolean[]): numbe
     if (!active[index]) continue;
     const oxide = OXIDES[index]!;
     const basis = rawFractions[index]! / scale * oxideO2KgPerKg(oxide.oxygens, oxide.molarMassKgPerMol);
-    weighted += basis * oxideDecompositionVoltage(oxide.ellA_JPerMolO2, oxide.ellB_JPerMolO2K, params.Tmelt);
+    weighted += basis * oxideDecompositionVoltage(oxide.ellA_JPerMolO2, oxide.ellB_JPerMolO2K, T);
     oxygenBasis += basis;
   }
   return oxygenBasis > 0 ? weighted / oxygenBasis : 0;
@@ -182,7 +188,8 @@ export function oxideModelYield(params: SimParams): OxideModelOutput {
         o2KgPerKg: 0,
         decomposed: false
       })),
-      reversibleVoltageV: compositionWeightedVoltage(params, OXIDES.map(() => true)),
+      reversibleVoltageV: compositionWeightedVoltage(params, OXIDES.map(() => true), params.Tmelt),
+      thermoneutralVoltageV: compositionWeightedVoltage(params, OXIDES.map(() => true), 0),
       availableVoltageV: voltage.availableVoltageV
     };
   }
@@ -198,12 +205,12 @@ export function oxideModelYield(params: SimParams): OxideModelOutput {
         decomposed: false
       })),
       reversibleVoltageV: 0,
+      thermoneutralVoltageV: 0,
       availableVoltageV: voltage.availableVoltageV
     };
   }
 
   const fractionScale = Math.max(1, rawTotal);
-  const recovery = params.fExtract * PHYSICAL_CONSTANTS.oxideRecoveryCalibration.value;
   let xO2Effective = 0;
   const oxideYield: OxideYield[] = [];
 
@@ -213,7 +220,7 @@ export function oxideModelYield(params: SimParams): OxideModelOutput {
     const decomposed =
       oxideDecompositionVoltage(oxide.ellA_JPerMolO2, oxide.ellB_JPerMolO2K, params.Tmelt) <=
       voltage.availableVoltageV;
-    const o2KgPerKg = decomposed ? massFrac * oxideO2KgPerKg(oxide.oxygens, oxide.molarMassKgPerMol) * recovery : 0;
+    const o2KgPerKg = decomposed ? massFrac * oxideO2KgPerKg(oxide.oxygens, oxide.molarMassKgPerMol) * params.fExtract : 0;
     xO2Effective += o2KgPerKg;
     oxideYield.push({
       oxide: oxide.oxide,
@@ -222,23 +229,59 @@ export function oxideModelYield(params: SimParams): OxideModelOutput {
     });
   }
 
+  const active = oxideYield.map((row) => row.decomposed);
   return {
     xO2Effective: Math.max(1e-9, xO2Effective),
     oxideYield,
-    reversibleVoltageV: compositionWeightedVoltage(params, oxideYield.map((row) => row.decomposed)),
+    reversibleVoltageV: compositionWeightedVoltage(params, active, params.Tmelt),
+    thermoneutralVoltageV: compositionWeightedVoltage(params, active, 0),
     availableVoltageV: voltage.availableVoltageV
   };
 }
 
+export interface MreReactors {
+  count: number;
+  /** [kg/day] oxygen each reactor makes */
+  kgPerDayEach: number;
+  /** [kg] all reactors, with feed systems, hoppers, and oxygen separators */
+  massKg: number;
+  /** [W] heat all the shells shed */
+  shellLossW: number;
+}
+
+/** Whole reactors for a target: mass grows slower than output, and shell loss levels off. */
+export function mreReactors(params: SimParams): MreReactors {
+  const reference = PHYSICAL_CONSTANTS.mreReferenceKgPerDay.value;
+  const half = PHYSICAL_CONSTANTS.mreShellHalfKgPerDay.value;
+  const count = Math.ceil(params.targetKgPerDay / params.mreReactorKgPerDay - 1e-9);
+  const kgPerDayEach = params.targetKgPerDay / count;
+  const size = kgPerDayEach / reference;
+  return {
+    count,
+    kgPerDayEach,
+    massKg: count * params.kReactorMass * reference * size ** PHYSICAL_CONSTANTS.mreMassExponent.value,
+    shellLossW: count * params.mreShellLossKw * 1000 * size * ((reference + half) / (kgPerDayEach + half))
+  };
+}
+
 export function simulateElectrolysis(params: SimParams): ElectrolysisOutput {
-  const secElec_JPerKg = secElecJPerKg(params.Vcell, params.etaCurrent);
   const voltageLosses = mreVoltageLosses(params);
   const oxideModel = oxideModelYield(params);
   const Rreg = 1 / oxideModel.xO2Effective;
   const Qmelt = meltHeatJPerKg(params);
   const secThermal_JPerKg = Rreg * Qmelt;
-  const secParasitic_JPerKg = params.fParasitic * (secElec_JPerKg + secThermal_JPerKg);
   const mdotO2_kgPerS = params.targetKgPerDay / 86400;
+  // The current is the melt's only heater, so the cell runs at whichever voltage is higher:
+  // the one set, or the one that pays for the reaction, the feed's melting, and the shell loss.
+  const reactors = mreReactors(params);
+  const secElec_JPerKg = secElecJPerKg(oxideModel.thermoneutralVoltageV, 1);
+  const shellLoss_JPerKg = reactors.shellLossW / mdotO2_kgPerS;
+  const heatBalanceVoltageV =
+    (secElec_JPerKg + secThermal_JPerKg + shellLoss_JPerKg) / secElecJPerKg(1, params.etaCurrent);
+  const operatingVoltageV = Math.max(params.Vcell, heatBalanceVoltageV);
+  // Shell loss, and any heat beyond what the melt needs, which has to be shed too.
+  const secParasitic_JPerKg =
+    shellLoss_JPerKg + (operatingVoltageV - heatBalanceVoltageV) * secElecJPerKg(1, params.etaCurrent);
   const currentA =
     (mdotO2_kgPerS * 4 * PHYSICAL_CONSTANTS.F.value) /
     (PHYSICAL_CONSTANTS.M_O2.value * params.etaCurrent);
@@ -252,12 +295,11 @@ export function simulateElectrolysis(params: SimParams): ElectrolysisOutput {
   const currentUtilization = jOperating_APerM2 / jLimit_APerM2;
   const modeledRequiredVoltageV =
     oxideModel.reversibleVoltageV + voltageLosses.activationV + voltageLosses.ohmicV + voltageLosses.concentrationV;
-  const voltageMarginV = params.Vcell - modeledRequiredVoltageV;
+  const voltageMarginV = operatingVoltageV - modeledRequiredVoltageV;
   const unallocatedVoltageV = Math.max(0, voltageMarginV);
-  const electricalInputW = currentA * params.Vcell;
-  const chemicalPowerW = currentA * params.etaCurrent * oxideModel.reversibleVoltageV;
+  const electricalInputW = currentA * operatingVoltageV;
+  const chemicalPowerW = currentA * params.etaCurrent * oxideModel.thermoneutralVoltageV;
   const modeledLossPowerW = Math.max(0, electricalInputW - chemicalPowerW);
-  const reactorMassKg = params.kReactorMass * params.targetKgPerDay;
   const warnings: Warning[] = [];
 
   if (jOperating_APerM2 > 0.85 * jLimit_APerM2) {
@@ -270,13 +312,23 @@ export function simulateElectrolysis(params: SimParams): ElectrolysisOutput {
       limit: 0.85 * jLimit_APerM2
     });
   }
+  if (heatBalanceVoltageV > params.Vcell * 1.02) {
+    warnings.push({
+      id: "mre-heat-voltage",
+      severity: "info",
+      module: "electrolysis",
+      message: "The reactors run above the voltage set, because the current has to keep the melt hot. Smaller reactors lose more heat per kilogram.",
+      value: heatBalanceVoltageV,
+      limit: params.Vcell
+    });
+  }
   if (voltageMarginV < 0) {
     warnings.push({
       id: "mre-voltage-shortfall",
       severity: "alarm",
       module: "electrolysis",
       message: "Applied MRE voltage is below the modeled reversible, activation, ohmic, and concentration requirement.",
-      value: params.Vcell,
+      value: operatingVoltageV,
       limit: modeledRequiredVoltageV
     });
   }
@@ -296,12 +348,16 @@ export function simulateElectrolysis(params: SimParams): ElectrolysisOutput {
     secThermal_JPerKg,
     secParasitic_JPerKg,
     currentA,
-    cellVoltageV: params.Vcell,
+    cellVoltageV: operatingVoltageV,
     jLimit_APerM2,
     jOperating_APerM2,
     meltViscosityPaS,
     drainVelocityMPerS,
-    reactorMassKg,
+    reactorCount: reactors.count,
+    reactorKgPerDay: reactors.kgPerDayEach,
+    reactorMassKg: reactors.massKg,
+    shellLossW: reactors.shellLossW,
+    heatBalanceVoltageV,
     xO2Effective: oxideModel.xO2Effective,
     oxideYield: oxideModel.oxideYield,
     reversibleVoltageV: oxideModel.reversibleVoltageV,

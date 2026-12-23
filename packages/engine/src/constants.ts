@@ -135,6 +135,27 @@ export const PHYSICAL_CONSTANTS = {
     "description": "Molar mass of calcium oxide",
     "source": "std molar mass"
   },
+  "mreReferenceKgPerDay": {
+    "value": 54.8,
+    "unit": "kg/day",
+    "kind": "physical",
+    "description": "Reactor size the MRE mass and shell loss are quoted at",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589)"
+  },
+  "mreMassExponent": {
+    "value": 0.567,
+    "unit": "1",
+    "kind": "physical",
+    "description": "MRE reactor mass exponent with size",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 3-11, fitted over 1,000-10,000 kg/yr"
+  },
+  "mreShellHalfKgPerDay": {
+    "value": 11.28,
+    "unit": "kg/day",
+    "kind": "physical",
+    "description": "Reactor size at which MRE shell loss reaches half its limit",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 3-11, fitted over 3,000-10,000 kg/yr"
+  },
   "oxideEllinghamSiO2A": {
     "value": -901280,
     "unit": "J/mol-O2",
@@ -218,13 +239,6 @@ export const PHYSICAL_CONSTANTS = {
     "kind": "physical",
     "description": "CaO Ellingham slope",
     "source": "JANAF fit; V2 cal"
-  },
-  "oxideRecoveryCalibration": {
-    "value": 1.0610956095280686,
-    "unit": "1",
-    "kind": "physical",
-    "description": "V2 recovery scalar for v1 0.225 O2 yield",
-    "source": "V2 continuity cal"
   },
   "cpRegMaierA": {
     "value": 700,
@@ -1037,44 +1051,44 @@ export const PARAM_META = {
     "source": "spec"
   },
   "Vcell": {
-    "value": 4.2,
+    "value": 5,
     "min": 3.5,
-    "max": 5,
+    "max": 12,
     "unit": "V",
     "kind": "parameter",
     "group": "electrolysis",
-    "description": "MRE operating cell voltage",
-    "source": "Sibille et al., MRE parametric sizing"
+    "description": "MRE operating cell voltage, at least",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) p. 123: about 5 V at 10,000 kg/yr per reactor"
   },
   "etaCurrent": {
-    "value": 0.9,
-    "min": 0.5,
+    "value": 0.72,
+    "min": 0.3,
     "max": 0.99,
     "unit": "1",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Current efficiency",
-    "source": "spec"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-21: low-Ti mare at 2,200 K"
   },
   "xO2": {
-    "value": 0.45,
+    "value": 0.423,
     "min": 0.35,
     "max": 0.5,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Oxygen mass fraction in feed regolith",
-    "source": "spec"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) p. 90: low-Ti mare"
   },
   "fExtract": {
-    "value": 0.5,
+    "value": 0.62,
     "min": 0.2,
     "max": 0.9,
     "unit": "1",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Extracted fraction of feedstock oxygen",
-    "source": "spec"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-21: 0.262 kg O2 per kg of low-Ti mare soil at 2,200 K"
   },
   "oxideModel": {
     "value": true,
@@ -1155,14 +1169,14 @@ export const PARAM_META = {
     "source": "spec; V2 Cp anchor"
   },
   "Tmelt": {
-    "value": 1873,
+    "value": 2200,
     "min": 1700,
-    "max": 2100,
+    "max": 2300,
     "unit": "K",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Molten regolith electrolysis operating temperature",
-    "source": "spec"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 3-12: best temperature near 10,000 kg/yr per reactor"
   },
   "Tambient": {
     "value": 250,
@@ -1175,64 +1189,54 @@ export const PARAM_META = {
     "source": "spec"
   },
   "dHfus": {
-    "value": 420000,
+    "value": 457700,
     "min": 200000,
     "max": 600000,
     "unit": "J/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Regolith fusion enthalpy",
-    "source": "spec"
-  },
-  "fParasitic": {
-    "value": 0.225,
-    "min": 0.05,
-    "max": 0.5,
-    "unit": "1",
-    "kind": "parameter",
-    "group": "electrolysis",
-    "description": "Radiative and standby parasitic fraction",
-    "source": "spec"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Table 2.5: low-Ti mare"
   },
   "Amu": {
-    "value": 0.00008,
+    "value": 0.00000353,
     "min": 0.000001,
     "max": 0.001,
     "unit": "Pa*s/K",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "VFT viscosity coefficient",
-    "source": "spec"
+    "source": "Morrison et al. 2016/2019 (Icarus 317, 307-323): JSC-1A melt, log10 viscosity = -2.18 + 3532.8/(T - 676.7), matched at 1,873 K"
   },
   "Bmu": {
-    "value": 6000,
+    "value": 8134.6,
     "min": 2000,
     "max": 12000,
     "unit": "K",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "VFT viscosity activation coefficient",
-    "source": "spec"
+    "source": "Morrison et al. 2016/2019 (Icarus 317, 307-323): JSC-1A melt, log10 viscosity = -2.18 + 3532.8/(T - 676.7)"
   },
   "T0vft": {
-    "value": 800,
+    "value": 676.7,
     "min": 400,
     "max": 1200,
     "unit": "K",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "VFT reference temperature",
-    "source": "spec"
+    "source": "Morrison et al. 2016/2019 (Icarus 317, 307-323): JSC-1A melt, log10 viscosity = -2.18 + 3532.8/(T - 676.7)"
   },
   "rhoSlag": {
-    "value": 3000,
+    "value": 2710,
     "min": 2500,
     "max": 3400,
     "unit": "kg/m^3",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Molten slag density",
-    "source": "spec"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Eq. 2.1 (Stebbins melt density): low-Ti mare at 2,200 K"
   },
   "hMelt": {
     "value": 0.2,
@@ -1242,7 +1246,7 @@ export const PARAM_META = {
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Characteristic melt height for drain velocity",
-    "source": "spec"
+    "source": "design assumption: no published value found; sets only the drain check"
   },
   "thetaDrain": {
     "value": 0.26,
@@ -1252,7 +1256,7 @@ export const PARAM_META = {
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Drain slope angle",
-    "source": "spec"
+    "source": "design assumption: no published value found; sets only the drain check"
   },
   "Dox": {
     "value": 5e-10,
@@ -1262,7 +1266,7 @@ export const PARAM_META = {
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Oxygen ion diffusivity",
-    "source": "spec"
+    "source": "design assumption: no published value found; sets the limiting current"
   },
   "Cbulk": {
     "value": 10000,
@@ -1272,7 +1276,7 @@ export const PARAM_META = {
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Bulk oxygen ion concentration",
-    "source": "spec"
+    "source": "design assumption: no published value found; sets the limiting current"
   },
   "deltaDiff": {
     "value": 0.001,
@@ -1282,7 +1286,7 @@ export const PARAM_META = {
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Diffusion boundary-layer thickness",
-    "source": "spec"
+    "source": "design assumption: no published value found; sets the limiting current"
   },
   "jOperating": {
     "value": 1200,
@@ -1292,7 +1296,7 @@ export const PARAM_META = {
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Operating current density",
-    "source": "spec"
+    "source": "design assumption: far below the 45,000 A/m^2 of Schreiner 2015, so it oversizes the electrodes"
   },
   "mreActivationOverpotentialV": {
     "value": 0.45,
@@ -1315,14 +1319,34 @@ export const PARAM_META = {
     "source": "bounded reactor-level design assumption"
   },
   "kReactorMass": {
-    "value": 12,
+    "value": 11,
     "min": 3,
     "max": 40,
     "unit": "kg/(kg/day)",
     "kind": "parameter",
     "group": "electrolysis",
-    "description": "MRE reactor/plant mass coefficient",
-    "source": "spec"
+    "description": "MRE reactor/plant mass at a 54.8 kg/day reactor",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 3-11"
+  },
+  "mreReactorKgPerDay": {
+    "value": 54.8,
+    "min": 5.5,
+    "max": 54.8,
+    "unit": "kg/day",
+    "kind": "parameter",
+    "group": "electrolysis",
+    "description": "Largest single MRE reactor",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589): 10,000 kg/yr at a 50% duty cycle, the largest it sizes"
+  },
+  "mreShellLossKw": {
+    "value": 24.6,
+    "min": 5,
+    "max": 50,
+    "unit": "kW",
+    "kind": "parameter",
+    "group": "electrolysis",
+    "description": "MRE shell heat loss at a 54.8 kg/day reactor",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 3-11: high-Ti mare"
   },
   "Vel": {
     "value": 1.8,
@@ -3325,10 +3349,10 @@ export const DEFAULTS = {
   "kc": 0.0012,
   "kr": 2e-11,
   "rPore": 0.000005,
-  "Vcell": 4.2,
-  "etaCurrent": 0.9,
-  "xO2": 0.45,
-  "fExtract": 0.5,
+  "Vcell": 5,
+  "etaCurrent": 0.72,
+  "xO2": 0.423,
+  "fExtract": 0.62,
   "oxideModel": true,
   "oxideSiO2": 0.45,
   "oxideTiO2": 0.04,
@@ -3337,14 +3361,13 @@ export const DEFAULTS = {
   "oxideMgO": 0.09,
   "oxideCaO": 0.11,
   "cpRegMelt": 1035,
-  "Tmelt": 1873,
+  "Tmelt": 2200,
   "Tambient": 250,
-  "dHfus": 420000,
-  "fParasitic": 0.225,
-  "Amu": 0.00008,
-  "Bmu": 6000,
-  "T0vft": 800,
-  "rhoSlag": 3000,
+  "dHfus": 457700,
+  "Amu": 0.00000353,
+  "Bmu": 8134.6,
+  "T0vft": 676.7,
+  "rhoSlag": 2710,
   "hMelt": 0.2,
   "thetaDrain": 0.26,
   "Dox": 5e-10,
@@ -3353,7 +3376,9 @@ export const DEFAULTS = {
   "jOperating": 1200,
   "mreActivationOverpotentialV": 0.45,
   "mreAreaSpecificResistanceOhmM2": 0.0005,
-  "kReactorMass": 12,
+  "kReactorMass": 11,
+  "mreReactorKgPerDay": 54.8,
+  "mreShellLossKw": 24.6,
   "Vel": 1.8,
   "etaFaradayEl": 0.95,
   "polarProduct": "water",

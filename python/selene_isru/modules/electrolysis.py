@@ -64,7 +64,8 @@ def mre_voltage_losses(params: dict[str, Any]) -> dict[str, float]:
     }
 
 
-def _composition_weighted_voltage(params: dict[str, Any], active: list[bool]) -> float:
+def _composition_weighted_voltage(params: dict[str, Any], active: list[bool], t: float) -> float:
+    """Oxygen-weighted decomposition voltage at t; at 0 K, that of the reaction's whole heat, entropy included."""
     raw_fractions = [max(0, params[oxide[1]]) for oxide in OXIDES]
     scale = max(1, sum(raw_fractions))
     weighted = 0.0
@@ -74,7 +75,7 @@ def _composition_weighted_voltage(params: dict[str, Any], active: list[bool]) ->
             continue
         _, _, oxygens, molar_mass_key, ell_a_key, ell_b_key = oxide
         basis = raw_fractions[index] / scale * oxide_o2_kg_per_kg(oxygens, c(molar_mass_key))
-        weighted += basis * oxide_decomposition_voltage(c(ell_a_key), c(ell_b_key), params["Tmelt"])
+        weighted += basis * oxide_decomposition_voltage(c(ell_a_key), c(ell_b_key), t)
         oxygen_basis += basis
     return weighted / oxygen_basis if oxygen_basis > 0 else 0
 
@@ -85,7 +86,8 @@ def oxide_model_yield(params: dict[str, Any]) -> dict[str, Any]:
         return {
             "xO2Effective": params["xO2"] * params["fExtract"],
             "oxideYield": [{"oxide": oxide[0], "o2KgPerKg": 0, "decomposed": False} for oxide in OXIDES],
-            "reversibleVoltageV": _composition_weighted_voltage(params, [True for _ in OXIDES]),
+            "reversibleVoltageV": _composition_weighted_voltage(params, [True for _ in OXIDES], params["Tmelt"]),
+            "thermoneutralVoltageV": _composition_weighted_voltage(params, [True for _ in OXIDES], 0),
             "availableVoltageV": voltage["availableVoltageV"],
         }
 
@@ -96,11 +98,11 @@ def oxide_model_yield(params: dict[str, Any]) -> dict[str, Any]:
             "xO2Effective": params["xO2"] * params["fExtract"],
             "oxideYield": [{"oxide": oxide[0], "o2KgPerKg": 0, "decomposed": False} for oxide in OXIDES],
             "reversibleVoltageV": 0,
+            "thermoneutralVoltageV": 0,
             "availableVoltageV": voltage["availableVoltageV"],
         }
 
     fraction_scale = max(1, raw_total)
-    recovery = params["fExtract"] * c("oxideRecoveryCalibration")
     x_o2_effective = 0.0
     oxide_yield: list[dict[str, Any]] = []
 
@@ -109,7 +111,7 @@ def oxide_model_yield(params: dict[str, Any]) -> dict[str, Any]:
         mass_frac = raw_fractions[i] / fraction_scale
         decomposed = oxide_decomposition_voltage(c(ell_a_key), c(ell_b_key), params["Tmelt"]) <= voltage["availableVoltageV"]
         o2_kg_per_kg = (
-            mass_frac * oxide_o2_kg_per_kg(oxygens, c(molar_mass_key)) * recovery
+            mass_frac * oxide_o2_kg_per_kg(oxygens, c(molar_mass_key)) * params["fExtract"]
             if decomposed
             else 0
         )
@@ -122,23 +124,48 @@ def oxide_model_yield(params: dict[str, Any]) -> dict[str, Any]:
             }
         )
 
+    active = [row["decomposed"] for row in oxide_yield]
     return {
         "xO2Effective": max(1e-9, x_o2_effective),
         "oxideYield": oxide_yield,
-        "reversibleVoltageV": _composition_weighted_voltage(params, [row["decomposed"] for row in oxide_yield]),
+        "reversibleVoltageV": _composition_weighted_voltage(params, active, params["Tmelt"]),
+        "thermoneutralVoltageV": _composition_weighted_voltage(params, active, 0),
         "availableVoltageV": voltage["availableVoltageV"],
     }
 
 
+def mre_reactors(params: dict[str, Any]) -> dict[str, float]:
+    """Whole reactors for a target: mass grows slower than output, and shell loss levels off."""
+    reference = c("mreReferenceKgPerDay")
+    half = c("mreShellHalfKgPerDay")
+    count = math.ceil(params["targetKgPerDay"] / params["mreReactorKgPerDay"] - 1e-9)
+    kg_per_day_each = params["targetKgPerDay"] / count
+    size = kg_per_day_each / reference
+    return {
+        "count": count,
+        "kgPerDayEach": kg_per_day_each,
+        "massKg": count * params["kReactorMass"] * reference * size ** c("mreMassExponent"),
+        "shellLossW": count * params["mreShellLossKw"] * 1000 * size * ((reference + half) / (kg_per_day_each + half)),
+    }
+
+
 def simulate_electrolysis(params: dict[str, Any]) -> dict[str, Any]:
-    sec_elec_j_per_kg_value = sec_elec_j_per_kg(params["Vcell"], params["etaCurrent"])
     voltage_losses = mre_voltage_losses(params)
     oxide_model = oxide_model_yield(params)
     r_reg = 1 / oxide_model["xO2Effective"]
     q_melt = melt_heat_j_per_kg(params)
     sec_thermal_j_per_kg = r_reg * q_melt
-    sec_parasitic_j_per_kg = params["fParasitic"] * (sec_elec_j_per_kg_value + sec_thermal_j_per_kg)
     mdot_o2_kg_per_s = params["targetKgPerDay"] / 86400
+    # The current is the melt's only heater, so the cell runs at whichever voltage is higher:
+    # the one set, or the one that pays for the reaction, the feed's melting, and the shell loss.
+    reactors = mre_reactors(params)
+    sec_elec_j_per_kg_value = sec_elec_j_per_kg(oxide_model["thermoneutralVoltageV"], 1)
+    shell_loss_j_per_kg = reactors["shellLossW"] / mdot_o2_kg_per_s
+    j_per_kg_per_volt = sec_elec_j_per_kg(1, params["etaCurrent"])
+    heat_balance_voltage = (sec_elec_j_per_kg_value + sec_thermal_j_per_kg + shell_loss_j_per_kg) / j_per_kg_per_volt
+    operating_voltage = max(params["Vcell"], heat_balance_voltage)
+    # Shell loss, and any heat beyond what the melt needs, which has to be shed too.
+    sec_parasitic_j_per_kg = shell_loss_j_per_kg + (operating_voltage - heat_balance_voltage) * j_per_kg_per_volt
     current_a = mdot_o2_kg_per_s * 4 * c("F") / (c("M_O2") * params["etaCurrent"])
     melt_viscosity_pa_s = params["Amu"] * params["Tmelt"] * math.exp(params["Bmu"] / (params["Tmelt"] - params["T0vft"]))
     drain_velocity_m_per_s = (
@@ -149,12 +176,11 @@ def simulate_electrolysis(params: dict[str, Any]) -> dict[str, Any]:
     electrode_area_m2 = current_a / j_operating_a_per_m2
     current_utilization = j_operating_a_per_m2 / j_limit_a_per_m2
     modeled_required_voltage = oxide_model["reversibleVoltageV"] + voltage_losses["activationV"] + voltage_losses["ohmicV"] + voltage_losses["concentrationV"]
-    voltage_margin = params["Vcell"] - modeled_required_voltage
+    voltage_margin = operating_voltage - modeled_required_voltage
     unallocated_voltage = max(0, voltage_margin)
-    electrical_input_w = current_a * params["Vcell"]
-    chemical_power_w = current_a * params["etaCurrent"] * oxide_model["reversibleVoltageV"]
+    electrical_input_w = current_a * operating_voltage
+    chemical_power_w = current_a * params["etaCurrent"] * oxide_model["thermoneutralVoltageV"]
     modeled_loss_power_w = max(0, electrical_input_w - chemical_power_w)
-    reactor_mass_kg = params["kReactorMass"] * params["targetKgPerDay"]
     warnings: list[dict[str, Any]] = []
 
     if j_operating_a_per_m2 > 0.85 * j_limit_a_per_m2:
@@ -168,8 +194,20 @@ def simulate_electrolysis(params: dict[str, Any]) -> dict[str, Any]:
                 "limit": 0.85 * j_limit_a_per_m2,
             }
         )
+    if heat_balance_voltage > params["Vcell"] * 1.02:
+        warnings.append(
+            {
+                "id": "mre-heat-voltage",
+                "severity": "info",
+                "module": "electrolysis",
+                "message": "The reactors run above the voltage set, because the current has to keep the melt hot. "
+                "Smaller reactors lose more heat per kilogram.",
+                "value": heat_balance_voltage,
+                "limit": params["Vcell"],
+            }
+        )
     if voltage_margin < 0:
-        warnings.append({"id": "mre-voltage-shortfall", "severity": "alarm", "module": "electrolysis", "message": "Applied MRE voltage is below the modeled reversible, activation, ohmic, and concentration requirement.", "value": params["Vcell"], "limit": modeled_required_voltage})
+        warnings.append({"id": "mre-voltage-shortfall", "severity": "alarm", "module": "electrolysis", "message": "Applied MRE voltage is below the modeled reversible, activation, ohmic, and concentration requirement.", "value": operating_voltage, "limit": modeled_required_voltage})
     if params["oxideModel"] and all(not row["decomposed"] for row in oxide_model["oxideYield"]):
         minimum_voltage = min(oxide_decomposition_voltage(c(oxide[4]), c(oxide[5]), params["Tmelt"]) for oxide in OXIDES)
         warnings.append({"id": "mre-no-oxide-yield", "severity": "alarm", "module": "electrolysis", "message": "No modeled oxide is energetically accessible at the current voltage-loss operating point.", "value": oxide_model["availableVoltageV"], "limit": minimum_voltage})
@@ -179,12 +217,16 @@ def simulate_electrolysis(params: dict[str, Any]) -> dict[str, Any]:
         "secThermal_JPerKg": sec_thermal_j_per_kg,
         "secParasitic_JPerKg": sec_parasitic_j_per_kg,
         "currentA": current_a,
-        "cellVoltageV": params["Vcell"],
+        "cellVoltageV": operating_voltage,
         "jLimit_APerM2": j_limit_a_per_m2,
         "jOperating_APerM2": j_operating_a_per_m2,
         "meltViscosityPaS": melt_viscosity_pa_s,
         "drainVelocityMPerS": drain_velocity_m_per_s,
-        "reactorMassKg": reactor_mass_kg,
+        "reactorCount": reactors["count"],
+        "reactorKgPerDay": reactors["kgPerDayEach"],
+        "reactorMassKg": reactors["massKg"],
+        "shellLossW": reactors["shellLossW"],
+        "heatBalanceVoltageV": heat_balance_voltage,
         "xO2Effective": oxide_model["xO2Effective"],
         "oxideYield": oxide_model["oxideYield"],
         "reversibleVoltageV": oxide_model["reversibleVoltageV"],

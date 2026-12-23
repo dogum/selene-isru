@@ -47,8 +47,9 @@ const KNOWLEDGE: Record<"equatorial" | "polar", Record<string, AssetKnowledge>> 
     },
     reactor: {
       purpose: "Convert molten regolith into oxygen product and construction-grade slag.",
-      inputs: ["Regolith feed", "Electrical power", "Cell voltage", "Melt temperature"],
+      inputs: ["Regolith feed", "Electrical power", "Cell voltage", "Melt temperature", "Largest reactor"],
       assumptions: [
+        "The current is the melt's only heater, so the cell voltage rises until it covers the reaction, the feed's melting, and the shell loss.",
         "Oxide recovery is gated by applied voltage after lumped activation, area-specific ohmic, and concentration losses.",
         "Electrode area and voltage closure are explicit, but geometry, bubbles, materials, kinetics, and lifetime are not resolved."
       ],

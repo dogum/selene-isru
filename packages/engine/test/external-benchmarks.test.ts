@@ -81,6 +81,25 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(RIDGE_SUNLIGHT["connecting-ridge"].longestShadowHours).toBeLessThanOrEqual(best.longestDarknessDaysMax! * 24);
   });
 
+  test("the molten regolith reactor tracks the MIT study across reactor sizes", () => {
+    const i = benchmark("schreiner-2015-mre-reactor").inputs as unknown as Record<string, number[]> & { operatingDaysPerYear: number };
+    const plant = (kgPerYear: number) => simulate({ targetKgPerDay: kgPerYear / i.operatingDaysPerYear });
+    const close = (actual: number, expected: number, tolerance: number) =>
+      expect(Math.abs(actual / expected - 1), `${actual} vs ${expected}`).toBeLessThanOrEqual(tolerance);
+    i.massKgPerYear!.forEach((size, n) => {
+      const run = plant(size);
+      expect(run.electrolysis.reactorCount).toBe(1);
+      close(run.logistics.manifest.find((row) => row.subsystem === "reactor/plant")!.massKg, i.massKg![n]!, 0.03);
+    });
+    i.lossKgPerYear!.forEach((size, n) => close(plant(size).electrolysis.shellLossW / 1000, i.shellLossKw![n]!, 0.04));
+    i.energyKgPerYear!.forEach((size, n) => {
+      const run = plant(size);
+      const kg = run.production.o2KgPerDay;
+      const reactorKwh = (run.electrolysis.secElec_JPerKg + run.electrolysis.secThermal_JPerKg) / 3.6e6 + (run.electrolysis.shellLossW * 24) / 1000 / kg;
+      close(reactorKwh, i.reactorKwhPerKg![n]!, 0.05);
+    });
+  });
+
   test("polar extraction calibration reproduces the NASA baseline case", () => {
     const item = benchmark("kleinhenz-paz-2020-polar-water");
     const expected = item.expected as Record<string, number>;

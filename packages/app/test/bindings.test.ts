@@ -38,7 +38,7 @@ describe("bindings clamp behavior (§3.4)", () => {
     expect(reactorBermHeight(DEFAULTS, simulate(DEFAULTS))).toBe(0);
     expect(reactorBermHeight(berm, simulate(berm))).toBeCloseTo(1.6, 6);
     expect(reactorBermHeight({ ...berm, hReactorBermM: 5 }, simulate(berm))).toBe(3.2);
-    const solar = { ...berm, targetKgPerDay: 1, MshieldBermKg: 8000 };
+    const solar = { ...berm, site: "ridge" as const, ridgeLocation: "shackleton-rim" as const, outpostLoadKw: 0, targetKgPerDay: 10, MshieldBermKg: 8000 };
     expect(simulate(solar).power.architecture).toBe("solar");
     expect(reactorBermHeight(solar, simulate(solar))).toBe(0);
   });

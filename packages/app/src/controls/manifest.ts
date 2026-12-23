@@ -496,6 +496,7 @@ export function groupsForSite(site: SiteMode): GroupDef[] {
 export const WARNING_PARAM: Partial<Record<string, keyof SimParams>> = {
   "anode-current": "jOperating",
   "mre-voltage-shortfall": "Vcell",
+  "mre-heat-voltage": "Vcell",
   "mre-no-oxide-yield": "Vcell",
   "cryo-capacity-shortfall": "coolerCapacityW",
   "thermal-stress": "castDeltaT"

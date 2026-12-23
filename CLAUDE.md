@@ -501,6 +501,7 @@ in `assets/ASSET_LICENSES.md`.
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
 | README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
+| Whole molten regolith reactors: count, mass and shell loss by size, heat-balance voltage, energy closure, MIT study's curves, retired `fParasitic` | v0.40 anchors in `regression.test.ts` / `test_regression.py`, `schreiner-2015-mre-reactor` in `external-benchmarks.test.ts`, `legacy-params.test.ts` |
 | Named ridges: sunlight table against NASA's visibility map, light inputs replaced, terrain files, skyline, fallback, old cases kept on hand-set light | v0.39 anchors in `regression.test.ts` / `test_regression.py`, `mazarico-2011-ridge-sunlight` in `external-benchmarks.test.ts`, `ridge-terrain.test.tsx`, `legacy-params.test.ts` |
 | Moon Base ridge site: camp load on the plant's power, smaller landers, NASA phases, camp study's masses, rail, tour, scene counts | v0.38 anchors in `regression.test.ts` / `test_regression.py`, `colozza-2020-base-camp` in `external-benchmarks.test.ts`, `moon-base.test.tsx` |
 | Dust on the solar arrays: natural rate, landings by distance against NASA CR-4404, cleaning, pads stopping it, radiators left alone | v0.37 anchors in `regression.test.ts` / `test_regression.py`, `katzan-edwards-1991-landing-dust` in `external-benchmarks.test.ts`, `array-dust.test.tsx` |
@@ -596,7 +597,7 @@ script run on a clean checkout at all.
   `model-storage-beaming-v033.md` → `model-reactor-berm-v034.md` →
   `model-site-prep-v035.md` → `model-landing-pads-v036.md` →
   `model-array-dust-v037.md` → `model-moon-base-v038.md` →
-  `model-ridge-sites-v039.md`) is
+  `model-ridge-sites-v039.md` → `model-mre-reactor-v040.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -730,6 +731,9 @@ script run on a clean checkout at all.
 - [`docs/model-ridge-sites-v039.md`](docs/model-ridge-sites-v039.md) — six named
   ridges with NASA terrain, their own sunlight traced from it, and how the scene
   compresses distance without moving the skyline.
+- [`docs/model-mre-reactor-v040.md`](docs/model-mre-reactor-v040.md) — the
+  default molten regolith reactor from MIT's 2015 study: whole reactors, their
+  shell loss, and a cell voltage that has to keep the melt hot.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

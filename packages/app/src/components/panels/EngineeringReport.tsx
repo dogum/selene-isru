@@ -232,6 +232,9 @@ export function EngineeringReport(): React.JSX.Element {
         <section className="report-section">
           <h3>MRE voltage and electrode operating point</h3>
           <table><tbody>
+            <tr><th>Reactors</th><td>{result.electrolysis.reactorCount} × {formatQtyText(result.electrolysis.reactorKgPerDay, "kg/day")}</td></tr>
+            <tr><th>Cell voltage / voltage that keeps the melt hot</th><td>{formatQtyText(result.electrolysis.cellVoltageV, "V", 4)} / {formatQtyText(result.electrolysis.heatBalanceVoltageV, "V", 4)}</td></tr>
+            <tr><th>Reactor shell heat loss</th><td>{formatQtyText(result.electrolysis.shellLossW, "W")}</td></tr>
             <tr><th>Reversible decomposition</th><td>{formatQtyText(result.electrolysis.reversibleVoltageV, "V", 4)}</td></tr>
             <tr><th>Activation overpotential</th><td>{formatQtyText(result.electrolysis.activationOverpotentialV, "V", 4)}</td></tr>
             <tr><th>Ohmic overpotential</th><td>{formatQtyText(result.electrolysis.ohmicOverpotentialV, "V", 4)}</td></tr>

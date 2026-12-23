@@ -253,7 +253,7 @@ export function simulate(
   // plant is listed apart. Liquefiers and the CO2 feed store are part of the
   // cryo block.
   const reactorMassKg =
-    (mre ? params.kReactorMass * params.targetKgPerDay : 0) +
+    (mre ? electrolysis.reactorMassKg : 0) +
     (propellant !== null || sabatier !== null ? params.kElectrolyzerMass * params.targetKgPerDay : 0) +
     (sabatier !== null ? params.kSabatierMass * sabatier.ch4KgPerDay : 0) +
     (ilmenite !== null ? ilmenite.reactorMassKg + ilmenite.electrolyzerMassKg : 0) +
@@ -433,7 +433,11 @@ export function simulate(
       secElec_JPerKg: mre ? electrolysis.secElec_JPerKg : 0,
       secThermal_JPerKg: mre ? electrolysis.secThermal_JPerKg : 0,
       currentA: mre ? electrolysis.currentA : 0,
-      cellVoltageV: params.Vcell,
+      reactorCount: mre ? electrolysis.reactorCount : 0,
+      reactorKgPerDay: mre ? electrolysis.reactorKgPerDay : 0,
+      shellLossW: mre ? electrolysis.shellLossW : 0,
+      heatBalanceVoltageV: mre ? electrolysis.heatBalanceVoltageV : 0,
+      cellVoltageV: mre ? electrolysis.cellVoltageV : params.Vcell,
       jLimit_APerM2: electrolysis.jLimit_APerM2,
       jOperating_APerM2: params.jOperating,
       meltViscosityPaS: electrolysis.meltViscosityPaS,

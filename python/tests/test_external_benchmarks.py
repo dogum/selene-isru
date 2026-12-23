@@ -75,6 +75,27 @@ def test_polar_defaults_inside_best_site_darkness_range() -> None:
     assert DEFAULTS["polarIlluminationFraction"] < expected["illuminationFraction2m"]
 
 
+def test_molten_regolith_reactor_tracks_the_mit_study_across_sizes() -> None:
+    i = item("schreiner-2015-mre-reactor")["inputs"]
+
+    def plant(kg_per_year: float) -> dict:
+        return simulate({"targetKgPerDay": kg_per_year / i["operatingDaysPerYear"]})
+
+    for size, mass in zip(i["massKgPerYear"], i["massKg"], strict=True):
+        run = plant(size)
+        assert run["electrolysis"]["reactorCount"] == 1
+        landed = next(row for row in run["logistics"]["manifest"] if row["subsystem"] == "reactor/plant")
+        assert landed["massKg"] == pytest.approx(mass, rel=0.03)
+    for size, loss in zip(i["lossKgPerYear"], i["shellLossKw"], strict=True):
+        assert plant(size)["electrolysis"]["shellLossW"] / 1000 == pytest.approx(loss, rel=0.04)
+    for size, kwh in zip(i["energyKgPerYear"], i["reactorKwhPerKg"], strict=True):
+        run = plant(size)
+        cell = run["electrolysis"]
+        per_kg = (cell["secElec_JPerKg"] + cell["secThermal_JPerKg"]) / 3.6e6
+        per_kg += cell["shellLossW"] * 24 / 1000 / run["production"]["o2KgPerDay"]
+        assert per_kg == pytest.approx(kwh, rel=0.05)
+
+
 def test_polar_extraction_calibration_reproduces_nasa_baseline() -> None:
     row = item("kleinhenz-paz-2020-polar-water")
     result = simulate({"site": "polar", **row["inputs"]})

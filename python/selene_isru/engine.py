@@ -90,7 +90,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     # Equatorial plants are the MRE reactor, or the ilmenite reactor and its
     # electrolyzer, whose beneficiation plant is listed apart.
     reactor_mass_kg = (
-        (params["kReactorMass"] * params["targetKgPerDay"] if mre else 0)
+        (electrolysis["reactorMassKg"] if mre else 0)
         + (params["kElectrolyzerMass"] * params["targetKgPerDay"] if propellant is not None or sabatier is not None else 0)
         + (params["kSabatierMass"] * sabatier["ch4KgPerDay"] if sabatier is not None else 0)
         + (ilmenite["reactorMassKg"] + ilmenite["electrolyzerMassKg"] if ilmenite is not None else 0)
@@ -270,7 +270,11 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "secElec_JPerKg": electrolysis["secElec_JPerKg"] if mre else 0,
             "secThermal_JPerKg": electrolysis["secThermal_JPerKg"] if mre else 0,
             "currentA": electrolysis["currentA"] if mre else 0,
-            "cellVoltageV": params["Vcell"],
+            "reactorCount": electrolysis["reactorCount"] if mre else 0,
+            "reactorKgPerDay": electrolysis["reactorKgPerDay"] if mre else 0,
+            "shellLossW": electrolysis["shellLossW"] if mre else 0,
+            "heatBalanceVoltageV": electrolysis["heatBalanceVoltageV"] if mre else 0,
+            "cellVoltageV": electrolysis["cellVoltageV"] if mre else params["Vcell"],
             "jLimit_APerM2": electrolysis["jLimit_APerM2"],
             "jOperating_APerM2": params["jOperating"],
             "meltViscosityPaS": electrolysis["meltViscosityPaS"],

@@ -30,6 +30,16 @@ const REPO_CONSTANTS =
 
 const SOURCE_LINKS: Array<{ match: RegExp; url: string; section: string }> = [
   {
+    match: /Schreiner 2015/,
+    url: "https://dspace.mit.edu/handle/1721.1/98589",
+    section: "Schreiner 2015, MIT S.M. thesis: molten regolith electrolysis reactor and system sizing"
+  },
+  {
+    match: /Morrison et al\. 2016/,
+    url: "https://gsa.confex.com/gsa/2016AM/webprogram/Paper279673.html",
+    section: "Morrison et al. 2016, GSA abstract 279673: viscosity of molten lunar simulants"
+  },
+  {
     match: /^Colozza 2020/,
     url: "https://ntrs.nasa.gov/citations/20200001622",
     section: "Colozza 2020, Small Lunar Base Camp and In Situ Resource Utilization Oxygen Production Facility Power System Comparison (NASA/CR-2020-220368), Section 4.4 and Table 1"
@@ -532,22 +542,53 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     defaultUncertainty: 0.25
   },
   Vcell: {
-    rangeRationale: "Engineering operating envelope around the modeled MRE decomposition requirement and overpotential.",
-    validity: "System-level applied voltage is decomposed into reversible, activation, area-specific ohmic, concentration, and unallocated terms. The loss inputs are lumped assumptions rather than integrated-reactor calibration.",
+    rangeRationale: "Engineering operating envelope, from just above the oxides' decomposition voltage to the 9-13 V the study's smallest reactors need.",
+    validity: "A floor. The current is the melt's only heater, so if this voltage cannot pay for the reaction, the feed's melting, and the shell loss, the cell runs higher and the case says so. Above that balance, the extra heat is shed as loss. Which oxides decompose is judged at this voltage.",
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · electrolysis",
     defaultUncertainty: 0.08
   },
   etaCurrent: {
-    rangeRationale: "Conservative-to-aspirational current-efficiency range for design sensitivity.",
-    validity: "Treated as independent of current density, chemistry, and operating age.",
+    rangeRationale: "Around the study's 0.59 to 0.72 for low-titanium mare melts between 1,850 and 2,200 K.",
+    validity: "Does not follow the melt temperature here, though it rises with it in the study: lower it by hand for a cooler melt. The study builds it from one assumed efficiency per oxide.",
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · electrolysis",
     defaultUncertainty: 0.12
   },
+  fExtract: {
+    rangeRationale: "Around the study's yields: a third of the oxygen at 1,850 K, up to nine tenths above 2,275 K.",
+    validity: "Does not follow the melt temperature here. The study's 0.62 is for low-titanium mare at 2,200 K; highland soil, as at the Moon Base, will differ.",
+    applicability: "Molten-regolith plants (Equatorial, Moon Base) · electrolysis",
+    defaultUncertainty: 0.2
+  },
   Tmelt: {
-    rangeRationale: "Regolith melt-temperature operating envelope used by viscosity and sensible-heat calculations.",
-    validity: "Bulk uniform temperature; local gradients and refractory limits require detailed design.",
+    rangeRationale: "From just above mare soil's melting range to the study's 2,300 K limit.",
+    validity: "Bulk uniform temperature. It changes the heat to melt the feed and the reaction, not the yield, the current efficiency, or the shell loss, which are quoted near 2,200 K. Nothing has run this hot for long.",
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · thermal/electrolysis",
     defaultUncertainty: 0.05
+  },
+  kReactorMass: {
+    rangeRationale: "A quarter of to about four times the study's value.",
+    validity: "The reactor is about 8.4 kg per kg/day; the feed system, hopper, and oxygen separator are the rest. Mass grows with size to the power 0.567, fitted to the study's designs from 1,000 to 10,000 kg a year. A model of a design: no reactor this size has been built.",
+    applicability: "Molten-regolith plants (Equatorial, Moon Base) · landed mass",
+    defaultUncertainty: 0.3
+  },
+  mreReactorKgPerDay: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "The study's range: 1,000 to 10,000 kg a year at a 50% duty cycle, per running day.",
+    validity: "The plant lands as many whole, equal reactors as its target needs. Bigger reactors lose less heat and weigh less per kilogram of oxygen; the study found one large reactor best at every size it modelled, and does not size any larger. NASA's 2024 test reactor made about 0.07 kg an hour.",
+    applicability: "Molten-regolith plants (Equatorial, Moon Base) · reactor count, shell loss, landed mass",
+    defaultUncertainty: 0.3
+  },
+  mreShellLossKw: {
+    rangeRationale: "A fifth of to twice the study's value; its highland design loses 28 kW.",
+    validity: "Heat radiated from a reactor kept hot inside a frozen shell of its own melt. Smaller reactors lose less in total but more per kilogram, on a curve fitted to the study from 3,000 to 10,000 kg a year. It does not follow the melt temperature.",
+    applicability: "Molten-regolith plants (Equatorial, Moon Base) · cell voltage, power",
+    defaultUncertainty: 0.3
+  },
+  Amu: {
+    maturity: "SIMPLIFIED CORRELATION",
+    validity: "The published fit has no factor of temperature; this one is matched to it at 1,873 K and reads 18% high at 2,200 K. The measurements stop near 1,870 K, so hotter melts are extrapolated. It only sets the drain check.",
+    applicability: "Molten-regolith plants (Equatorial, Moon Base) · melt drain check",
+    defaultUncertainty: 0.3
   },
   jOperating: {
     rangeRationale: "Design sweep bounded by low-rate operation and the model's diffusion-limit warning region.",

@@ -64,9 +64,9 @@ def energy_ledger(
         balances.append(_balance("mre-melt-energy", "Regolith melt duty", melt_input, 0, 0, 0, melt_input))
         electrolysis_input = power_for("electrolysis", "product")
         chemical = min(electrolysis_input, max(0, electrolysis["chemicalPowerW"]))
-        balances.append(_balance("mre-electrolysis-energy", "MRE voltage and reaction", electrolysis_input, 0, chemical, electrolysis_input - chemical, 0))
+        balances.append(_balance("mre-electrolysis-energy", "MRE reaction", electrolysis_input, 0, chemical, electrolysis_input - chemical, 0))
         auxiliaries = power_for("electrolysis", "parasitic")
-        balances.append(_balance("mre-aux-energy", "MRE radiation and auxiliaries", auxiliaries, 0, 0, auxiliaries, 0))
+        balances.append(_balance("mre-aux-energy", "MRE shell loss and excess heat", auxiliaries, 0, 0, auxiliaries, 0))
     else:
         sublimation_input = power_for("sublimation", "product")
         balances.append(_balance("sublimation-energy", "Polar heating and sublimation", sublimation_input, 0, 0, 0, sublimation_input))

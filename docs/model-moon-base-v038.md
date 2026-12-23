@@ -28,6 +28,9 @@ between.
 
 ## The three phases
 
+> Superseded in part by [v0.40](model-mre-reactor-v040.md): Phase 1's plant now needs
+> 19.5 kW and three landings, because one small reactor loses far more heat.
+
 Highlands regolith in each:
 
 | | Phase 1, to 2029 | Phase 2, 2029–2032 | Phase 3, from 2032 |

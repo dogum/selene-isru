@@ -104,10 +104,10 @@ export function energyLedger(
 
     const electrolysisInputW = powerFor("electrolysis", "product");
     const chemicalW = Math.min(electrolysisInputW, Math.max(0, electrolysis.chemicalPowerW));
-    balances.push(balance("mre-electrolysis-energy", "MRE voltage and reaction", electrolysisInputW, 0, chemicalW, electrolysisInputW - chemicalW, 0));
+    balances.push(balance("mre-electrolysis-energy", "MRE reaction", electrolysisInputW, 0, chemicalW, electrolysisInputW - chemicalW, 0));
 
     const auxiliariesW = powerFor("electrolysis", "parasitic");
-    balances.push(balance("mre-aux-energy", "MRE radiation and auxiliaries", auxiliariesW, 0, 0, auxiliariesW, 0));
+    balances.push(balance("mre-aux-energy", "MRE shell loss and excess heat", auxiliariesW, 0, 0, auxiliariesW, 0));
   } else {
     const sublimationInputW = powerFor("sublimation", "product");
     balances.push(balance("sublimation-energy", "Polar heating and sublimation", sublimationInputW, 0, 0, 0, sublimationInputW));
