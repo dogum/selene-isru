@@ -5,6 +5,7 @@ import {
   groupsForSite,
   isChangedFromDefault,
   isModeChanged,
+  makesLanderPropellant,
   matchesModeQuery,
   matchesParamQuery,
   railModeParamsForGroup,
@@ -210,6 +211,7 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
   const site = useStore((s) => s.params.site);
   const result = useStore((s) => s.result);
   const enableSabatier = useStore((s) => s.params.enableSabatier);
+  const refuelsLanders = useStore((s) => makesLanderPropellant(s.params));
   const setParam = useStore((s) => s.setParam);
   const flyTo = useStore((s) => s.flyTo);
 
@@ -263,7 +265,10 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
             <StorageModeControls stream={showMode("storageStream")} heat={showMode("cryoControlMode")} />
           )}
           {group.id === "campaign" && (showMode("deploymentManifest") || showMode("deliveryLander")) && (
-            <CampaignModeControls manifest={showMode("deploymentManifest")} delivery={showMode("deliveryLander")} />
+            <CampaignModeControls
+              manifest={showMode("deploymentManifest")}
+              delivery={showMode("deliveryLander") && refuelsLanders}
+            />
           )}
           {group.id === "site-prep" && (showMode("sitePrepTiming") || showMode("padMethod")) && (
             <SitePrepControls timing={showMode("sitePrepTiming")} pad={showMode("padMethod")} />

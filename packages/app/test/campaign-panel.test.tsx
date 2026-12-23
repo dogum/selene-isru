@@ -129,7 +129,8 @@ describe("campaign panel", () => {
   });
 
   it("weighs cargo hauled down on the plant's own propellant (v0.45)", () => {
-    act(() => useStore.getState().applyPatch({ ...DEFAULTS, site: "ridge", landerPayloadKg: 12_000, nPlantTrains: 8, deliveryLander: "refuelled" }));
+    const hauled = { ...DEFAULTS, site: "ridge", landerPayloadKg: 12_000, nPlantTrains: 8, deliveryLander: "refuelled" } as const;
+    act(() => useStore.getState().applyPatch(hauled));
     render(<CampaignPanel />);
     expect(screen.getByText("CARGO ON LUNAR PROPELLANT")).toBeTruthy();
     // With a buyer for every kilogram, hauling costs more credit than it saves.
@@ -137,7 +138,7 @@ describe("campaign panel", () => {
     expect(screen.getByText("12.8 on a lander used once")).toBeTruthy();
     expect(screen.getByText(/cargo for 2 later landings of the plant/)).toBeTruthy();
     cleanup();
-    act(() => useStore.getState().applyPatch({ refuelDemand: "lander" }));
+    act(() => useStore.getState().applyPatch({ ...hauled, refuelDemand: "lander" }));
     render(<CampaignPanel />);
     expect(screen.getByText(/^GAINS/)).toBeTruthy();
     expect(screen.getByText(/only product its sorties leave over/)).toBeTruthy();

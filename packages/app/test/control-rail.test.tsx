@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { DEFAULTS, sizeToDemand } from "@selene-isru/engine";
+import { DEFAULTS, sizeToDemand, type SimParams } from "@selene-isru/engine";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ControlGroups } from "../src/components/ControlRail";
@@ -114,6 +114,33 @@ describe("control rail search, changed filter, and reset", () => {
     render(<ControlGroups />);
     expect(screen.queryByRole("button", { name: /Reusable lander/ })).toBeNull();
     expect(screen.getByRole("button", { name: "CHANGED · 0" })).toBeTruthy();
+    useStore.getState().applyPatch({ ...DEFAULTS });
+  });
+
+  it("switches later cargo to the refuelled lander and shows only the inputs that flight uses (v0.45)", () => {
+    useStore.getState().applyPatch({ ...DEFAULTS });
+    render(<ControlGroups />);
+    fireEvent.click(screen.getByRole("button", { name: /▸ Campaign/ }));
+    act(() => {
+      fireEvent.change(screen.getByDisplayValue("LANDERS USED ONCE"), { target: { value: "refuelled" } });
+    });
+    expect(useStore.getState().result.haul).not.toBeNull();
+    expect(screen.getByText(/burns the plant's own propellant/)).toBeTruthy();
+    cleanup();
+
+    // It climbs empty, as often as there is cargo: no sortie rate and no load going up.
+    const shown = (params: Partial<SimParams>) => keys(railParamsForGroup(group("refuel"), { ...DEFAULTS, ...params }));
+    expect(shown({})).toEqual([]);
+    expect(shown({ deliveryLander: "refuelled" })).toContain("McargoDown");
+    expect(shown({ deliveryLander: "refuelled" })).not.toContain("sortiesPerYear");
+    expect(shown({ deliveryLander: "refuelled" })).not.toContain("McargoUp");
+    expect(shown({ deliveryLander: "refuelled", refuelDemand: "lander" })).toContain("sortiesPerYear");
+
+    // A polar water plant has nothing to refuel it with.
+    useStore.getState().applyPatch({ ...DEFAULTS, site: "polar" });
+    render(<ControlGroups />);
+    fireEvent.click(screen.getByRole("button", { name: /▸ Campaign/ }));
+    expect(screen.queryByDisplayValue("LANDERS USED ONCE")).toBeNull();
     useStore.getState().applyPatch({ ...DEFAULTS });
   });
 
