@@ -255,6 +255,8 @@ and [shared](screenshots/campaign/campaign-pilot-shared.png),
   lander demand, and the ledger then credits only the propellant it burns.)*
 - **Lander reuse.** Landers refuelled with ISRU propellant would change
   `M0leo` per landing after the first.
+  *(v0.45: done; see
+  [`model-refuelled-delivery-v045.md`](model-refuelled-delivery-v045.md).)*
 - **Spares that change over time.** Infant-mortality and wear-out curves
   instead of a constant fraction.
 - **Probabilistic losses.** Launch failure, landing failure, and early plant

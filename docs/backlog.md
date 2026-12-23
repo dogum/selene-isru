@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-production-trains-v044.md`](model-production-trains-v044.md)), plus the
+[`model-refuelled-delivery-v045.md`](model-refuelled-delivery-v045.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -39,7 +39,7 @@ Empty. Pick from the tables below.
 | Moon Base: the camp's landed mass and its share of the power bill, ridge surface temperature, making oxygen only in sunlight, and a Custom Site ridge environment | M | v0.38 |
 | Ridge plant: thawing by sunlight, a mine that rests in the dark, driving energy with slope and slip in cold soil, tanker spares, and planner kinds for Custom Site | M | v0.43 |
 | Production trains: the extra mass of smaller units, a reactor for each half of the plant, the best landing order, and riding out a failed train | M | v0.44 |
-| Lander reuse: delivery landers refuelled with ISRU propellant lower `M0leo` after the first landing | M | v0.5, v0.7 |
+| Refuelled delivery: tank levels with hauling, whole flights, hydrogen taken on in orbit, lander wear, and sizing the plant for it | M | v0.45 |
 | Sizing for return or to fill the landings a plant needs, and a target that follows the demand live | S | v0.16 |
 | Methalox landers fed by the Sabatier loop (own mixture ratio and Isp) | M | v0.7 |
 | Propellant export to a depot, credited at an in-orbit gear ratio | M | v0.7 |

@@ -104,7 +104,7 @@ describe("control rail search, changed filter, and reset", () => {
     useStore.getState().applyPatch({ ...DEFAULTS, refuelDemand: "lander" });
     render(<ControlGroups />);
     expect(screen.getByRole("button", { name: "CHANGED · 1" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Refuelling demand/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Reusable lander/ }));
     expect(screen.getByDisplayValue("REFUELLED LANDER")).toBeTruthy();
     expect(screen.getByText(/its hydrogen comes from Earth/)).toBeTruthy();
     cleanup();
@@ -112,7 +112,7 @@ describe("control rail search, changed filter, and reset", () => {
     // A polar water plant makes nothing a lander burns: no group, nothing counted.
     useStore.getState().applyPatch({ ...DEFAULTS, site: "polar", refuelDemand: "lander" });
     render(<ControlGroups />);
-    expect(screen.queryByRole("button", { name: /Refuelling demand/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Reusable lander/ })).toBeNull();
     expect(screen.getByRole("button", { name: "CHANGED · 0" })).toBeTruthy();
     useStore.getState().applyPatch({ ...DEFAULTS });
   });
@@ -121,7 +121,7 @@ describe("control rail search, changed filter, and reset", () => {
     useStore.getState().applyPatch({ ...DEFAULTS, refuelDemand: "lander" });
     useStore.setState({ paramHistory: { past: [], future: [] } });
     render(<ControlGroups />);
-    fireEvent.click(screen.getByRole("button", { name: /Refuelling demand/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Reusable lander/ }));
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "SIZE PLANT TO DEMAND" }));
     });
@@ -139,7 +139,7 @@ describe("control rail search, changed filter, and reset", () => {
     // At the pole the target is water.
     useStore.getState().applyPatch({ ...DEFAULTS, site: "polar", polarProduct: "propellant", refuelDemand: "lander" });
     render(<ControlGroups />);
-    fireEvent.click(screen.getByRole("button", { name: /Refuelling demand/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Reusable lander/ }));
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "SIZE PLANT TO DEMAND" }));
     });
@@ -166,7 +166,7 @@ describe("control rail search, changed filter, and reset", () => {
     act(() => useStore.getState().enterCustomSite());
     act(() => useStore.getState().setParam("refuelDemand", "lander"));
     render(<ControlGroups />);
-    fireEvent.click(screen.getByRole("button", { name: /Refuelling demand/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Reusable lander/ }));
     expect(screen.getByDisplayValue("REFUELLED LANDER")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "SIZE PLANT TO DEMAND" })).toBeNull();
     act(() => useStore.getState().enterAuthoredSite("equatorial"));

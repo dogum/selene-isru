@@ -51,9 +51,10 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     water_electrolysis = sabatier if sabatier is not None else propellant
     # A refuelling demand applies to plants that make lander propellant: oxygen
     # at the equator, LOX and LH2 in polar propellant mode.
+    makes_lander_propellant = params["site"] != "polar" or propellant is not None
     refuel_sortie = (
         sortie_propellant_kg(params)
-        if params["refuelDemand"] == "lander" and (params["site"] != "polar" or propellant is not None)
+        if params["refuelDemand"] == "lander" and makes_lander_propellant
         else None
     )
 
@@ -238,9 +239,12 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             + (0 if ridge_plant is None else ridge_plant["linkMassKg"])
             + (power["selectedPowerMassKg"] if power["architecture"] == "nuclear" else 0),
             "refuel": refuel,
+            # Both components from a polar propellant plant, oxygen alone from a soil plant, neither from the rest.
+            "makesHydrogen": propellant is not None if makes_lander_propellant else None,
         },
     )
     campaign_warnings = campaign.pop("warnings")
+    haul = campaign.pop("haul")
     construction = simulate_construction(params, production["slagKgPerDay"])
     materials = material_ledger(params, production, ilmenite)
     warnings = [
@@ -376,6 +380,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         "logistics": logistics,
         "campaign": campaign,
         "refuel": refuel,
+        "haul": haul,
         "ilmenite": ilmenite,
         "materials": materials,
         "construction": construction,

@@ -1099,6 +1099,22 @@ describe("regression anchors", () => {
     }
   });
 
+  test("cargo hauled down on lunar propellant (v0.45)", () => {
+    // New and deliberate: landers used once are the default, and nothing about them moves.
+    const hauled = { site: "ridge" as const, landerPayloadKg: 12_000, nPlantTrains: 8, deliveryLander: "refuelled" as const };
+    const alone = simulate(hauled);
+    expectRel(alone.haul!.leoPerLandedKg, 5.988, 0.001);
+    expectRel(alone.haul!.leoSavedPerProductKg, 4.878, 0.001);
+    expectRel(alone.haul!.netLeoGainKg, -170_100, 0.001);
+    const crew = simulate({ ...hauled, refuelDemand: "lander" });
+    expect(simulate({ ...hauled, refuelDemand: "lander", deliveryLander: "expendable" }).campaign.paysBackInCampaign).toBe(false);
+    expect(crew.campaign.paysBackInCampaign).toBe(true);
+    expectRel(crew.campaign.paybackDays!, 1855, 0.001);
+    expectRel(crew.haul!.netLeoGainKg, 310_600, 0.001);
+    const ice = simulate({ site: "polar", polarProduct: "propellant", deliveryLander: "refuelled" });
+    expectRel(ice.haul!.leoSavedPerProductKg, 6.013, 0.001);
+  });
+
   test("production trains that start as they land (v0.44)", () => {
     // New and deliberate: one train is the undivided plant, and nothing about it moves.
     const base = { site: "ridge" as const, landerPayloadKg: 12_000 };

@@ -88,6 +88,7 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["padMethod"] = "polymer" if i % 4 == 1 else "gravel" if i % 4 == 3 else "sintered"
         layouts = ["2x50", "4x50", "2x100", "3x50", "1x100"]
         params["powerStrings"] = layouts[(i // 9) % len(layouts)] if i % 9 == 5 else "4x25"
+        params["deliveryLander"] = "refuelled" if i % 5 in (1, 3) else "expendable"
         # Converters off their design temperature in one sample of three.
         params["dTBraytonDerateK"] = params["dTBraytonDerateK"] if i % 3 == 2 else 0
         samples.append(params)
@@ -135,6 +136,14 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("equatorial-four-trains", {"targetKgPerDay": 10000, "landingsPerYear": 2, "nPlantTrains": 4}))
     scenarios.append(
         ("ridge-trains-crew-sorties", {"site": "ridge", "landerPayloadKg": 12000, "nPlantTrains": 8, "refuelDemand": "lander", "sortiesPerYear": 12})
+    )
+    # Cargo hauled down from orbit on the plant's own propellant.
+    trains = {"landerPayloadKg": 12000, "nPlantTrains": 8, "deliveryLander": "refuelled"}
+    scenarios.append(("equatorial-hauled-spares", {"deliveryLander": "refuelled"}))
+    scenarios.append(("ridge-hauled-trains", {"site": "ridge", **trains}))
+    scenarios.append(("ridge-hauled-trains-crew-sorties", {"site": "ridge", **trains, "refuelDemand": "lander", "sortiesPerYear": 6}))
+    scenarios.append(
+        ("polar-hauled-shared", {"site": "polar", "polarProduct": "propellant", **trains, "deploymentManifest": "shared", "refuelDemand": "lander", "sortiesPerYear": 4})
     )
     scenarios.append(("polar-campaign-shared-pilot", {"site": "polar", "targetKgPerDay": 10, "deploymentManifest": "shared"}))
     # Propellant mode: the NASA baseline rate and a richer mixture ratio.
@@ -197,6 +206,16 @@ CAMPAIGN_VECTORS: list[tuple[str, dict[str, Any], float]] = [
     (
         "ridge-trains-crew-sorties-timeline",
         {"site": "ridge", "landerPayloadKg": 12000, "nPlantTrains": 8, "refuelDemand": "lander", "sortiesPerYear": 12},
+        90,
+    ),
+    (
+        "ridge-hauled-trains-timeline",
+        {"site": "ridge", "landerPayloadKg": 12000, "nPlantTrains": 8, "deliveryLander": "refuelled"},
+        90,
+    ),
+    (
+        "ridge-hauled-trains-crew-timeline",
+        {"site": "ridge", "landerPayloadKg": 12000, "nPlantTrains": 8, "deliveryLander": "refuelled", "refuelDemand": "lander", "sortiesPerYear": 1},
         90,
     ),
 ]

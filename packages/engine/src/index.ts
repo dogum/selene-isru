@@ -28,6 +28,8 @@ import type {
 import type {
   DemandSizing,
   FlowEdge,
+  HaulPlan,
+  HaulResult,
   IlmeniteResult,
   PowerStrategy,
   SimParams,
@@ -74,6 +76,8 @@ export {
 } from "./modules/ilmenite";
 export type { CampaignFlows, CampaignPoint, CampaignSource, CampaignTimelinePoint } from "./modules/campaign";
 export { launchMassPerMissionKg, payloadPerMissionKg } from "./modules/logistics";
+export { haulTerms } from "./modules/haul";
+export type { HaulTerms } from "./modules/haul";
 export { refuelTimeline, sortiePropellantKg } from "./modules/refuel";
 export type { RefuelSource, RefuelTimelinePoint, SortiePropellant } from "./modules/refuel";
 export type { BraytonCycle, CableDesign } from "./modules/power";
@@ -125,9 +129,12 @@ export { secSubDeliveredJPerKg, secSubJPerKg } from "./modules/thermal";
 export type {
   CampaignResult,
   DemandSizing,
+  DeliveryLander,
   DeploymentManifest,
   EquatorialProcess,
   FlowEdge,
+  HaulPlan,
+  HaulResult,
   IlmeniteResult,
   MinePower,
   PolarLayout,
@@ -190,8 +197,9 @@ export function simulate(
   const waterElectrolysis = sabatier ?? propellant;
   // A refuelling demand applies to plants that make lander propellant: oxygen
   // at the equator, LOX and LH2 in polar propellant mode.
+  const makesLanderPropellant = params.site !== "polar" || propellant !== null;
   const refuelSortie =
-    params.refuelDemand === "lander" && (params.site !== "polar" || propellant !== null)
+    params.refuelDemand === "lander" && makesLanderPropellant
       ? sortiePropellantKg(params)
       : null;
 
@@ -371,7 +379,7 @@ export function simulate(
     logistics.nMissions,
     pad
   );
-  const { warnings: campaignWarnings, ...campaign } = simulateCampaign(params, logistics, {
+  const { warnings: campaignWarnings, haul, ...campaign } = simulateCampaign(params, logistics, {
     productKgPerDay:
       propellant === null
         ? netProductKgPerDay
@@ -391,7 +399,8 @@ export function simulate(
       pad.massKg +
       (ridge === null ? 0 : ridge.result.linkMassKg) +
       (power.architecture === "nuclear" ? power.selectedPowerMassKg : 0),
-    refuel: refuelOutput === null ? null : refuelOutput.refuel
+    refuel: refuelOutput === null ? null : refuelOutput.refuel,
+    makesHydrogen: makesLanderPropellant ? propellant !== null : null
   });
   const construction = simulateConstruction(params, production.slagKgPerDay);
   const materials = materialLedger(params, production, ilmenite);
@@ -556,6 +565,7 @@ export function simulate(
     logistics,
     campaign,
     refuel: refuelOutput === null ? null : refuelOutput.refuel,
+    haul,
     ilmenite,
     materials,
     construction,

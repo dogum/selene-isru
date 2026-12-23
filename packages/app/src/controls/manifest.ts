@@ -115,7 +115,7 @@ export const GROUPS: GroupDef[] = [
   },
   {
     id: "refuel",
-    label: "Refuelling demand",
+    label: "Reusable lander",
     engineGroup: "refuel",
     // Share of the lander's propellant the plant supplies; a dash without a demand.
     readout: (r) => ({ value: r.refuel === null ? Number.NaN : r.refuel.isruShare * 100, unit: "%" })
@@ -249,6 +249,7 @@ export type RailVisibilityParams = Pick<
   | "ridgeLocation"
   | "polarLayout"
   | "minePower"
+  | "deliveryLander"
 >;
 
 /** Fission inputs that only act on one converter; the other converter hides them. */
@@ -403,11 +404,13 @@ export function railParamsForGroup(
   // while the plant reduces ilmenite.
   if ((group.id === "extraction-mre" || group.id === "construction") && reducesIlmenite(params)) return [];
   if (group.id === "refuel") {
-    if (params.refuelDemand !== "lander" || !makesLanderPropellant(params)) return [];
+    if (!makesLanderPropellant(params) || (params.refuelDemand !== "lander" && params.deliveryLander !== "refuelled")) return [];
     // The demand splits at the vehicle mixture ratio, which the propellant
     // group shows at the ice plant; elsewhere it lives here.
     const mixture = minesSoil(params.site) ? paramsForGroup("propellant").filter((def) => def.key === "mixtureRatio") : [];
-    return [...all, ...mixture];
+    // A delivery lander climbs empty, as often as there is cargo.
+    const flown = params.refuelDemand === "lander" ? all : all.filter((def) => def.key !== "sortiesPerYear" && def.key !== "McargoUp");
+    return [...flown, ...mixture];
   }
   if (group.id === "power") {
     const converter = all.filter(
@@ -474,7 +477,7 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
   cryo: ["storageStream", "cryoControlMode"],
   power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings"],
   sabatier: ["enableSabatier"],
-  campaign: ["deploymentManifest"],
+  campaign: ["deploymentManifest", "deliveryLander"],
   "site-prep": ["sitePrepTiming", "padMethod"],
   refuel: ["refuelDemand"]
 };
@@ -493,6 +496,7 @@ export function railModeParamsForGroup(
   // The feed choice belongs to the ilmenite plant.
   if (group.id === "oxygen-process" && params.equatorialProcess !== "ilmenite") return ["equatorialProcess"];
   if (group.id === "refuel" && !makesLanderPropellant(params)) return [];
+  if (group.id === "campaign" && !makesLanderPropellant(params)) return ["deploymentManifest"];
   // The mine needs its own supply only when the plant is somewhere else.
   if (group.id === "layout" && !plantOnRidge(params)) return ["polarLayout"];
   return GROUP_MODE_PARAMS[group.id] ?? [];

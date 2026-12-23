@@ -1061,3 +1061,17 @@ def test_production_trains_start_as_they_land_v044() -> None:
     # Digging cannot be hurried: a plant held up by its strip gains nothing.
     stripped = {"site": "polar", "stripAheadDays": 365, "commissioningDays": 0}
     assert_rel(simulate({**stripped, "nPlantTrains": 5})["campaign"]["paybackDays"], simulate(stripped)["campaign"]["paybackDays"], 1e-9)
+
+
+def test_cargo_hauled_down_on_lunar_propellant_v045() -> None:
+    # New and deliberate: landers used once are the default, and nothing about them moves.
+    hauled = {"site": "ridge", "landerPayloadKg": 12_000, "nPlantTrains": 8, "deliveryLander": "refuelled"}
+    assert simulate({**hauled, "deliveryLander": "expendable"})["haul"] is None
+    alone = simulate(hauled)["haul"]
+    assert_rel(alone["leoPerLandedKg"], 5.988, 0.001)
+    assert_rel(alone["leoSavedPerProductKg"], 4.878, 0.001)
+    crew = simulate({**hauled, "refuelDemand": "lander"})
+    assert_rel(crew["campaign"]["paybackDays"], 1855, 0.001)
+    assert_rel(crew["haul"]["netLeoGainKg"], 310_600, 0.001)
+    ice = simulate({"site": "polar", "polarProduct": "propellant", "deliveryLander": "refuelled"})
+    assert_rel(ice["haul"]["leoSavedPerProductKg"], 6.013, 0.001)

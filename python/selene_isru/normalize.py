@@ -68,6 +68,7 @@ def normalize_params(input_params: dict[str, Any] | None = None) -> tuple[dict[s
             "cryoControlMode": {"zero-boiloff", "passive", "capacity-limited"},
             "polarProfileMode": {"scalar", "profile"},
             "deploymentManifest": {"dedicated", "shared"},
+            "deliveryLander": {"expendable", "refuelled"},
             "sitePrepTiming": {"before", "alongside"},
             "padMethod": {"sintered", "polymer", "gravel"},
             "polarProduct": {"water", "propellant"},

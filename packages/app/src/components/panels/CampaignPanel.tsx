@@ -8,6 +8,7 @@ import { useSize } from "../../lib/hooks";
 import { formatQty, formatQtyProse, formatQtyText } from "../../lib/format";
 import { useStore } from "../../state/store";
 import { ExportButton } from "./ExportButton";
+import { HauledCargo } from "./HauledCargo";
 import { RefuelDemand } from "./RefuelDemand";
 
 /** About 240 samples across the campaign; landings and events are added exactly. */
@@ -140,7 +141,7 @@ export function CampaignPanel(): React.JSX.Element {
           </button>
           <small>
             {dedicated
-              ? `Charged ${logistics.nMissions} whole lander${logistics.nMissions === 1 ? "" : "s"} at ${formatQtyProse(logistics.launchMassPerMissionKg, "kg")} in LEO each.`
+              ? `Charged ${logistics.nMissions} whole lander${logistics.nMissions === 1 ? "" : "s"} at ${formatQtyProse(logistics.launchMassPerMissionKg, "kg")} in LEO each${result.haul !== null && result.haul.landingKg.some((kg) => kg > 0) ? ", less what a refuelled lander brings down" : ""}.`
               : `Charged its mass share: ${formatQtyProse(campaign.leoMassPerLandedKg, "kg", 4)} of LEO mass per kg landed.`}
           </small>
         </div>
@@ -202,8 +203,8 @@ export function CampaignPanel(): React.JSX.Element {
 
         <p className="panel-caption">
           Both sides are mass in low Earth orbit. Spent is {dedicated ? "one full stack per infrastructure lander" : "the plant's share of each lander"},
-          plus spares at {formatQtyProse(campaign.leoMassPerLandedKg, "kg/kg", 4)} per kg landed. Saved is{" "}
-          {refuel === null ? "product delivered" : "the product the refuelled lander burns"} × gear ratio {params.gearRatio}.{" "}
+          plus spares at {formatQtyProse(campaign.leoMassPerLandedKg, "kg/kg", 4)} per kg landed{result.haul === null ? "" : ", less where a refuelled lander brings them down"}. Saved is{" "}
+          {refuel === null ? (result.haul === null ? "product delivered" : "product delivered, less what hauling burns,") : "the product the refuelled lander burns"} × gear ratio {params.gearRatio}.{" "}
           {ramps
             ? `The plant's ${trains} production trains start in ${startWaves} steps as they land, the first on day ${Math.round(campaign.firstProductDay)} and the last on day ${Math.round(campaign.fullProductionDay)}. The ${Math.round(campaign.sharedMassFraction * 100)}% of the plant that every train needs lands first: the digging fleet${result.power.architecture === "nuclear" ? ", the reactor and its radiator," : ""} and anything else they share. Together they average`
             : `Production starts on day ${Math.round(campaign.firstProductDay)}, after the last landing and ${
@@ -248,7 +249,7 @@ export function CampaignPanel(): React.JSX.Element {
           )}
           <div>LANDED IN TOTAL <b className="num">{formatQtyText(campaign.landedMassKg, "kg")}</b></div>
           <div>PRODUCT <b className="num">{formatQtyText(campaign.cumulativeProductKg, "kg")}</b></div>
-          {refuel !== null && <div>BURNED BY THE LANDER <b className="num">{formatQtyText(campaign.cumulativeUsedKg, "kg")}</b></div>}
+          {refuel !== null && <div>{result.haul === null ? "BURNED BY THE LANDER" : "BURNED ON SORTIES"} <b className="num">{formatQtyText(campaign.cumulativeUsedKg, "kg")}</b></div>}
           <div>LEO SPENT / SAVED <b className="num">{formatQtyText(campaign.leoMassSpentKg, "kg")} / {formatQtyText(campaign.leoMassSavedKg, "kg")}</b></div>
         </div>
 
@@ -267,6 +268,7 @@ export function CampaignPanel(): React.JSX.Element {
           />
         </div>
       </div>
+      {result.haul !== null && result.haul.cargoKg > 0 && <HauledCargo haul={result.haul} />}
       {refuel !== null && <RefuelDemand refuel={refuel} />}
     </>
   );

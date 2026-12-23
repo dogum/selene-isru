@@ -3,6 +3,7 @@ export type SiteMode = "equatorial" | "polar" | "ridge";
 export type PowerArchitecture = "solar" | "nuclear";
 export type PowerStrategy = "auto" | PowerArchitecture;
 export type DeploymentManifest = "dedicated" | "shared";
+export type DeliveryLander = "expendable" | "refuelled";
 export type PolarProduct = "water" | "propellant";
 /** The whole plant on the crater floor, or the mine there and the processing plant on the ridge. */
 export type PolarLayout = "crater" | "ridge";
@@ -538,6 +539,7 @@ export interface SimParams {
   /** [1/yr] */
   sparesFracPerYear: number;
   deploymentManifest: DeploymentManifest;
+  deliveryLander: DeliveryLander;
   sitePrepTiming: SitePrepTiming;
   /** [1] */
   nLandingZones: number;
@@ -676,11 +678,11 @@ export interface CampaignResult {
   campaignEndDay: number;
   /** average product delivered at full output, after downtime: O2, water, propellant, or the Sabatier products [kg/day] */
   deliveredKgPerDay: number;
-  /** delivered product that a demand uses at full output, which the ledger credits; all of it when there is no demand [kg/day] */
+  /** delivered product that a demand uses at full output, which the ledger credits; without a demand, all that hauling spares leaves [kg/day] */
   usedKgPerDay: number;
   /** days between the demand's sorties, which the ledger credits one at a time; null without a demand [day] */
   sortieIntervalDays: number | null;
-  /** spares landed per year of operation [kg/yr] */
+  /** spares landed per year of operation, for the plant and any delivery lander of its own [kg/yr] */
   resupplyKgPerYear: number;
   /** imported process feed (Sabatier CO2) landed per year of operation [kg/yr] */
   feedKgPerYear: number;
@@ -701,6 +703,46 @@ export interface CampaignResult {
   /** when cumulative saved first reaches spent, on a sortie day with a demand [day]; null if output never outpaces spares and feed */
   paybackDays: number | null;
   paysBackInCampaign: boolean;
+}
+
+/** When the refuelled lander hauls, and how much. */
+export interface HaulPlan {
+  /** share of the spares and imported feed it lands, once it lands them [1] */
+  supplyShare: number;
+  /** days of full output before it lands any spares: 0, or up to the first sortie after full output when a demand comes first [day] */
+  supplyFromOutputDays: number;
+  /** the first plant landing after production starts, counted from 0 */
+  firstLanding: number;
+  /** plant cargo it lands at that landing and each one after [kg] */
+  landingKg: number[];
+}
+
+/** Delivery by a reusable lander refuelled at the plant, instead of landers used once. */
+export interface HaulResult extends HaulPlan {
+  /** launch mass per kg delivered to the staging orbit [kg in LEO/kg] */
+  orbitLeoPerKg: number;
+  /** launch mass per kg of net cargo landed; compare `leoMassPerLandedKg` [kg in LEO/kg] */
+  leoPerLandedKg: number;
+  /** cargo each flight lands, after hydrogen from Earth for the next one [kg] */
+  netCargoKg: number;
+  /** [kg] */
+  propellantPerFlightKg: number;
+  /** hydrogen from Earth per flight; 0 when the plant makes it [kg] */
+  earthFuelPerFlightKg: number;
+  /** the plant's product burned per kg of net cargo [kg/kg] */
+  productPerCargoKg: number;
+  /** launch mass each kg of the plant's product saves by hauling; compare `gearRatio` [kg in LEO/kg] */
+  leoSavedPerProductKg: number;
+  /** sending the lander itself; 0 when a demand already has one, or nothing is hauled [kg in LEO] */
+  landerLeoKg: number;
+  /** plant, spares, and feed it lands over the campaign [kg] */
+  cargoKg: number;
+  /** flights that takes; a mass share, so not whole [1] */
+  flights: number;
+  /** the plant's product those flights burn [kg] */
+  productBurnedKg: number;
+  /** net LEO mass against the same campaign on expendable landers; negative when it loses [kg in LEO] */
+  netLeoGainKg: number;
 }
 
 /** Hydrogen reduction of ilmenite; energies per kg O2. */
@@ -1036,6 +1078,8 @@ export interface SimResult {
   campaign: CampaignResult;
   /** null unless a refuelling demand is set and the plant makes oxygen or LOX/LH2 */
   refuel: RefuelResult | null;
+  /** the refuelled delivery lander; null when landers are used once, or it cannot help */
+  haul: HaulResult | null;
   /** null unless the equatorial plant reduces ilmenite */
   ilmenite: IlmeniteResult | null;
   /** tankers and the mine's power link when the polar plant stands on the ridge; null otherwise */
