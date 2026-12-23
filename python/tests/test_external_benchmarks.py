@@ -21,6 +21,7 @@ from selene_isru import (
     landing_pad_design,
     landing_zone_geometry,
     reactor_earthwork_kg,
+    sortie_propellant_kg,
     line_efficiency,
     nuclear_mass_at_kwe,
     radiator_flux_w_per_m2,
@@ -815,3 +816,17 @@ def test_nasa_ridge_tankers_and_load_split_v043() -> None:
     assert plant["minePowerW"] / 1000 * margin == pytest.approx(expected["minePowerKW"], rel=0.03)
     ridge_w = plant["ridgePowerW"] - result["cryo"]["cryocoolerPowerW"]
     assert ridge_w / 1000 * margin == pytest.approx(expected["ridgePowerKW"], rel=0.02)
+
+
+def test_refuelled_lander_burns_what_nasa_surface_based_landers_do() -> None:
+    row = item("borowski-2020-surface-lander")
+    inputs, expected = row["inputs"], row["expected"]
+    flight = {key: inputs[key] for key in ("IspReusable", "dvDescent", "dvAscent", "mixtureRatio")}
+
+    def load(dry: float, up: float, down: float) -> float:
+        return sortie_propellant_kg({**DEFAULTS, **flight, "MdryReusable": dry, "McargoUp": up, "McargoDown": down})["totalKg"]
+
+    tanker = load(inputs["tankerDryKg"], inputs["tankerUpKg"], inputs["tankerDownKg"])
+    assert tanker == pytest.approx(expected["tankerPropellantKg"], rel=0.035)
+    cargo_lander = load(inputs["cargoLanderDryKg"], 0, inputs["cargoLanderDownKg"])
+    assert cargo_lander == pytest.approx(expected["cargoLanderPropellantKg"], rel=0.16)

@@ -184,13 +184,14 @@ stays out. Later notes correct earlier ones.
 | v0.42 | A Brayton converter built once, run cooler, and a radiator in two parts | [read](docs/model-brayton-design-point-v042.md) |
 | v0.43 | A polar plant on the sunlit ridge, fed by water tankers | [read](docs/model-ridge-tankers-v043.md) |
 | v0.44 | Production that starts as the plant lands, train by train | [read](docs/model-production-trains-v044.md) |
+| v0.45 | Spares and later cargo hauled down from orbit on the plant's own propellant | [read](docs/model-refuelled-delivery-v045.md) |
 
 </details>
 
 ## How far to trust it
 
 - **Two implementations.** The TypeScript engine the app runs and an independent
-  Python mirror agree on every number to 1 part in 10⁹, across 249 test cases.
+  Python mirror agree on every number to 1 part in 10⁹, across 253 test cases.
   CI regenerates them on every push.
 - **Conservation.** Mass and energy ledgers must close.
 - **Outside checks.** Results are compared with published NASA and industry
@@ -201,7 +202,7 @@ stays out. Later notes correct earlier ones.
   study's and its solar option 1.9 times heavier
   ([why](docs/model-moon-base-v038.md)). Tests pin misses like that one so they
   cannot drift unnoticed.
-- **Not every input has a source.** 82 of the 280 are design assumptions.
+- **Not every input has a source.** 81 of the 281 are design assumptions.
   The default plant's reactor now follows a published study, but of a reactor
   nobody has built at that size. Treat its results as comparisons between
   designs, not predictions.

@@ -5,6 +5,7 @@ import {
   groupsForSite,
   isChangedFromDefault,
   isModeChanged,
+  makesLanderPropellant,
   matchesModeQuery,
   matchesParamQuery,
   railModeParamsForGroup,
@@ -53,18 +54,18 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
 
-  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower } = params;
+  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, deliveryLander } = params;
   // Custom Site plans the MRE plant and the crater plant only, so its rail has no process or layout switch.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
   const groups = useMemo(() => {
-    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower };
+    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, deliveryLander };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
       .filter((group) => !(customWorkspace && (group.id === "oxygen-process" || group.id === "layout")))
       .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams) }));
-  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, customWorkspace, streamKey]);
+  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, deliveryLander, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.
@@ -210,6 +211,7 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
   const site = useStore((s) => s.params.site);
   const result = useStore((s) => s.result);
   const enableSabatier = useStore((s) => s.params.enableSabatier);
+  const refuelsLanders = useStore((s) => makesLanderPropellant(s.params));
   const setParam = useStore((s) => s.setParam);
   const flyTo = useStore((s) => s.flyTo);
 
@@ -262,7 +264,12 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
           {group.id === "cryo" && (showMode("storageStream") || showMode("cryoControlMode")) && (
             <StorageModeControls stream={showMode("storageStream")} heat={showMode("cryoControlMode")} />
           )}
-          {group.id === "campaign" && showMode("deploymentManifest") && <CampaignModeControls />}
+          {group.id === "campaign" && (showMode("deploymentManifest") || showMode("deliveryLander")) && (
+            <CampaignModeControls
+              manifest={showMode("deploymentManifest")}
+              delivery={showMode("deliveryLander") && refuelsLanders}
+            />
+          )}
           {group.id === "site-prep" && (showMode("sitePrepTiming") || showMode("padMethod")) && (
             <SitePrepControls timing={showMode("sitePrepTiming")} pad={showMode("padMethod")} />
           )}
@@ -540,19 +547,31 @@ function PlantLayoutControls({ layout: showLayout, mine: showMine }: { layout: b
   );
 }
 
-function CampaignModeControls(): React.JSX.Element {
+function CampaignModeControls({ manifest: showManifest, delivery: showDelivery }: { manifest: boolean; delivery: boolean }): React.JSX.Element {
   const manifest = useStore((s) => s.params.deploymentManifest);
+  const delivery = useStore((s) => s.params.deliveryLander);
   const setParam = useStore((s) => s.setParam);
 
   return (
     <div className="rail-mode-grid">
-      <label>
+      {showManifest && <label>
         <span>DEPLOYMENT LANDERS</span>
         <select value={manifest} onChange={(event) => setParam("deploymentManifest", event.target.value as typeof manifest)}>
           <option value="dedicated">DEDICATED (WHOLE LANDERS)</option>
           <option value="shared">SHARED (MASS SHARE)</option>
         </select>
-      </label>
+      </label>}
+      {showDelivery && <label>
+        <span>CARGO AFTER THE FIRST PRODUCT</span>
+        <select value={delivery} onChange={(event) => setParam("deliveryLander", event.target.value as typeof delivery)}>
+          <option value="expendable">LANDERS USED ONCE</option>
+          <option value="refuelled">LANDER REFUELLED HERE</option>
+        </select>
+      </label>}
+      {showDelivery && delivery === "refuelled" && <p className="rail-mode-note">
+        Spares and later landings wait in orbit for a reusable lander that burns the plant&apos;s own propellant. The lander&apos;s
+        inputs are under Reusable lander.
+      </p>}
     </div>
   );
 }

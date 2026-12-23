@@ -46,7 +46,11 @@ const dist = fileURLToPath(new URL("../dist", import.meta.url));
 // 288 -> 304 KiB (v0.43 ridge plant): the polar plant on a sunlit ridge, its
 // water tankers, and three ways to power the mine below, with eighteen
 // sourced inputs and constants. Still zero runtime dependencies.
-const limitBytes = 304 * 1024;
+// 304 -> 320 KiB (v0.44-v0.45 campaign): production trains that start as they
+// land, and cargo hauled down from orbit on the plant's own propellant, both
+// carried through the ledger, its timeline, and the refuelling sorties. Still
+// zero runtime dependencies.
+const limitBytes = 320 * 1024;
 
 function jsSize(dir) {
   let total = 0;

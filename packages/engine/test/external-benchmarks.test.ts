@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, terrainClearKm } from "../src/index";
+import { beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, sortiePropellantKg, terrainClearKm } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -879,6 +879,22 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const grindingKJPerKg = (10 * 20.41 * (1 / Math.sqrt(100) - 1 / Math.sqrt(100_000)) * 3.6);
     expectRelative2(grindingKJPerKg, item.expected as number, 0.01);
     expect(grindingKJPerKg * 1000).toBeLessThan(DEFAULTS.eIlmComminution);
+  });
+
+  test("a lander refuelled at the plant burns what NASA's surface-based landers do", () => {
+    const item = benchmark("borowski-2020-surface-lander");
+    const { tankerDryKg, tankerUpKg, tankerDownKg, cargoLanderDryKg, cargoLanderDownKg, ...flight } = item.inputs!;
+    const expected = item.expected as Record<string, number>;
+    const load = (MdryReusable: number, McargoUp: number, McargoDown: number): number =>
+      sortiePropellantKg({ ...DEFAULTS, ...flight, MdryReusable, McargoUp, McargoDown }).totalKg;
+    const tanker = load(tankerDryKg!, tankerUpKg!, tankerDownKg!);
+    expectRelative2(tanker, expected.tankerPropellantKg!, 0.035);
+    expect(tanker).toBeLessThan(expected.tankerPropellantKg!);
+    const cargoLander = load(cargoLanderDryKg!, 0, cargoLanderDownKg!);
+    expectRelative2(cargoLander, expected.cargoLanderPropellantKg!, 0.16);
+    expect(cargoLander).toBeLessThan(expected.cargoLanderPropellantKg!);
+    // The study's 6 kg in LEO per kg landed is the default gear ratio.
+    expect(DEFAULTS.gearRatio).toBe(expected.leoKgPerLandedKg);
   });
 
   test("open benchmarks remain visibly unresolved", () => {

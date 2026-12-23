@@ -2753,7 +2753,7 @@ export const PARAM_META = {
     "kind": "parameter",
     "group": "logistics",
     "description": "Earth launch mass saved per kg product",
-    "source": "spec"
+    "source": "Borowski et al. 2020 (NTRS 20200002038), about 6 kg in LEO per kg landed with LO2/LH2 rockets"
   },
   "landingsPerYear": {
     "value": 3,
@@ -3588,6 +3588,14 @@ export const PARAM_META = {
     "group": "campaign",
     "description": "Production trains started as they land",
     "source": "Linne et al. 2019 (NTRS 20190029197), oxygen plant of self-contained modules sharing one power system"
+  },
+  "deliveryLander": {
+    "value": "expendable",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "campaign",
+    "description": "How cargo lands once the plant is running",
+    "source": "Borowski et al. 2020 (NTRS 20200002038), surface-based landers refuelled with lunar propellant bring cargo down from orbit"
   }
 } as const satisfies Record<keyof SimParams, ParamMeta>;
 
@@ -3871,5 +3879,6 @@ export const DEFAULTS = {
   "PTankerW": 365,
   "kPmadKgPerKw": 10,
   "castDeltaT": 30,
-  "nPlantTrains": 1
+  "nPlantTrains": 1,
+  "deliveryLander": "expendable"
 } as const satisfies SimParams;

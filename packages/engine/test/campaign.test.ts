@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { campaignAt, campaignTimeline, normalizeParams, PHYSICAL_CONSTANTS, refuelTimeline, simulate } from "../src/index";
+import { campaignAt, campaignTimeline, DEFAULTS, normalizeParams, PHYSICAL_CONSTANTS, refuelTimeline, simulate } from "../src/index";
 import type { SimParams } from "../src/types";
 
 function run(input: Partial<SimParams>): { params: SimParams; result: ReturnType<typeof simulate> } {
@@ -268,6 +268,133 @@ describe("campaign ledger behaviour", () => {
     expect(campaign.paybackDays).toBeNull();
     expect(campaign.returnRatio).toBe(0);
     expect(campaignTimeline(params, result).every((point) => point.leoMassSpentKg === 0 && point.productKg === 0)).toBe(true);
+  });
+});
+
+describe("cargo on lunar propellant (v0.45)", () => {
+  const HAULED: Array<[string, Partial<SimParams>]> = [
+    ["spares alone", {}],
+    ["later landings of a train plant", { site: "ridge", landerPayloadKg: 12000, nPlantTrains: 8 }],
+    ["more cargo than it has product for", { site: "ridge", landerPayloadKg: 12000, nPlantTrains: 8, landingsPerYear: 12, commissioningDays: 5, targetKgPerDay: 400 }],
+    ["shared landers", { equatorialProcess: "ilmenite", landerPayloadKg: 12000, nPlantTrains: 8, deploymentManifest: "shared" }],
+    ["one crew sortie a year", { site: "ridge", landerPayloadKg: 12000, nPlantTrains: 8, refuelDemand: "lander", sortiesPerYear: 1 }],
+    ["crew sorties that take most of it", { site: "ridge", landerPayloadKg: 12000, nPlantTrains: 8, refuelDemand: "lander", sortiesPerYear: 8.5 }],
+    ["both propellants", { site: "polar", polarProduct: "propellant", landerPayloadKg: 12000, nPlantTrains: 8, refuelDemand: "lander", sortiesPerYear: 2 }]
+  ];
+  const hauled = (input: Partial<SimParams>) => run({ ...input, deliveryLander: "refuelled" });
+
+  test.each(HAULED)("%s: an hour-by-hour count never burns product the plant has not made", (_name, input) => {
+    const { params, result } = hauled(input);
+    const { campaign, refuel, logistics } = result;
+    const haul = result.haul!;
+    const running = (t: number): number => campaign.trainStartDays.filter((start) => start <= t).length / params.nPlantTrains;
+    const STEP = 1 / 24;
+    const share = (component: number): number => component / (params.mixtureRatio + 1);
+    const makesHydrogen = haul.earthFuelPerFlightKg === 0;
+    // Oxygen, then hydrogen; without a demand the ledger counts one product.
+    const o2PerKg = refuel === null ? haul.productPerCargoKg : share(params.mixtureRatio) * (haul.propellantPerFlightKg / haul.netCargoKg);
+    const h2PerKg = refuel === null || !makesHydrogen ? 0 : share(1) * (haul.propellantPerFlightKg / haul.netCargoKg);
+    const rate = refuel === null ? [campaign.deliveredKgPerDay, 0] : [refuel.supplyO2KgPerDay, refuel.supplyH2KgPerDay];
+    const store = [0, 0];
+    const sinceSortie = [0, 0];
+    const suppliesPerDay = (campaign.resupplyKgPerYear + campaign.feedKgPerYear) / 365;
+    let outputDays = 0;
+    let cargoKg = 0;
+    let suppliesLeoKg = 0;
+    let landing = haul.firstLanding;
+    let nextSortie = 1;
+    let lowest = 0;
+    const burn = (kg: number): void => {
+      store[0]! -= kg * o2PerKg;
+      store[1]! -= kg * h2PerKg;
+      cargoKg += kg;
+      lowest = Math.min(lowest, ...store);
+    };
+    for (let hour = 0; ; hour += 1) {
+      const t = campaign.firstProductDay + (hour + 1) * STEP;
+      if (t > campaign.campaignEndDay + 1e-6) break;
+      const made = running(t - STEP / 2) * STEP;
+      outputDays += made;
+      for (const k of [0, 1]) {
+        store[k]! += rate[k]! * made;
+        sinceSortie[k]! += rate[k]! * made;
+      }
+      const suppliesHauled = outputDays > haul.supplyFromOutputDays ? haul.supplyShare * suppliesPerDay * made : 0;
+      burn(suppliesHauled);
+      suppliesLeoKg += campaign.leoMassPerLandedKg * (suppliesPerDay * made - suppliesHauled) + haul.leoPerLandedKg * suppliesHauled;
+      while (landing < logistics.nMissions && t >= (landing * 365) / params.landingsPerYear) {
+        burn(haul.landingKg[landing - haul.firstLanding]!);
+        landing += 1;
+      }
+      if (refuel !== null && t - campaign.firstProductDay >= nextSortie * campaign.sortieIntervalDays! - 1e-9) {
+        store[0]! -= Math.min(sinceSortie[0]!, refuel.demandO2KgPerDay * campaign.sortieIntervalDays!);
+        store[1]! -= Math.min(sinceSortie[1]!, refuel.demandFuelKgPerDay * campaign.sortieIntervalDays!);
+        sinceSortie.fill(0);
+        nextSortie += 1;
+        lowest = Math.min(lowest, ...store);
+      }
+    }
+    // An hour of output is the count's own resolution.
+    expect(lowest).toBeGreaterThan(-(campaign.deliveredKgPerDay / 24) * 2);
+    expectRel(haul.cargoKg, cargoKg, 2e-3);
+    const plantHauledKg = haul.landingKg.reduce((total, kg) => total + kg, 0);
+    const plantLeoKg =
+      params.deploymentManifest === "shared"
+        ? campaign.leoMassPerLandedKg * logistics.totalInfraMassKg
+        : logistics.nMissions * logistics.launchMassPerMissionKg;
+    expectRel(
+      campaign.leoMassSpentKg,
+      plantLeoKg - (campaign.leoMassPerLandedKg - haul.leoPerLandedKg) * plantHauledKg + haul.landerLeoKg + suppliesLeoKg,
+      1e-3
+    );
+    if (refuel === null) expectRel(campaign.cumulativeUsedKg, campaign.cumulativeProductKg - haul.productPerCargoKg * cargoKg, 1e-3);
+    const end = campaignAt(params, result, campaign.campaignEndDay);
+    expectRel(end.leoMassSpentKg, campaign.leoMassSpentKg, 1e-12);
+    expectRel(end.usedKg, campaign.cumulativeUsedKg, 1e-12);
+  });
+
+  test.each(HAULED)("%s: the gain is the difference from landers used once, and payback covers the spend", (_name, input) => {
+    const { params, result } = hauled(input);
+    const once = run(input).result;
+    expect(once.haul).toBeNull();
+    expectRel(result.haul!.netLeoGainKg, result.campaign.netLeoMassKg - once.campaign.netLeoMassKg, 1e-6);
+    // A demand's lander is there anyway and takes only what is spare, so hauling cannot lose.
+    if (result.refuel !== null) expect(result.haul!.netLeoGainKg).toBeGreaterThanOrEqual(0);
+    const { paybackDays, sortieIntervalDays, deploymentDays, firstProductDay } = result.campaign;
+    if (paybackDays === null || paybackDays > result.campaign.campaignEndDay) return;
+    const covered = (t: number): boolean => {
+      const point = campaignAt(params, result, t);
+      return point.leoMassSavedKg >= point.leoMassSpentKg * (1 - 1e-9);
+    };
+    expect(covered(paybackDays)).toBe(true);
+    const before = paybackDays - (sortieIntervalDays ?? 0.01);
+    if (before >= Math.max(deploymentDays, firstProductDay)) expect(covered(before)).toBe(false);
+  });
+
+  test("a saved kilogram of launch mass depends on what the plant makes, not on how much", () => {
+    const soil = hauled({}).result.haul!;
+    const ice = hauled({ site: "polar", polarProduct: "propellant" }).result.haul!;
+    // Without its own hydrogen, a soil plant's lander carries some down instead of cargo.
+    expect(soil.netCargoKg).toBeLessThan(DEFAULTS.McargoDown);
+    expect(ice.netCargoKg).toBe(DEFAULTS.McargoDown);
+    expect(ice.leoPerLandedKg).toBe(ice.orbitLeoPerKg);
+    expect(soil.leoSavedPerProductKg).toBeLessThan(ice.leoSavedPerProductKg);
+    expectRel(hauled({ targetKgPerDay: 5000 }).result.haul!.leoSavedPerProductKg, soil.leoSavedPerProductKg, 1e-12);
+  });
+
+  test("it stands aside where it cannot help", () => {
+    expect(hauled({ site: "polar" }).result.haul).toBeNull();
+    expect(hauled({ site: "polar", polarProduct: "propellant", enableSabatier: true }).result.haul).toBeNull();
+    const tooSmall = hauled({ McargoDown: 1000 }).result;
+    expect(tooSmall.haul).toBeNull();
+    expect(tooSmall.warnings.map((warning) => warning.id)).toContain("delivery-lander-no-gain");
+    expect(tooSmall.campaign).toEqual(run({ McargoDown: 1000 }).result.campaign);
+    const heavy = hauled({ McargoDown: 60_000 }).result;
+    expect(heavy.warnings.map((warning) => warning.id)).toContain("refuel-tank-exceeded");
+    // Nothing to haul: no lander is sent.
+    const nothing = hauled({ sparesFracPerYear: 0 }).result;
+    expect(nothing.haul!.landerLeoKg).toBe(0);
+    expect(nothing.haul!.netLeoGainKg).toBe(0);
   });
 });
 

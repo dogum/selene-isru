@@ -477,6 +477,11 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Every site · plants that need more than one lander, or a long overburden strip",
     defaultUncertainty: 0
   },
+  deliveryLander: {
+    maturity: "DESIGN ASSUMPTION",
+    validity: "Launch vehicles stop in the staging orbit, taking the landing's delta-v off the same stage, and a reusable lander brings cargo down on the plant's propellant. It hauls spares first, then each plant landing after the first product, as far as product made since the last one allows. Without a demand it is sent from Earth once and needs spares; with one, it uses only product the sorties leave over. No boil-off, reserves, wear-out, or wait in orbit.",
+    applicability: "Oxygen or propellant plants · cargo landed after the first product"
+  },
   plantAvailability: {
     rangeRationale: "Half to full uptime after commissioning.",
     validity: "A constant average derate on output for unplanned downtime. Separate from night-time power storage, which plant sizing already covers.",
@@ -485,7 +490,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   sparesFracPerYear: {
     rangeRationale: "No resupply up to 30% of plant mass each year; published ISRU logistics studies use 5% and 10%.",
-    validity: "Spares ride as a mass share of other cargo at the lander's LEO cost per landed kg. They do not add capacity or wear out on a schedule.",
+    validity: "Spares ride as a mass share of other cargo at the lander's LEO cost per landed kg. A refuelled delivery lander lands them for less, and needs spares of its own. They do not add capacity or wear out on a schedule.",
     applicability: "Every site · operations campaign",
     defaultUncertainty: 0.5
   },
@@ -498,25 +503,25 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   MdryReusable: {
     rangeRationale: "From a small cargo hopper to a large crewed lander; the default is the source's ACES-based stage, and Lockheed Martin's 2018 crewed concept is about 22 t.",
     validity: "Constant over the campaign; the same vehicle flies every sortie.",
-    applicability: "Oxygen or propellant plants · refuelling demand",
+    applicability: "Oxygen or propellant plants · refuelling demand or delivery lander",
     defaultUncertainty: 0.2
   },
   MtankReusable: {
     rangeRationale: "Small hopper to large tanker capacity around the source's 68 t ACES-based stage.",
     validity: "Only checked: a sortie that needs more raises a caution, and the demand is computed as if it fit.",
-    applicability: "Oxygen or propellant plants · refuelling demand",
+    applicability: "Oxygen or propellant plants · refuelling demand or delivery lander",
     defaultUncertainty: 0.1
   },
   IspReusable: {
     rangeRationale: "Down to 350 s for degraded or heavily throttled engines, up to RL10B-2-class hydrogen engines (about 465 s); the source uses 420 s.",
     validity: "Ideal rocket equation on both legs at this Isp. The demand always splits at the LOX/LH2 mixture ratio.",
-    applicability: "Oxygen or propellant plants · refuelling demand",
+    applicability: "Oxygen or propellant plants · refuelling demand or delivery lander",
     defaultUncertainty: 0.03
   },
   McargoDown: {
     rangeRationale: "Empty return up to 60 t; the source's crewed mission lands 30 t of cabin and equipment.",
-    validity: "Cargo is picked up in the staging orbit; delivering it there from Earth is outside this ledger.",
-    applicability: "Oxygen or propellant plants · refuelling demand",
+    validity: "Cargo is picked up in the staging orbit; delivering it there from Earth is outside the demand's ledger. For a refuelled delivery lander it is the load of each flight, including the hydrogen a soil plant needs from Earth.",
+    applicability: "Oxygen or propellant plants · refuelling demand or delivery lander",
     defaultUncertainty: 0.3
   },
   McargoUp: {
@@ -528,13 +533,13 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   dvDescent: {
     rangeRationale: "From low lunar orbit (about 2,050 m/s) through NRHO (about 2,700 m/s) to Constellation's global-access LLO (3,160 m/s).",
     validity: "Covers any orbit transfer and the landing; no losses beyond those already in the figure.",
-    applicability: "Oxygen or propellant plants · refuelling demand",
+    applicability: "Oxygen or propellant plants · refuelling demand or delivery lander",
     defaultUncertainty: 0.05
   },
   dvAscent: {
     rangeRationale: "From low lunar orbit (about 1,860 m/s) to NRHO (about 2,700 m/s).",
     validity: "Covers the climb and any orbit transfer; the lander carries the propellant for its return.",
-    applicability: "Oxygen or propellant plants · refuelling demand",
+    applicability: "Oxygen or propellant plants · refuelling demand or delivery lander",
     defaultUncertainty: 0.05
   },
   rhoReg: {

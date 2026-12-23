@@ -61,7 +61,7 @@ describe("phase 2 dynamics parity", () => {
     expect(dynamics.seed).toBe(42);
     expect(dynamics.timeseries).toHaveLength(4);
     expect(dynamics.uncertainty).toHaveLength(2);
-    expect(dynamics.campaign).toHaveLength(3);
+    expect(dynamics.campaign).toHaveLength(5);
     expect(dynamics.refuel).toHaveLength(3);
     expect(dynamics.sizing).toHaveLength(11);
   });

@@ -8,7 +8,7 @@ import {
   simulate,
   reducesIlmenite
 } from "@selene-isru/engine";
-import type { CampaignResult, IlmeniteResult, ParamMeta, RefuelResult, SimParams, UncertaintySpec } from "@selene-isru/engine";
+import type { CampaignResult, HaulResult, IlmeniteResult, ParamMeta, RefuelResult, SimParams, UncertaintySpec } from "@selene-isru/engine";
 import { evidenceForParam } from "../controls/evidence";
 import type { StudyScenario } from "../state/store";
 import { formatInputValue, formatQtyText } from "../lib/format";
@@ -343,6 +343,16 @@ const REFUEL_COLUMNS: Array<keyof RefuelResult> = [
   "earthPropellantKgPerYear"
 ];
 
+/** Cargo hauled on the plant's propellant; empty on landers used once. */
+const HAUL_COLUMNS: Array<Exclude<keyof HaulResult, "landingKg">> = [
+  "leoPerLandedKg",
+  "leoSavedPerProductKg",
+  "cargoKg",
+  "flights",
+  "productBurnedKg",
+  "netLeoGainKg"
+];
+
 /** Ilmenite reduction fields; empty for MRE and polar cases. Energies are per kg of oxygen. */
 const ILMENITE_COLUMNS: Array<keyof IlmeniteResult> = [
   "soilPerKgO2",
@@ -412,6 +422,10 @@ export function scenariosCsv(scenarios: StudyScenario[], exportedAt: Date = new 
     ...REFUEL_COLUMNS.map((key) => ({
       header: `refuel.${key}`,
       value: (row: CsvCaseRow) => row.result.refuel?.[key] ?? ""
+    })),
+    ...HAUL_COLUMNS.map((key) => ({
+      header: `haul.${key}`,
+      value: (row: CsvCaseRow) => row.result.haul?.[key] ?? ""
     })),
     ...ILMENITE_COLUMNS.map((key) => ({
       header: `ilmenite.${key}`,

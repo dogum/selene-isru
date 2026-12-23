@@ -989,6 +989,31 @@
       "sourceUrl": "https://ntrs.nasa.gov/api/citations/20205007966/downloads/PolarWaterISRUstudy_Kleinhenz_final.pdf",
       "sourceLocator": "Sec. III-D and Table 2 (tanker payload ratio 1.5, growth and structure margins), Fig. 8 (two tankers, 1,833 kg measured on the log axis; the text gives 1.8 t), and the stated 46 kW at the ridge and 22 kW at the mine, both with a 20% power margin.",
       "modelSimplification": "Tanker mass is not fitted: it follows from the study's rules for the tank, battery, and platform. The mine's heater efficiency and auxiliary energy were calibrated to this study in v0.4, and the electrolysis and liquefaction power in v0.6 and v0.14, so the power split is a check on where each load sits, not on its size. Boil-off cooling of the stored reserve (5.8 kW) is left out of the ridge comparison: the study keeps no such reserve."
+    },
+    {
+      "id": "borowski-2020-surface-lander",
+      "kind": "comparison",
+      "quantity": "Propellant a surface-based reusable lander burns per round trip to low lunar orbit",
+      "inputs": {
+        "IspReusable": 450,
+        "dvDescent": 2115,
+        "dvAscent": 1985,
+        "mixtureRatio": 5.5,
+        "tankerDryKg": 10900,
+        "tankerUpKg": 30000,
+        "tankerDownKg": 5000,
+        "cargoLanderDryKg": 9400,
+        "cargoLanderDownKg": 5000
+      },
+      "expected": {
+        "tankerPropellantKg": 39900,
+        "cargoLanderPropellantKg": 22600,
+        "leoKgPerLandedKg": 6
+      },
+      "source": "Borowski, Ryan, McCurdy & Sauls 2020, Commercial and Human Settlement of the Moon and Cislunar Space, NASA Glenn Research Center",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20200002038",
+      "sourceLocator": "Table 7 and its footnotes (33.8 t LUNOX + 6.1 t LH2 per tanker flight; 19.1 t + 3.5 t per cargo lander flight; O/H 5.5, 450 s, 2.115 and 1.985 km/s), Table 2 lander masses (10.9 t dry; 8.6 t dry with 0.8 t of crew and suits, 5 t payload), and Sec. 2.0 (about 6 kg in LEO per kg landed with LO2/LH2 rockets)",
+      "modelSimplification": "The ideal rocket equation gives 3% less than the tanker's load and 15% less than the smaller crewed lander's. The study does not itemise the difference; it states propellant margins only for its orbital vehicles. The study's landers take on hydrogen in orbit, where this model lands it with the cargo."
     }
   ]
 }

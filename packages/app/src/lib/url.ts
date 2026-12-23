@@ -127,6 +127,10 @@ export function parseParams(query: string): Partial<SimParams> {
       if (raw === "dedicated" || raw === "shared") {
         patch[key] = raw;
       }
+    } else if (key === "deliveryLander") {
+      if (raw === "expendable" || raw === "refuelled") {
+        patch[key] = raw;
+      }
     } else if (key === "polarProfileMode") {
       if (raw === "scalar" || raw === "profile") {
         patch[key] = raw;

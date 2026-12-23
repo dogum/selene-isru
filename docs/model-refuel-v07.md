@@ -204,7 +204,8 @@ Screenshots: [campaign ledger](screenshots/refuel/refuel-crew-campaign.png),
 - **Propellant export.** A tanker lifting propellant to a depot as cargo would
   turn `McargoUp` into product and credit it at an in-orbit gear ratio.
 - **Delivery-lander reuse.** Refuelling the infrastructure landers themselves
-  would lower `M0leo` per landing after the first (v0.5 item).
+  would lower `M0leo` per landing after the first (v0.5 item). *(v0.45: done; see
+  [`model-refuelled-delivery-v045.md`](model-refuelled-delivery-v045.md).)*
 - **Vehicle losses.** Boil-off between sorties, reserves, and hover margins
   beyond the delta-v figures.
 - **Sizing to demand.** A control that sets the plant target from the demand
