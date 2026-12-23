@@ -241,9 +241,13 @@ Screenshot: [the gas cooler approach's evidence over the power panel](screenshot
   every case, as a fresh design would. A plant's converter is built for one
   point and runs off-design when its temperatures change; a design-point input
   would separate the two.
+  *(v0.42: `dTBraytonDerateK` does; see
+  [`model-brayton-design-point-v042.md`](model-brayton-design-point-v042.md).)*
 - **The gas cooler from its effectiveness.** The approach is one fitted
   temperature difference. A gas cooler sized by its effectiveness and mass would
   trade gas cooler mass against radiator area.
+  *(v0.42: sized by effectiveness; its mass stays in the conversion mass.)*
 - **Radiator areal mass with temperature.** The radiator now runs to 526 K at
   the defaults. NASA's heat-pipe radiators above about 400 K need different
   working fluids, which `kRadiatorKgPerM2` does not see.
+  *(v0.42: NASA's water heat pipes run to 556 K, so the mass stays flat to there.)*

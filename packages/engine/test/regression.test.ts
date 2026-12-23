@@ -47,6 +47,10 @@ function warningIds(result: { warnings: Array<{ id: string }> }): Set<string> {
 // v0.30 adds the converters at each end of the cable and makes AC the default form; the pinned
 // fission inputs below keep the lossless converters and the DC line they were written for.
 const PRE_V030_TRANSMISSION = {
+  // v0.42 charges the radiator as panels plus pumps and ducts, with Mason 2006's emissivity.
+  kRadiatorPanelKgPerM2: 3.87,
+  kHeatTransportKgPerKwt: 0,
+  epsRad: 0.85,
   // v0.41 charges the converters' radiators and the outpost's control power.
   kConverterRadiatorKgPerM2: 0,
   PControlKw: 0,
@@ -115,7 +119,7 @@ describe("regression anchors", () => {
     expect(result.logistics.plantMassThroughputDays).toBe(result.logistics.totalInfraMassKg / 1000);
     // v0.9 moved this from 60.4: the excavation fleet is sized on soil moved,
     // 8.5 t -> 108 kg.
-    expectRel(result.logistics.plantMassThroughputDays, 51.74, 0.001);  // v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(result.logistics.plantMassThroughputDays, 51.68, 0.001);  // v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     expectRel(shieldFullBalanceM(101325, 3000), 20.85, 0.005);
     expect(payloadPerMissionKg(DEFAULTS)).toBeGreaterThanOrEqual(95_000);
     expect(payloadPerMissionKg(DEFAULTS)).toBeLessThanOrEqual(107_000);
@@ -257,7 +261,7 @@ describe("regression anchors", () => {
     expect(equatorial.excavation.excavatorTripsPerDay).toBe(34);
     expect(equatorial.excavation.excavatorKgPerDay).toBe(2720);
     expect(equatorial.excavation.excavatorCount).toBe(2);
-    expectRel(equatorial.logistics.totalInfraMassKg / 1000, 51.74, 0.001);  // v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(equatorial.logistics.totalInfraMassKg / 1000, 51.68, 0.001);  // v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     // A small plant still lands a whole excavator.
     const small = simulate({ targetKgPerDay: 100 });
     expect(small.excavation.excavatorCount).toBe(1);
@@ -286,7 +290,7 @@ describe("regression anchors", () => {
     expectRel(plant / 1000, 13.23, 0.001);
     expectRel(sabatier.logistics.totalInfraMassKg / 1000, 55.49, 0.001);  // v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     // MRE and polar water plants do not move.
-    expectRel(simulate({}).logistics.totalInfraMassKg / 1000, 51.74, 0.001);  // v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(simulate({}).logistics.totalInfraMassKg / 1000, 51.68, 0.001);  // v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
   });
 
   test("the Stirling's fraction of Carnot never passes Carnot (v0.32)", () => {
@@ -301,11 +305,11 @@ describe("regression anchors", () => {
   test("a Stirling converter (v0.23)", () => {
     // New and deliberate: a Stirling converter at 0.59 of Carnot with its own conversion mass.
     // Brayton stays the default, and the default plant does not move.
-    expectRel(simulate({}).logistics.totalInfraMassKg / 1000, 51.74, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(simulate({}).logistics.totalInfraMassKg / 1000, 51.68, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     const lithium = simulate({ fissionConverter: "stirling", Tsource: 1050, Tsink: 500 });
     const sentW = lithium.energy.gridPowerW + lithium.power.cableLossW + lithium.power.converterLossW;
     expectRel(lithium.power.fissionThermalW / sentW, 1 / 0.321, 0.001);  // v0.32: Mason's 32.1%, the fraction of Carnot rising with Carnot
-    expectRel(lithium.power.radiatorM2, 1074, 0.002);  // v0.25: shield at its separation, cable to the outpost; v0.30: converters at each end of the cable, AC by default; v0.32: the fraction of Carnot rising with Carnot
+    expectRel(lithium.power.radiatorM2, 1062, 0.002);  // v0.25: shield at its separation, cable to the outpost; v0.30: converters at each end of the cable, AC by default; v0.32: the fraction of Carnot rising with Carnot
     expectRel(lithium.power.nuclearMassKg / 1000, 38.66, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass
     expectRel(lithium.logistics.totalInfraMassKg / 1000, 58.48, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.31: four power strings, each with its fixed mass
     expect(lithium.logistics.nMissions).toBe(1);
@@ -316,10 +320,10 @@ describe("regression anchors", () => {
     expect(warningIds(simulate({ fissionConverter: "stirling", Tsink: 650 }))).not.toContain("fission-no-net-work");
     // With a fixed fraction of Carnot the model's lightest Stirling radiator ran near 540 K behind a
     // 1,050 K hot end, against Mason's 500 K design. v0.32: a fraction that falls as the cold end warms
-    // moves it to near 480 K.
+    // moves it to near 480 K. v0.42: pumps and ducts charged by the waste heat move it to near 440 K.
     const at = (Tsink: number) => simulate({ fissionConverter: "stirling", Tsource: 1050, Tsink }).power.nuclearMassKg;
-    expect(at(480)).toBeLessThan(at(460));
-    expect(at(480)).toBeLessThan(at(500));
+    expect(at(440)).toBeLessThan(at(420));
+    expect(at(440)).toBeLessThan(at(460));
   });
 
   test("fission economy of scale (v0.22)", () => {
@@ -327,9 +331,9 @@ describe("regression anchors", () => {
     // (Mason 2001, Table 4), recalibrated so Mason 2001's surface marginal mass holds.
     expect(fissionScaleFactor(DEFAULTS, DEFAULTS.QscaleRefKwt)).toBe(1);
     const base = simulate({});
-    expectRel(base.power.nuclearMassKg / 1000, 31.91, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    expectRel(base.power.nuclearSpecificKgPerKw, 25.03, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default
-    expectRel(base.logistics.totalInfraMassKg / 1000, 51.74, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(base.power.nuclearMassKg / 1000, 31.86, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(base.power.nuclearSpecificKgPerKw, 25.00, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default
+    expectRel(base.logistics.totalInfraMassKg / 1000, 51.68, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     expect(base.logistics.nMissions).toBe(1);
     // The engine's fission mass is the curve the power chart draws.
     const kw = base.energy.gridPowerW / 1000;
@@ -338,14 +342,14 @@ describe("regression anchors", () => {
     const pCrit = base.power.pCritW / 1000;
     const beta = base.power.solarMassKg / kw;
     expectRel(beta * pCrit, nuclearMassAtKwe(DEFAULTS, pCrit), 1e-9);
-    expectRel(pCrit, 3.305, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    expectRel(pCrit, 3.287, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     // A 10 t/day plant gains most: 261.4 t of fission system becomes 245.5 t.
     const big = simulate({ targetKgPerDay: 10000 });
-    expectRel(big.power.nuclearMassKg / 1000, 259.5, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.31: four power strings, each with its fixed mass
+    expectRel(big.power.nuclearMassKg / 1000, 257.3, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.31: four power strings, each with its fixed mass
     expect(big.logistics.nMissions).toBe(6);
     // A linear scale (bFissionScale 1) with v0.21's masses is the v0.21 model
     // (since v0.24, with the v0.24 cycle and radiator).
-    expectRel(simulate(V021_FISSION).logistics.totalInfraMassKg / 1000, 49.30, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
+    expectRel(simulate(V021_FISSION).logistics.totalInfraMassKg / 1000, 46.62, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
   });
 
   test("the fission shield scales with power (v0.21)", () => {
@@ -358,9 +362,9 @@ describe("regression anchors", () => {
     // landed mass from 50.46 t, and the crossover from 2.077 kW.
     const base = simulate(V021_FISSION);
     expectRel(base.power.shieldMassKg / 1000, 4.699, 0.001);  // v0.25: shield at its separation, cable to the outpost
-    expectRel(base.power.nuclearMassKg / 1000, 29.48, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
-    expectRel(base.power.nuclearSpecificKgPerKw, 23.37, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power
-    expectRel(base.logistics.totalInfraMassKg / 1000, 49.30, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
+    expectRel(base.power.nuclearMassKg / 1000, 26.80, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
+    expectRel(base.power.nuclearSpecificKgPerKw, 20.76, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power
+    expectRel(base.logistics.totalInfraMassKg / 1000, 46.62, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
     expect(base.logistics.nMissions).toBe(1);
     // The crossover satisfies the scaled shield (and, since v0.25, the cable's fixed mass).
     const kw = base.power.pCritW / 1000;
@@ -370,7 +374,7 @@ describe("regression anchors", () => {
     // v0.27: the whole cable, designed for the crossover's power.
     const cable = cableMassKg(pinned, kw / lineEfficiency(pinned));
     expectRel(beta * kw, shield + cable + base.power.nuclearSpecificKgPerKw * kw, 1e-9);
-    expectRel(kw, 2.336, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    expectRel(kw, 2.329, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     // A fixed shield (nShield 0) is the v0.20 model's.
     expect(simulate({ ...V021_FISSION, nShield: 0 }).power.shieldMassKg).toBe(V021_FISSION.MshieldKg);
   });
@@ -452,8 +456,36 @@ describe("regression anchors", () => {
         .toBeGreaterThan(landed({ targetKgPerDay, fissionSiting: "buried", dSeparationKm: 0.1 }));
     }
     // It beats a surface reactor only at the largest plants.
-    expectRel(landed({ targetKgPerDay: 10000, fissionSiting: "berm", dSeparationKm: 0.2 }), 451.3, 0.001);
-    expectRel(landed({ targetKgPerDay: 10000, dSeparationKm: 0.85 }), 455.3, 0.001);
+    expectRel(landed({ targetKgPerDay: 10000, fissionSiting: "berm", dSeparationKm: 0.2 }), 449.2, 0.001);
+    expectRel(landed({ targetKgPerDay: 10000, dSeparationKm: 0.85 }), 453.1, 0.001);
+  });
+
+  test("a Brayton converter designed once, its gas cooler, and its radiator's plumbing (v0.42)", () => {
+    // New and deliberate: the gas cooler comes from its effectiveness, the radiator is panels plus pumps and
+    // ducts, and a reactor run below its converters' design temperature needs more of them.
+    const base = simulate({});
+    expect(base.power.converterOutputFraction).toBe(1);
+    expectRel(base.power.radiatorHotK, 521.2, 0.001);
+    expectRel(base.power.radiatorMassKg, 9140, 0.001);
+    expectRel(base.logistics.totalInfraMassKg / 1000, 51.68, 0.001);
+    // 100 K cooler: 74% of the power from each converter, and 7 t more to land. 250 K: 36%, and 34 t.
+    const cooler = simulate({ dTBraytonDerateK: 100 });
+    expectRel(cooler.power.converterOutputFraction, 0.7438, 0.001);
+    expectRel(cooler.logistics.totalInfraMassKg / 1000, 58.42, 0.001);
+    const cold = simulate({ dTBraytonDerateK: 250 });
+    expectRel(cold.power.converterOutputFraction, 0.3594, 0.001);
+    expectRel(cold.logistics.totalInfraMassKg / 1000, 85.88, 0.001);
+    expect(cold.logistics.nMissions).toBe(2);
+    expect(cold.energy.gridPowerW).toBe(base.energy.gridPowerW);
+    // Converters designed for the cooler reactor are lighter than converters run off their design.
+    expect(simulate({ Tsource: 900 }).power.nuclearMassKg).toBeLessThan(cold.power.nuclearMassKg);
+    // It is a Brayton's input only.
+    const stirling = { fissionConverter: "stirling" as const, Tsource: 1050, Tsink: 500 };
+    expect(simulate({ ...stirling, dTBraytonDerateK: 250 }).power).toEqual(simulate(stirling).power);
+    // Water heat pipes end near 556 K; a hotter radiator says so, and only when fission is the source.
+    expect(warningIds(base)).not.toContain("radiator-heat-pipes");
+    const te = { fissionConverter: "thermoelectric" as const, Tsource: 1250, Tsink: 750 };
+    expect(simulate(te).warnings.find((w) => w.id === "radiator-heat-pipes")?.severity).toBe("info");
   });
 
   test("a reactor behind terrain, and the converters' own cooling (v0.41)", () => {
@@ -461,24 +493,24 @@ describe("regression anchors", () => {
     // needs, and the converters at both ends of the cable pay for their radiators and control power.
     expect(DEFAULTS.fissionSiting).toBe("surface");
     const base = simulate({});
-    expectRel(base.power.converterRadiatorM2, 176.7, 0.001);
-    expectRel(base.power.converterRadiatorKg, 1803, 0.001);
+    expectRel(base.power.converterRadiatorM2, 174.7, 0.001);
+    expectRel(base.power.converterRadiatorKg, 1782, 0.001);
     expectRel(base.power.converterRadiatorKg, base.power.converterRadiatorM2 * DEFAULTS.kConverterRadiatorKgPerM2, 1e-12);
     // DC loses three times as much in its converters and now pays to cool them.
-    expectRel(simulate({ cableForm: "dc" }).power.converterRadiatorKg, 5837, 0.001);
+    expectRel(simulate({ cableForm: "dc" }).power.converterRadiatorKg, 5769, 0.001);
     const landed = (input: Partial<SimParams>) => simulate(input).logistics.totalInfraMassKg / 1000;
     const hidden = simulate({ fissionSiting: "terrain" });
     expectRel(hidden.power.terrainClearKm, 0.6801, 0.001);
     expectRel(hidden.power.shieldMassKg, DEFAULTS.MshieldTerrainKg * (hidden.power.fissionThermalW / 1000 / DEFAULTS.QshieldRefKwt) ** DEFAULTS.nShield, 1e-12);
     expect(hidden.power.reactorEarthworkKg).toBe(0);
-    expectRel(landed({ fissionSiting: "terrain" }), 49.82, 0.001);
+    expectRel(landed({ fissionSiting: "terrain" }), 49.77, 0.001);
     // At each siting's own best separation it is the lightest, except for a very large plant, whose reactor
     // needs more distance than its cable is worth.
-    expectRel(landed({ fissionSiting: "terrain", dSeparationKm: 0.7 }), 49.35, 0.001);
-    expectRel(landed({ fissionSiting: "buried", dSeparationKm: 0.1 }), 51.18, 0.001);
+    expectRel(landed({ fissionSiting: "terrain", dSeparationKm: 0.7 }), 49.29, 0.001);
+    expectRel(landed({ fissionSiting: "buried", dSeparationKm: 0.1 }), 51.13, 0.001);
     expectRel(landed({ site: "polar", fissionSiting: "terrain", dSeparationKm: 0.35 }), 21.40, 0.001);
     expectRel(landed({ site: "polar", dSeparationKm: 1.9 }), 22.55, 0.001);
-    expectRel(landed({ targetKgPerDay: 10000, fissionSiting: "buried", dSeparationKm: 0.1 }), 447.4, 0.001);
+    expectRel(landed({ targetKgPerDay: 10000, fissionSiting: "buried", dSeparationKm: 0.1 }), 445.3, 0.001);
     // Closer than the terrain alone allows, the crew still needs a shield, never more than a surface one.
     const near = simulate({ fissionSiting: "terrain", dSeparationKm: 0.3 });
     expect(warningIds(near).has("terrain-too-close")).toBe(true);
@@ -501,20 +533,20 @@ describe("regression anchors", () => {
     expect(powerStrings(DEFAULTS)).toEqual({ strings: 4, capacity: 1 });
     const base = simulate({});
     expect(base.power.stringFixedKg).toBe(4 * DEFAULTS.mStringBraytonKg);
-    expect(base.power.stringFixedKg).toBe(1048);  // v0.32: the string mass refit at Mason 2025's own efficiencies
-    expectRel(base.logistics.totalInfraMassKg / 1000, 51.74, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expect(base.power.stringFixedKg).toBe(1032);  // v0.32: the string mass refit at Mason 2025's own efficiencies; v0.42: and with the radiator's pumps and ducts
+    expectRel(base.logistics.totalInfraMassKg / 1000, 51.68, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit
     // Fewer, larger strings are lighter: two at 50%, and Mason 2006's single unit.
     expectRel(simulate({ powerStrings: "2x50" }).logistics.totalInfraMassKg / 1000, 51.21, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit
     expectRel(simulate({ powerStrings: "1x100" }).logistics.totalInfraMassKg / 1000, 50.95, 0.001);
     // Full redundancy doubles the installed conversion and radiator: 17 t at the default plant.
     const spare = simulate({ powerStrings: "2x100" });
     expectRel(spare.power.radiatorM2, 2 * simulate({ powerStrings: "2x50" }).power.radiatorM2, 1e-12);
-    expectRel(spare.logistics.totalInfraMassKg / 1000, 69.23, 0.001);
+    expectRel(spare.logistics.totalInfraMassKg / 1000, 68.34, 0.001);
     // A Stirling string carries less fixed mass than a Brayton's turbomachinery.
     expect(simulate({ fissionConverter: "stirling" }).power.stringFixedKg).toBe(4 * DEFAULTS.mStringStirlingKg);
     // The strings' fixed mass raises the solar/nuclear crossover.
-    expectRel(base.power.pCritW / 1000, 3.305, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
-    expectRel(simulate({ site: "polar" }).power.pCritW / 1000, 2.410, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    expectRel(base.power.pCritW / 1000, 3.287, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    expectRel(simulate({ site: "polar" }).power.pCritW / 1000, 2.397, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     // An unsupported layout resets to the default and says so.
     const reset = simulate({ powerStrings: "3x33" } as unknown as Partial<SimParams>);
     expect(reset.power.stringFixedKg).toBe(base.power.stringFixedKg);
@@ -546,11 +578,11 @@ describe("regression anchors", () => {
     expectRel(base.power.converterLossW / 1000, 60.75, 0.001);
     const sentW = (base.energy.gridPowerW + DEFAULTS.PControlKw * 1000) / lineEfficiency(DEFAULTS);
     expectRel(base.power.cableLossW + base.power.converterLossW, sentW - base.energy.gridPowerW, 1e-9);
-    expectRel(base.logistics.totalInfraMassKg / 1000, 51.74, 0.001);  // v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(base.logistics.totalInfraMassKg / 1000, 51.68, 0.001);  // v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     // DC now costs the default plant 2.7 t: its converters lose three times as much.
     const dc = simulate({ cableForm: "dc" });
     expectRel(dc.power.converterLossW / 1000, 196.7, 0.001);
-    expectRel(dc.logistics.totalInfraMassKg / 1000, 58.39, 0.001);  // v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(dc.logistics.totalInfraMassKg / 1000, 58.31, 0.001);  // v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     // The 1 kHz AC conductor is thicker than its 2.7 mm skin depth; it is noted, not charged.
     expectRel(base.power.cableRadiusToSkinDepth, 1.845, 0.001);
     expect(base.warnings.filter((w) => w.id === "cable-skin-effect").map((w) => w.severity)).toEqual(["info"]);
@@ -616,12 +648,12 @@ describe("regression anchors", () => {
       const carriedW = cableInputKw({ ...DEFAULTS, cableForm: form }, run.energy.gridPowerW / 1000 + DEFAULTS.PControlKw) * 1000;
       expectRel(run.power.cableLossW / carriedW, DEFAULTS.fCableLossPerKm * DEFAULTS.dSeparationKm, 1e-12);
     }
-    expectRel(ac.logistics.totalInfraMassKg / 1000, 51.74, 0.001);  // v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    expectRel(dc.logistics.totalInfraMassKg / 1000, 58.39, 0.001);  // v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(ac.logistics.totalInfraMassKg / 1000, 51.68, 0.001);  // v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(dc.logistics.totalInfraMassKg / 1000, 58.31, 0.001);  // v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     // The same peak voltage to ground means the same insulation thickness on both lines.
     const sentKw = (dc.energy.gridPowerW + dc.power.cableLossW) / 1000;
     expectRel(cableDesign({ ...DEFAULTS, cableForm: "ac" }, sentKw).insulationM, cableDesign({ ...DEFAULTS, cableForm: "dc" }, sentKw).insulationM, 1e-12);
-    expectRel(simulate({ targetKgPerDay: 10000 }).logistics.totalInfraMassKg / 1000, 455.5, 0.001);  // v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass
+    expectRel(simulate({ targetKgPerDay: 10000 }).logistics.totalInfraMassKg / 1000, 453.4, 0.001);  // v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass
     // An unsupported form resets to the default and says so.
     const reset = simulate({ cableForm: "hvdc" } as unknown as Partial<SimParams>);
     expect(reset.power.cableMassKg).toBe(ac.power.cableMassKg);
@@ -644,7 +676,7 @@ describe("regression anchors", () => {
     expectRel(design.jacketKgPerKm, 87.1, 0.001);  // v0.30: converters at each end of the cable, AC by default
     const designed = design.conductorKgPerKm + design.insulationKgPerKm + design.jacketKgPerKm;
     expectRel(base.power.cableMassKg, DEFAULTS.dSeparationKm * (DEFAULTS.kCableKgPerKm + designed), 1e-12);
-    expectRel(base.logistics.totalInfraMassKg / 1000, 58.39, 0.001);  // v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(base.logistics.totalInfraMassKg / 1000, 58.31, 0.001);  // v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     // Below the cap a small plant's cable runs at its own optimum.
     expect(cableDesign(dc, 40).voltageV).toBeLessThan(DEFAULTS.VCableMaxV);
     // The cap binds a megawatt plant: uncapped it would run near 18 kV; at v0.25's 3 kV it is 3.3 times heavier.
@@ -657,20 +689,20 @@ describe("regression anchors", () => {
   test("a buried fission reactor (v0.26)", () => {
     // New and deliberate: a buried reactor's shield is FSP 2008's 1,676 kg emplaced shield, grown with
     // heat and independent of separation. Surface siting stays the default, and the default plant does not move.
-    expectRel(simulate({}).logistics.totalInfraMassKg / 1000, 51.74, 0.001);  // v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(simulate({}).logistics.totalInfraMassKg / 1000, 51.68, 0.001);  // v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     const buried = { fissionSiting: "buried" as const, dSeparationKm: 0.1 };
     const base = simulate(buried);
     expectRel(base.power.shieldMassKg, 4763, 0.001);  // v0.30: converters at each end of the cable, AC by default
     expectRel(base.power.cableMassKg, 114.9, 0.002);  // v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default
     expectRel(base.power.cableLossW / 1000, 1.78, 0.01);  // v0.30: converters at each end of the cable, AC by default
-    expectRel(base.power.nuclearMassKg / 1000, 31.35, 0.001);  // v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    expectRel(base.logistics.totalInfraMassKg / 1000, 51.18, 0.001);  // v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(base.power.nuclearMassKg / 1000, 31.30, 0.001);  // v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(base.logistics.totalInfraMassKg / 1000, 51.13, 0.001);  // v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     // Separation no longer sizes the shield, so a buried reactor is lightest next to the outpost.
     const heatKw = base.power.fissionThermalW / 1000;
     expect(fissionShieldKg({ ...DEFAULTS, ...buried, dSeparationKm: 2 }, heatKw)).toBe(fissionShieldKg({ ...DEFAULTS, ...buried }, heatKw));
     expect(base.logistics.totalInfraMassKg).toBeLessThan(simulate({ ...buried, dSeparationKm: 0.5 }).logistics.totalInfraMassKg);
     // A 10 t/day plant saves most of its cable (20.7 t at v0.26's 3 kV; 3.7 t since v0.27).
-    expectRel(simulate({ ...buried, targetKgPerDay: 10000 }).logistics.totalInfraMassKg / 1000, 447.4, 0.001);  // v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass
+    expectRel(simulate({ ...buried, targetKgPerDay: 10000 }).logistics.totalInfraMassKg / 1000, 445.3, 0.001);  // v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass
     // An unsupported siting resets to the surface and says so.
     const reset = simulate({ fissionSiting: "underground" } as unknown as Partial<SimParams>);
     expect(reset.power.shieldMassKg).toBe(simulate({}).power.shieldMassKg);
@@ -688,8 +720,8 @@ describe("regression anchors", () => {
     const sentKw = cableInputKw(DEFAULTS, base.energy.gridPowerW / 1000 + DEFAULTS.PControlKw);
     expect(cableDesign(DEFAULTS, sentKw).voltageV).toBe(base.power.cableVoltageV);
     expectRel(base.power.cableLossW / (sentKw * 1000), 0.0167, 1e-12);
-    expectRel(base.power.nuclearMassKg / 1000, 31.91, 0.001);  // v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    expectRel(base.logistics.totalInfraMassKg / 1000, 51.74, 0.001);  // v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(base.power.nuclearMassKg / 1000, 31.86, 0.001);  // v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(base.logistics.totalInfraMassKg / 1000, 51.68, 0.001);  // v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     // Half the separation nearly doubles the shield; the cable halves.
     const near = simulate({ dSeparationKm: 0.5 }).power;
     expectRel(near.shieldMassKg / base.power.shieldMassKg, 2 ** 0.97, 0.005);
@@ -714,24 +746,27 @@ describe("regression anchors", () => {
     const held = braytonCycleAt(DEFAULTS, 2.0);
     expect(held.netWorkK / held.heatInK).toBeLessThan(cycle.netWorkK / cycle.heatInK);
     const span = radiatorTemperaturesK(DEFAULTS);
-    expectRel(span.coldK, 350, 1e-12);
-    expectRel(span.hotK, 526.0, 0.001);
+    expectRel(span.coldK, 394.556984252, 1e-12);
+    expectRel(span.hotK, 521.2, 0.001);
     const base = simulate({});
-    expectRel(base.power.radiatorEffectiveK, 419.9, 0.001);
-    expectRel(base.power.radiatorM2, 2787, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.30: converters at each end of the cable, AC by default
-    expectRel(base.power.radiatorMassKg / 1000, 10.787, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.30: converters at each end of the cable, AC by default
+    expectRel(base.power.radiatorEffectiveK, 449.3, 0.001);
+    expectRel(base.power.radiatorM2, 2032, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.30: converters at each end of the cable, AC by default
+    expectRel(base.power.radiatorMassKg / 1000, 9.140, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.30: converters at each end of the cable, AC by default
     const rejectedW =
       base.power.fissionThermalW - base.energy.gridPowerW - base.power.cableLossW - base.power.converterLossW;
     expectRel(base.power.radiatorM2 * radiatorFluxWPerM2(DEFAULTS), rejectedW, 1e-9);
     // The lightest radiator cold end, against Mason 2006's 400 K and 380 K.
     const at = (params: Partial<SimParams>) => simulate(params).power.nuclearMassKg;
     // v0.30: the refit's lighter reactor moves the optimum from near 414 K to near 420 K.
-    expect(at({ Tsink: 420 })).toBeLessThan(Math.min(at({ Tsink: 410 }), at({ Tsink: 430 })));
-    expect(at({ Tsource: 900, Tsink: 374 })).toBeLessThan(Math.min(at({ Tsource: 900, Tsink: 360 }), at({ Tsource: 900, Tsink: 390 })));
+    // v0.42: the gas cooler from its effectiveness runs the radiator warmer, and moves it to near 374 K;
+    // Mason's 400 K costs 1% more. With a 900 K reactor it is near 342 K.
+    expect(at({ Tsink: 374 })).toBeLessThan(Math.min(at({ Tsink: 360 }), at({ Tsink: 388 })));
+    expect(at({ Tsink: 400 }) / at({ Tsink: 374 })).toBeLessThan(1.015);
+    expect(at({ Tsource: 900, Tsink: 342 })).toBeLessThan(Math.min(at({ Tsource: 900, Tsink: 330 }), at({ Tsource: 900, Tsink: 355 })));
     // A Stirling radiator still sits at its cold end.
     expect(simulate({ fissionConverter: "stirling" }).power.radiatorEffectiveK).toBe(DEFAULTS.Tsink);
     // A radiator loop that reaches its environment cannot reject heat.
-    const cold = simulate({ Tsink: 300, dTGasCoolerK: 100 });
+    const cold = simulate({ Tenv: 400 });
     expect(cold.warnings.filter((w) => w.id === "radiator-temperature").map((w) => w.severity)).toEqual(["alarm"]);
   });
 
@@ -744,11 +779,11 @@ describe("regression anchors", () => {
     // the fission system from 30.63 t, and landed mass from 51.26 t. The design point holds.
     const base = simulate(V020_FISSION);
     expectRel(base.power.fissionThermalW / (base.energy.gridPowerW + base.power.cableLossW), 1 / 0.2630, 0.001);
-    expectRel(base.power.radiatorM2, 2634, 0.001);  // v0.25: shield at its separation, cable to the outpost
-    expectRel(base.power.radiatorMassKg / 1000, 10.194, 0.001);  // v0.25: shield at its separation, cable to the outpost
-    expectRel(base.power.nuclearSpecificKgPerKw, 27.22, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power
-    expectRel(base.power.nuclearMassKg / 1000, 30.42, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
-    expectRel(base.logistics.totalInfraMassKg / 1000, 50.25, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
+    expectRel(base.power.radiatorM2, 1942, 0.001);  // v0.25: shield at its separation, cable to the outpost
+    expectRel(base.power.radiatorMassKg / 1000, 7.515, 0.001);  // v0.25: shield at its separation, cable to the outpost
+    expectRel(base.power.nuclearSpecificKgPerKw, 24.62, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power
+    expectRel(base.power.nuclearMassKg / 1000, 27.74, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
+    expectRel(base.logistics.totalInfraMassKg / 1000, 47.57, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
     expect(base.logistics.nMissions).toBe(1);
     // v0.19's disclosed 570 K optimum belonged to the fixed fraction of Carnot;
     // v0.20 replaced it with the Brayton cycle (see the v0.20 test).
@@ -766,10 +801,11 @@ describe("regression anchors", () => {
     const at = (Tsink: number) => simulate({ ...V020_FISSION, Tsink }).power.nuclearMassKg;
     // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span: it moves to near 414 K, and a 570 K radiator
     // costs less than the 3 times v0.20 charged, since the radiator now runs warmer than its cold end.
-    expect(at(410)).toBeLessThan(at(400));
-    expect(at(410)).toBeLessThan(at(430));
-    expect(at(570)).toBeGreaterThan(1.8 * at(410));
-    expectRel(at(420) / 1000, 30.30, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
+    // v0.42: with the gas cooler from its effectiveness, near 390 K.
+    expect(at(390)).toBeLessThan(at(375));
+    expect(at(390)).toBeLessThan(at(405));
+    expect(at(570)).toBeGreaterThan(1.8 * at(390));
+    expectRel(at(420) / 1000, 28.06, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
     // Above about 600 K the default cycle makes no net work, and says so.
     // An alarm only when the plant runs on fission; with solar selected it is a caution.
     const dead = simulate({ ...V020_FISSION, Tsink: 650 });
@@ -796,7 +832,7 @@ describe("regression anchors", () => {
     // is still charged by its area.
     const cold = simulate({ ...V018_FISSION, Tsink: 400 });
     expect(cold.power.radiatorM2).toBeGreaterThan(base.power.radiatorM2);
-    expectRel(cold.power.radiatorMassKg, DEFAULTS.kRadiatorKgPerM2 * cold.power.radiatorM2, 1e-12);
+    expectRel(cold.power.radiatorMassKg, 3.87 * cold.power.radiatorM2, 1e-12);
   });
 
   test("the fission reactor is charged on its heat (v0.18)", () => {
@@ -816,7 +852,7 @@ describe("regression anchors", () => {
       const slope =
         V018_FISSION.kReactorKgPerKwt * (run.power.fissionThermalW / 1000) / kw +
         V018_FISSION.kConversionKgPerKwe * sentKw / kw +
-        DEFAULTS.kRadiatorKgPerM2 * run.power.radiatorM2 / kw;
+        3.87 * run.power.radiatorM2 / kw;
       expectRel(run.power.nuclearSpecificKgPerKw, slope, 1e-9);
     }
     // The 520 K optimum belonged to the fixed-fraction-of-Carnot efficiency; v0.20
@@ -952,7 +988,7 @@ describe("regression anchors", () => {
     expect(base.energy.secTotal_kWhPerKg).toBe(plant.energy.secTotal_kWhPerKg);
     expect(base.energy.maxAbsResidualW).toBeLessThan(1e-3);
     expect(base.energy.balances.map((balance) => balance.id)).toContain("supplemental-outpost");
-    expectRel(base.logistics.totalInfraMassKg / 1000, 52.47, 0.001);
+    expectRel(base.logistics.totalInfraMassKg / 1000, 52.41, 0.001);
     expectRel(base.campaign.paybackDays!, 240.9, 0.001);
     // Direct sun: no lasers or receivers to land.
     expect(base.power.beamHardwareKg).toBe(0);
@@ -1018,7 +1054,7 @@ describe("regression anchors", () => {
     const pilot = simulate({ ...clean, site: "polar", targetKgPerDay: 10 });
     expect(pilot.power.architecture).toBe("nuclear");
     expectRel(pilot.power.solarMassKg, 3233, 0.001);
-    expectRel(pilot.power.nuclearMassKg, 2813, 0.001);
+    expectRel(pilot.power.nuclearMassKg, 2799, 0.001);
     // A solar plant is told how many of NASA's beams it needs; its floor still gets its load.
     const beamed = simulate({ site: "polar", targetKgPerDay: 10, kLaserKgPerKw: 5 });
     expect(beamed.power.architecture).toBe("solar");

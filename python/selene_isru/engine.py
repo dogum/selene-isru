@@ -329,6 +329,8 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "converterRadiatorM2": power["converterRadiatorM2"],
             "converterRadiatorKg": power["converterRadiatorKg"],
             "terrainClearKm": power["terrainClearKm"],
+            "radiatorHotK": power["radiatorHotK"],
+            "converterOutputFraction": power["converterOutputFraction"],
             "cableVoltageV": power["cableVoltageV"],
             "cableRadiusToSkinDepth": power["cableRadiusToSkinDepth"],
             "reactorEarthworkKg": power["reactorEarthworkKg"],

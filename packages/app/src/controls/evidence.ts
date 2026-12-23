@@ -342,7 +342,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     maturity: "SIMPLIFIED CORRELATION",
     sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. III, power string number and size",
     rangeRationale: "From no fixed mass, a converter that scales down freely, to 2 t a string.",
-    validity: "The mass each Brayton string carries whatever its power: turbomachinery, recuperator and gas loop that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 12% against four 25% strings at its 40 kWe GC-Brayton design point, run at Mason's own 46.7 kWe gross from 230 kWt; not fitted, the same mass gives 4 x 50% and 2 x 100% +23% and +11%, against Mason's +18% and +7%. Four strings add 1.04 t to the default plant. With the Stirling's lighter strings it makes a Stirling lighter below 141 kWe, against Mason 2025's 90 kWe: the model's Stirling radiator, with no heat-pipe drop, is smaller than Mason's.",
+    validity: "The mass each Brayton string carries whatever its power: turbomachinery, recuperator and gas loop that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 12% against four 25% strings at its 40 kWe GC-Brayton design point, run at Mason's own 46.7 kWe gross from 230 kWt; not fitted, the same mass gives 4 x 50% and 2 x 100% +21% and +9%, against Mason's +18% and +7%. Four strings add 1.03 t to the default plant. With the Stirling's lighter strings it makes a Stirling lighter below 116 kWe, against Mason 2025's 90 kWe: the model's Stirling radiator, with no heat-pipe drop, is smaller than Mason's.",
     applicability: "Every site · nuclear architecture · Brayton",
     defaultUncertainty: 0.4
   },
@@ -350,13 +350,13 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     maturity: "SIMPLIFIED CORRELATION",
     sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. III, power string number and size",
     rangeRationale: "From no fixed mass to 2 t a string.",
-    validity: "The mass each Stirling string carries whatever its power: convertor housings and controllers that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 7% against four 25% strings at its 40 kWe HP-Stirling design point, run at Mason's own 50.4 kWe gross from 175 kWt; not fitted, 4 x 50% and 2 x 100% land at +32% and +25%, against Mason's +30% and +23%. A thermoelectric carries no string mass: its couples scale down without one. Lighter than a Brayton string, since free-piston convertors scale down better than turbomachinery.",
+    validity: "The mass each Stirling string carries whatever its power: convertor housings and controllers that do not shrink in proportion, and the string's radiator loop and power channel. Fitted so two 50% strings save Mason 2025's 7% against four 25% strings at its 40 kWe HP-Stirling design point, run at Mason's own 50.4 kWe gross from 175 kWt; not fitted, 4 x 50% and 2 x 100% land at +31% and +24%, against Mason's +30% and +23%. A thermoelectric carries no string mass: its couples scale down without one. Lighter than a Brayton string, since free-piston convertors scale down better than turbomachinery.",
     applicability: "Every site · nuclear architecture · Stirling",
     defaultUncertainty: 0.4
   },
   kConversionStirlingKgPerKwe: {
     rangeRationale: "From advanced convertors to small heavy units; NASA FSP's Stirling design carries 22.6 kg/kW of conversion and power management.",
-    validity: "Stirling convertors, power conditioning, and distribution per kW of electrical output, quoted at QscaleRefKwt and scaled by bStirlingScale. Set so the model's Stirling marginal mass from 100 to 500 kWe is Mason 2001's 36.2 kg/kWe at Mason 2006's 1,050/500 K Stirling design point; with the converters' radiators, charged on their own since v0.41, it matches FSP's own mass per gross kWe within 1%.",
+    validity: "Stirling convertors, power conditioning, and distribution per kW of electrical output, quoted at QscaleRefKwt and scaled by bStirlingScale. Set so the model's Stirling marginal mass from 100 to 500 kWe is Mason 2001's 36.2 kg/kWe at Mason 2006's 1,050/500 K Stirling design point; with the converters' radiators, charged on their own since v0.41, it comes 9% under FSP's own mass per gross kWe, since v0.42 also charges the radiator's pumps and ducts apart.",
     applicability: "Every site · nuclear architecture · Stirling",
     defaultUncertainty: 0.3
   },
@@ -675,16 +675,44 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   Tsink: {
     rangeRationale: "From a cold radiator near 300 K to 900 K; NASA's lunar studies put the Brayton cold end at 380–400 K and Stirling at 415–460 K.",
-    validity: "The converter cold end: the Brayton compressor inlet, or the Stirling cold end. The default is Mason 2006's minimum-mass Brayton design point, 400 K. Since v0.20 the Brayton cycle loses efficiency as its cold end warms; since v0.24, at its best pressure ratio, the model's own lightest radiator runs near 414 K (near 420 K since v0.30's refit), and with the default 1,150 K hot end the cycle makes no net work above about 625 K. Since v0.24 a Brayton radiator spans the gas cooler, from the recuperator exit down to this temperature, less the gas cooler approach (dTGasCoolerK); a Stirling radiator still sits at this temperature.",
+    validity: "The converter cold end: the Brayton compressor inlet, or the Stirling cold end. The default is Mason 2006's minimum-mass Brayton design point, 400 K. Since v0.20 the Brayton cycle loses efficiency as its cold end warms; since v0.24, at its best pressure ratio, the model's own lightest radiator ran near 414 K, and since v0.42 near 374 K, though 400 K costs only 1% more; with the default 1,150 K hot end the cycle makes no net work above about 625 K. A Brayton radiator spans the gas cooler, from near the recuperator exit down to just under this temperature; a Stirling radiator still sits at this temperature.",
     applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.1
   },
-  dTGasCoolerK: {
+  Tenv: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20080013229",
+    sourceSection: "Mason, Poston & Qualls 2008, System Concepts for Affordable Fission Surface Power (NASA/TM-2008-215166); Mason 2006 (NASA/TM-2006-214120)",
+    rangeRationale: "From deep space to the hot ground of a bad site; NASA's lunar studies use 221 to 318 K for vertical panels.",
+    validity: "The one temperature the fission, converter, and other radiators see all month. The default is NASA FSP's equatorial noon with a reflective sheet on the ground. Mason 2006 has 317 K without one, which costs the default plant 6.6 t. At a pole or by night it is lower.",
+    applicability: "Every site · radiators",
+    defaultUncertainty: 0.1
+  },
+  epsGasCooler: {
     maturity: "SIMPLIFIED CORRELATION",
-    rangeRationale: "From an ideal gas cooler, whose radiator loop runs at the gas temperature, to 100 K below it; compact space gas coolers run a few tens of kelvin.",
-    validity: "Fitted, not sourced: with the radiator spanning the gas cooler, a 48.6 K approach (rounded to 50 K) makes Mason 2006's 50 kWe Brayton radiator reject its 158.6 kWt over its 140 m^2 before margin, 1,133 W/m^2. The radiator loop then runs from 526 K down to 350 K behind the default cycle, an effective 420 K. The model's 50 kWe radiator comes to 126 m^2, since it rejects less heat than Mason's system. Brayton only: a Stirling radiator sits at the cold end.",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20050186896",
+    sourceSection: "Johnson & Mason 2005, Design and Off-Design Performance of 100 kWe-Class Brayton Power Conversion Systems (NASA/TM-2005-213626), Fig. 1; Barrett 2003 (NASA/TM-2003-212597)",
+    rangeRationale: "From a small 80% cooler to a nearly perfect one; two NASA Glenn 100 kWe designs both use 97%.",
+    validity: "Sets how far below the compressor inlet the radiator coolant must arrive: 5 K at the default, down to 395 K. A counterflow cooler with the coolant carrying the larger heat capacity flow. Its mass is inside the conversion mass and does not grow with its effectiveness, so raising it looks free here. Brayton only: a Stirling radiator sits at the cold end.",
     applicability: "Every site · nuclear architecture · Brayton",
-    defaultUncertainty: 0.3
+    defaultUncertainty: 0.02
+  },
+  crGasCooler: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20050186896",
+    sourceSection: "Johnson & Mason 2005, Design and Off-Design Performance of 100 kWe-Class Brayton Power Conversion Systems (NASA/TM-2005-213626), Fig. 1",
+    rangeRationale: "At 1 the coolant leaves as hot as the gas allows and the radiator is smallest; at 3 three times the flow is pumped and the radiator runs cooler.",
+    validity: "Sets how hot the coolant leaves the gas cooler, 521 K at the default. Pump power and pipe size do not change with it here. Brayton only.",
+    applicability: "Every site · nuclear architecture · Brayton",
+    defaultUncertainty: 0.1
+  },
+  dTBraytonDerateK: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20050186896",
+    sourceSection: "Johnson & Mason 2005, Design and Off-Design Performance of 100 kWe-Class Brayton Power Conversion Systems (NASA/TM-2005-213626), turbine inlet temperature sweep",
+    rangeRationale: "From converters run at the temperature they were built for to a reactor 300 K cooler.",
+    validity: "The converters are built for the hot side temperature and keep their speed, pressure ratio, and gas flow when the reactor runs cooler, to save its fuel cladding for example. Each then makes less power, so the plant lands more of them, with a larger reactor and radiator. At 250 K below, the model gives 28% of the design power from 76% of the heat for NASA's 100 kWe design; NASA's own maps give 25% from 70%. The model runs one steady state: it does not follow a plant whose reactor cools with age.",
+    applicability: "Every site · nuclear architecture · Brayton",
+    defaultUncertainty: 0.5
   },
   etaCompressor: {
     rangeRationale: "From a poor small radial compressor (0.6) to the best large turbomachinery (0.92); NASA's converter design used 84%.",
@@ -910,9 +938,21 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.5
   },
-  kRadiatorKgPerM2: {
-    rangeRationale: "Lunar fission radiator concepts span about 5–11 kg/m^2 per panel; NASA's 40 kWe design charges its whole heat-rejection subsystem at 3.9 kg per m^2 of radiating area, panels radiating from both faces.",
-    validity: "Charged per m^2 of radiating area, which the model sizes from the waste heat, the radiator temperature span, its environment, emissivity, and fin efficiency. Includes pumps, coolant loops, and deployment. Calibrated to NASA's 615 kg heat-rejection subsystem for 159 m^2 before its 10% area margin; a hotter radiator than that design's 380 K would need different heat pipes. Held constant with size: NASA's current design builds every radiator from one common 2 m by 2.5 m panel (Mason 2025), and Oleson 2022 scales radiator mass linearly with area, so a larger plant adds panels rather than lighter ones. Spare power strings carry their own radiators (v0.31).",
+  kRadiatorPanelKgPerM2: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20080013229",
+    sourceSection: "Mason, Poston & Qualls 2008 (NASA/TM-2008-215166), Table II; Siamidis et al. 2005 (NASA/TM-2005-213337)",
+    rangeRationale: "Bare lunar panels come to 1.9 kg per m² radiating (Siamidis 2006); 12 covers heavy metal radiators.",
+    validity: "Panels, heat pipes, and deployment per m² of radiating area, both faces counted, which the model sizes from the waste heat, the coolant's temperatures, the surroundings, emissivity, and fin efficiency. It is what NASA FSP's 615 kg leaves after pumps and ducts, over 159 m² before margin. With those it gives 853 kg for a second NASA radiator, against 854, not fitted. Water heat pipes serve coolant from about 370 to 556 K, so the figure holds over that span; a hotter radiator needs cesium or potassium, and a note says so. Larger plants add panels rather than lighter ones (Mason 2025; Oleson 2022). Spare power strings carry their own radiators.",
+    applicability: "Every site · nuclear architecture",
+    defaultUncertainty: 0.3
+  },
+  kHeatTransportKgPerKwt: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20070001076",
+    sourceSection: "Siamidis 2006, Heat Rejection Concepts for Lunar Fission Surface Power Applications (NASA/CR-2006-214388), Table 3",
+    rangeRationale: "From 0, plumbing inside the panel mass as before v0.42, to 3.5 times NASA's 100 kWe design.",
+    validity: "Pumps, ducts, accumulators, and coolant between the converters and the panels, by the heat they carry. A converter that wastes more heat pays more, whatever its radiator's temperature: a thermoelectric rejects about 16 kW for each kW it makes. From one design with 100 kPa of pumped water; the run to the panels does not lengthen with the plant.",
     applicability: "Every site · nuclear architecture",
     defaultUncertainty: 0.3
   },

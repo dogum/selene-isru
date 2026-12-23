@@ -235,6 +235,11 @@ export function PowerTrade(): React.JSX.Element {
         <div>
           CONVERTERS <b className="num">{formatQtyText(result.power.converterLossW, "W")} lost at the two ends · {formatQtyText(result.power.converterRadiatorM2, "m^2")} · {formatQtyText(result.power.converterRadiatorKg, "kg")} to cool them</b>
         </div>
+        {params.fissionConverter === "brayton" && params.dTBraytonDerateK > 0 && (
+          <div>
+            BRAYTON <b className="num">{formatQtyText(params.dTBraytonDerateK, "K")} below its design · each converter makes {Math.round(100 * result.power.converterOutputFraction)}% of its power</b>
+          </div>
+        )}
         {(params.fissionSiting === "berm" || params.fissionSiting === "buried") && (
           <div>
             {params.fissionSiting === "berm" ? "REACTOR BERM" : "REACTOR HOLE"} <b className="num">{formatQtyText(result.power.reactorEarthworkKg, "kg")} · {formatQtyText(result.excavation.reactorEarthworkDays, "days")} digging</b>

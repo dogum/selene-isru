@@ -78,6 +78,10 @@ describe("inputs renamed or retired in v0.9", () => {
     expect(held).not.toHaveProperty("fParasitic");
     expect(held).toMatchObject({ mreShellLossKw: DEFAULTS.mreShellLossKw, kReactorMass: 12 });
     expect(parseParams("fParasitic=0.4&Vcell=4.6")).toEqual({ Vcell: 4.6 });
+    // v0.42: the fitted gas cooler approach and the lumped radiator mass.
+    const cooled = upgradeLegacyParams({ ...DEFAULTS, dTGasCoolerK: 50, kRadiatorKgPerM2: 3.87 });
+    expect(cooled).toEqual(DEFAULTS);
+    expect(parseParams("dTGasCoolerK=20&kRadiatorKgPerM2=5&Tsink=420")).toEqual({ Tsink: 420 });
   });
 
   it("reads a shared link made before v0.9", () => {

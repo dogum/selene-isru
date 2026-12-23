@@ -324,10 +324,32 @@ def brayton_cycle(params: dict[str, Any]) -> dict[str, float]:
     return brayton_cycle_at(params, (lo + hi) / 2)
 
 
+def brayton_operating(params: dict[str, Any]) -> tuple[dict[str, float], dict[str, float], float]:
+    """The converters' design cycle, the cycle the plant runs, and each converter's share of its design power [1].
+
+    Converters are built once, at the best pressure ratio for Tsource and Tsink. A reactor run
+    dTBraytonDerateK cooler keeps their speed, pressure ratio, and gas flow (Johnson & Mason 2005 find the
+    pressure ratio and the flow also fall a little, so this errs high)."""
+    design = brayton_cycle(params)
+    if params["dTBraytonDerateK"] <= 0:
+        return design, design, 1.0
+    cooler = {**params, "Tsource": params["Tsource"] - params["dTBraytonDerateK"]}
+    cycle = brayton_cycle_at(cooler, design["pressureRatio"])
+    fraction = max(1e-9, cycle["netWorkK"] / design["netWorkK"]) if design["netWorkK"] > 0 else 1.0
+    return design, cycle, fraction
+
+
+def _cycle_efficiency(params: dict[str, Any], cycle: dict[str, float]) -> float:
+    """Net work over heat for a cycle, times the alternator's efficiency [1]."""
+    if cycle["netWorkK"] <= 0 or cycle["heatInK"] <= 0:
+        return 1e-9
+    return max(1e-9, cycle["netWorkK"] / cycle["heatInK"] * params["etaAlternator"])
+
+
 def fission_efficiency(params: dict[str, Any]) -> float:
     """Fission conversion efficiency, electrical output over reactor heat [1].
 
-    Brayton: the cycle's net work over its heat input at its best pressure ratio, times the alternator
+    Brayton: the running cycle's net work over its heat input at its pressure ratio, times the alternator
     and power conditioning efficiency. Stirling: a fraction of Carnot that rises with the Carnot efficiency,
     fCarnotStirling at 0.5 and dfCarnotStirling per unit. Thermoelectric: Carnot times
     (sqrt(1 + ZT) - 1) / (sqrt(1 + ZT) + Tcold / Thot)."""
@@ -339,22 +361,20 @@ def fission_efficiency(params: dict[str, Any]) -> float:
     if params["fissionConverter"] == "thermoelectric":
         root = math.sqrt(1 + params["zTThermoelectric"])
         return max(1e-9, carnot * (root - 1) / (root + params["Tsink"] / params["Tsource"]))
-    cycle = brayton_cycle(params)
-    if cycle["netWorkK"] <= 0 or cycle["heatInK"] <= 0:
-        return 1e-9
-    return max(1e-9, cycle["netWorkK"] / cycle["heatInK"] * params["etaAlternator"])
+    return _cycle_efficiency(params, brayton_operating(params)[1])
 
 
 def radiator_temperatures_k(params: dict[str, Any]) -> tuple[float, float]:
     """Radiator coolant's cold and hot ends [K].
 
-    Brayton: the gas cools from the gas cooler inlet to the compressor inlet, and the radiator loop runs
-    dTGasCoolerK below it. Stirling and thermoelectric: reject at the cold end."""
+    Brayton: a counterflow gas cooler takes the gas from its inlet T6 to the compressor inlet. The coolant
+    enters at T6 - (T6 - Tsink) / epsGasCooler and, carrying crGasCooler times the gas's heat capacity flow,
+    leaves (T6 - Tsink) / crGasCooler hotter. Stirling and thermoelectric: reject at the cold end."""
     if params["fissionConverter"] in ("stirling", "thermoelectric"):
         return params["Tsink"], params["Tsink"]
-    cycle = brayton_cycle(params)
-    cold = params["Tsink"] - params["dTGasCoolerK"]
-    return cold, max(cold, cycle["coolerInletK"] - params["dTGasCoolerK"])
+    gas = max(0.0, brayton_operating(params)[1]["coolerInletK"] - params["Tsink"])
+    cold = params["Tsink"] + gas - gas / params["epsGasCooler"]
+    return cold, cold + gas / params["crGasCooler"]
 
 
 def _inverse_flux_integral(t: float, a: float) -> float:
@@ -379,6 +399,22 @@ def _radiator_m2_per_kw_at(params: dict[str, Any], eta_therm: float) -> float:
 def radiator_m2_per_kw(params: dict[str, Any]) -> float:
     """Fission radiating area per kW of electrical output [m^2/kW]."""
     return _radiator_m2_per_kw_at(params, fission_efficiency(params))
+
+
+def _radiator_kg_per_kwe(params: dict[str, Any], eta_therm: float) -> float:
+    """Heat rejection mass per kW of electrical output [kg/kW]: panels by area, pumps and ducts by heat."""
+    panels = params["kRadiatorPanelKgPerM2"] * _radiator_m2_per_kw_at(params, eta_therm)
+    return panels + params["kHeatTransportKgPerKwt"] * (1 / eta_therm - 1)
+
+
+def _fission_plant(params: dict[str, Any]) -> tuple[float, float, float, float]:
+    """The running plant's efficiency and radiator [kg/kWe], and its converters' design efficiency and output share."""
+    eta = fission_efficiency(params)
+    radiator = _radiator_kg_per_kwe(params, eta)
+    if params["fissionConverter"] != "brayton" or params["dTBraytonDerateK"] <= 0:
+        return eta, radiator, eta, 1.0
+    design, _, fraction = brayton_operating(params)
+    return eta, radiator, _cycle_efficiency(params, design), fraction
 
 
 def fission_scale_factor(params: dict[str, Any], thermal_kw: float) -> float:
@@ -419,14 +455,17 @@ def string_fixed_kg(params: dict[str, Any]) -> float:
     return power_strings(params)[0] * per_string
 
 
-def _specific_kg_per_kwe(params: dict[str, Any], eta: float, radiator_kg_per_kwe: float, kwe: float) -> float:
+def _specific_kg_per_kwe(params: dict[str, Any], plant: tuple[float, float, float, float], kwe: float) -> float:
     """Per delivered kW: reactor, conversion, and radiator, all sized on the sent power; conversion and radiator
-    on the installed capacity, spare strings included; and the converters' own radiators."""
+    on the installed capacity, spare strings included; and the converters' own radiators. Converters run below
+    their design temperature are bought at their design output."""
+    eta, radiator_kg_per_kwe, design_eta, fraction = plant
     line = line_efficiency(params)
     heat_kw = kwe / line / eta
+    design_heat_kw = kwe / line / fraction / design_eta
     capacity = power_strings(params)[1]
     per_sent_kwe = params["kReactorKgPerKwt"] / eta * fission_scale_factor(params, heat_kw) + capacity * (
-        conversion_kg_per_kwe(params, heat_kw) + radiator_kg_per_kwe
+        conversion_kg_per_kwe(params, design_heat_kw) / fraction + radiator_kg_per_kwe
     )
     return per_sent_kwe / line + params["kConverterRadiatorKgPerM2"] * _converter_radiator_m2_per_kw(params)
 
@@ -435,16 +474,16 @@ def nuclear_specific_kg_per_kw(params: dict[str, Any], kwe: float | None = None)
     """Fission specific mass per kW delivered at an output, excluding the shield and the cable [kg/kW].
 
     Defaults to the output at the scaling reference heat."""
-    eta = fission_efficiency(params)
-    at_kwe = params["QscaleRefKwt"] * eta * line_efficiency(params) if kwe is None else kwe
-    return _specific_kg_per_kwe(params, eta, params["kRadiatorKgPerM2"] * _radiator_m2_per_kw_at(params, eta), at_kwe)
+    plant = _fission_plant(params)
+    at_kwe = params["QscaleRefKwt"] * plant[0] * line_efficiency(params) if kwe is None else kwe
+    return _specific_kg_per_kwe(params, plant, at_kwe)
 
 
 def _mass_curve(params: dict[str, Any]):
     """Fission mass against delivered output and age, with the efficiency and radiator evaluated once."""
-    eta = fission_efficiency(params)
+    plant = _fission_plant(params)
+    eta = plant[0]
     line = line_efficiency(params)
-    radiator_kg_per_kwe = params["kRadiatorKgPerM2"] * _radiator_m2_per_kw_at(params, eta)
     strings = string_fixed_kg(params)
 
     # The control electronics turn their own power to heat at the outpost.
@@ -454,7 +493,7 @@ def _mass_curve(params: dict[str, Any]):
         load = kwe + params["PControlKw"]
         shield = fission_shield_kg(params, load / line / eta)
         cable = cable_mass_kg(params, cable_input_kw(params, load))
-        specific = _specific_kg_per_kwe(params, eta, radiator_kg_per_kwe, load)
+        specific = _specific_kg_per_kwe(params, plant, load)
         return shield + cable + strings + control + nuclear_slope_at_year(specific, params["dNuclear"], t_years) * load
 
     return mass
@@ -541,7 +580,8 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     solar_mass_kg = params["Rarray"] * array_kw + m_storage + beam["massKg"]
     beta_solar = solar_mass_kg / (p_grid / 1000)
 
-    eta_therm = fission_efficiency(params)
+    plant = _fission_plant(params)
+    eta_therm, _, design_eta, output_fraction = plant
     # The reactor also powers the distribution module's own control electronics.
     p_load = p_grid + params["PControlKw"] * 1000
     p_sent = p_load / line_efficiency(params)
@@ -551,13 +591,13 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     # Spare strings carry their own converters and radiators (Mason 2001: each engine has its own radiator).
     _, capacity = power_strings(params)
     radiator_m2 = capacity * q_reject / max(1e-9, radiator_flux)
-    radiator_cold_k, _ = radiator_temperatures_k(params)
+    radiator_cold_k, radiator_hot_k = radiator_temperatures_k(params)
     radiator_effective_k = (
         (radiator_flux / (params["etaRad"] * params["epsRad"] * c("sigma")) + params["Tenv"] ** 4) ** 0.25
         if radiator_flux > 0
         else radiator_cold_k
     )
-    radiator_mass_kg = params["kRadiatorKgPerM2"] * radiator_m2
+    radiator_mass_kg = params["kRadiatorPanelKgPerM2"] * radiator_m2 + params["kHeatTransportKgPerKwt"] * capacity * q_reject / 1000
     shield_kg = fission_shield_kg(params, q_fission / 1000)
     # The cable carries what the reactor's converter sends; the outpost's converter takes what it delivers.
     p_cable = cable_input_kw(params, p_load / 1000) * 1000
@@ -572,7 +612,7 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
     nuclear_mass_kg = (
         shield_kg
         + params["kReactorKgPerKwt"] * (q_fission / 1000) * scale
-        + capacity * conversion_kg_per_kwe(params, q_fission / 1000) * (p_sent / 1000)
+        + capacity * conversion_kg_per_kwe(params, p_sent / 1000 / output_fraction / design_eta) * (p_sent / 1000) / output_fraction
         + radiator_mass_kg
         + converter_radiator_kg
         + cable_kg
@@ -588,11 +628,13 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
         warnings.append({"id": "beta-le-alpha", "severity": "caution", "module": "power", "message": "Solar stays lighter than fission at every power level.", "value": beta_solar, "limit": alpha_with_radiator})
     if params["Tsource"] <= params["Tsink"]:
         warnings.append({"id": "power-hot-side", "severity": "alarm", "module": "power", "message": "Fission hot-side temperature must exceed sink temperature.", "value": params["Tsource"], "limit": params["Tsink"]})
-    cycle = brayton_cycle(params)
+    cycle = brayton_operating(params)[1]
+    if architecture == "nuclear" and radiator_hot_k > c("TWaterHeatPipeMaxK"):
+        warnings.append({"id": "radiator-heat-pipes", "severity": "info", "module": "power", "message": "The radiator runs hotter than NASA's water heat pipe designs. It would need cesium or potassium heat pipes; none of their mass is known here.", "value": radiator_hot_k, "limit": c("TWaterHeatPipeMaxK")})
     if params["fissionConverter"] == "stirling" and params["Tsource"] > c("TStirlingMaxK"):
         warnings.append({"id": "stirling-hot-end", "severity": "caution", "module": "power", "message": "Stirling hot end is above NASA's 1,050 K refractory Stirling design.", "value": params["Tsource"], "limit": c("TStirlingMaxK")})
     if params["fissionConverter"] == "brayton" and params["Tsource"] > params["Tsink"] and (cycle["netWorkK"] <= 0 or cycle["heatInK"] <= 0):
-        warnings.append({"id": "fission-no-net-work", "severity": "alarm" if architecture == "nuclear" else "caution", "module": "power", "message": "The Brayton cycle makes no net work at these temperatures and component efficiencies.", "value": params["Tsource"] / params["Tsink"], "limit": cycle["netWorkK"]})
+        warnings.append({"id": "fission-no-net-work", "severity": "alarm" if architecture == "nuclear" else "caution", "module": "power", "message": "The Brayton cycle makes no net work at these temperatures and component efficiencies.", "value": (params["Tsource"] - params["dTBraytonDerateK"]) / params["Tsink"], "limit": cycle["netWorkK"]})
     if architecture == "nuclear" and design["radiusToSkinDepth"] > 1:
         warnings.append({"id": "cable-skin-effect", "severity": "info", "module": "power", "message": "The AC conductor is thicker than its skin depth; it is taken as stranded (Litz wire or parallel feeds) at no extra mass, so its resistance stays its DC value.", "value": design["radiusToSkinDepth"], "limit": 1})
     if architecture == "solar" and dust["transmittance"] < 0.5:
@@ -625,6 +667,8 @@ def simulate_power(params: dict[str, Any], grid_power_w: float, profile: dict[st
         "radiatorM2": radiator_m2,
         "radiatorMassKg": radiator_mass_kg,
         "radiatorEffectiveK": radiator_effective_k,
+        "radiatorHotK": radiator_hot_k,
+        "converterOutputFraction": output_fraction,
         "shieldMassKg": shield_kg,
         "cableMassKg": cable_kg,
         "cableLossW": p_cable - p_cable_out,

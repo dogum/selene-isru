@@ -191,7 +191,7 @@
     {
       "id": "mason-2008-fsp-radiator",
       "kind": "calibration",
-      "quantity": "Fission radiator mass per m^2 of radiating area, and the model's radiator area at the FSP design point",
+      "quantity": "Fission radiator panel mass per m^2 of radiating area, less pumps and ducts, and the model's radiator area at the FSP design point",
       "inputs": {
         "heatRejectionMassKg": 615,
         "radiatingAreaWithMarginM2": 175,
@@ -206,12 +206,12 @@
         "conversionMassKg": 344,
         "powerManagementMassKg": 559
       },
-      "expected": 3.866,
+      "expected": 3.185,
       "unit": "kg/m^2",
       "source": "Mason, Poston & Qualls 2008, System Concepts for Affordable Fission Surface Power, NASA/TM-2008-215166",
       "sourceUrl": "https://ntrs.nasa.gov/citations/20080013229",
       "sourceLocator": "Table II (reference concept mass summary): heat rejection 615 kg, 175 m^2 total area; text: total two-sided radiator area 175 m^2 including a 10 percent area margin, effective radiator temperature 380 K, effective sink about 250 K, 175 kWt reactor, 48 kWe gross for 40 kWe of user loads, Stirling hot end 830 K",
-      "modelSimplification": "The heat rejection subsystem (panels, heat pipes, pumped water loops, deployment) is charged per m^2 of radiating area before margin: 615 / (175 / 1.1) = 3.87 kg/m^2. At FSP's temperatures and 27.4% gross conversion the model sizes 152 m^2 for 40 kWe, against FSP's 159 m^2 before margin: the model rejects only the waste heat behind the delivered power, not the 8 kWe of FSP's electrical losses and parasitic loads. Radiator emissivity and fin efficiency are the model defaults; FSP does not state them. Since v0.18 the reactor is charged per kW of heat and conversion with power management per kW of output, split in FSP's proportion (reactor 913 of 1,816 kg) and scaled to the model's 28 kg/kWe at its default 27.5% efficiency; FSP's own 5.2 kg/kWt and 22.6 kg/kWe are a 40 kWe unit's."
+      "modelSimplification": "The heat rejection subsystem (panels, heat pipes, pumped water loops, deployment) is charged per m^2 of radiating area before margin: 615 / (175 / 1.1) = 3.87 kg/m^2. At FSP's temperatures and 27.4% gross conversion the model sizes 152 m^2 for 40 kWe, against FSP's 159 m^2 before margin: the model rejects only the waste heat behind the delivered power, not the 8 kWe of FSP's electrical losses and parasitic loads. Radiator emissivity and fin efficiency are the model defaults; FSP does not state them. Since v0.18 the reactor is charged per kW of heat and conversion with power management per kW of output, split in FSP's proportion (reactor 913 of 1,816 kg) and scaled to the model's 28 kg/kWe at its default 27.5% efficiency; FSP's own 5.2 kg/kWt and 22.6 kg/kWe are a 40 kWe unit's. Since v0.42 pumps, ducts, and coolant are charged by the heat they carry (benchmark siamidis-2006-lunar-radiator), so the panels are what remains of FSP's 615 kg: 3.19 kg/m^2, rounded to 3.2."
     },
     {
       "id": "mason-2001-surface-brayton-scaling",
@@ -613,14 +613,15 @@
         "reactorThermalKwt": 213,
         "converterOutputKwe": 54.4,
         "systemMassWithMarginKg": 4193,
-        "massMargin": 0.2
+        "massMargin": 0.2,
+        "noonSinkK": 317
       },
       "expected": 3494,
       "unit": "kg",
       "source": "Mason 2006, A Comparison of Fission Power System Options for Lunar and Mars Surface Applications, NASA/TM-2006-214120",
       "sourceUrl": "https://ntrs.nasa.gov/citations/20060011236",
       "sourceLocator": "Table 1 (50 kWe design points with excavation shield), refractory reactor, high-temperature direct Brayton: 213 kWt reactor, 54.4 kWe conversion output, 1150 K hot end, 400 K cold end, 26.3% converter efficiency, 154 m^2 main radiator with 10% area margin, 4193 kg with 20% mass margin; text: minimum-mass Brayton cold end 380-400 K",
-      "modelSimplification": "The model's defaults take this design point: 1150/400 K, giving 26.3% (v0.19 as a 0.403 fraction of Carnot; since v0.20 from the Brayton cycle, with its loop pressure loss fitted here). As a check not used in calibration, the model at 50 kWe sizes 158 m^2 of radiator against Mason's 140 m^2 before margin, and 3.14 t of system against 3.49 t before margin (10% light); since v0.21, with the shield scaled with power and the reactor and conversion recalibrated, 3.0 t (14% light). The model's efficiency is a fixed fraction of Carnot, so it puts its own minimum-mass radiator temperature near 575 K; a Brayton cycle loses efficiency faster as its cold end warms, which is why Mason's optimum is 400 K. Since v0.20 the Brayton cycle puts the model's optimum near 420 K. Since v0.24 the cycle runs at its best pressure ratio (1.87 here), with the loop pressure loss refitted to 5.15%, and the radiator spans the gas cooler, from 526 K down to 350 K, behind a gas cooler approach fitted so its flux matches Mason's: 158.6 kWt (213 kWt less 54.4 kWe) over 140 m^2, 1,133 W/m^2, against the model's 1,113 (the 48.6 K fit rounded up to 50 K). The model then sizes 126 m^2 at 50 kWe, since it rejects less heat than Mason's system, and 3.11 t (11% light); its optimum radiator cold end is near 414 K."
+      "modelSimplification": "The model's defaults take this design point: 1150/400 K, giving 26.3% (v0.19 as a 0.403 fraction of Carnot; since v0.20 from the Brayton cycle, with its loop pressure loss fitted here). As a check not used in calibration, the model at 50 kWe sizes 158 m^2 of radiator against Mason's 140 m^2 before margin, and 3.14 t of system against 3.49 t before margin (10% light); since v0.21, with the shield scaled with power and the reactor and conversion recalibrated, 3.0 t (14% light). The model's efficiency is a fixed fraction of Carnot, so it puts its own minimum-mass radiator temperature near 575 K; a Brayton cycle loses efficiency faster as its cold end warms, which is why Mason's optimum is 400 K. Since v0.20 the Brayton cycle puts the model's optimum near 420 K. Since v0.24 the cycle runs at its best pressure ratio (1.87 here), with the loop pressure loss refitted to 5.15%, and the radiator spans the gas cooler, from 526 K down to 350 K, behind a gas cooler approach fitted so its flux matches Mason's: 158.6 kWt (213 kWt less 54.4 kWe) over 140 m^2, 1,133 W/m^2, against the model's 1,113 (the 48.6 K fit rounded up to 50 K). The model then sizes 126 m^2 at 50 kWe, since it rejects less heat than Mason's system, and 3.11 t (11% light); its optimum radiator cold end is near 414 K. Since v0.42 the gas cooler comes from its effectiveness and the radiator is compared at Mason's own 317 K noon surroundings, where the model's flux is 9% above his with nothing fitted; the 50 K approach v0.24 fitted had been standing in for those surroundings."
     },
     {
       "id": "mason-2025-fsp-separation",
@@ -914,6 +915,59 @@
       "sourceUrl": "https://ntrs.nasa.gov/api/citations/20130012958/downloads/20130012958.pdf",
       "sourceLocator": "Layer-density axes and example densities in layers/cm",
       "modelSimplification": "No accepted coefficient/unit pair or absolute heat-flux tolerance yet; deliberately kept open"
+    },
+    {
+      "id": "siamidis-2006-lunar-radiator",
+      "kind": "calibration",
+      "quantity": "Radiator pump, duct, and coolant mass per kW rejected, with a second Brayton radiator as a check",
+      "inputs": {
+        "heatKwt": 297,
+        "totalKg": 829.1,
+        "panelsKg": 575.9,
+        "onePanelFaceM2": 153.5,
+        "jimoHeatKwt": 364,
+        "jimoAreaM2": 170,
+        "jimoKg": 854,
+        "jimoHotK": 556,
+        "jimoColdK": 399,
+        "jimoSinkK": 200
+      },
+      "expected": 0.8525,
+      "unit": "kg/kW",
+      "source": "Siamidis 2006, Heat Rejection Concepts for Lunar Fission Surface Power Applications, NASA/CR-2006-214388; Siamidis, Mason, Beach & Yuko 2005, NASA/TM-2005-213337",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20070001076",
+      "sourceLocator": "2006, Table 3 (100 kWe lunar Brayton, 297 kWt, 512 to 386 K coolant: panels 575.9 kg, whole system 829.1 kg) and Figs. 12 and 13 (150 m^2 of panel, 300 m^2 radiating); 2005 (https://ntrs.nasa.gov/citations/20050160234), Sec. I and IV: 854 kg including deployment for 170 m^2 radiating, 364 kWt, 556 to 399 K coolant, 200 K surroundings",
+      "modelSimplification": "Table 3's areal mass is per m^2 of panel, one face; its panels radiate from both. Its panels alone are 1.9 kg/m^2 radiating with no deployment structure, lighter than the 3.2 the model takes from FSP. The 2005 radiator is not used in calibration: 3.2 kg/m^2 and 0.85 kg/kWt give 853 kg against its 854. At the 2006 design's temperatures and 221 K surroundings the model sizes 27% less radiating area than Siamidis before margin, since he counts the panels' view of the ground."
+    },
+    {
+      "id": "johnson-mason-2005-brayton-off-design",
+      "kind": "comparison",
+      "quantity": "Power and heat of a fixed Brayton converter run with a cooler reactor",
+      "inputs": {
+        "designHotK": 1145,
+        "coldK": 400,
+        "pressureRatio": 2,
+        "turbinePressureRatio": 1.89,
+        "etaCompressor": 0.822,
+        "etaTurbine": 0.867,
+        "epsRecuperator": 0.95,
+        "compressorExitK": 555,
+        "turbineExitK": 922,
+        "recuperatorHotExitK": 581,
+        "coolantInK": 393,
+        "coolantOutK": 523,
+        "deratedByK": 250,
+        "designKwe": 100,
+        "designKwt": 431,
+        "deratedKwe": 25,
+        "deratedKwt": 300
+      },
+      "expected": 0.25,
+      "unit": "1",
+      "source": "Johnson & Mason 2005, Design and Off-Design Performance of 100 kWe-Class Brayton Power Conversion Systems, NASA/TM-2005-213626",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20050186896",
+      "sourceLocator": "Fig. 1 (design state points, 1150 K turbine inlet, 100 kWe from 431 kWt) and the turbine inlet temperature sweep: 25 kWe from 300 kWt at 900 K",
+      "modelSimplification": "The model keeps the converters' pressure ratio, efficiencies, and gas flow, and changes only the reactor's temperature: 28% of design power from 76% of the heat, against the study's 25% from 70%. The study's compressor and turbine maps also move the flow and the pressure ratio, and it bleeds 2% of the gas to cool the bearings and alternator."
     }
   ]
 }

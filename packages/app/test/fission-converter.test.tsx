@@ -7,6 +7,7 @@ import { inputActivity } from "../src/analysis/activity";
 import { GOALS, optimize } from "../src/analysis/brief";
 import { appliesToCase, FRONTIER_PARAMS } from "../src/analysis/sweep";
 import { ControlGroups } from "../src/components/ControlRail";
+import { PowerTrade } from "../src/components/panels/PowerTrade";
 import { GROUPS, railModeParamsForGroup, railParamsForGroup } from "../src/controls/manifest";
 import { evidenceForParam } from "../src/controls/evidence";
 import { parseParams, serializeParams } from "../src/lib/url";
@@ -16,7 +17,7 @@ const power = GROUPS.find((item) => item.id === "power")!;
 const brayton: SimParams = { ...DEFAULTS };
 const stirling: SimParams = { ...DEFAULTS, fissionConverter: "stirling" };
 const shown = (params: SimParams) => railParamsForGroup(power, params).map((def) => String(def.key));
-const BRAYTON_KEYS = ["etaCompressor", "etaTurbine", "epsRecuperator", "fPressureLoss", "dTGasCoolerK", "etaAlternator", "kConversionKgPerKwe"];
+const BRAYTON_KEYS = ["etaCompressor", "etaTurbine", "epsRecuperator", "fPressureLoss", "epsGasCooler", "crGasCooler", "dTBraytonDerateK", "etaAlternator", "kConversionKgPerKwe"];
 const STIRLING_KEYS = ["fCarnotStirling", "dfCarnotStirling", "kConversionStirlingKgPerKwe", "bStirlingScale"];
 const THERMOELECTRIC_KEYS = ["zTThermoelectric", "kConversionThermoelectricKgPerKwe"];
 const thermoelectric: SimParams = { ...DEFAULTS, fissionConverter: "thermoelectric" };
@@ -38,7 +39,7 @@ describe("fission converter (v0.23)", () => {
     expect(shown(stirling)).toEqual(expect.arrayContaining(STIRLING_KEYS));
     for (const key of BRAYTON_KEYS) expect(shown(stirling)).not.toContain(key);
     // The shared reactor, shield, radiator, and temperatures stay with both.
-    for (const key of ["Tsource", "Tsink", "kReactorKgPerKwt", "bFissionScale", "MshieldKg", "dSeparationKm", "kRadiatorKgPerM2"]) {
+    for (const key of ["Tsource", "Tsink", "kReactorKgPerKwt", "bFissionScale", "MshieldKg", "dSeparationKm", "kRadiatorPanelKgPerM2", "kHeatTransportKgPerKwt"]) {
       expect(shown(stirling)).toContain(key);
       expect(shown(brayton)).toContain(key);
     }
@@ -251,5 +252,27 @@ describe("fission converter (v0.23)", () => {
     expect(axes).not.toContain("kConversionKgPerKwe");
     const { all: candidates } = optimize(thermoelectric, GOALS[0]!.constraints);
     expect(new Set(candidates.map((candidate) => candidate.params.kConversionThermoelectricKgPerKwe)).size).toBeGreaterThan(1);
+  });
+
+  it("runs a Brayton below the temperature it was built for (v0.42)", () => {
+    // The panel's chart sizes itself with ResizeObserver, which jsdom lacks.
+    globalThis.ResizeObserver ??= class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    };
+    const cooler: SimParams = { ...DEFAULTS, dTBraytonDerateK: 100 };
+    expect(inputActivity(brayton, "dTBraytonDerateK").activity).toBe("drives-results");
+    expect(parseParams(serializeParams(cooler))).toEqual({ dTBraytonDerateK: 100 });
+    render(<PowerTrade />);
+    expect(screen.queryByText(/below its design/)).toBeNull();
+    act(() => useStore.getState().setParam("dTBraytonDerateK", 100));
+    expect(screen.getByText(/100 K below its design · each converter makes 74% of its power/)).toBeTruthy();
+    for (const key of ["epsGasCooler", "crGasCooler", "dTBraytonDerateK", "kRadiatorPanelKgPerM2", "kHeatTransportKgPerKwt"] as const) {
+      const meta = PARAM_META[key];
+      const evidence = evidenceForParam({ key, group: meta.group, source: meta.source, min: meta.min, max: meta.max, unit: meta.unit });
+      expect(evidence.sourceUrl).toMatch(/ntrs\.nasa\.gov/);
+      expect(evidence.validity.length).toBeGreaterThan(100);
+    }
   });
 });

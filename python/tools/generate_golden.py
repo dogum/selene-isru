@@ -86,6 +86,8 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["padMethod"] = "polymer" if i % 4 == 1 else "gravel" if i % 4 == 3 else "sintered"
         layouts = ["2x50", "4x50", "2x100", "3x50", "1x100"]
         params["powerStrings"] = layouts[(i // 9) % len(layouts)] if i % 9 == 5 else "4x25"
+        # Converters off their design temperature in one sample of three.
+        params["dTBraytonDerateK"] = params["dTBraytonDerateK"] if i % 3 == 2 else 0
         samples.append(params)
 
     return samples
@@ -148,6 +150,8 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("fission-stirling-lithium", {"fissionConverter": "stirling", "Tsource": 1050, "Tsink": 500}))
     scenarios.append(("fission-buried-100m", {"fissionSiting": "buried", "dSeparationKm": 0.1}))
     scenarios.append(("fission-terrain-300m", {"fissionSiting": "terrain", "dSeparationKm": 0.3, "site": "ridge"}))
+    scenarios.append(("brayton-derated-250", {"dTBraytonDerateK": 250}))
+    scenarios.append(("brayton-hot-radiator", {"Tsource": 1300, "Tsink": 480, "dTBraytonDerateK": 40, "powerStrings": "3x50"}))
     scenarios.append(("fission-berm-200m", {"fissionSiting": "berm", "dSeparationKm": 0.2, "site": "polar"}))
     scenarios.append(("site-prep-polar-before", {"site": "polar", "nLandingZones": 3, "tHabitatCoverM": 2.5}))
     scenarios.append(("site-prep-alongside-extra", {"nLandingZones": 1, "sitePrepTiming": "alongside", "nPrepExcavators": 4}))

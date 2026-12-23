@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, reactorEarthworkKg, RIDGE_SUNLIGHT, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, terrainClearKm } from "../src/index";
+import { beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, terrainClearKm } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -174,7 +174,7 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expectRelative2(mass100 - modelKg(i.power100Kwe!), 1427, 0.01);
     expectRelative2(mass500 - modelKg(i.power500Kwe!), 1427, 0.01);
     const masonLayout = { ...DEFAULTS, powerStrings: "3x50" as const };
-    expectRelative2((nuclearMassAtKwe(masonLayout, 500) - nuclearMassAtKwe(masonLayout, 100)) / 400, 38.06, 0.002);
+    expectRelative2((nuclearMassAtKwe(masonLayout, 500) - nuclearMassAtKwe(masonLayout, 100)) / 400, 37.64, 0.002);  // v0.42: 38.06 before the radiator's pumps and ducts
   });
 
   test("fission economy of scale from NASA's spacecraft Brayton systems, 0.1 to 10 MWe (v0.22)", () => {
@@ -243,7 +243,8 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const fsp = (i.fspConversionKg! + i.fspPowerManagementKg!) / i.fspGrossPowerKwe!;
     // v0.41: the converters' radiators are charged on their own. FSP's power management includes its cooling,
     // so the two are compared together: 18.8 kg/kWe, within 1%, not fitted.
-    expectRelative2(conversionWithCooling({ ...DEFAULTS, fissionConverter: "stirling" }), fsp, 0.01);
+    // v0.42: 17.0 kg/kWe, 9% under, since the radiator's pumps and ducts now carry part of the mass.
+    expectRelative2(conversionWithCooling({ ...DEFAULTS, fissionConverter: "stirling" }) / fsp, 0.906, 0.005);
     // Stirling is heavier than Brayton at megawatt scale, as Mason 2001 finds above 50 kWe.
     // v0.31: 1.17, with the Brayton's heavier strings (Mason 2001: 1.15).
     // v0.32: 1.16, with the Stirling's efficiency rising with its Carnot fraction and the strings refit.
@@ -305,7 +306,7 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const m06 = { ...DEFAULTS, fissionSiting: "buried" as const, dSeparationKm: 0.5, fCableLossPerKm: 0.04 };
     const sige = { ...m06, fissionConverter: "thermoelectric" as const, Tsource: i.sigeHotK!, Tsink: i.sigeColdK! };
     const lithium = { ...m06, fissionConverter: "stirling" as const, Tsource: 1050, Tsink: 500, powerStrings: "2x50" as const };
-    expectRelative2(nuclearMassAtKwe(sige, 50) / nuclearMassAtKwe(lithium, 50), 1.474, 0.01);
+    expectRelative2(nuclearMassAtKwe(sige, 50) / nuclearMassAtKwe(lithium, 50), 1.694, 0.01);  // v0.42: 1.47 before it paid to move its waste heat, 16 kW per kWe
     expect(i.sigeSystemKg! / i.lithiumStirlingSystemKg!).toBeLessThan(1.2);
   });
 
@@ -362,8 +363,8 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(Math.abs(change(brayton, "2x100") - i.braytonTwoBy100Increase!)).toBeLessThan(0.05);
     expect(Math.abs(change(stirling, "2x100") - i.stirlingTwoBy100Increase!)).toBeLessThan(0.05);
     // Not fitted: the Stirling is lighter at small power and heavier at large. Disclosed miss: the
-    // crossover is 141 kWe against Mason's 90, since the model's Stirling radiator (cold end, no
-    // heat-pipe drop) is 89 m^2 at 40 kWe against Mason's 140 m^2.
+    // crossover is 116 kWe against Mason's 90, since the model's Stirling radiator (cold end, no
+    // heat-pipe drop) is 88 m^2 at 40 kWe against Mason's 140 m^2.
     let lo = 10;
     let hi = 500;
     for (let k = 0; k < 60; k++) {
@@ -371,9 +372,9 @@ describe("external analytical benchmarks (separate from implementation parity)",
       if (nuclearMassAtKwe(stirling, mid) < nuclearMassAtKwe(brayton, mid)) lo = mid;
       else hi = mid;
     }
-    expectRelative2(lo, 140.5, 0.02);  // v0.41: 148 before the converters paid for their cooling
+    expectRelative2(lo, 116.4, 0.02);  // v0.42: 141 before the radiator's pumps and ducts; v0.41: 148 before the converters paid for their cooling
     expect(lo).toBeGreaterThan(i.crossoverKwe!);
-    expectRelative2(radiatorM2PerKw(stirling) * i.userPowerKwe!, 88.7, 0.01);
+    expectRelative2(radiatorM2PerKw(stirling) * i.userPowerKwe!, 87.7, 0.01);
     const at10 = nuclearMassAtKwe(stirling, 10) / nuclearMassAtKwe(brayton, 10);
     expect(at10).toBeLessThan(1);
     expectRelative2(at10, i.mason2001Stirling10KweKgPerKwe! / i.mason2001Brayton10KweKgPerKwe!, 0.02);
@@ -456,8 +457,8 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(i.campFissionKg!).toBeLessThan(i.campSolarFuelCellKg!);
     expect(both).toBeLessThan(camp + nuclearMassAtKwe(stirling, i.oxygenPlantKw!));
     // Disclosed miss: both options sit on fission's side of the study's masses.
-    expectRelative2(camp / i.campFissionKg!, 0.598, 0.01);
-    expectRelative2(both / i.bothScaledFissionKg!, 0.429, 0.01);
+    expectRelative2(camp / i.campFissionKg!, 0.589, 0.01);
+    expectRelative2(both / i.bothScaledFissionKg!, 0.419, 0.01);
     expectRelative2(solar / i.campSolarFuelCellKg!, 1.88, 0.01);
   });
 
@@ -604,14 +605,15 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(DEFAULTS.Tsource).toBe(i.hotEndK);
     expect(DEFAULTS.Tsink).toBe(i.coldEndK);
     expectRelative2(fissionEfficiency(DEFAULTS), i.converterEfficiency!, 0.002);
-    // v0.24: the radiator spans the gas cooler; its approach is fitted to Mason's flux,
-    // 158.6 kWt over 140 m^2 before margin.
+    // v0.24 fitted the gas cooler's approach to Mason's flux, 158.6 kWt over 140 m^2 before margin,
+    // in 250 K surroundings. v0.42: nothing is fitted, and at Mason's own noon surroundings the flux is 9% high.
     const masonFlux = ((i.reactorThermalKwt! - i.converterOutputKwe!) * 1000) / (i.radiatorAreaWithMarginM2! / (1 + i.areaMargin!));
-    expectRelative2(radiatorFluxWPerM2(DEFAULTS), masonFlux, 0.02);
+    const noon = { ...DEFAULTS, Tenv: i.noonSinkK! };
+    expectRelative2(radiatorFluxWPerM2(noon) / masonFlux, 1.086, 0.002);
     // Not calibrated: the model's radiator and system mass at 50 kWe, against Mason's before margin.
-    // Since v0.24 it rejects less heat than Mason's system, so sizes 126 m^2 against 140.
-    const areaM2 = radiatorM2PerKw(DEFAULTS) * i.outputKwe!;
-    expectRelative2(areaM2, i.radiatorAreaWithMarginM2! / (1 + i.areaMargin!), 0.15);
+    // It rejects less heat than Mason's system, so sizes 114 m^2 against 140.
+    const areaM2 = radiatorM2PerKw(noon) * i.outputKwe!;
+    expectRelative2(areaM2 / (i.radiatorAreaWithMarginM2! / (1 + i.areaMargin!)), 0.813, 0.002);
     // v0.31: Mason's Brayton is one unit carrying the whole output.
     const massKg = nuclearMassAtKwe({ ...DEFAULTS, powerStrings: "1x100" }, i.outputKwe!);
     expectRelative2(i.systemMassWithMarginKg! / (1 + i.massMargin!), item.expected as number, 0.001);
@@ -627,12 +629,13 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const item = benchmark("mason-2008-fsp-radiator");
     expect(item.kind).toBe("calibration");
     const i = item.inputs as Record<string, number>;
-    // 615 kg over the 159 m^2 radiating area before FSP's 10% area margin.
-    const arealKgPerM2 = i.heatRejectionMassKg! / (i.radiatingAreaWithMarginM2! / (1 + i.areaMargin!));
+    // 615 kg, less the pumps and ducts for its waste heat, over the 159 m^2 before FSP's 10% area margin.
+    const transportKg = DEFAULTS.kHeatTransportKgPerKwt * (i.reactorThermalKw! - i.grossPowerKwe!);
+    const arealKgPerM2 = (i.heatRejectionMassKg! - transportKg) / (i.radiatingAreaWithMarginM2! / (1 + i.areaMargin!));
     expectRelative2(arealKgPerM2, item.expected as number, 0.001);
-    expectRelative2(DEFAULTS.kRadiatorKgPerM2, arealKgPerM2, 0.002);
+    expectRelative2(DEFAULTS.kRadiatorPanelKgPerM2, arealKgPerM2, 0.005);
     // At FSP's temperatures and 27.4% gross conversion, the model's radiator
-    // for 40 kWe is within 5% of FSP's area before margin, and so is its mass.
+    // for 40 kWe is within 6% of FSP's area before margin (150.7 m^2 against 159).
     // FSP is a Stirling: its 27.4% gross conversion as a fraction of Carnot, rejecting at
     // its 380 K effective radiator (v0.24; v0.20-v0.23 pinned it through a Brayton cycle).
     const temps = { Tsource: i.stirlingHotK!, Tsink: i.radiatorEffectiveK!, Tenv: i.sinkK! };
@@ -641,8 +644,7 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const fsp = { ...temps, fissionConverter: "stirling" as const, fCarnotStirling: i.grossPowerKwe! / i.reactorThermalKw! / carnot, dfCarnotStirling: 0 };
     const areaM2 = radiatorM2PerKw({ ...DEFAULTS, ...fsp }) * i.userPowerKwe!;
     const fspAreaM2 = i.radiatingAreaWithMarginM2! / (1 + i.areaMargin!);
-    expectRelative2(areaM2, fspAreaM2, 0.05);
-    expectRelative2(areaM2 * DEFAULTS.kRadiatorKgPerM2, i.heatRejectionMassKg!, 0.05);
+    expectRelative2(areaM2, fspAreaM2, 0.06);
     // v0.18: the default reactor/conversion split is FSP's: the reactor is half
     // of reactor, conversion and power management at the default efficiency.
     const fspReactorShare = i.reactorMassKg! / (i.reactorMassKg! + i.conversionMassKg! + i.powerManagementMassKg!);
@@ -650,7 +652,12 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expectRelative2(defaultReactorPerKwe / (defaultReactorPerKwe + DEFAULTS.kConversionKgPerKwe), fspReactorShare, 0.005);
     // The engine charges that area to the fission system.
     const run = simulate(fsp);
-    expectRelative2(run.power.radiatorMassKg, run.power.radiatorM2 * DEFAULTS.kRadiatorKgPerM2, 1e-12);
+    const rejectedKw = (run.power.radiatorM2 * radiatorFluxWPerM2({ ...DEFAULTS, ...fsp })) / 1000;
+    expectRelative2(
+      run.power.radiatorMassKg,
+      run.power.radiatorM2 * DEFAULTS.kRadiatorPanelKgPerM2 + rejectedKw * DEFAULTS.kHeatTransportKgPerKwt,
+      1e-12
+    );
     expectRelative2(
       run.power.nuclearMassKg,
       run.power.shieldMassKg +
@@ -663,6 +670,50 @@ describe("external analytical benchmarks (separate from implementation parity)",
         run.power.stringFixedKg,
       1e-12
     );
+  });
+
+  test("radiator pumps and ducts by their heat, checked on a second NASA radiator (v0.42)", () => {
+    const item = benchmark("siamidis-2006-lunar-radiator");
+    const i = item.inputs as Record<string, number>;
+    expectRelative2((i.totalKg! - i.panelsKg!) / i.heatKwt!, item.expected as number, 0.001);
+    expectRelative2(DEFAULTS.kHeatTransportKgPerKwt, item.expected as number, 0.005);
+    // Not fitted: a 100 kWe Brayton radiator for Jupiter, 854 kg.
+    const jimoKg = i.jimoAreaM2! * DEFAULTS.kRadiatorPanelKgPerM2 + i.jimoHeatKwt! * DEFAULTS.kHeatTransportKgPerKwt;
+    expectRelative2(jimoKg, i.jimoKg!, 0.005);
+    expect(PHYSICAL_CONSTANTS.TWaterHeatPipeMaxK.value).toBe(i.jimoHotK);
+  });
+
+  test("a Brayton converter off its design temperature, from NASA's 100 kWe study (v0.42)", () => {
+    const item = benchmark("johnson-mason-2005-brayton-off-design");
+    const i = item.inputs as Record<string, number>;
+    const p = {
+      ...DEFAULTS,
+      Tsource: i.designHotK!,
+      Tsink: i.coldK!,
+      etaCompressor: i.etaCompressor!,
+      etaTurbine: i.etaTurbine!,
+      epsRecuperator: i.epsRecuperator!,
+      fPressureLoss: 1 - i.turbinePressureRatio! / i.pressureRatio!
+    };
+    // The study's state points, from its component efficiencies.
+    const design = braytonCycleAt(p, i.pressureRatio!);
+    expectRelative2(design.compressorExitK, i.compressorExitK!, 0.002);
+    expectRelative2(design.turbineExitK, i.turbineExitK!, 0.002);
+    expectRelative2(design.coolerInletK, i.recuperatorHotExitK!, 0.015);
+    // Its gas cooler, from its effectiveness and flow ratio.
+    const gasK = i.recuperatorHotExitK! - i.coldK!;
+    expectRelative2((gasK / DEFAULTS.epsGasCooler - gasK), i.coldK! - i.coolantInK!, 0.25);
+    expectRelative2(DEFAULTS.crGasCooler, gasK / (i.coolantOutK! - i.coolantInK!), 0.005);
+    // Not fitted: 250 K cooler, 28% of its power from 76% of its heat, against 25% and 70%.
+    const derated = braytonCycleAt({ ...p, Tsource: i.designHotK! - i.deratedByK! }, i.pressureRatio!);
+    expectRelative2(derated.netWorkK / design.netWorkK, 0.280, 0.002);
+    expect(Math.abs(derated.netWorkK / design.netWorkK - i.deratedKwe! / i.designKwe!)).toBeLessThan(0.035);
+    expectRelative2(derated.heatInK / design.heatInK, 0.757, 0.002);
+    expect(Math.abs(derated.heatInK / design.heatInK - i.deratedKwt! / i.designKwt!)).toBeLessThan(0.065);
+    // The engine runs the same model at its own design point.
+    const run = braytonOperating({ ...DEFAULTS, dTBraytonDerateK: i.deratedByK! });
+    expect(run.cycle.pressureRatio).toBe(run.design.pressureRatio);
+    expectRelative2(radiatorTemperaturesK(DEFAULTS).hotK, i.coolantOutK!, 0.005);
   });
 
   test("electrolysis balance of plant: NASA's small lunar design sits above DOE's terrestrial systems", () => {

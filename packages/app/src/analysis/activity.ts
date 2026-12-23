@@ -62,6 +62,8 @@ const LABELS: Record<string, string> = {
   "power.converterLossW": "converter loss",
   "power.converterRadiatorM2": "converter radiator area",
   "power.converterRadiatorKg": "converter radiator mass",
+  "power.radiatorHotK": "hottest radiator coolant",
+  "power.converterOutputFraction": "power from each converter",
   "power.terrainClearKm": "distance terrain alone clears",
   "power.cableRadiusToSkinDepth": "conductor radius over skin depth",
   "power.reactorEarthworkKg": "regolith moved to site the reactor",

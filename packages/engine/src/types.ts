@@ -397,7 +397,9 @@ export interface SimParams {
   /** Loop pressure loss, fraction of compressor exit pressure [1] */
   fPressureLoss: number;
   /** Gas cooler approach: radiator loop below the gas [K] */
-  dTGasCoolerK: number;
+  epsGasCooler: number;
+  crGasCooler: number;
+  dTBraytonDerateK: number;
   etaAlternator: number;
   etaRad: number;
   epsRad: number;
@@ -452,7 +454,8 @@ export interface SimParams {
   QscaleRefKwt: number;
   /** Exponent of reactor and conversion mass with reactor heat [1] */
   bFissionScale: number;
-  kRadiatorKgPerM2: number;
+  kRadiatorPanelKgPerM2: number;
+  kHeatTransportKgPerKwt: number;
   /** power electronics radiator mass per radiating area [kg/m^2] */
   kConverterRadiatorKgPerM2: number;
   /** converters' radiator temperature [K] */
@@ -940,6 +943,10 @@ export interface SimResult {
     converterRadiatorKg: number;
     /** separation past which terrain alone keeps the crew's dose from a hidden reactor under its limit [km] */
     terrainClearKm: number;
+    /** Hottest radiator coolant, fed by the gas cooler or the converter's cold end [K] */
+    radiatorHotK: number;
+    /** Power each converter makes over its design output; below 1 when the reactor runs cooler than its converters were designed for [1] */
+    converterOutputFraction: number;
     /** an AC conductor's radius over its skin depth at fAcHz; 0 for DC [1] */
     cableRadiusToSkinDepth: number;
     /** regolith moved to site the reactor: a buried one's hole or a berm; 0 on the open surface [kg] */

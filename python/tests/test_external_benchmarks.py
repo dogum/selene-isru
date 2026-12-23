@@ -31,7 +31,7 @@ from selene_isru import (
 from selene_isru.modules.site_profile import RIDGE_SUNLIGHT
 from selene_isru.constants import DEFAULTS, PARAM_META, c
 from selene_isru.modules.electrolysis import sec_elec_j_per_kg
-from selene_isru.modules.power import conversion_kg_per_kwe, terrain_clear_km
+from selene_isru.modules.power import brayton_cycle_at, conversion_kg_per_kwe, terrain_clear_km
 from selene_isru.modules.thermal import sec_sub_j_per_kg
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -171,7 +171,7 @@ def test_fission_slope_from_nasa_surface_brayton_scaling_v019() -> None:
     assert mass_500 - model_kg(i["power500Kwe"]) == pytest.approx(1427, rel=0.01)
     mason_layout = {**DEFAULTS, "powerStrings": "3x50"}
     mason_marginal = (nuclear_mass_at_kwe(mason_layout, 500) - nuclear_mass_at_kwe(mason_layout, 100)) / 400
-    assert mason_marginal == pytest.approx(38.06, rel=0.002)
+    assert mason_marginal == pytest.approx(37.64, rel=0.002)  # v0.42: 38.06 before the radiator's pumps and ducts
 
 
 def test_fission_economy_of_scale_from_nasa_spacecraft_brayton_v022() -> None:
@@ -303,9 +303,9 @@ def test_power_string_fixed_mass_v031() -> None:
             lo = mid
         else:
             hi = mid
-    assert lo == pytest.approx(140.5, rel=0.02)  # v0.41: 148 before the converters paid for their cooling
+    assert lo == pytest.approx(116.4, rel=0.02)  # v0.41: 148 before the converters paid for their cooling
     assert lo > i["crossoverKwe"]
-    assert radiator_m2_per_kw(stirling) * i["userPowerKwe"] == pytest.approx(88.7, rel=0.01)
+    assert radiator_m2_per_kw(stirling) * i["userPowerKwe"] == pytest.approx(87.7, rel=0.01)
     at_10 = nuclear_mass_at_kwe(stirling, 10) / nuclear_mass_at_kwe(brayton, 10)
     assert at_10 < 1
     assert at_10 == pytest.approx(i["mason2001Stirling10KweKgPerKwe"] / i["mason2001Brayton10KweKgPerKwe"], rel=0.02)
@@ -382,8 +382,8 @@ def test_camp_power_ranks_like_nasas_base_camp_v038() -> None:
     camp = nuclear_mass_at_kwe(stirling, i["campKw"])
     both = nuclear_mass_at_kwe(stirling, i["campKw"] + i["oxygenPlantKw"])
     assert both < camp + nuclear_mass_at_kwe(stirling, i["oxygenPlantKw"])
-    assert camp / i["campFissionKg"] == pytest.approx(0.598, rel=0.01)
-    assert both / i["bothScaledFissionKg"] == pytest.approx(0.429, rel=0.01)
+    assert camp / i["campFissionKg"] == pytest.approx(0.589, rel=0.01)
+    assert both / i["bothScaledFissionKg"] == pytest.approx(0.419, rel=0.01)
 
 
 def test_landing_pads_follow_pad_study_v036() -> None:
@@ -489,13 +489,14 @@ def test_fission_design_point_and_50_kwe_cross_check_v019() -> None:
     assert DEFAULTS["Tsource"] == i["hotEndK"]
     assert DEFAULTS["Tsink"] == i["coldEndK"]
     assert fission_efficiency(DEFAULTS) == pytest.approx(i["converterEfficiency"], rel=0.002)
-    # v0.24: the radiator spans the gas cooler; its approach is fitted to Mason's flux,
-    # 158.6 kWt over 140 m^2 before margin.
+    # v0.24 fitted the gas cooler's approach to Mason's flux, 158.6 kWt over 140 m^2 before margin,
+    # in 250 K surroundings. v0.42: nothing is fitted, and at Mason's own noon surroundings the flux is 9% high.
     mason_flux = (i["reactorThermalKwt"] - i["converterOutputKwe"]) * 1000 / (i["radiatorAreaWithMarginM2"] / (1 + i["areaMargin"]))
-    assert radiator_flux_w_per_m2(DEFAULTS) == pytest.approx(mason_flux, rel=0.02)
-    # Not calibrated: the model rejects less heat at 50 kWe, so sizes 126 m^2 against 140.
-    area_m2 = radiator_m2_per_kw(DEFAULTS) * i["outputKwe"]
-    assert area_m2 == pytest.approx(i["radiatorAreaWithMarginM2"] / (1 + i["areaMargin"]), rel=0.15)
+    noon = {**DEFAULTS, "Tenv": i["noonSinkK"]}
+    assert radiator_flux_w_per_m2(noon) / mason_flux == pytest.approx(1.086, rel=0.002)
+    # Not calibrated: the model rejects less heat at 50 kWe, so sizes 114 m^2 against 140.
+    area_m2 = radiator_m2_per_kw(noon) * i["outputKwe"]
+    assert area_m2 / (i["radiatorAreaWithMarginM2"] / (1 + i["areaMargin"])) == pytest.approx(0.813, rel=0.002)
     # v0.31: Mason's Brayton is one unit carrying the whole output.
     mass_kg = nuclear_mass_at_kwe({**DEFAULTS, "powerStrings": "1x100"}, i["outputKwe"])
     assert i["systemMassWithMarginKg"] / (1 + i["massMargin"]) == pytest.approx(row["expected"], rel=0.001)
@@ -511,9 +512,10 @@ def test_fission_radiator_mass_per_area_from_nasa_fsp() -> None:
     assert row["kind"] == "calibration"
     i = row["inputs"]
     fsp_area_m2 = i["radiatingAreaWithMarginM2"] / (1 + i["areaMargin"])
-    areal = i["heatRejectionMassKg"] / fsp_area_m2
+    transport_kg = DEFAULTS["kHeatTransportKgPerKwt"] * (i["reactorThermalKw"] - i["grossPowerKwe"])
+    areal = (i["heatRejectionMassKg"] - transport_kg) / fsp_area_m2
     assert areal == pytest.approx(row["expected"], rel=0.001)
-    assert DEFAULTS["kRadiatorKgPerM2"] == pytest.approx(areal, rel=0.002)
+    assert DEFAULTS["kRadiatorPanelKgPerM2"] == pytest.approx(areal, rel=0.005)
     # FSP is a Stirling: its 27.4% gross conversion as a fraction of Carnot, rejecting at
     # its 380 K effective radiator (v0.24; v0.20-v0.23 pinned it through a Brayton cycle).
     temps = {"Tsource": i["stirlingHotK"], "Tsink": i["radiatorEffectiveK"], "Tenv": i["sinkK"]}
@@ -522,13 +524,47 @@ def test_fission_radiator_mass_per_area_from_nasa_fsp() -> None:
     fsp_fraction = i["grossPowerKwe"] / i["reactorThermalKw"] / carnot
     fsp = {**temps, "fissionConverter": "stirling", "fCarnotStirling": fsp_fraction, "dfCarnotStirling": 0}
     area_m2 = radiator_m2_per_kw({**DEFAULTS, **fsp}) * i["userPowerKwe"]
-    assert area_m2 == pytest.approx(fsp_area_m2, rel=0.05)
-    assert area_m2 * DEFAULTS["kRadiatorKgPerM2"] == pytest.approx(i["heatRejectionMassKg"], rel=0.05)
+    assert area_m2 == pytest.approx(fsp_area_m2, rel=0.06)
     fsp_reactor_share = i["reactorMassKg"] / (i["reactorMassKg"] + i["conversionMassKg"] + i["powerManagementMassKg"])
     reactor_per_kwe = DEFAULTS["kReactorKgPerKwt"] / fission_efficiency(DEFAULTS)
     assert reactor_per_kwe / (reactor_per_kwe + DEFAULTS["kConversionKgPerKwe"]) == pytest.approx(fsp_reactor_share, rel=0.005)
     power = simulate(fsp)["power"]
-    assert power["radiatorMassKg"] == pytest.approx(power["radiatorM2"] * DEFAULTS["kRadiatorKgPerM2"], rel=1e-12)
+    rejected_kw = power["radiatorM2"] * radiator_flux_w_per_m2({**DEFAULTS, **fsp}) / 1000
+    expected_kg = power["radiatorM2"] * DEFAULTS["kRadiatorPanelKgPerM2"] + rejected_kw * DEFAULTS["kHeatTransportKgPerKwt"]
+    assert power["radiatorMassKg"] == pytest.approx(expected_kg, rel=1e-12)
+
+
+def test_radiator_plumbing_and_second_nasa_radiator_v042() -> None:
+    row = item("siamidis-2006-lunar-radiator")
+    i = row["inputs"]
+    assert (i["totalKg"] - i["panelsKg"]) / i["heatKwt"] == pytest.approx(row["expected"], rel=0.001)
+    assert DEFAULTS["kHeatTransportKgPerKwt"] == pytest.approx(row["expected"], rel=0.005)
+    # Not fitted: a 100 kWe Brayton radiator for Jupiter, 854 kg.
+    jimo_kg = i["jimoAreaM2"] * DEFAULTS["kRadiatorPanelKgPerM2"] + i["jimoHeatKwt"] * DEFAULTS["kHeatTransportKgPerKwt"]
+    assert jimo_kg == pytest.approx(i["jimoKg"], rel=0.005)
+    assert c("TWaterHeatPipeMaxK") == i["jimoHotK"]
+
+
+def test_brayton_off_design_from_nasa_100_kwe_study_v042() -> None:
+    i = item("johnson-mason-2005-brayton-off-design")["inputs"]
+    p = {
+        **DEFAULTS,
+        "Tsource": i["designHotK"],
+        "Tsink": i["coldK"],
+        "etaCompressor": i["etaCompressor"],
+        "etaTurbine": i["etaTurbine"],
+        "epsRecuperator": i["epsRecuperator"],
+        "fPressureLoss": 1 - i["turbinePressureRatio"] / i["pressureRatio"],
+    }
+    design = brayton_cycle_at(p, i["pressureRatio"])
+    assert design["compressorExitK"] == pytest.approx(i["compressorExitK"], rel=0.002)
+    assert design["turbineExitK"] == pytest.approx(i["turbineExitK"], rel=0.002)
+    # Not fitted: 250 K cooler, 28% of its power from 76% of its heat, against 25% and 70%.
+    derated = brayton_cycle_at({**p, "Tsource": i["designHotK"] - i["deratedByK"]}, i["pressureRatio"])
+    assert derated["netWorkK"] / design["netWorkK"] == pytest.approx(0.280, rel=0.002)
+    assert abs(derated["netWorkK"] / design["netWorkK"] - i["deratedKwe"] / i["designKwe"]) < 0.035
+    assert derated["heatInK"] / design["heatInK"] == pytest.approx(0.757, rel=0.002)
+    assert abs(derated["heatInK"] / design["heatInK"] - i["deratedKwt"] / i["designKwt"]) < 0.065
 
 
 def test_electrolysis_bop_against_doe_pem_targets() -> None:
@@ -712,7 +748,7 @@ def test_thermoelectric_from_nasa_lunar_fission_study_v032() -> None:
     m06 = {**DEFAULTS, "fissionSiting": "buried", "dSeparationKm": 0.5, "fCableLossPerKm": 0.04}
     sige = {**m06, "fissionConverter": "thermoelectric", "Tsource": i["sigeHotK"], "Tsink": i["sigeColdK"]}
     lithium = {**m06, "fissionConverter": "stirling", "Tsource": 1050, "Tsink": 500, "powerStrings": "2x50"}
-    assert nuclear_mass_at_kwe(sige, 50) / nuclear_mass_at_kwe(lithium, 50) == pytest.approx(1.474, rel=0.01)
+    assert nuclear_mass_at_kwe(sige, 50) / nuclear_mass_at_kwe(lithium, 50) == pytest.approx(1.694, rel=0.01)  # v0.42: 1.47 before it paid to move its waste heat
     assert i["sigeSystemKg"] / i["lithiumStirlingSystemKg"] < 1.2
 
 
@@ -738,7 +774,8 @@ def test_stirling_mass_from_nasa_stirling_scaling_v023() -> None:
     fsp = (i["fspConversionKg"] + i["fspPowerManagementKg"]) / i["fspGrossPowerKwe"]
     # v0.41: the converters' radiators are charged on their own. FSP's power management includes its cooling,
     # so the two are compared together: 18.8 kg/kWe, within 1%, not fitted.
-    assert conversion_with_cooling("stirling") == pytest.approx(fsp, rel=0.01)
+    # v0.42: 17.0 kg/kWe, 9% under, since the radiator's pumps and ducts now carry part of the mass.
+    assert conversion_with_cooling("stirling") / fsp == pytest.approx(0.906, rel=0.005)
     # Stirling is heavier than Brayton at megawatt scale, as Mason 2001 finds above 50 kWe.
     # v0.31: 1.17, with the Brayton's heavier strings (Mason 2001: 1.15).
     # v0.32: 1.16, with the Stirling's efficiency rising with its Carnot fraction and the strings refit.

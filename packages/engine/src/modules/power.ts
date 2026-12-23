@@ -18,6 +18,8 @@ export interface PowerOutput {
   radiatorM2: number;
   radiatorMassKg: number;
   radiatorEffectiveK: number;
+  radiatorHotK: number;
+  converterOutputFraction: number;
   shieldMassKg: number;
   cableMassKg: number;
   cableLossW: number;
@@ -389,6 +391,31 @@ export function braytonCycleAt(params: SimParams, rp: number): BraytonCycle {
   };
 }
 
+/**
+ * The cycle the plant runs. Converters are built once, at the best pressure
+ * ratio for Tsource and Tsink. A reactor run dTBraytonDerateK cooler keeps
+ * their speed, pressure ratio, and gas flow, so each makes outputFraction of
+ * its design power (Johnson & Mason 2005 find the pressure ratio and the flow
+ * also fall a little, so this errs high).
+ */
+export function braytonOperating(params: SimParams): { design: BraytonCycle; cycle: BraytonCycle; outputFraction: number } {
+  const design = braytonCycle(params);
+  if (params.dTBraytonDerateK <= 0) {
+    return { design, cycle: design, outputFraction: 1 };
+  }
+  const cycle = braytonCycleAt({ ...params, Tsource: params.Tsource - params.dTBraytonDerateK }, design.pressureRatio);
+  const outputFraction = design.netWorkK > 0 ? Math.max(1e-9, cycle.netWorkK / design.netWorkK) : 1;
+  return { design, cycle, outputFraction };
+}
+
+/** Net work over heat for a cycle, times the alternator's efficiency [1]. */
+function cycleEfficiency(params: SimParams, cycle: BraytonCycle): number {
+  if (cycle.netWorkK <= 0 || cycle.heatInK <= 0) {
+    return 1e-9;
+  }
+  return Math.max(1e-9, (cycle.netWorkK / cycle.heatInK) * params.etaAlternator);
+}
+
 /** Sign-carrying numerator of d(netWork / heatIn) / d(pressure ratio), from braytonCycleAt's own terms. */
 function braytonSlope(params: SimParams, rp: number): number {
   const gamma = PHYSICAL_CONSTANTS.gammaHeXe.value;
@@ -454,8 +481,8 @@ export function braytonCycle(params: SimParams): BraytonCycle {
 
 /**
  * Fission conversion efficiency, electrical output over reactor heat [1].
- * Brayton: the cycle's net work over its heat input at its best pressure
- * ratio, times the alternator and power conditioning efficiency. Stirling: a
+ * Brayton: the running cycle's net work over its heat input at its converters'
+ * pressure ratio, times the alternator and power conditioning efficiency. Stirling: a
  * fraction of Carnot that rises with the Carnot efficiency, fCarnotStirling at
  * 0.5 and dfCarnotStirling per unit (Mason 2006's two Stirlings).
  * Thermoelectric: Carnot times (sqrt(1 + ZT) - 1) / (sqrt(1 + ZT) + Tcold / Thot).
@@ -471,25 +498,22 @@ export function fissionEfficiency(params: SimParams): number {
     const root = Math.sqrt(1 + params.zTThermoelectric);
     return Math.max(1e-9, (carnot * (root - 1)) / (root + params.Tsink / params.Tsource));
   }
-  const cycle = braytonCycle(params);
-  if (cycle.netWorkK <= 0 || cycle.heatInK <= 0) {
-    return 1e-9;
-  }
-  return Math.max(1e-9, (cycle.netWorkK / cycle.heatInK) * params.etaAlternator);
+  return cycleEfficiency(params, braytonOperating(params).cycle);
 }
 
 /**
- * Radiator coolant's cold and hot ends [K]. Brayton: the gas cools from the gas
- * cooler inlet to the compressor inlet, and the radiator loop runs
- * dTGasCoolerK below it. Stirling and thermoelectric: reject at the cold end.
+ * Radiator coolant's cold and hot ends [K]. Brayton: a counterflow gas cooler
+ * takes the gas from its inlet T6 to the compressor inlet. The coolant enters
+ * at T6 - (T6 - Tsink) / epsGasCooler and, carrying crGasCooler times the gas's
+ * heat capacity flow, leaves (T6 - Tsink) / crGasCooler hotter. Stirling and thermoelectric: reject at the cold end.
  */
 export function radiatorTemperaturesK(params: SimParams): { coldK: number; hotK: number } {
   if (params.fissionConverter === "stirling" || params.fissionConverter === "thermoelectric") {
     return { coldK: params.Tsink, hotK: params.Tsink };
   }
-  const cycle = braytonCycle(params);
-  const coldK = params.Tsink - params.dTGasCoolerK;
-  return { coldK, hotK: Math.max(coldK, cycle.coolerInletK - params.dTGasCoolerK) };
+  const gasK = Math.max(0, braytonOperating(params).cycle.coolerInletK - params.Tsink);
+  const coldK = params.Tsink + gasK - gasK / params.epsGasCooler;
+  return { coldK, hotK: coldK + gasK / params.crGasCooler };
 }
 
 /** Antiderivative of 1 / (T^4 - a^4) with respect to T, for T > a. */
@@ -521,6 +545,11 @@ function radiatorM2PerKwAt(params: SimParams, etaTherm: number): number {
  */
 export function radiatorM2PerKw(params: SimParams): number {
   return radiatorM2PerKwAt(params, fissionEfficiency(params));
+}
+
+/** Heat rejection mass per kW of electrical output [kg/kW]: panels by their area, pumps and ducts by the heat they carry. */
+function radiatorKgPerKwe(params: SimParams, etaTherm: number): number {
+  return params.kRadiatorPanelKgPerM2 * radiatorM2PerKwAt(params, etaTherm) + params.kHeatTransportKgPerKwt * (1 / etaTherm - 1);
 }
 
 /**
@@ -583,18 +612,42 @@ export function stringFixedKg(params: SimParams): number {
   return powerStrings(params).strings * perString;
 }
 
+/** The running plant's efficiency and radiator, and the converters it had to buy. */
+interface FissionPlant {
+  /** Electrical output over reactor heat as run [1] */
+  eta: number;
+  radiatorKgPerKwe: number;
+  /** The converters' own efficiency at their design temperatures [1] */
+  designEta: number;
+  /** Power each converter makes as run over its design output [1] */
+  outputFraction: number;
+}
+
+function fissionPlant(params: SimParams): FissionPlant {
+  const eta = fissionEfficiency(params);
+  const base = { eta, radiatorKgPerKwe: radiatorKgPerKwe(params, eta) };
+  if (params.fissionConverter !== "brayton" || params.dTBraytonDerateK <= 0) {
+    return { ...base, designEta: eta, outputFraction: 1 };
+  }
+  const { design, outputFraction } = braytonOperating(params);
+  return { ...base, designEta: cycleEfficiency(params, design), outputFraction };
+}
+
 /**
  * Per delivered kW: reactor, conversion, and radiator, all sized on the sent
  * power; conversion and radiator on the installed capacity, spare strings
- * included; and the converters' own radiators.
+ * included; and the converters' own radiators. Converters run below their
+ * design temperature are bought at their design output.
  */
-function specificKgPerKwe(params: SimParams, eta: number, radiatorKgPerKwe: number, kwe: number): number {
+function specificKgPerKwe(params: SimParams, plant: FissionPlant, kwe: number): number {
+  const { eta, radiatorKgPerKwe, designEta, outputFraction } = plant;
   const line = lineEfficiency(params);
   const heatKw = kwe / line / eta;
+  const designHeatKw = kwe / line / outputFraction / designEta;
   const { capacity } = powerStrings(params);
   const perSentKwe =
     (params.kReactorKgPerKwt / eta) * fissionScaleFactor(params, heatKw) +
-    capacity * (conversionKgPerKwe(params, heatKw) + radiatorKgPerKwe);
+    capacity * (conversionKgPerKwe(params, designHeatKw) / outputFraction + radiatorKgPerKwe);
   return perSentKwe / line + params.kConverterRadiatorKgPerM2 * converterRadiatorM2PerKw(params);
 }
 
@@ -605,16 +658,16 @@ function specificKgPerKwe(params: SimParams, eta: number, radiatorKgPerKwe: numb
  * on its area, all grossed up for the cable's loss. Defaults to the output at the scaling reference heat.
  */
 export function nuclearSpecificKgPerKw(params: SimParams, kwe?: number): number {
-  const eta = fissionEfficiency(params);
-  const atKwe = kwe ?? params.QscaleRefKwt * eta * lineEfficiency(params);
-  return specificKgPerKwe(params, eta, params.kRadiatorKgPerM2 * radiatorM2PerKwAt(params, eta), atKwe);
+  const plant = fissionPlant(params);
+  const atKwe = kwe ?? params.QscaleRefKwt * plant.eta * lineEfficiency(params);
+  return specificKgPerKwe(params, plant, atKwe);
 }
 
 /** Fission mass against delivered output and age, with the efficiency and radiator evaluated once. */
 function massCurve(params: SimParams): (kwe: number, tYears: number) => number {
-  const eta = fissionEfficiency(params);
+  const plant = fissionPlant(params);
+  const { eta } = plant;
   const line = lineEfficiency(params);
-  const radiatorKgPerKwe = params.kRadiatorKgPerM2 * radiatorM2PerKwAt(params, eta);
   const strings = stringFixedKg(params);
   // The control electronics turn their own power to heat at the outpost.
   const control = (params.kConverterRadiatorKgPerM2 * 1000 * params.PControlKw) / converterRadiatorFlux(params);
@@ -622,7 +675,7 @@ function massCurve(params: SimParams): (kwe: number, tYears: number) => number {
     const load = kwe + params.PControlKw;
     const shield = fissionShieldKg(params, load / line / eta);
     const cable = cableMassKg(params, cableInputKw(params, load));
-    const specific = specificKgPerKwe(params, eta, radiatorKgPerKwe, load);
+    const specific = specificKgPerKwe(params, plant, load);
     return shield + cable + strings + control + nuclearSlopeAtYear(specific, params.dNuclear, tYears) * load;
   };
 }
@@ -705,7 +758,8 @@ export function simulatePower(
   const solarMassKg = params.Rarray * arrayKw + Mstorage + beam.massKg;
   const betaSolar = solarMassKg / (Pgrid / 1000);
 
-  const etaTherm = fissionEfficiency(params);
+  const plant = fissionPlant(params);
+  const etaTherm = plant.eta;
   // The reactor sends enough to cover the cable's loss to the outpost.
   // It also powers the distribution module's own control electronics.
   const Pload = Pgrid + params.PControlKw * 1000;
@@ -716,7 +770,7 @@ export function simulatePower(
   // Spare strings carry their own converters and radiators (Mason 2001: each engine has its own radiator).
   const { capacity } = powerStrings(params);
   const radiatorM2 = (capacity * Qreject) / Math.max(1e-9, radiatorFlux);
-  const radiatorColdK = radiatorTemperaturesK(params).coldK;
+  const { coldK: radiatorColdK, hotK: radiatorHotK } = radiatorTemperaturesK(params);
   const radiatorEffectiveK =
     radiatorFlux > 0
       ? (radiatorFlux / (params.etaRad * params.epsRad * PHYSICAL_CONSTANTS.sigma.value) + params.Tenv ** 4) ** 0.25
@@ -724,7 +778,7 @@ export function simulatePower(
   // The reactor is charged on the heat it makes and the radiator on its area,
   // so both follow the cycle's efficiency and temperatures; conversion and
   // power management scale with electrical output.
-  const radiatorMassKg = params.kRadiatorKgPerM2 * radiatorM2;
+  const radiatorMassKg = params.kRadiatorPanelKgPerM2 * radiatorM2 + (params.kHeatTransportKgPerKwt * capacity * Qreject) / 1000;
   const shieldKg = fissionShieldKg(params, Qfission / 1000);
   // The cable carries what the reactor's converter sends; the outpost's converter takes what it delivers.
   const Pcable = cableInputKw(params, Pload / 1000) * 1000;
@@ -739,7 +793,7 @@ export function simulatePower(
   const nuclearMassKg =
     shieldKg +
     params.kReactorKgPerKwt * (Qfission / 1000) * scale +
-    capacity * conversionKgPerKwe(params, Qfission / 1000) * (Psent / 1000) +
+    (capacity * conversionKgPerKwe(params, Psent / 1000 / plant.outputFraction / plant.designEta) * (Psent / 1000)) / plant.outputFraction +
     radiatorMassKg +
     converterRadiatorKg +
     cableKg +
@@ -773,7 +827,17 @@ export function simulatePower(
       limit: params.Tsink
     });
   }
-  const cycle = braytonCycle(params);
+  const { cycle } = braytonOperating(params);
+  if (architecture === "nuclear" && radiatorHotK > PHYSICAL_CONSTANTS.TWaterHeatPipeMaxK.value) {
+    warnings.push({
+      id: "radiator-heat-pipes",
+      severity: "info",
+      module: "power",
+      message: "The radiator runs hotter than NASA's water heat pipe designs. It would need cesium or potassium heat pipes; none of their mass is known here.",
+      value: radiatorHotK,
+      limit: PHYSICAL_CONSTANTS.TWaterHeatPipeMaxK.value
+    });
+  }
   if (params.fissionConverter === "stirling" && params.Tsource > PHYSICAL_CONSTANTS.TStirlingMaxK.value) {
     warnings.push({
       id: "stirling-hot-end",
@@ -791,7 +855,7 @@ export function simulatePower(
       severity: architecture === "nuclear" ? "alarm" : "caution",
       module: "power",
       message: "The Brayton cycle makes no net work at these temperatures and component efficiencies.",
-      value: params.Tsource / params.Tsink,
+      value: (params.Tsource - params.dTBraytonDerateK) / params.Tsink,
       limit: cycle.netWorkK
     });
   }
@@ -899,6 +963,8 @@ export function simulatePower(
     radiatorM2,
     radiatorMassKg,
     radiatorEffectiveK,
+    radiatorHotK,
+    converterOutputFraction: plant.outputFraction,
     shieldMassKg: shieldKg,
     cableMassKg: cableKg,
     cableLossW: Pcable - PcableOut,

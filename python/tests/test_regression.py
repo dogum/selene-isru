@@ -44,6 +44,10 @@ J_PER_KWH = 3_600_000
 # v0.30 adds the converters at each end of the cable and makes AC the default form; the pinned fission
 # inputs below keep the lossless converters and the DC line they were written for.
 PRE_V030_TRANSMISSION = {
+    # v0.42 charges the radiator as panels plus pumps and ducts, with Mason 2006's emissivity.
+    "kRadiatorPanelKgPerM2": 3.87,
+    "kHeatTransportKgPerKwt": 0,
+    "epsRad": 0.85,
     # v0.41 charges the converters' radiators and the outpost's control power.
     "kConverterRadiatorKgPerM2": 0,
     "PControlKw": 0,
@@ -100,7 +104,7 @@ def test_regression_anchors() -> None:
     assert result["logistics"]["nMissions"] == 1
     assert result["logistics"]["totalInfraMassKg"] / 1000 == result["logistics"]["plantMassThroughputDays"]
     # v0.9 moved this from 60.4: the excavation fleet is sized on soil moved (8.5 t -> 108 kg).
-    assert_rel(result["logistics"]["plantMassThroughputDays"], 51.74, 0.001)  # v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(result["logistics"]["plantMassThroughputDays"], 51.68, 0.001)  # v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     assert_rel(shield_full_balance_m(101325, 3000), 20.85, 0.005)
     assert 95_000 <= payload_per_mission_kg(DEFAULTS) <= 107_000
     # v0.40 moved this out of 1.8-2.2: a higher oxygen yield leaves less slag to cast.
@@ -295,7 +299,7 @@ def test_fixed_seed_uncertainty_anchor() -> None:
     # v0.12: whole excavators.
     # v0.17: the radiator charged by its area; alphaSpecific 30 -> 28 kg/kW rounds off 0.02 kg/kW.
     # v0.18: alphaSpecific split into reactor per kWt and conversion per kWe (28.003 kg/kWe at defaults).
-    assert_rel(result["plantMassThroughputDays"]["p50"], 51.5476516259, 1e-12)  # v0.19: fission calibrated to Mason and FSP; v0.20: Brayton cycle efficiency; v0.21: shield scales with power; v0.22: fission economy of scale; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(result["plantMassThroughputDays"]["p50"], 51.4948573726, 1e-12)  # v0.19: fission calibrated to Mason and FSP; v0.20: Brayton cycle efficiency; v0.21: shield scales with power; v0.22: fission economy of scale; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     assert_rel(result["secTotal"]["p50"], 24.693962326096820, 1e-12)
 
 
@@ -325,7 +329,7 @@ def test_whole_excavators_from_rassor_kinematics_v012() -> None:
     assert equatorial["excavation"]["excavatorTripsPerDay"] == 34
     assert equatorial["excavation"]["excavatorKgPerDay"] == 2720
     assert equatorial["excavation"]["excavatorCount"] == 2
-    assert_rel(equatorial["logistics"]["totalInfraMassKg"] / 1000, 51.74, 0.001)  # v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(equatorial["logistics"]["totalInfraMassKg"] / 1000, 51.68, 0.001)  # v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     small = simulate({"targetKgPerDay": 100})
     assert small["excavation"]["excavatorCount"] == 1
     assert small["excavation"]["fleetMassKg"] == 66
@@ -348,7 +352,7 @@ def test_sabatier_plant_mass_on_methane_v013() -> None:
     assert_rel(result["production"]["ch4KgPerDay"], 211.1, 0.001)
     assert_rel(plant / 1000, 13.23, 0.001)
     assert_rel(result["logistics"]["totalInfraMassKg"] / 1000, 55.49, 0.001)  # v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    assert_rel(simulate({})["logistics"]["totalInfraMassKg"] / 1000, 51.74, 0.001)  # v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(simulate({})["logistics"]["totalInfraMassKg"] / 1000, 51.68, 0.001)  # v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
 
 
 def test_stirling_fraction_held_below_carnot_v032() -> None:
@@ -363,11 +367,11 @@ def test_stirling_fraction_held_below_carnot_v032() -> None:
 def test_stirling_converter_v023() -> None:
     # New and deliberate: a Stirling converter at 0.59 of Carnot with its own conversion mass.
     # Brayton stays the default, and the default plant does not move.
-    assert_rel(simulate({})["logistics"]["totalInfraMassKg"] / 1000, 51.74, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(simulate({})["logistics"]["totalInfraMassKg"] / 1000, 51.68, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     lithium = simulate({"fissionConverter": "stirling", "Tsource": 1050, "Tsink": 500})
     sent_w = lithium["energy"]["gridPowerW"] + lithium["power"]["cableLossW"] + lithium["power"]["converterLossW"]
     assert_rel(lithium["power"]["fissionThermalW"] / sent_w, 1 / 0.3210, 0.001)  # v0.32: Mason's 32.1%, the fraction of Carnot rising with Carnot
-    assert_rel(lithium["power"]["radiatorM2"], 1074, 0.002)  # v0.25: shield at its separation, cable to the outpost; v0.30: converters at each end of the cable, AC by default; v0.32: the fraction of Carnot rising with Carnot
+    assert_rel(lithium["power"]["radiatorM2"], 1062, 0.002)  # v0.25: shield at its separation, cable to the outpost; v0.30: converters at each end of the cable, AC by default; v0.32: the fraction of Carnot rising with Carnot
     assert_rel(lithium["power"]["nuclearMassKg"] / 1000, 38.66, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass
     assert_rel(lithium["logistics"]["totalInfraMassKg"] / 1000, 58.48, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.31: four power strings, each with its fixed mass
     assert lithium["logistics"]["nMissions"] == 1
@@ -383,8 +387,9 @@ def test_stirling_converter_v023() -> None:
     def at(tsink: float) -> float:
         return simulate({"fissionConverter": "stirling", "Tsource": 1050, "Tsink": tsink})["power"]["nuclearMassKg"]
 
-    assert at(480) < at(460)
-    assert at(480) < at(500)
+    # v0.42: near 440 K, with pumps and ducts charged by the waste heat.
+    assert at(440) < at(420)
+    assert at(440) < at(460)
 
 
 def test_fission_economy_of_scale_v022() -> None:
@@ -392,9 +397,9 @@ def test_fission_economy_of_scale_v022() -> None:
     # (Mason 2001, Table 4), recalibrated so Mason 2001's surface marginal mass holds.
     assert fission_scale_factor(DEFAULTS, DEFAULTS["QscaleRefKwt"]) == 1
     base = simulate({})
-    assert_rel(base["power"]["nuclearMassKg"] / 1000, 31.91, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    assert_rel(base["power"]["nuclearSpecificKgPerKw"], 25.03, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default
-    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 51.74, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(base["power"]["nuclearMassKg"] / 1000, 31.86, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(base["power"]["nuclearSpecificKgPerKw"], 25.00, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default
+    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 51.68, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     assert base["logistics"]["nMissions"] == 1
     # The engine's fission mass is the curve the power chart draws.
     kw = base["energy"]["gridPowerW"] / 1000
@@ -403,14 +408,14 @@ def test_fission_economy_of_scale_v022() -> None:
     p_crit = base["power"]["pCritW"] / 1000
     beta = base["power"]["solarMassKg"] / kw
     assert_rel(beta * p_crit, nuclear_mass_at_kwe(DEFAULTS, p_crit), 1e-9)
-    assert_rel(p_crit, 3.305, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    assert_rel(p_crit, 3.287, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     # A 10 t/day plant gains most: 261.4 t of fission system becomes 245.5 t.
     big = simulate({"targetKgPerDay": 10000})
-    assert_rel(big["power"]["nuclearMassKg"] / 1000, 259.5, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.31: four power strings, each with its fixed mass
+    assert_rel(big["power"]["nuclearMassKg"] / 1000, 257.3, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.31: four power strings, each with its fixed mass
     assert big["logistics"]["nMissions"] == 6
     # A linear scale (bFissionScale 1) with v0.21's masses is the v0.21 model
     # (since v0.24, with the v0.24 cycle and radiator).
-    assert_rel(simulate(V021_FISSION)["logistics"]["totalInfraMassKg"] / 1000, 49.30, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
+    assert_rel(simulate(V021_FISSION)["logistics"]["totalInfraMassKg"] / 1000, 46.62, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
 
 
 def test_fission_shield_scales_with_power_v021() -> None:
@@ -423,9 +428,9 @@ def test_fission_shield_scales_with_power_v021() -> None:
     # landed mass from 50.46 t, and the crossover from 2.077 kW.
     base = simulate(V021_FISSION)
     assert_rel(base["power"]["shieldMassKg"] / 1000, 4.699, 0.001)  # v0.25: shield at its separation, cable to the outpost
-    assert_rel(base["power"]["nuclearMassKg"] / 1000, 29.48, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
-    assert_rel(base["power"]["nuclearSpecificKgPerKw"], 23.37, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power
-    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 49.30, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
+    assert_rel(base["power"]["nuclearMassKg"] / 1000, 26.80, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
+    assert_rel(base["power"]["nuclearSpecificKgPerKw"], 20.76, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power
+    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 46.62, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
     assert base["logistics"]["nMissions"] == 1
     # The crossover satisfies the scaled shield (and, since v0.25, the cable's fixed mass).
     kw = base["power"]["pCritW"] / 1000
@@ -435,7 +440,7 @@ def test_fission_shield_scales_with_power_v021() -> None:
     # v0.27: the whole cable, designed for the crossover's power.
     cable = cable_mass_kg(pinned, kw / line_efficiency(pinned))
     assert_rel(beta * kw, shield + cable + base["power"]["nuclearSpecificKgPerKw"] * kw, 1e-9)
-    assert_rel(kw, 2.336, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    assert_rel(kw, 2.329, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     # A fixed shield (nShield 0) is the v0.20 model's.
     fixed = simulate({**V021_FISSION, "nShield": 0})
     assert fixed["power"]["shieldMassKg"] == V021_FISSION["MshieldKg"]
@@ -466,7 +471,7 @@ def test_moon_base_site_v038() -> None:
     assert_rel(base["energy"]["gridPowerW"] - plant["energy"]["gridPowerW"], 28_050, 1e-9)
     assert base["energy"]["secTotal_kWhPerKg"] == plant["energy"]["secTotal_kWhPerKg"]
     assert base["energy"]["maxAbsResidualW"] < 1e-3
-    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 52.47, 0.001)
+    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 52.41, 0.001)
     assert_rel(base["campaign"]["paybackDays"], 240.9, 0.001)
     assert base["power"]["beamHardwareKg"] == 0
     assert simulate({"site": "ridge", "equatorialProcess": "ilmenite"})["ilmenite"] is None
@@ -520,7 +525,28 @@ def test_reactor_berm_v034() -> None:
         bermed = simulate({"targetKgPerDay": target, "fissionSiting": "berm", "dSeparationKm": 0.2})
         assert bermed["logistics"]["totalInfraMassKg"] > buried["logistics"]["totalInfraMassKg"]
     # It beats a surface reactor only at the largest plants.
-    assert_rel(bermed["logistics"]["totalInfraMassKg"] / 1000, 451.3, 0.001)
+    assert_rel(bermed["logistics"]["totalInfraMassKg"] / 1000, 449.2, 0.001)
+
+
+def test_brayton_designed_once_and_its_radiator_v042() -> None:
+    # New and deliberate: the gas cooler from its effectiveness, the radiator as panels plus pumps and
+    # ducts, and more converters when the reactor runs below their design temperature.
+    base = simulate({})
+    assert base["power"]["converterOutputFraction"] == 1
+    assert_rel(base["power"]["radiatorHotK"], 521.2, 0.001)
+    assert_rel(base["power"]["radiatorMassKg"], 9140, 0.001)
+    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 51.68, 0.001)
+    cooler = simulate({"dTBraytonDerateK": 100})
+    assert_rel(cooler["power"]["converterOutputFraction"], 0.7438, 0.001)
+    assert_rel(cooler["logistics"]["totalInfraMassKg"] / 1000, 58.42, 0.001)
+    cold = simulate({"dTBraytonDerateK": 250})
+    assert_rel(cold["power"]["converterOutputFraction"], 0.3594, 0.001)
+    assert_rel(cold["logistics"]["totalInfraMassKg"] / 1000, 85.88, 0.001)
+    assert simulate({"Tsource": 900})["power"]["nuclearMassKg"] < cold["power"]["nuclearMassKg"]
+    stirling = {"fissionConverter": "stirling", "Tsource": 1050, "Tsink": 500}
+    assert simulate({**stirling, "dTBraytonDerateK": 250})["power"] == simulate(stirling)["power"]
+    assert "radiator-heat-pipes" not in warning_ids(base)
+    assert "radiator-heat-pipes" in warning_ids(simulate({"fissionConverter": "thermoelectric", "Tsource": 1250, "Tsink": 750}))
 
 
 def test_reactor_behind_terrain_and_converter_cooling_v041() -> None:
@@ -528,9 +554,9 @@ def test_reactor_behind_terrain_and_converter_cooling_v041() -> None:
     # needs, and the converters at both ends of the cable pay for their radiators and control power.
     assert DEFAULTS["fissionSiting"] == "surface"
     base = simulate({})["power"]
-    assert_rel(base["converterRadiatorM2"], 176.7, 0.001)
-    assert_rel(base["converterRadiatorKg"], 1803, 0.001)
-    assert_rel(simulate({"cableForm": "dc"})["power"]["converterRadiatorKg"], 5837, 0.001)
+    assert_rel(base["converterRadiatorM2"], 174.7, 0.001)
+    assert_rel(base["converterRadiatorKg"], 1782, 0.001)
+    assert_rel(simulate({"cableForm": "dc"})["power"]["converterRadiatorKg"], 5769, 0.001)
 
     def landed(params: dict) -> float:
         return simulate(params)["logistics"]["totalInfraMassKg"] / 1000
@@ -538,9 +564,9 @@ def test_reactor_behind_terrain_and_converter_cooling_v041() -> None:
     hidden = simulate({"fissionSiting": "terrain"})
     assert_rel(hidden["power"]["terrainClearKm"], 0.6801, 0.001)
     assert hidden["power"]["reactorEarthworkKg"] == 0
-    assert_rel(landed({"fissionSiting": "terrain"}), 49.82, 0.001)
-    assert_rel(landed({"fissionSiting": "terrain", "dSeparationKm": 0.7}), 49.35, 0.001)
-    assert_rel(landed({"fissionSiting": "buried", "dSeparationKm": 0.1}), 51.18, 0.001)
+    assert_rel(landed({"fissionSiting": "terrain"}), 49.77, 0.001)
+    assert_rel(landed({"fissionSiting": "terrain", "dSeparationKm": 0.7}), 49.29, 0.001)
+    assert_rel(landed({"fissionSiting": "buried", "dSeparationKm": 0.1}), 51.13, 0.001)
     assert_rel(landed({"site": "polar", "fissionSiting": "terrain", "dSeparationKm": 0.35}), 21.40, 0.001)
     assert_rel(landed({"site": "polar", "dSeparationKm": 1.9}), 22.55, 0.001)
     # Closer than the terrain alone allows, the crew still needs a shield, never more than a surface one.
@@ -560,20 +586,20 @@ def test_power_strings_v031() -> None:
     assert DEFAULTS["powerStrings"] == "4x25"
     assert power_strings(DEFAULTS) == (4, 1.0)
     base = simulate({})
-    assert base["power"]["stringFixedKg"] == 4 * DEFAULTS["mStringBraytonKg"] == 1048  # v0.32: the string mass refit at Mason 2025's own efficiencies
-    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 51.74, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert base["power"]["stringFixedKg"] == 4 * DEFAULTS["mStringBraytonKg"] == 1032  # v0.42; v0.32: the string mass refit at Mason 2025's own efficiencies
+    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 51.68, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit
     # Fewer, larger strings are lighter: two at 50%, and Mason 2006's single unit.
     assert_rel(simulate({"powerStrings": "2x50"})["logistics"]["totalInfraMassKg"] / 1000, 51.21, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit
     assert_rel(simulate({"powerStrings": "1x100"})["logistics"]["totalInfraMassKg"] / 1000, 50.95, 0.001)
     # Full redundancy doubles the installed conversion and radiator: 17 t at the default plant.
     spare = simulate({"powerStrings": "2x100"})
     assert_rel(spare["power"]["radiatorM2"], 2 * simulate({"powerStrings": "2x50"})["power"]["radiatorM2"], 1e-12)
-    assert_rel(spare["logistics"]["totalInfraMassKg"] / 1000, 69.23, 0.001)
+    assert_rel(spare["logistics"]["totalInfraMassKg"] / 1000, 68.34, 0.001)
     # A Stirling string carries less fixed mass than a Brayton's turbomachinery.
     assert simulate({"fissionConverter": "stirling"})["power"]["stringFixedKg"] == 4 * DEFAULTS["mStringStirlingKg"]
     # The strings' fixed mass raises the solar/nuclear crossover.
-    assert_rel(base["power"]["pCritW"] / 1000, 3.305, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
-    assert_rel(simulate({"site": "polar"})["power"]["pCritW"] / 1000, 2.410, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    assert_rel(base["power"]["pCritW"] / 1000, 3.287, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    assert_rel(simulate({"site": "polar"})["power"]["pCritW"] / 1000, 2.397, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     # An unsupported layout resets to the default and says so.
     reset = simulate({"powerStrings": "3x33"})
     assert reset["power"]["stringFixedKg"] == base["power"]["stringFixedKg"]
@@ -605,11 +631,11 @@ def test_excavation_and_transmission_converters_v030() -> None:
     assert_rel(power["converterLossW"] / 1000, 60.75, 0.001)
     sent_w = (base["energy"]["gridPowerW"] + DEFAULTS["PControlKw"] * 1000) / line_efficiency(DEFAULTS)
     assert_rel(power["cableLossW"] + power["converterLossW"], sent_w - base["energy"]["gridPowerW"], 1e-9)
-    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 51.74, 0.001)  # v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 51.68, 0.001)  # v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     # DC now costs the default plant 2.7 t: its converters lose three times as much.
     dc = simulate({"cableForm": "dc"})
     assert_rel(dc["power"]["converterLossW"] / 1000, 196.7, 0.001)
-    assert_rel(dc["logistics"]["totalInfraMassKg"] / 1000, 58.39, 0.001)  # v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(dc["logistics"]["totalInfraMassKg"] / 1000, 58.31, 0.001)  # v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     # The 1 kHz AC conductor is thicker than its 2.7 mm skin depth; it is noted, not charged.
     assert_rel(power["cableRadiusToSkinDepth"], 1.845, 0.001)
     assert [w["severity"] for w in base["warnings"] if w["id"] == "cable-skin-effect"] == ["info"]
@@ -679,8 +705,8 @@ def test_ac_transmission_v028() -> None:
         params = {**DEFAULTS, "cableForm": form}
         carried_w = cable_input_kw(params, run["energy"]["gridPowerW"] / 1000 + DEFAULTS["PControlKw"]) * 1000
         assert_rel(run["power"]["cableLossW"] / carried_w, DEFAULTS["fCableLossPerKm"] * DEFAULTS["dSeparationKm"], 1e-12)
-    assert_rel(ac["logistics"]["totalInfraMassKg"] / 1000, 51.74, 0.001)  # v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    assert_rel(dc["logistics"]["totalInfraMassKg"] / 1000, 58.39, 0.001)  # v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(ac["logistics"]["totalInfraMassKg"] / 1000, 51.68, 0.001)  # v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(dc["logistics"]["totalInfraMassKg"] / 1000, 58.31, 0.001)  # v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     # The same peak voltage to ground means the same insulation thickness on both lines.
     sent_kw = (dc["energy"]["gridPowerW"] + dc["power"]["cableLossW"]) / 1000
     assert_rel(
@@ -688,7 +714,7 @@ def test_ac_transmission_v028() -> None:
         cable_design({**DEFAULTS, "cableForm": "dc"}, sent_kw)["insulationM"],
         1e-12,
     )
-    assert_rel(simulate({"targetKgPerDay": 10000})["logistics"]["totalInfraMassKg"] / 1000, 455.5, 0.001)  # v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass
+    assert_rel(simulate({"targetKgPerDay": 10000})["logistics"]["totalInfraMassKg"] / 1000, 453.4, 0.001)  # v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass
     # An unsupported form resets to the default and says so.
     reset = simulate({"cableForm": "hvdc"})
     assert reset["power"]["cableMassKg"] == ac["power"]["cableMassKg"]
@@ -711,7 +737,7 @@ def test_cable_voltage_designed_for_its_power_v027() -> None:
     assert_rel(design["jacketKgPerKm"], 87.1, 0.001)  # v0.30: converters at each end of the cable, AC by default
     designed = design["conductorKgPerKm"] + design["insulationKgPerKm"] + design["jacketKgPerKm"]
     assert_rel(power["cableMassKg"], DEFAULTS["dSeparationKm"] * (DEFAULTS["kCableKgPerKm"] + designed), 1e-12)
-    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 58.39, 0.001)  # v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 58.31, 0.001)  # v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     # Below the cap a small plant's cable runs at its own optimum.
     assert cable_design(dc, 40)["voltageV"] < DEFAULTS["VCableMaxV"]
     # The cap binds a megawatt plant: uncapped it would run near 18 kV; at v0.25's 3 kV it is 3.3 times heavier.
@@ -724,22 +750,22 @@ def test_cable_voltage_designed_for_its_power_v027() -> None:
 def test_buried_fission_reactor_v026() -> None:
     # New and deliberate: a buried reactor's shield is FSP 2008's 1,676 kg emplaced shield, grown with
     # heat and independent of separation. Surface siting stays the default, and the default plant does not move.
-    assert_rel(simulate({})["logistics"]["totalInfraMassKg"] / 1000, 51.74, 0.001)  # v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(simulate({})["logistics"]["totalInfraMassKg"] / 1000, 51.68, 0.001)  # v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     buried = {"fissionSiting": "buried", "dSeparationKm": 0.1}
     base = simulate(buried)
     power = base["power"]
     assert_rel(power["shieldMassKg"], 4763, 0.001)  # v0.30: converters at each end of the cable, AC by default
     assert_rel(power["cableMassKg"], 114.9, 0.002)  # v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default
     assert_rel(power["cableLossW"] / 1000, 1.78, 0.01)  # v0.30: converters at each end of the cable, AC by default
-    assert_rel(power["nuclearMassKg"] / 1000, 31.35, 0.001)  # v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 51.18, 0.001)  # v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(power["nuclearMassKg"] / 1000, 31.30, 0.001)  # v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 51.13, 0.001)  # v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     # Separation no longer sizes the shield, so a buried reactor is lightest next to the outpost.
     heat_kw = power["fissionThermalW"] / 1000
     far = {**DEFAULTS, **buried, "dSeparationKm": 2}
     assert fission_shield_kg(far, heat_kw) == fission_shield_kg({**DEFAULTS, **buried}, heat_kw)
     assert base["logistics"]["totalInfraMassKg"] < simulate({**buried, "dSeparationKm": 0.5})["logistics"]["totalInfraMassKg"]
     # A 10 t/day plant saves most of its cable (20.7 t at v0.26's 3 kV; 3.7 t since v0.27).
-    assert_rel(simulate({**buried, "targetKgPerDay": 10000})["logistics"]["totalInfraMassKg"] / 1000, 447.4, 0.001)  # v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass
+    assert_rel(simulate({**buried, "targetKgPerDay": 10000})["logistics"]["totalInfraMassKg"] / 1000, 445.3, 0.001)  # v0.27: cable voltage designed for its power; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass
     # An unsupported siting resets to the surface and says so.
     reset = simulate({"fissionSiting": "underground"})
     assert reset["power"]["shieldMassKg"] == simulate({})["power"]["shieldMassKg"]
@@ -758,8 +784,8 @@ def test_fission_shield_and_cable_with_separation_v025() -> None:
     sent_kw = cable_input_kw(DEFAULTS, base["energy"]["gridPowerW"] / 1000 + DEFAULTS["PControlKw"])
     assert cable_design(DEFAULTS, sent_kw)["voltageV"] == base["power"]["cableVoltageV"]
     assert_rel(power["cableLossW"] / (sent_kw * 1000), 0.0167, 1e-12)
-    assert_rel(power["nuclearMassKg"] / 1000, 31.91, 0.001)  # v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 51.74, 0.001)  # v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(power["nuclearMassKg"] / 1000, 31.86, 0.001)  # v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 51.68, 0.001)  # v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     # Half the separation nearly doubles the shield; the cable halves.
     near = simulate({"dSeparationKm": 0.5})["power"]
     assert_rel(near["shieldMassKg"] / power["shieldMassKg"], 2**0.97, 0.005)
@@ -784,11 +810,11 @@ def test_brayton_optimum_pressure_ratio_and_radiator_span_v024() -> None:
     assert_rel(cycle["coolerInletK"], 576.0, 0.001)
     held = brayton_cycle_at(DEFAULTS, 2.0)
     assert held["netWorkK"] / held["heatInK"] < cycle["netWorkK"] / cycle["heatInK"]
-    assert radiator_temperatures_k(DEFAULTS) == pytest.approx((350, 526.0), rel=0.001)
+    assert radiator_temperatures_k(DEFAULTS) == pytest.approx((394.56, 521.2), rel=0.001)
     base = simulate({})
-    assert_rel(base["power"]["radiatorEffectiveK"], 419.9, 0.001)
-    assert_rel(base["power"]["radiatorM2"], 2787, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.30: converters at each end of the cable, AC by default
-    assert_rel(base["power"]["radiatorMassKg"] / 1000, 10.787, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.30: converters at each end of the cable, AC by default
+    assert_rel(base["power"]["radiatorEffectiveK"], 449.3, 0.001)
+    assert_rel(base["power"]["radiatorM2"], 2032, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.30: converters at each end of the cable, AC by default
+    assert_rel(base["power"]["radiatorMassKg"] / 1000, 9.140, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.30: converters at each end of the cable, AC by default
     rejected_w = (
         base["power"]["fissionThermalW"]
         - base["energy"]["gridPowerW"]
@@ -801,12 +827,14 @@ def test_brayton_optimum_pressure_ratio_and_radiator_span_v024() -> None:
         return simulate(params)["power"]["nuclearMassKg"]
 
     # v0.30: the refit's lighter reactor moves the optimum from near 414 K to near 420 K.
-    assert at({"Tsink": 420}) < min(at({"Tsink": 410}), at({"Tsink": 430}))
-    assert at({"Tsource": 900, "Tsink": 374}) < min(at({"Tsource": 900, "Tsink": 360}), at({"Tsource": 900, "Tsink": 390}))
+    # v0.42: the gas cooler from its effectiveness moves it to near 374 K, and 342 K with a 900 K reactor.
+    assert at({"Tsink": 374}) < min(at({"Tsink": 360}), at({"Tsink": 388}))
+    assert at({"Tsink": 400}) / at({"Tsink": 374}) < 1.015
+    assert at({"Tsource": 900, "Tsink": 342}) < min(at({"Tsource": 900, "Tsink": 330}), at({"Tsource": 900, "Tsink": 355}))
     # A Stirling radiator still sits at its cold end.
     assert simulate({"fissionConverter": "stirling"})["power"]["radiatorEffectiveK"] == DEFAULTS["Tsink"]
     # A radiator loop that reaches its environment cannot reject heat.
-    cold = simulate({"Tsink": 300, "dTGasCoolerK": 100})
+    cold = simulate({"Tenv": 400})
     assert [w["severity"] for w in cold["warnings"] if w["id"] == "radiator-temperature"] == ["alarm"]
 
 
@@ -829,11 +857,11 @@ def test_fission_defaults_calibrated_to_nasa_surface_brayton_v019() -> None:
     # the fission system from 30.63 t, and landed mass from 51.26 t. The design point holds.
     base = simulate(V020_FISSION)
     assert_rel(base["power"]["fissionThermalW"] / (base["energy"]["gridPowerW"] + base["power"]["cableLossW"]), 1 / 0.2630, 0.001)
-    assert_rel(base["power"]["radiatorM2"], 2634, 0.001)  # v0.25: shield at its separation, cable to the outpost
-    assert_rel(base["power"]["radiatorMassKg"] / 1000, 10.194, 0.001)  # v0.25: shield at its separation, cable to the outpost
-    assert_rel(base["power"]["nuclearSpecificKgPerKw"], 27.22, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power
-    assert_rel(base["power"]["nuclearMassKg"] / 1000, 30.42, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
-    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 50.25, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
+    assert_rel(base["power"]["radiatorM2"], 1942, 0.001)  # v0.25: shield at its separation, cable to the outpost
+    assert_rel(base["power"]["radiatorMassKg"] / 1000, 7.515, 0.001)  # v0.25: shield at its separation, cable to the outpost
+    assert_rel(base["power"]["nuclearSpecificKgPerKw"], 24.62, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power
+    assert_rel(base["power"]["nuclearMassKg"] / 1000, 27.74, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
+    assert_rel(base["logistics"]["totalInfraMassKg"] / 1000, 47.57, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
     assert base["logistics"]["nMissions"] == 1
 
     # v0.19's disclosed 570 K optimum belonged to the fixed fraction of Carnot;
@@ -853,10 +881,11 @@ def test_fission_efficiency_from_the_brayton_cycle_v020() -> None:
     # The optimum moves from v0.19's 570 K to near 420 K, against Mason's 400 K.
     # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span: it moves to near 414 K, and a 570 K radiator
     # costs less than the 3 times v0.20 charged, since the radiator now runs warmer than its cold end.
-    assert at(410) < at(400)
-    assert at(410) < at(430)
-    assert at(570) > 1.8 * at(410)
-    assert_rel(at(420) / 1000, 30.30, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
+    # v0.42: with the gas cooler from its effectiveness, near 390 K.
+    assert at(390) < at(375)
+    assert at(390) < at(405)
+    assert at(570) > 1.8 * at(390)
+    assert_rel(at(420) / 1000, 28.06, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable
     dead = simulate({**V020_FISSION, "Tsink": 650})
     assert dead["power"]["architecture"] == "solar"
     assert [w["severity"] for w in dead["warnings"] if w["id"] == "fission-no-net-work"] == ["caution"]
@@ -895,7 +924,7 @@ def test_fission_radiator_charged_by_its_area_v017() -> None:
     # fixed fraction of Carnot; v0.20 retired them. A colder radiator is still charged by its area.
     cold = simulate({**V018_FISSION, "Tsink": 400})
     assert cold["power"]["radiatorM2"] > base["power"]["radiatorM2"]
-    assert_rel(cold["power"]["radiatorMassKg"], DEFAULTS["kRadiatorKgPerM2"] * cold["power"]["radiatorM2"], 1e-12)
+    assert_rel(cold["power"]["radiatorMassKg"], 3.87 * cold["power"]["radiatorM2"], 1e-12)
 
 
 def test_fission_reactor_charged_on_its_heat_v018() -> None:
@@ -912,7 +941,7 @@ def test_fission_reactor_charged_on_its_heat_v018() -> None:
         slope = (
             V018_FISSION["kReactorKgPerKwt"] * (run["power"]["fissionThermalW"] / 1000) / kw
             + V018_FISSION["kConversionKgPerKwe"] * sent_kw / kw
-            + DEFAULTS["kRadiatorKgPerM2"] * run["power"]["radiatorM2"] / kw
+            + 3.87 * run["power"]["radiatorM2"] / kw
         )
         assert_rel(run["power"]["nuclearSpecificKgPerKw"], slope, 1e-9)
 
