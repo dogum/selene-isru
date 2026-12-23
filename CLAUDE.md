@@ -128,7 +128,9 @@ pnpm demo:videos -- <url> <candidate-directory>
 pnpm verify:videos -- <candidate-directory> <review-directory>
 pnpm asset:mre                 # regenerate hero assets (each requires Blender on PATH)
 pnpm asset:equatorial
+pnpm asset:ilmenite
 pnpm asset:polar
+pnpm asset:audit               # check bounds, pivots, budgets (--adopt records a new model's baseline)
 ```
 
 ## The rules that matter
@@ -414,7 +416,14 @@ Evidence: [`docs/custom-site-release.md`](docs/custom-site-release.md).
   `three` out of anything `App.tsx` imports statically (`viewer/bindings.ts`
   and `viewer/assets/modelFiles.ts` are Three-free for that reason);
   `site-loading.test.ts` checks the main paths. A new hero model goes in
-  `modelFiles.ts`, both `MODEL_URLS` and its sites in `SITE_MODELS`.
+  `modelFiles.ts`, both `MODEL_URLS` and its sites in `SITE_MODELS`
+  (`ILMENITE_MODELS` for the ilmenite plant).
+- **Scenes within a site**: `scenePlan(params)` in `bindings.ts` names the scene a
+  case needs (the polar layouts, or `mre`/`ilmenite` at the equator), and the `Viewer`
+  rebuilds the diorama when it changes. The equatorial site's process equipment sits
+  behind `SoilProcess` (`dioramas/soilProcess.ts`, `mreProcess.ts`,
+  `ilmeniteProcess.ts`); the fleet, tanks, power, pad, and camp are shared. A new asset
+  key needs a label, a camera pose, an inspector entry, and its knowledge and flows.
 - **Frame cost**: `PostPipeline.render` updates transforms and draws the shadow
   map once for all passes, so a new pass must not turn either back on. New
   materials set `needsCompile` in the `Viewer`, which holds frames while their
@@ -536,6 +545,7 @@ in `assets/ASSET_LICENSES.md`.
 | Plant sized to its demand: solver, bounds, sizing parity, rail button | sizing tests in `refuel.test.ts` / `test_refuel.py`, v0.16 anchors in `regression.test.ts`, sizing vectors in `dynamics_vectors.json`, `control-rail.test.tsx` |
 | Renamed and retired inputs in saved cases, files, and links | `legacy-params.test.ts` |
 | Ilmenite route in the app: rail, labels, scene, exports | `ilmenite-app.test.tsx` |
+| Ilmenite scene: heap, stacks, and belts from the plant's flows, a view and a label for everything drawn | `bindings.test.ts`, `ilmenite-app.test.tsx`, `site-loading.test.ts`, `hardware-detail.test.ts` |
 | Campaign panel, status wording, CSV, URL | `campaign-panel.test.tsx` |
 | Polar propellant mode, liquefaction calibration | v0.6 anchors in `regression.test.ts`, `kleinhenz-paz-2020-polar-propellant` in `external-benchmarks.test.ts` |
 | Store clamping invariant, URL round-trip, export | `store.test.ts`, `url.test.ts`, `study-export.test.ts` |

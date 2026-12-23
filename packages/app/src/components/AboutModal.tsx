@@ -89,8 +89,8 @@ export function AboutModal(): React.JSX.Element | null {
             </li>
             <li>
               Ilmenite hydrogen reduction is calibrated to Eagle Engineering's 1988 lunar oxygen pilot-plant
-              design, with RASSOR-class mining. Conversion and concentrate grade are inputs, not kinetics or
-              separation models, and the diorama shows the MRE reactor as a stand-in for its plant.
+              design, with RASSOR-class mining. Conversion follows from reactor temperature and residence time;
+              concentrate grade is an input, not a separation model. Equipment sizes in the scene are illustrative.
             </li>
             <li>
               Sabatier is a single-pass conversion-fraction model with explicit CO₂ import, water

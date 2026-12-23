@@ -43,47 +43,70 @@ const ILMENITE_CONFIG: Record<string, AssetConfig> = {
       { label: "Mining energy", value: formatQtyText((r.ilmenite?.secMining_JPerKg ?? 0) / 3.6e6, "kWh/kg") }
     ]
   },
-  reactor: {
+  separator: {
     id: "ILM-01",
-    title: "ILMENITE H₂ REDUCTION",
+    title: "ILMENITE SEPARATION",
     group: "ilmenite",
     module: "ilmenite",
     controlLabels: {
       fIlmenite: "Ilmenite in soil",
       fIlmBasalt: "Ilmenite in basalt",
-      ilmConcentrateGrade: "Concentrate grade",
+      ilmConcentrateGrade: "Concentrate grade"
+    },
+    note: "The hopper takes each hauler load, the belt lifts it to the screens, and the magnetic drum pulls out the concentrate. The crusher and mill appear for a basalt feed. How full each conveyor runs follows its flow.",
+    metrics: (r) => {
+      const ilmenite = r.ilmenite;
+      if (ilmenite === null) return [];
+      return [
+        ...(ilmenite.basaltFedKgPerDay > 0 ? [{ label: "Basalt ground", value: formatQtyText(ilmenite.basaltFedKgPerDay, "kg/day") }] : []),
+        { label: "Sized feed", value: formatQtyText(ilmenite.sizedSoilKgPerDay, "kg/day") },
+        { label: "Concentrate made", value: formatQtyText(ilmenite.concentrateKgPerDay, "kg/day") },
+        { label: "Concentrate grade", value: formatQtyText(ilmenite.concentrateGrade, "kg/kg", 3) },
+        { label: "Tailings", value: formatQtyText(ilmenite.tailingsKgPerDay, "kg/day") },
+        { label: "Separation power", value: formatQtyText((ilmenite.secBeneficiation_JPerKg * r.production.targetKgPerDay) / 86_400, "W") },
+        { label: "Plant mass", value: formatQtyText(ilmenite.beneficiationMassKg, "kg") }
+      ];
+    }
+  },
+  reactor: {
+    id: "ILM-02",
+    title: "HYDROGEN REDUCTION",
+    group: "ilmenite",
+    module: "ilmenite",
+    controlLabels: {
       tIlmResidenceH: "Residence time",
       TIlmReactor: "Reactor temperature",
       etaIlmHeatRecovery: "Feed heat recovered"
     },
-    note: "Shown with the MRE reactor model as a stand-in; its glow follows the reactor heater power. The beneficiation plant, fluidized bed, and electrolyzer have no dedicated 3D assets yet.",
+    note: "The bed's sight ports glow with its temperature, the deck gauge reads the share of ilmenite reduced, and electrolyzer stacks appear as the water flow grows. Lamps follow the reactor heater power.",
     metrics: (r) => {
       const ilmenite = r.ilmenite;
       if (ilmenite === null) return [];
       const kgPerS = r.production.targetKgPerDay / 86_400;
       return [
         { label: "O₂ output", value: formatQtyText(r.production.o2KgPerDay, "kg/day") },
-        ...(ilmenite.basaltFedKgPerDay > 0 ? [{ label: "Basalt ground", value: formatQtyText(ilmenite.basaltFedKgPerDay, "kg/day") }] : []),
         { label: "Concentrate fed", value: formatQtyText(ilmenite.concentrateKgPerDay, "kg/day") },
-        { label: "Concentrate grade", value: formatQtyText(ilmenite.concentrateGrade, "kg/kg", 3) },
         { label: "Ilmenite reduced", value: formatQtyText(ilmenite.conversion, "", 3) },
         { label: "Bed hold-up", value: formatQtyText(ilmenite.bedHoldupKg, "kg") },
         { label: "Reactor heater", value: formatQtyText((ilmenite.secSensible_JPerKg + ilmenite.secReaction_JPerKg + ilmenite.secReactorLoss_JPerKg) * kgPerS, "W") },
+        { label: "Water split", value: formatQtyText(ilmenite.waterKgPerDay, "kg/day") },
         { label: "Water electrolysis", value: formatQtyText(ilmenite.secWaterElectrolysis_JPerKg * kgPerS, "W") },
-        { label: "Iron in spent solids", value: formatQtyText(ilmenite.ironKgPerDay, "kg/day") }
+        { label: "Hydrogen returned", value: formatQtyText(ilmenite.hydrogenRecycleKgPerDay, "kg/day") }
       ];
     }
   },
-  castingYard: {
-    id: "CY-01",
-    title: "SLAG CASTING YARD · IDLE",
+  tailings: {
+    id: "TY-01",
+    title: "TAILINGS YARD",
     group: "construction",
     module: "construction",
     controlLabels: {},
-    note: "Ilmenite reduction leaves granular tailings and spent solids rather than a melt, so nothing is cast on this route.",
+    note: "The heap holds one day's tailings at the soil's density, until the yard runs out of room. Ilmenite reduction leaves loose solids rather than a melt, so nothing is cast on this route.",
     metrics: (r) => [
-      { label: "Slag feed", value: formatQtyText(r.production.slagKgPerDay, "kg/day") },
-      { label: "Tailings + spent solids", value: formatQtyText((r.ilmenite?.tailingsKgPerDay ?? 0) + (r.ilmenite?.spentSolidsKgPerDay ?? 0), "kg/day") }
+      { label: "Tailings", value: formatQtyText(r.ilmenite?.tailingsKgPerDay ?? 0, "kg/day") },
+      { label: "Spent solids", value: formatQtyText(r.ilmenite?.spentSolidsKgPerDay ?? 0, "kg/day") },
+      { label: "Iron in spent solids", value: formatQtyText(r.ilmenite?.ironKgPerDay ?? 0, "kg/day") },
+      { label: "Slag feed", value: formatQtyText(r.production.slagKgPerDay, "kg/day") }
     ]
   },
   pad: {
@@ -120,6 +143,14 @@ const ILMENITE_CONFIG: Record<string, AssetConfig> = {
 /** The Moon Base runs the equatorial plant; its habitat is the camp the power system also carries. */
 function siteConfig(site: SimParams["site"], ridgePlant: boolean): Record<string, AssetConfig> {
   return site === "polar" ? (ridgePlant ? { ...POLAR_CONFIG, ...RIDGE_PLANT_CONFIG } : POLAR_CONFIG) : site === "ridge" ? { ...EQUATORIAL_CONFIG, ...RIDGE_CONFIG } : EQUATORIAL_CONFIG;
+}
+
+/** Every asset the scene shows, by key; the ilmenite plant has a tailings yard where the casting yard would be. */
+function siteConfigs(site: SimParams["site"], ridgePlant: boolean, ilmenite: boolean): Record<string, AssetConfig> {
+  const base = siteConfig(site, ridgePlant);
+  if (!ilmenite) return base;
+  const { castingYard: _none, ...plant } = base;
+  return { ...plant, ...ILMENITE_CONFIG };
 }
 
 const RIDGE_CONFIG: Record<string, AssetConfig> = {
@@ -586,9 +617,8 @@ export function AssetInspector(): React.JSX.Element | null {
 
   const ilmenite = site === "equatorial" && result.ilmenite !== null;
   const ridgePlant = result.ridgePlant !== null;
-  const config = selected === null
-    ? undefined
-    : (ilmenite ? ILMENITE_CONFIG[selected] : undefined) ?? siteConfig(site, ridgePlant)[selected];
+  const configs = siteConfigs(site, ridgePlant, ilmenite);
+  const config = selected === null ? undefined : configs[selected];
 
   if (config === undefined) {
     return null;
@@ -598,7 +628,6 @@ export function AssetInspector(): React.JSX.Element | null {
   const warnings = result.warnings.filter((warning) => warning.module === config.module);
   const knowledge = assetKnowledge(site, selected ?? "", ilmenite, ridgePlant);
   const flows = flowsForAsset(result, params, selected ?? "");
-  const configs = { ...siteConfig(site, ridgePlant), ...(ilmenite ? ILMENITE_CONFIG : {}) };
   const nearestBound = controls
     .map((def) => {
       const value = params[def.key];

@@ -9,6 +9,8 @@ export type EquatorialEquipmentKey =
   | "excavator"
   | "hauler"
   | "castingYard"
+  | "separator"
+  | "reactor"
   | "tanks"
   | "station"
   | "pad"
@@ -18,6 +20,8 @@ const URLS: Record<EquatorialEquipmentKey, string> = {
   excavator: MODEL_URLS.excavator,
   hauler: MODEL_URLS.hauler,
   castingYard: MODEL_URLS.castingYard,
+  separator: MODEL_URLS.ilmeniteBeneficiation,
+  reactor: MODEL_URLS.ilmeniteReduction,
   tanks: MODEL_URLS.cryogenicFarm,
   station: MODEL_URLS.powerHub,
   pad: MODEL_URLS.landingSystem,
@@ -28,6 +32,8 @@ const LABELS: Record<EquatorialEquipmentKey, string> = {
   excavator: "Excavation rover EX-01",
   hauler: "Regolith hauler HV-01",
   castingYard: "Slag casting yard CY-01",
+  separator: "Ilmenite separation plant ILM-01",
+  reactor: "Ilmenite reduction plant ILM-02",
   tanks: "Cryogenic storage farm CR-01",
   station: "Hybrid power hub PW-01",
   pad: "Landing system LP-01",
@@ -69,7 +75,7 @@ export class EquatorialEquipmentAsset {
               continue;
             }
             material.envMapIntensity = Math.max(material.envMapIntensity, 0.55);
-            if (material.name.endsWith("_StatusLight") || material.name.endsWith("_WarmLight")) {
+            if (/_(StatusLight|WarmLight|HotMelt)$/.test(material.name)) {
               enableBloom(mesh);
             }
           }

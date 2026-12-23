@@ -19,6 +19,8 @@ const controls = {
   excavator: ["Excavator_BoomPivot", "Excavator_BucketPivot"],
   habitat: series("Habitat_Shield_", 6),
   hauler: ["Hauler_BedPivot"],
+  "ilmenite-beneficiation": ["ILM_ScreenDeck", "ILM_SeparatorDrum", "ILM_MillRoot", "ILM_MillShell"],
+  "ilmenite-reduction": ["ILM_GaugeNeedle", ...series("ILM_Stack_", 6)],
   "landing-system": ["Landing_Lander", "Landing_RampPivot"],
   "mre-reactor": ["MRE_FeedGate", "MRE_GaugeNeedle", "MRE_TapValve"],
   "polar-cryogenic-farm": series("PolarCryo_Tank_", 8),

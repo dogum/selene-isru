@@ -1,7 +1,15 @@
-import { DEFAULTS, simulate } from "@selene-isru/engine";
+import { DEFAULTS, simulate, type SimParams } from "@selene-isru/engine";
 import { describe, expect, it } from "vitest";
 import {
   beamRadius,
+  bedThermalLoad,
+  beltLoadFraction,
+  electrolyzerStackCount,
+  ELECTROLYZER_STACK_CAP,
+  scenePlan,
+  sitePoses,
+  TAILINGS_HEAP_CAP_M,
+  tailingsHeapHeight,
   brickCount,
   excavatorLoopPeriodS,
   gridGlowFromPower,
@@ -123,6 +131,40 @@ describe("scene mappings that depend on engine output ranges", () => {
     expect(meltThermalLoad(MELT_LOAD_FLOOR_K + MELT_LOAD_SPAN_K)).toBe(1);
     expect(meltThermalLoad(0)).toBe(0);
     expect(meltThermalLoad(9_999)).toBe(1);
+  });
+
+  it("sizes the ilmenite scene from the plant's own flows", () => {
+    const ilmenite: SimParams = { ...DEFAULTS, equatorialProcess: "ilmenite" };
+    const heap = (targetKgPerDay: number): number => tailingsHeapHeight(simulate({ ...ilmenite, targetKgPerDay }), ilmenite);
+    // A small plant's heap holds one day's tailings; a large plant's stops at the yard's room.
+    const h = heap(200);
+    const reach = h / 0.65;
+    expect((Math.PI * reach ** 2 * h) / 3 * ilmenite.rhoReg).toBeCloseTo(simulate({ ...ilmenite, targetKgPerDay: 200 }).ilmenite!.tailingsKgPerDay, 3);
+    expect(heap(400)).toBeGreaterThan(h);
+    expect(heap(10_000)).toBe(TAILINGS_HEAP_CAP_M);
+    expect(tailingsHeapHeight(simulate(DEFAULTS), DEFAULTS)).toBe(0);
+
+    expect([0, 100, 1_000, 10_000, 1e6].map(electrolyzerStackCount)).toEqual([0, 1, 4, 6, ELECTROLYZER_STACK_CAP]);
+    expect(beltLoadFraction(0)).toBe(0);
+    expect(beltLoadFraction(1)).toBeCloseTo(0.15);
+    expect(beltLoadFraction(1e7)).toBe(1);
+    expect(beltLoadFraction(300_000)).toBeGreaterThan(beltLoadFraction(12_000));
+    expect([1_000, 1_073, 1_223, 1_373, 1_500].map(bedThermalLoad)).toEqual([0, 0, 0.5, 1, 1]);
+  });
+
+  it("plans a scene for the process and layout, and has a view of everything in it", () => {
+    const plan = (patch: Partial<SimParams>) => scenePlan({ ...DEFAULTS, ...patch });
+    expect(plan({ site: "equatorial" })).toBe("mre");
+    expect(plan({ site: "equatorial", equatorialProcess: "ilmenite" })).toBe("ilmenite");
+    // The process switch is the equatorial site's; it changes nothing elsewhere.
+    expect(plan({ site: "ridge", equatorialProcess: "ilmenite" })).toBe("mre");
+    expect(plan({ site: "polar", equatorialProcess: "ilmenite" })).toBe("crater");
+    const poses = sitePoses("equatorial", "ilmenite");
+    for (const key of ["overview", "excavator", "separator", "reactor", "tailings", "tanks", "station", "pad", "habitat"]) {
+      expect(poses[key], key).toBeDefined();
+    }
+    expect(sitePoses("ridge", "mre")).toBe(sitePoses("ridge"));
+    expect(sitePoses("equatorial", "mre").separator).toBeUndefined();
   });
 
   it("shield section count stays within the drawable range", () => {

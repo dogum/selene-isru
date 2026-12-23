@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { QualityProfile } from "../../bindings";
 import { finishMaps } from "./surfaces";
 import { DetailKit } from "./kit";
+import { ilmenitePlant } from "./ilmenite";
 import { mobility } from "./mobility";
 import { outpost } from "./outpost";
 import { power } from "./power";
@@ -18,6 +19,8 @@ const models: Record<string, [string, (kit: DetailKit, id: string) => void]> = {
   PolarExcavator: ["polar-excavator", mobility],
   CastingYard: ["casting-yard", processHardware],
   MRE_Reactor: ["mre-reactor", processHardware],
+  IlmeniteBeneficiation: ["ilmenite-beneficiation", ilmenitePlant],
+  IlmeniteReduction: ["ilmenite-reduction", ilmenitePlant],
   ReceiverPlant: ["receiver-plant", processHardware],
   SublimationCamp: ["sublimation-camp", processHardware],
   PowerHub: ["power-hub", power],

@@ -1,0 +1,18 @@
+{
+  "ilmenite-beneficiation": {
+    "blendBytes": 292466,
+    "rawGlbBytes": 665916,
+    "optimizedGlbBytes": 349564,
+    "meshObjects": 266,
+    "vertices": 6866,
+    "triangles": 12776
+  },
+  "ilmenite-reduction": {
+    "blendBytes": 406624,
+    "rawGlbBytes": 1168976,
+    "optimizedGlbBytes": 622776,
+    "meshObjects": 402,
+    "vertices": 12930,
+    "triangles": 24132
+  }
+}

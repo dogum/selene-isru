@@ -732,6 +732,394 @@
       "EXT_meshopt_compression"
     ]
   },
+  "ilmenite-beneficiation.glb": {
+    "bytes": 349564,
+    "triangles": 12776,
+    "primitives": 26,
+    "boundsM": {
+      "min": [
+        -5.199999809265137,
+        0,
+        -4.599999904632568
+      ],
+      "max": [
+        5.199999809265137,
+        8.140000343322754,
+        4.599999904632568
+      ]
+    },
+    "controls": {
+      "IlmeniteBeneficiation": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "ILM_MillRoot": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -2,
+        1.7,
+        -1.9,
+        1
+      ],
+      "ILM_MillShell": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -2,
+        1.85,
+        -1.9,
+        1
+      ],
+      "ILM_ScreenDeck": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        2.75,
+        5.2,
+        1.5,
+        1
+      ],
+      "ILM_SeparatorDrum": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        2.75,
+        2.62,
+        1.55,
+        1
+      ]
+    },
+    "controlParents": {
+      "IlmeniteBeneficiation": null,
+      "ILM_MillRoot": "IlmeniteBeneficiation",
+      "ILM_MillShell": "ILM_MillRoot",
+      "ILM_ScreenDeck": "IlmeniteBeneficiation",
+      "ILM_SeparatorDrum": "IlmeniteBeneficiation"
+    },
+    "authoredControlPositions": {
+      "IlmeniteBeneficiation": [
+        0,
+        0,
+        0
+      ],
+      "ILM_MillRoot": [
+        -2,
+        1.7,
+        -1.9
+      ],
+      "ILM_MillShell": [
+        -2,
+        1.85,
+        -1.9
+      ],
+      "ILM_ScreenDeck": [
+        2.75,
+        5.2,
+        1.5
+      ],
+      "ILM_SeparatorDrum": [
+        2.75,
+        2.62,
+        1.55
+      ]
+    },
+    "extensions": [
+      "EXT_meshopt_compression"
+    ]
+  },
+  "ilmenite-reduction.glb": {
+    "bytes": 622776,
+    "triangles": 24132,
+    "primitives": 52,
+    "boundsM": {
+      "min": [
+        -5.199999809265137,
+        0,
+        -3.9000000953674316
+      ],
+      "max": [
+        5.199999809265137,
+        9.049999237060547,
+        3.9000000953674316
+      ]
+    },
+    "controls": {
+      "IlmeniteReduction": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "ILM_BlowerFan": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.56,
+        0.98,
+        2.5,
+        1
+      ],
+      "ILM_GaugeNeedle": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -2.5,
+        4.15,
+        2.225,
+        1
+      ],
+      "ILM_Stack_01": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        2.15,
+        0.52,
+        1.45,
+        1
+      ],
+      "ILM_Stack_02": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        3.27,
+        0.52,
+        1.45,
+        1
+      ],
+      "ILM_Stack_03": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        4.39,
+        0.52,
+        1.45,
+        1
+      ],
+      "ILM_Stack_04": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        2.15,
+        0.52,
+        2.5,
+        1
+      ],
+      "ILM_Stack_05": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        3.27,
+        0.52,
+        2.5,
+        1
+      ],
+      "ILM_Stack_06": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        4.39,
+        0.52,
+        2.5,
+        1
+      ]
+    },
+    "controlParents": {
+      "IlmeniteReduction": null,
+      "ILM_BlowerFan": "IlmeniteReduction",
+      "ILM_GaugeNeedle": "IlmeniteReduction",
+      "ILM_Stack_01": "IlmeniteReduction",
+      "ILM_Stack_02": "IlmeniteReduction",
+      "ILM_Stack_03": "IlmeniteReduction",
+      "ILM_Stack_04": "IlmeniteReduction",
+      "ILM_Stack_05": "IlmeniteReduction",
+      "ILM_Stack_06": "IlmeniteReduction"
+    },
+    "authoredControlPositions": {
+      "IlmeniteReduction": [
+        0,
+        0,
+        0
+      ],
+      "ILM_BlowerFan": [
+        0.56,
+        0.98,
+        2.5
+      ],
+      "ILM_GaugeNeedle": [
+        -2.5,
+        4.15,
+        2.225
+      ],
+      "ILM_Stack_01": [
+        2.15,
+        0.52,
+        1.45
+      ],
+      "ILM_Stack_02": [
+        3.27,
+        0.52,
+        1.45
+      ],
+      "ILM_Stack_03": [
+        4.390000000000001,
+        0.52,
+        1.45
+      ],
+      "ILM_Stack_04": [
+        2.15,
+        0.52,
+        2.5
+      ],
+      "ILM_Stack_05": [
+        3.27,
+        0.52,
+        2.5
+      ],
+      "ILM_Stack_06": [
+        4.390000000000001,
+        0.52,
+        2.5
+      ]
+    },
+    "extensions": [
+      "EXT_meshopt_compression"
+    ]
+  },
   "landing-system.glb": {
     "bytes": 193012,
     "triangles": 11536,

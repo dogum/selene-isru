@@ -1,15 +1,24 @@
 // Inspect actual exported GLBs, including stable control transforms and bounds.
 // --baseline reads the unmodified milestone parent from Git; no checkout needed.
+// --adopt records equipment added since as its own baseline, once its first export has been reviewed.
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 const require = createRequire(new URL('../packages/app/package.json', import.meta.url));
 const { Matrix4, Vector3, Quaternion, Box3 } = require('three');
 const baseline = process.argv.includes('--baseline');
+const adopt = process.argv.includes('--adopt');
 const checkOnly = process.argv.includes('--check');
 const dir = 'packages/app/src/assets/models';
 const results = {};
+const beforePath = 'docs/performance/visual-assets-before.json';
+const milestone = baseline ? execFileSync('git', ['ls-tree', '--name-only', '4f21849', `${dir}/`]).toString() : '';
 for (const file of readdirSync(dir).filter(f => f.endsWith('.glb')).sort()) {
+  if (baseline && !milestone.includes(`/${file}\n`)) {
+    // Newer than the milestone: keep the baseline it was adopted with.
+    results[file] = JSON.parse(readFileSync(beforePath))[file];
+    continue;
+  }
   const data = baseline ? execFileSync('git', ['show', `4f21849:${dir}/${file}`], { maxBuffer: 8*1024*1024 }) : readFileSync(`${dir}/${file}`);
   const gltf = JSON.parse(data.subarray(20, 20+data.readUInt32LE(12)).toString());
   if (data.readUInt32LE(0) !== 0x46546c67 || data.readUInt32LE(8) !== data.length) throw new Error(`Invalid GLB ${file}`);
@@ -52,7 +61,11 @@ for (const file of readdirSync(dir).filter(f => f.endsWith('.glb')).sort()) {
 mkdirSync('docs/performance', { recursive: true });
 const path = `docs/performance/visual-assets-${baseline ? 'before' : 'after'}.json`;
 if (!baseline) {
-  const before = JSON.parse(readFileSync('docs/performance/visual-assets-before.json'));
+  const before = JSON.parse(readFileSync(beforePath));
+  if (adopt) {
+    for (const [file, result] of Object.entries(results)) before[file] ??= result;
+    writeFileSync(beforePath, JSON.stringify(Object.fromEntries(Object.entries(before).sort(([a], [b]) => a.localeCompare(b))), null, 2)+'\n');
+  }
   if (Object.keys(results).join('|') !== Object.keys(before).sort().join('|')) {
     throw new Error('Equipment library changed: explicitly review and update the asset baseline');
   }

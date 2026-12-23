@@ -28,9 +28,11 @@ import {
 import { siteLayoutSummary } from "../site-design/editor";
 import {
   type SiteMode,
-  polarScene,
+  scenePlan,
   sitePoses,
+  soilScene,
   type PolarScene,
+  type ScenePlan,
   MODULE_ASSET,
   type GraphicsTier,
   qualityProfile,
@@ -106,11 +108,8 @@ const INTERACTIVE_ASSET_LABELS: Record<SiteMode, Record<string, string>> = {
   }
 };
 
-/**
- * Asset labels for the running plant: the ilmenite route borrows the MRE
- * reactor model and leaves the casting yard idle, so its labels say so.
- */
-function interactiveAssetLabels(result: SimResult, mobile = false): Record<string, string> {
+/** Asset labels for the running plant, whose equipment follows its layout and process. */
+export function interactiveAssetLabels(result: SimResult, mobile = false): Record<string, string> {
   const base = (mobile ? MOBILE_ASSET_LABELS : INTERACTIVE_ASSET_LABELS)[result.site];
   if (result.ridgePlant !== null) {
     return mobile
@@ -124,9 +123,16 @@ function interactiveAssetLabels(result: SimResult, mobile = false): Record<strin
         };
   }
   if (result.site !== "equatorial" || result.ilmenite === null) return base;
+  const { castingYard: _none, ...plant } = base;
   return mobile
-    ? { ...base, reactor: "ILMENITE PLANT", castingYard: "CASTING YARD · IDLE" }
-    : { ...base, hauler: "SOIL HAULER HV-01", reactor: "ILMENITE H₂ PLANT ILM-01", castingYard: "CASTING YARD CY-01 · IDLE" };
+    ? { ...plant, separator: "SEPARATION", reactor: "H₂ REDUCTION", tailings: "TAILINGS" }
+    : {
+        ...plant,
+        hauler: "SOIL HAULER HV-01",
+        separator: "ILMENITE SEPARATION ILM-01",
+        reactor: "HYDROGEN REDUCTION ILM-02",
+        tailings: "TAILINGS YARD TY-01"
+      };
 }
 
 const MOBILE_ASSET_LABELS: Record<SiteMode, Record<string, string>> = {
@@ -167,6 +173,8 @@ const ASSET_LABEL_HEIGHT: Record<SiteMode, Record<string, number>> = {
     hauler: 3.6,
     reactor: 8,
     castingYard: 5.2,
+    separator: 9,
+    tailings: 6.2,
     tanks: 5.2,
     station: 6.5,
     pad: 5.5,
@@ -672,7 +680,8 @@ export class Viewer {
       this.applyToDiorama(result, params, true);
     } else if (
       (desiredSite !== this.activeSite || ridge !== this.activeRidge ||
-        (this.diorama instanceof PolarDiorama && this.diorama.scene !== this.scenePlan())) && !this.transitioning
+        ((this.diorama instanceof PolarDiorama || this.diorama instanceof EquatorialDiorama) &&
+          this.diorama.scene !== this.scenePlan())) && !this.transitioning
     ) {
       this.siteTransition(desiredSite);
     } else {
@@ -683,9 +692,9 @@ export class Viewer {
     this.wake();
   }
 
-  /** Which polar scene the current case needs; other sites and Custom Site have one. */
-  private scenePlan(): PolarScene {
-    return this.workspaceMode === "custom" || this.lastParams === null ? "crater" : polarScene(this.lastParams);
+  /** Which of its scenes the site needs for the current case; Custom Site has one. */
+  private scenePlan(): ScenePlan {
+    return this.workspaceMode === "custom" || this.lastParams === null ? "crater" : scenePlan(this.lastParams);
   }
 
   private overview(site: SiteMode): CameraPose {
@@ -946,7 +955,7 @@ export class Viewer {
       };
       const soil: EquatorialDiorama = site === "ridge"
         ? new RidgeDiorama(this.quality, onAssetReady, ground.terrain)
-        : new EquatorialDiorama(this.quality, onAssetReady);
+        : new EquatorialDiorama(this.quality, onAssetReady, undefined, this.lastParams === null ? "mre" : soilScene(this.lastParams));
       this.diorama = soil;
     } else {
       const polar = new PolarDiorama(this.quality, () => {
@@ -959,7 +968,7 @@ export class Viewer {
         this.refreshSelectionOutline();
         this.markAssetReady(site);
         this.wake();
-      }, this.scenePlan());
+      }, this.scenePlan() as PolarScene);
       this.expectedAssetCount = polar.modelCount;
       this.assetLoadStatus.textContent = `LOADING ${SITE_NAMES[site].toUpperCase()} ASSETS · 0/${polar.modelCount}`;
       this.diorama = polar;
@@ -2044,7 +2053,7 @@ export class Viewer {
     if (this.workspaceMode === "custom" && this.diorama instanceof CustomSiteDiorama) {
       return this.diorama.pickAsset(this.raycaster);
     }
-    const labels = INTERACTIVE_ASSET_LABELS[this.lastResult.site];
+    const labels = interactiveAssetLabels(this.lastResult);
     const roots = Object.entries(this.diorama.assets)
       .filter(([key, asset]) => key in labels && asset.children.length > 0)
       .map(([, asset]) => asset);
