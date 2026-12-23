@@ -163,10 +163,13 @@ await page.evaluateOnNewDocument(() => {
 });
 
 const navigationStart = performance.now();
-await page.goto(base, { waitUntil: "networkidle0", timeout: 60_000 });
+// Software-rendered Chrome may never report "networkidle0" while it draws, even
+// with nothing pending. The scene's canvas, then no open requests, is as strict.
+await page.goto(base, { waitUntil: "domcontentloaded", timeout: 60_000 });
 await page.waitForSelector('[aria-label="3D site diorama"] canvas', {
   timeout: 30_000
 });
+await page.waitForNetworkIdle({ idleTime: 500, timeout: 60_000 });
 const navigationMs = performance.now() - navigationStart;
 const enterStart = performance.now();
 await clickExact(page, "button", "CUSTOM SITE");
@@ -275,7 +278,11 @@ const mobile = await browser.newPage();
 console.log("desktop sample complete; checking mobile review");
 await mobile.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 const mobileStart = performance.now();
-await mobile.goto(base, { waitUntil: "networkidle0", timeout: 60_000 });
+await mobile.goto(base, { waitUntil: "domcontentloaded", timeout: 60_000 });
+await mobile.waitForSelector('[aria-label="3D site diorama"] canvas', {
+  timeout: 30_000
+});
+await mobile.waitForNetworkIdle({ idleTime: 500, timeout: 60_000 });
 await clickExact(mobile, "button", "CUSTOM");
 await mobile.waitForSelector(".custom-site-workspace.mobile-review");
 await mobile.waitForFunction(

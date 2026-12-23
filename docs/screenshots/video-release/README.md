@@ -10,13 +10,13 @@ the next 16 seconds; empty trailing cells are padding, not missing footage.
 The five `*-ending.png` images show the final readable composition 1.5 seconds
 before the end. Every file then fades to clean black, checked separately by the verifier.
 
-All 17 contact sheets and five ending compositions were visually inspected,
+All 19 contact sheets and five ending compositions were visually inspected,
 along with full-resolution source-shot frames for UI and caption readability.
 Complete decoding and sequential normal-speed browser playback complement these
 samples; the samples alone are not proof of every intermediate motion frame.
 
 ## Posters from delivered frames
 
-![Product scene at 7.5 seconds](product-poster.png)
+![Moon Base on the Shackleton rim at 52 seconds](product-poster.png)
 
 ![Custom Site Explore at 45 seconds](custom-poster.png)

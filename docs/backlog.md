@@ -75,4 +75,5 @@ Empty. Pick from the tables below.
 | Ilmenite catalog kinds for Custom Site | the equipment models exist; needs kinds, ports, and ratings | CLAUDE.md §5 |
 | Automatic routing and layout optimization, detailed network solvers, terrain and site-profile map layers, construction scheduling and reliability | deliberately future-facing | Custom Site spec |
 | Experimental mixed-environment equipment, user-authored equipment definitions, collaborative and cloud projects | deliberately future-facing | Custom Site spec |
+| Planner footprints that follow the ground: today's flat slabs (`footprintMesh`) are cut by terrain bumps, most visibly under the landing pad | fixing it changes the Custom Site films | video showcase |
 | Close-range shadow banding; a real-device GPU and browser matrix | | visual milestone |

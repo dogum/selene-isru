@@ -93,7 +93,13 @@ See [technical verification](performance/video-release.json), [browser playback]
 
 Relevant gates: the full `pnpm run ci` suite, the new capture-clock tests, production build, capture browser-error checks, current Custom Site smoke flow, and `git diff --check`. Original generated GLBs, procedural authoring sources, simulation constants and engine equations are unchanged by this media milestone.
 
-The full gate passed **422 tests** (22 Python, 278 engine, 122 app), golden-vector and constants checks, the engine size ratchet, TypeScript checks, production build and Python lint. The production Custom Site smoke flow also passed, including import, route evaluation, save/export and mobile review; GPU context-loss injection remains the existing explicitly skipped SwiftShader limitation.
+This edition: the full gate passed **1,112 tests** (172 Python, 554 engine, 386 app) and the Custom Site smoke flow passed on the filmed build. All 8,550 encoded frames are present and decode. Playback reached every endpoint at 1×, with 12 frames dropped by Chrome's presentation scheduling on a software-rendered container, at most four in one clip. Review looked at all 19 contact sheets, the five endings, and full-size frames.
+
+Two checks changed. The black-ending test now reads the last frame's own luma at full size, because `ffmpeg` versions return different greys for the same black after scaling; it rejects a faint 40-pixel patch. The smoke script waits for the scene and then for no open requests, as the recorder does, because software-rendered Chrome may never report `networkidle0`.
+
+Known flaw, also in the first edition: in Planner view, the blue footprint under the landing pad is a flat slab that terrain bumps partly hide. It is in the [backlog](backlog.md).
+
+The first edition's record follows. Its full gate passed **422 tests** (22 Python, 278 engine, 122 app), golden-vector and constants checks, the engine size ratchet, TypeScript checks, production build and Python lint. The production Custom Site smoke flow also passed, including import, route evaluation, save/export and mobile review; GPU context-loss injection remains the existing explicitly skipped SwiftShader limitation.
 
 All 7,590 encoded frames are present and decode successfully. Sequential Chrome playback reached every expected endpoint at 1×; it reported four presentation-scheduling drops out of 2,580 analysis frames and zero for the other cuts. These are browser playback measurements, not missing encoded frames or a claim of identical playback on every device.
 
