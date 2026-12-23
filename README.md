@@ -109,12 +109,12 @@ Editing needs a desktop; phones can review a design. Details are in the
 
 | [![Product tour poster](docs/screenshots/video-release/product-poster.png)](docs/media/selene-isru-cinematic-demo.mp4) | [![Custom Site story poster](docs/screenshots/video-release/custom-poster.png)](docs/media/custom-site-cinematic-60s.mp4) |
 |---|---|
-| [Product tour, 32 s](docs/media/selene-isru-cinematic-demo.mp4) | [Custom Site story, 60 s](docs/media/custom-site-cinematic-60s.mp4) |
+| [Product tour, 56 s](docs/media/selene-isru-cinematic-demo.mp4) | [Custom Site story, 60 s](docs/media/custom-site-cinematic-60s.mp4) |
 
 Also: the [short Custom Site cut](docs/media/custom-site-cinematic-30s.mp4), the
 [Custom Site workflow](docs/media/custom-site-sandbox-demo.mp4), and an
-[engineering analysis](docs/media/analysis-sprint-demo.mp4). They were recorded
-before the Moon Base site was added. The [video showcase](docs/video-showcase.md)
+[engineering analysis](docs/media/analysis-sprint-demo.mp4). The product tour visits
+all three sites, the Moon Base on two real ridges. The [video showcase](docs/video-showcase.md)
 has the storyboards and capture commands.
 
 ## What the model covers

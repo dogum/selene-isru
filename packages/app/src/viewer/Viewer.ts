@@ -2178,7 +2178,9 @@ export class Viewer {
       new THREE.RingGeometry(radius, radius + 0.12, 72),
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide })
     );
-    ring.position.set(center.x, box.min.y + 0.055, center.z);
+    // Loose heaps and berms sink their edges into the ground, so never draw below the asset's own footing.
+    const footing = Math.max(box.min.y, asset.getWorldPosition(new THREE.Vector3()).y);
+    ring.position.set(center.x, footing + 0.055, center.z);
     ring.rotation.x = -Math.PI / 2;
     ring.renderOrder = 20;
     return ring;

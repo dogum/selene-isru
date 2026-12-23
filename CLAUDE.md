@@ -99,11 +99,19 @@ install locations. They differ in what they point at:
 - **Dev server** (`http://localhost:5173` by default): `capture-screens.mjs`
   — i.e. `screenshots`.
 
-Capture scripts wait for `networkidle0` before capturing. That is deliberate — it
+`capture-screens.mjs` waits for `networkidle0` before capturing. That is deliberate — it
 keeps a capture from catching a half-built scene — but it never settles under
 some headless Chrome builds even when no requests are outstanding, so a capture
 can time out in a container while the app itself loads fine. Check with a
-`domcontentloaded` navigation before assuming the app is broken.
+`domcontentloaded` navigation before assuming the app is broken. The video recorder
+(`video-capture.mjs`) and the Custom Site script (`evidence:custom`, `smoke:custom`) wait
+for the scene and then for no open requests instead, which is as strict and works in a
+container.
+
+Software rendering takes 2–3 s per 1080p video frame on one core. Run the four pieces
+(`demo:cinematic`, `demo:custom-cinematic`, `demo:workflow`, `demo:analysis`) side by side
+into one candidate directory rather than `demo:videos`, against a copy of `dist` that
+nothing else rebuilds.
 
 **Video capture also needs `ffmpeg` and `ffprobe`**, which the Toolchain section
 above does not install:

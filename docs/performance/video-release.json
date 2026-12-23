@@ -1,15 +1,27 @@
 {
   "schema": "selene-video-release",
   "version": 1,
-  "sourceCommit": "42e96c6bbc0a8d029b5fde26dddd27eb7a2bb381",
+  "sourceCommit": "c2ee65cc2bc4a3a39fafc62ac84929d66f3ae5aa",
   "dimensions": "1920×1080 native capture",
   "encoding": "silent H.264 High / yuv420p / 30 fps / faststart",
+  "reviewStatus": "Passed technical checks, visual review of all 19 one-second timeline contact sheets and five ending compositions, full-resolution shot review, and sequential normal-speed playback before promotion.",
+  "sourceState": "Production build stamped 3ab6b3d, served locally. Only documentation changed between that build and sourceCommit; engine code, constants, and GLBs are the same.",
+  "validation": {
+    "pythonTests": 172,
+    "engineTests": 554,
+    "appTests": 386,
+    "productionBuild": "pass",
+    "pythonLint": "pass",
+    "goldenAndConstants": "pass",
+    "customSiteSmoke": "pass"
+  },
+  "playbackNote": "All videos ended at their expected duration and 1x speed on a software-rendered container. Chrome dropped 12 of 8550 frames in presentation scheduling, at most 4 in one clip. Encoded files have every expected frame and pass complete decoding.",
   "videos": [
     {
       "name": "selene-isru-cinematic-demo.mp4",
-      "durationSeconds": 32,
-      "bytes": 15388795,
-      "sha256": "3076d5ea1474078e804cb63d5bed21712636051b5d3a1e4c8fb2c34963f9bbf8",
+      "durationSeconds": 56,
+      "bytes": 49599177,
+      "sha256": "a71907a9d8fe672a044d39f7a64a2de1c6f7f063b8c45622bb2fe935fd1a245a",
       "codec": "h264",
       "profile": "High",
       "pixelFormat": "yuv420p",
@@ -17,7 +29,7 @@
       "width": 1920,
       "height": 1080,
       "frameRate": "30/1",
-      "frames": 960,
+      "frames": 1680,
       "fullDecode": "pass",
       "fastStart": true,
       "finalFrameMaxLuma": 0
@@ -25,8 +37,8 @@
     {
       "name": "custom-site-cinematic-60s.mp4",
       "durationSeconds": 60,
-      "bytes": 16190325,
-      "sha256": "53faaa38ae70451854708d5a4e0eac4eb0be0028edf4780e71f55209df64a57c",
+      "bytes": 17964393,
+      "sha256": "eb9950d4e16238a17986c95ac58408b725b0b473f5cf97211812150aee1952ba",
       "codec": "h264",
       "profile": "High",
       "pixelFormat": "yuv420p",
@@ -42,8 +54,8 @@
     {
       "name": "custom-site-cinematic-30s.mp4",
       "durationSeconds": 30,
-      "bytes": 10346036,
-      "sha256": "22fae92a86484ab08eaa11f95144e0e4d2ea7b974ba3c3b236b782840525b727",
+      "bytes": 10936040,
+      "sha256": "b66b3514e16f441bd60493fa90549bea2643bdd9dee237c6c9d775ddb48eba04",
       "codec": "h264",
       "profile": "High",
       "pixelFormat": "yuv420p",
@@ -59,8 +71,8 @@
     {
       "name": "custom-site-sandbox-demo.mp4",
       "durationSeconds": 45,
-      "bytes": 5626276,
-      "sha256": "cbce79455f0bb34c92b06d97e44c57c645a7446520144c719df834898d088c2d",
+      "bytes": 6198624,
+      "sha256": "97f7b2cb4f8d96284dd13f3a52d5c8ca04d2182d4dad69326554429823a195e7",
       "codec": "h264",
       "profile": "High",
       "pixelFormat": "yuv420p",
@@ -75,9 +87,9 @@
     },
     {
       "name": "analysis-sprint-demo.mp4",
-      "durationSeconds": 86,
-      "bytes": 6496080,
-      "sha256": "ae0d31a09c8b614e671f339a3fd4021ff84c98dcd5a1d5516c04af138a4d6821",
+      "durationSeconds": 94,
+      "bytes": 9378721,
+      "sha256": "3e6866f7c5681d17a37ef4aab383d84918bda2d220076ce09d3c3d899b00ec95",
       "codec": "h264",
       "profile": "High",
       "pixelFormat": "yuv420p",
@@ -85,23 +97,10 @@
       "width": 1920,
       "height": 1080,
       "frameRate": "30/1",
-      "frames": 2580,
+      "frames": 2820,
       "fullDecode": "pass",
       "fastStart": true,
       "finalFrameMaxLuma": 0
     }
-  ],
-  "reviewStatus": "Passed technical checks, visual review of all 17 one-second timeline contact sheets and five ending compositions, full-resolution shot review, and sequential normal-speed playback before promotion.",
-  "sourceState": "Production build of sourceCommit plus the opt-in visual-clock changes committed alongside this evidence. Engine equations and authored GLBs unchanged.",
-  "validation": {
-    "pythonTests": 22,
-    "engineTests": 278,
-    "appTests": 122,
-    "productionBuild": "pass",
-    "pythonLint": "pass",
-    "goldenAndConstants": "pass",
-    "customSiteSmoke": "pass",
-    "finalWorkflowPreflight": "pass"
-  },
-  "playbackNote": "All videos ended at their expected duration and 1x speed. Four of 2580 analysis frames were dropped by Chrome presentation scheduling; other clips had zero presentation drops. Encoded files have every expected frame and pass complete decoding."
+  ]
 }

@@ -1,18 +1,19 @@
 {
   "schema": "selene-video-capture-scenarios",
   "version": 1,
-  "baseCommit": "42e96c6bbc0a8d029b5fde26dddd27eb7a2bb381",
-  "sourceState": "Production build of the base commit plus the opt-in visual-clock changes committed with this evidence. Engineering code and GLBs unchanged.",
+  "baseCommit": "c2ee65cc2bc4a3a39fafc62ac84929d66f3ae5aa",
+  "sourceState": "Production build stamped 3ab6b3d, served locally. Only documentation changed between that build and sourceCommit; engine code, constants, and GLBs are the same.",
   "notes": [
     "Snapshots are taken at the end of each source shot; the live-target shot begins at 1000 and changes to 10000 kg/day at frame 60.",
     "Short-cut edit durations differ from source-shot durations; source shots are shared with the extended cut.",
-    "run is the live simulator case; custom is the separate Custom Site screening graph."
+    "run is the live simulator case; custom is the separate Custom Site screening graph.",
+    "In the product tour, the ilmenite, polar, ridge-layout, and Moon Base shots are separate cases, each opened in a fresh browser."
   ],
   "videos": [
     {
       "name": "selene-isru-cinematic-demo.mp4",
-      "durationSeconds": 32,
-      "browser": "Chrome/152.0.7977.77",
+      "durationSeconds": 56,
+      "browser": "Chrome/159.0.8154.112",
       "errors": [],
       "edit": [
         {
@@ -32,12 +33,28 @@
           "seconds": 4
         },
         {
-          "id": "polar",
+          "id": "ilmenite",
           "seconds": 6
         },
         {
-          "id": "polar-close",
+          "id": "polar",
+          "seconds": 5
+        },
+        {
+          "id": "ridge-tankers",
           "seconds": 6
+        },
+        {
+          "id": "moon-base",
+          "seconds": 7
+        },
+        {
+          "id": "moon-base-camp",
+          "seconds": 5
+        },
+        {
+          "id": "moon-base-rim",
+          "seconds": 7
         }
       ],
       "shotMasters": [
@@ -49,10 +66,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -74,10 +91,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -99,11 +116,11 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 10000,
-            "gridPowerW": 10300291.300456462,
-            "secTotalKWhPerKg": 24.72069912109551,
-            "massThroughputDays": 57.550873901369386,
-            "leverageL": 190.2664418053164,
-            "missions": 7
+            "gridPowerW": 10267030.354698522,
+            "secTotalKWhPerKg": 24.640872851276452,
+            "massThroughputDays": 45.33815066159879,
+            "leverageL": 241.51845278670797,
+            "missions": 6
           },
           "custom": {
             "assets": 0,
@@ -124,11 +141,36 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 10000,
-            "gridPowerW": 10300291.300456462,
-            "secTotalKWhPerKg": 24.72069912109551,
-            "massThroughputDays": 57.550873901369386,
-            "leverageL": 190.2664418053164,
-            "missions": 7
+            "gridPowerW": 10267030.354698522,
+            "secTotalKWhPerKg": 24.640872851276452,
+            "massThroughputDays": 45.33815066159879,
+            "leverageL": 241.51845278670797,
+            "missions": 6
+          },
+          "custom": {
+            "assets": 0,
+            "connections": 0,
+            "topologyValid": false,
+            "plannedTargetKgPerDay": 1000,
+            "achievableOutputKgPerDay": 0,
+            "cableMassKg": 0,
+            "routeLoadW": 0
+          },
+          "loading": null
+        },
+        {
+          "id": "ilmenite",
+          "seconds": 6,
+          "title": "Or another route · hydrogen reduction of ilmenite",
+          "subtitle": "Separate case, same 1,000 kg/day target · separation tower, reduction column, tailings heap",
+          "run": {
+            "site": "equatorial",
+            "targetKgPerDay": 1000,
+            "gridPowerW": 853583.8745424487,
+            "secTotalKWhPerKg": 20.48601298901877,
+            "massThroughputDays": 94.71696196012589,
+            "leverageL": 115.60759312159685,
+            "missions": 2
           },
           "custom": {
             "assets": 0,
@@ -143,16 +185,16 @@
         },
         {
           "id": "polar",
-          "seconds": 6,
+          "seconds": 5,
           "title": "At the pole · a different resource and energy problem",
           "subtitle": "Separate polar case · 1,000 kg/day water target · sunlit rim and shadowed floor",
           "run": {
             "site": "polar",
             "targetKgPerDay": 1000,
-            "gridPowerW": 117243.733980478,
-            "secTotalKWhPerKg": 2.8138496155314723,
-            "massThroughputDays": 19.51731201941434,
-            "leverageL": 561.0403722145637,
+            "gridPowerW": 269916.32657307055,
+            "secTotalKWhPerKg": 6.477991837753694,
+            "massThroughputDays": 23.08996812783899,
+            "leverageL": 474.23192355115737,
             "missions": 1
           },
           "custom": {
@@ -167,18 +209,93 @@
           "loading": null
         },
         {
-          "id": "polar-close",
+          "id": "ridge-tankers",
           "seconds": 6,
-          "title": "Explore the lunar trade space",
-          "subtitle": "Sublimation and water recovery · open source at dogum.github.io/selene-isru",
+          "title": "Keep the mine in the dark. Move the plant into the sun.",
+          "subtitle": "Ridge layout, after a NASA polar propellant study · tankers haul water up from the crater",
           "run": {
             "site": "polar",
             "targetKgPerDay": 1000,
-            "gridPowerW": 117243.733980478,
-            "secTotalKWhPerKg": 2.8138496155314723,
-            "massThroughputDays": 19.51731201941434,
-            "leverageL": 561.0403722145637,
+            "gridPowerW": 278476.6123441894,
+            "secTotalKWhPerKg": 6.683438696260545,
+            "massThroughputDays": 35.39012817400723,
+            "leverageL": 309.40831709228956,
             "missions": 1
+          },
+          "custom": {
+            "assets": 0,
+            "connections": 0,
+            "topologyValid": false,
+            "plannedTargetKgPerDay": 1000,
+            "achievableOutputKgPerDay": 0,
+            "cableMassKg": 0,
+            "routeLoadW": 0
+          },
+          "loading": null
+        },
+        {
+          "id": "moon-base",
+          "seconds": 7,
+          "title": "Moon Base · an oxygen plant and a crew camp on one power system",
+          "subtitle": "Phase 3 preset at Connecting ridge · 1,000 kg/day oxygen, 60 kW camp load",
+          "run": {
+            "site": "ridge",
+            "targetKgPerDay": 1000,
+            "gridPowerW": 1088715.1812974396,
+            "secTotalKWhPerKg": 24.68916435113855,
+            "massThroughputDays": 53.250672636252126,
+            "leverageL": 411.26241070410185,
+            "missions": 8
+          },
+          "custom": {
+            "assets": 0,
+            "connections": 0,
+            "topologyValid": false,
+            "plannedTargetKgPerDay": 1000,
+            "achievableOutputKgPerDay": 0,
+            "cableMassKg": 0,
+            "routeLoadW": 0
+          },
+          "loading": null
+        },
+        {
+          "id": "moon-base-camp",
+          "seconds": 5,
+          "title": "The camp is a load the plant has to carry",
+          "subtitle": "Conceptual camp modules follow the load · only the power is modelled, not the habitats",
+          "run": {
+            "site": "ridge",
+            "targetKgPerDay": 1000,
+            "gridPowerW": 1088715.1812974396,
+            "secTotalKWhPerKg": 24.68916435113855,
+            "massThroughputDays": 53.250672636252126,
+            "leverageL": 411.26241070410185,
+            "missions": 8
+          },
+          "custom": {
+            "assets": 0,
+            "connections": 0,
+            "topologyValid": false,
+            "plannedTargetKgPerDay": 1000,
+            "achievableOutputKgPerDay": 0,
+            "cableMassKg": 0,
+            "routeLoadW": 0
+          },
+          "loading": null
+        },
+        {
+          "id": "moon-base-rim",
+          "seconds": 7,
+          "title": "Explore the lunar trade space",
+          "subtitle": "Shackleton rim · ground from NASA laser altimetry, distances compressed · dogum.github.io/selene-isru",
+          "run": {
+            "site": "ridge",
+            "targetKgPerDay": 1000,
+            "gridPowerW": 1088546.7514868514,
+            "secTotalKWhPerKg": 24.685122035684437,
+            "massThroughputDays": 53.24626362197302,
+            "leverageL": 411.2964649591408,
+            "missions": 8
           },
           "custom": {
             "assets": 0,
@@ -196,7 +313,7 @@
     {
       "name": "custom-site-cinematic-60s.mp4",
       "durationSeconds": 60,
-      "browser": "Chrome/152.0.7977.77",
+      "browser": "Chrome/159.0.8154.112",
       "errors": [],
       "edit": [
         {
@@ -237,10 +354,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -262,10 +379,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -287,10 +404,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041496.481095218,
-            "secTotalKWhPerKg": 24.995915546285232,
-            "massThroughputDays": 59.25631291130159,
-            "leverageL": 184.7904377106726,
+            "gridPowerW": 1038110.9264187989,
+            "secTotalKWhPerKg": 24.914662234051175,
+            "massThroughputDays": 51.93555309218292,
+            "leverageL": 210.8382283050749,
             "missions": 1
           },
           "custom": {
@@ -300,7 +417,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 11.418478445046869,
-            "routeLoadW": 9222.273916122023
+            "routeLoadW": 9162.813815497044
           },
           "loading": null
         },
@@ -312,10 +429,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041496.481095218,
-            "secTotalKWhPerKg": 24.995915546285232,
-            "massThroughputDays": 59.25631291130159,
-            "leverageL": 184.7904377106726,
+            "gridPowerW": 1038110.9264187989,
+            "secTotalKWhPerKg": 24.914662234051175,
+            "massThroughputDays": 51.93555309218292,
+            "leverageL": 210.8382283050749,
             "missions": 1
           },
           "custom": {
@@ -325,7 +442,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 11.418478445046869,
-            "routeLoadW": 9222.273916122023
+            "routeLoadW": 9162.813815497044
           },
           "loading": null
         },
@@ -337,10 +454,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041496.481095218,
-            "secTotalKWhPerKg": 24.995915546285232,
-            "massThroughputDays": 59.25631291130159,
-            "leverageL": 184.7904377106726,
+            "gridPowerW": 1038110.9264187989,
+            "secTotalKWhPerKg": 24.914662234051175,
+            "massThroughputDays": 51.93555309218292,
+            "leverageL": 210.8382283050749,
             "missions": 1
           },
           "custom": {
@@ -350,7 +467,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 11.418478445046869,
-            "routeLoadW": 9222.273916122023
+            "routeLoadW": 9162.813815497044
           },
           "loading": null
         },
@@ -362,10 +479,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041496.481095218,
-            "secTotalKWhPerKg": 24.995915546285232,
-            "massThroughputDays": 59.25631291130159,
-            "leverageL": 184.7904377106726,
+            "gridPowerW": 1038110.9264187989,
+            "secTotalKWhPerKg": 24.914662234051175,
+            "massThroughputDays": 51.93555309218292,
+            "leverageL": 210.8382283050749,
             "missions": 1
           },
           "custom": {
@@ -375,7 +492,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 11.418478445046869,
-            "routeLoadW": 9222.273916122023
+            "routeLoadW": 9162.813815497044
           },
           "loading": null
         },
@@ -387,10 +504,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041496.481095218,
-            "secTotalKWhPerKg": 24.995915546285232,
-            "massThroughputDays": 59.25631291130159,
-            "leverageL": 184.7904377106726,
+            "gridPowerW": 1038110.9264187989,
+            "secTotalKWhPerKg": 24.914662234051175,
+            "massThroughputDays": 51.93555309218292,
+            "leverageL": 210.8382283050749,
             "missions": 1
           },
           "custom": {
@@ -400,7 +517,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 11.418478445046869,
-            "routeLoadW": 9222.273916122023
+            "routeLoadW": 9162.813815497044
           },
           "loading": null
         }
@@ -409,7 +526,7 @@
     {
       "name": "custom-site-cinematic-30s.mp4",
       "durationSeconds": 30,
-      "browser": "Chrome/152.0.7977.77",
+      "browser": "Chrome/159.0.8154.112",
       "errors": [],
       "edit": [
         {
@@ -450,10 +567,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -475,10 +592,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -500,10 +617,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041496.481095218,
-            "secTotalKWhPerKg": 24.995915546285232,
-            "massThroughputDays": 59.25631291130159,
-            "leverageL": 184.7904377106726,
+            "gridPowerW": 1038110.9264187989,
+            "secTotalKWhPerKg": 24.914662234051175,
+            "massThroughputDays": 51.93555309218292,
+            "leverageL": 210.8382283050749,
             "missions": 1
           },
           "custom": {
@@ -513,7 +630,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 11.418478445046869,
-            "routeLoadW": 9222.273916122023
+            "routeLoadW": 9162.813815497044
           },
           "loading": null
         },
@@ -525,10 +642,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041496.481095218,
-            "secTotalKWhPerKg": 24.995915546285232,
-            "massThroughputDays": 59.25631291130159,
-            "leverageL": 184.7904377106726,
+            "gridPowerW": 1038110.9264187989,
+            "secTotalKWhPerKg": 24.914662234051175,
+            "massThroughputDays": 51.93555309218292,
+            "leverageL": 210.8382283050749,
             "missions": 1
           },
           "custom": {
@@ -538,7 +655,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 11.418478445046869,
-            "routeLoadW": 9222.273916122023
+            "routeLoadW": 9162.813815497044
           },
           "loading": null
         },
@@ -550,10 +667,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041496.481095218,
-            "secTotalKWhPerKg": 24.995915546285232,
-            "massThroughputDays": 59.25631291130159,
-            "leverageL": 184.7904377106726,
+            "gridPowerW": 1038110.9264187989,
+            "secTotalKWhPerKg": 24.914662234051175,
+            "massThroughputDays": 51.93555309218292,
+            "leverageL": 210.8382283050749,
             "missions": 1
           },
           "custom": {
@@ -563,7 +680,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 11.418478445046869,
-            "routeLoadW": 9222.273916122023
+            "routeLoadW": 9162.813815497044
           },
           "loading": null
         },
@@ -575,10 +692,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041496.481095218,
-            "secTotalKWhPerKg": 24.995915546285232,
-            "massThroughputDays": 59.25631291130159,
-            "leverageL": 184.7904377106726,
+            "gridPowerW": 1038110.9264187989,
+            "secTotalKWhPerKg": 24.914662234051175,
+            "massThroughputDays": 51.93555309218292,
+            "leverageL": 210.8382283050749,
             "missions": 1
           },
           "custom": {
@@ -588,7 +705,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 11.418478445046869,
-            "routeLoadW": 9222.273916122023
+            "routeLoadW": 9162.813815497044
           },
           "loading": null
         },
@@ -600,10 +717,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041496.481095218,
-            "secTotalKWhPerKg": 24.995915546285232,
-            "massThroughputDays": 59.25631291130159,
-            "leverageL": 184.7904377106726,
+            "gridPowerW": 1038110.9264187989,
+            "secTotalKWhPerKg": 24.914662234051175,
+            "massThroughputDays": 51.93555309218292,
+            "leverageL": 210.8382283050749,
             "missions": 1
           },
           "custom": {
@@ -613,7 +730,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 11.418478445046869,
-            "routeLoadW": 9222.273916122023
+            "routeLoadW": 9162.813815497044
           },
           "loading": null
         }
@@ -622,7 +739,7 @@
     {
       "name": "custom-site-sandbox-demo.mp4",
       "durationSeconds": 45,
-      "browser": "Chrome/152.0.7977.77",
+      "browser": "Chrome/159.0.8154.112",
       "errors": [],
       "edit": [
         {
@@ -663,10 +780,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -688,10 +805,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -713,10 +830,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -738,10 +855,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041988.6290900223,
-            "secTotalKWhPerKg": 25.007727098160537,
-            "massThroughputDays": 59.27168675904865,
-            "leverageL": 184.74250689901834,
+            "gridPowerW": 1038599.9078993074,
+            "secTotalKWhPerKg": 24.92639778958338,
+            "massThroughputDays": 51.948998916943154,
+            "leverageL": 210.78365759284458,
             "missions": 1
           },
           "custom": {
@@ -751,7 +868,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 12.027886347983172,
-            "routeLoadW": 9714.421910926354
+            "routeLoadW": 9651.795296005648
           },
           "loading": null
         },
@@ -763,10 +880,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041988.6290900223,
-            "secTotalKWhPerKg": 25.007727098160537,
-            "massThroughputDays": 59.27168675904865,
-            "leverageL": 184.74250689901834,
+            "gridPowerW": 1038599.9078993074,
+            "secTotalKWhPerKg": 24.92639778958338,
+            "massThroughputDays": 51.948998916943154,
+            "leverageL": 210.78365759284458,
             "missions": 1
           },
           "custom": {
@@ -776,7 +893,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 12.027886347983172,
-            "routeLoadW": 9714.421910926354
+            "routeLoadW": 9651.795296005648
           },
           "loading": null
         },
@@ -788,10 +905,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041988.6290900223,
-            "secTotalKWhPerKg": 25.007727098160537,
-            "massThroughputDays": 59.27168675904865,
-            "leverageL": 184.74250689901834,
+            "gridPowerW": 1038599.9078993074,
+            "secTotalKWhPerKg": 24.92639778958338,
+            "massThroughputDays": 51.948998916943154,
+            "leverageL": 210.78365759284458,
             "missions": 1
           },
           "custom": {
@@ -801,7 +918,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 12.027886347983172,
-            "routeLoadW": 9714.421910926354
+            "routeLoadW": 9651.795296005648
           },
           "loading": null
         },
@@ -813,10 +930,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1041988.6290900223,
-            "secTotalKWhPerKg": 25.007727098160537,
-            "massThroughputDays": 59.27168675904865,
-            "leverageL": 184.74250689901834,
+            "gridPowerW": 1038599.9078993074,
+            "secTotalKWhPerKg": 24.92639778958338,
+            "massThroughputDays": 51.948998916943154,
+            "leverageL": 210.78365759284458,
             "missions": 1
           },
           "custom": {
@@ -826,7 +943,7 @@
             "plannedTargetKgPerDay": 1000,
             "achievableOutputKgPerDay": 1000,
             "cableMassKg": 12.027886347983172,
-            "routeLoadW": 9714.421910926354
+            "routeLoadW": 9651.795296005648
           },
           "loading": null
         }
@@ -834,8 +951,8 @@
     },
     {
       "name": "analysis-sprint-demo.mp4",
-      "durationSeconds": 86,
-      "browser": "Chrome/152.0.7977.77",
+      "durationSeconds": 94,
+      "browser": "Chrome/159.0.8154.112",
       "errors": [],
       "edit": [
         {
@@ -844,6 +961,10 @@
         },
         {
           "id": "analysis-energy",
+          "seconds": 8
+        },
+        {
+          "id": "analysis-campaign",
           "seconds": 8
         },
         {
@@ -884,10 +1005,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -909,10 +1030,35 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
+            "missions": 1
+          },
+          "custom": {
+            "assets": 0,
+            "connections": 0,
+            "topologyValid": false,
+            "plannedTargetKgPerDay": 1000,
+            "achievableOutputKgPerDay": 0,
+            "cableMassKg": 0,
+            "routeLoadW": 0
+          },
+          "loading": null
+        },
+        {
+          "id": "analysis-campaign",
+          "seconds": 8,
+          "title": "Follow the launch mass from first landing to payback.",
+          "subtitle": "Mass sent to low Earth orbit against mass saved · deployment, commissioning, downtime and spares",
+          "run": {
+            "site": "equatorial",
+            "targetKgPerDay": 1000,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -934,10 +1080,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -959,10 +1105,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -984,10 +1130,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -1009,10 +1155,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -1034,10 +1180,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -1059,10 +1205,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {
@@ -1084,10 +1230,10 @@
           "run": {
             "site": "equatorial",
             "targetKgPerDay": 1000,
-            "gridPowerW": 1032274.207179096,
-            "secTotalKWhPerKg": 24.774580972298306,
-            "massThroughputDays": 58.96822621537288,
-            "leverageL": 185.69322333025104,
+            "gridPowerW": 1028948.1126033019,
+            "secTotalKWhPerKg": 24.694754702479248,
+            "massThroughputDays": 51.683530800855415,
+            "leverageL": 211.86633015054704,
             "missions": 1
           },
           "custom": {

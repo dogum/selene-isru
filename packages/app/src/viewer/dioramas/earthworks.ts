@@ -116,6 +116,8 @@ const HEAP_SPOKES = 48;
 
 /** Loose solids dropped from a stacker: a cone at its angle of repose, draped on the ground and reshaped in place. */
 export class Heap {
+  /** Stands under the crest: the viewer points labels and flow arrows at an asset's origin, and picks and outlines groups. */
+  readonly group = new THREE.Group();
   readonly mesh: THREE.Mesh;
   private height = -1;
 
@@ -139,8 +141,8 @@ export class Heap {
     // Sized and sorted: finer and a shade darker than the ground it stands on.
     this.mesh = new THREE.Mesh(geo, regolithMat(0x625e58));
     this.mesh.name = "Tailings heap";
-    // Labels and flow arrows point at an asset's origin, so it stands under the crest.
-    this.mesh.position.copy(center);
+    this.group.position.copy(center);
+    this.group.add(this.mesh);
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.setHeight(1);
   }

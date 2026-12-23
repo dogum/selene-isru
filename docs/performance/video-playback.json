@@ -1,16 +1,16 @@
 {
-  "browser": "Chrome/152.0.7977.77",
+  "browser": "Chrome/159.0.8154.112",
   "results": [
     {
       "name": "analysis-sprint-demo.mp4",
-      "duration": 86,
+      "duration": 94,
       "width": 1920,
       "height": 1080,
       "ended": true,
-      "currentTime": 86,
+      "currentTime": 94,
       "playbackRate": 1,
-      "totalVideoFrames": 2580,
-      "droppedVideoFrames": 4
+      "totalVideoFrames": 2820,
+      "droppedVideoFrames": 2
     },
     {
       "name": "custom-site-cinematic-30s.mp4",
@@ -21,7 +21,7 @@
       "currentTime": 30,
       "playbackRate": 1,
       "totalVideoFrames": 900,
-      "droppedVideoFrames": 0
+      "droppedVideoFrames": 2
     },
     {
       "name": "custom-site-cinematic-60s.mp4",
@@ -32,7 +32,7 @@
       "currentTime": 60,
       "playbackRate": 1,
       "totalVideoFrames": 1800,
-      "droppedVideoFrames": 0
+      "droppedVideoFrames": 2
     },
     {
       "name": "custom-site-sandbox-demo.mp4",
@@ -43,18 +43,18 @@
       "currentTime": 45,
       "playbackRate": 1,
       "totalVideoFrames": 1350,
-      "droppedVideoFrames": 0
+      "droppedVideoFrames": 4
     },
     {
       "name": "selene-isru-cinematic-demo.mp4",
-      "duration": 32,
+      "duration": 56,
       "width": 1920,
       "height": 1080,
       "ended": true,
-      "currentTime": 32,
+      "currentTime": 56,
       "playbackRate": 1,
-      "totalVideoFrames": 960,
-      "droppedVideoFrames": 0
+      "totalVideoFrames": 1680,
+      "droppedVideoFrames": 2
     }
   ]
 }
