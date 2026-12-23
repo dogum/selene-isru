@@ -359,6 +359,51 @@ describe("production trains (v0.44)", () => {
     expect(solar.campaign.sharedMassFraction).toBeLessThan(0.3);
   });
 
+  test("only running trains take diggers from the strip", () => {
+    // Every train is down and commissioning until day 30: the whole fleet strips all eight faces in 12 days.
+    const { params, result } = run({ site: "polar", nPlantTrains: 8 });
+    const { trainStartDays } = result.campaign;
+    expect(result.logistics.nMissions).toBe(1);
+    expect(result.excavation.initialStripDays).toBeLessThan(params.commissioningDays);
+    expect(trainStartDays).toEqual(Array(8).fill(params.commissioningDays));
+    // A strip that outlasts commissioning: an hour of digging at a time, by whatever the running trains leave.
+    const slow = run({ site: "polar", stripAheadDays: 365, commissioningDays: 60, nPlantTrains: 5 }).result;
+    const starts = slow.campaign.trainStartDays;
+    let stripped = 0;
+    let t = 0;
+    for (; stripped < slow.excavation.initialStripDays - 1e-9; t += 1 / 24) {
+      stripped += (1 - starts.filter((start) => start <= t).length / 5) / 24;
+    }
+    expect(starts[0]).toBe(60);
+    expect(Math.abs(t - starts[4]!)).toBeLessThan(1);
+  });
+
+  test("a plant that cannot be landed credits no sorties, whatever its trains", () => {
+    const { params, result } = run({
+      site: "polar", polarProduct: "propellant", nPlantTrains: 8, refuelDemand: "lander",
+      M0leo: 500_000, dvTotal: 6500, IspLander: 310, MdryLander: 200_000
+    });
+    expect(result.campaign.cumulativeUsedKg).toBe(0);
+    const timeline = campaignTimeline(params, result, 30);
+    expect(timeline.every((point) => point.usedKg === 0 && point.leoMassSavedKg === 0)).toBe(true);
+  });
+
+  test("sorties flown over a deployment of millennia keep the timeline bounded", () => {
+    const dvTotal = 380 * PHYSICAL_CONSTANTS.g0.value * Math.log(1_100_000 / (200_000 + 20_000 + 0.05));
+    const { params, result } = run({
+      M0leo: 1_100_000, IspLander: 380, MdryLander: 200_000, MresidProp: 20_000, dvTotal,
+      nPlantTrains: 8, refuelDemand: "lander", sortiesPerYear: 52
+    });
+    expect(result.campaign.campaignEndDay - result.campaign.firstProductDay).toBeGreaterThan(1_000_000);
+    const timeline = campaignTimeline(params, result, 30);
+    expect(timeline.length).toBeLessThanOrEqual(2020);
+    expect(timeline.filter((point) => point.event.startsWith("sortie "))).toHaveLength(2);
+    expectRel(timeline.at(-1)!.usedKg, result.campaign.cumulativeUsedKg, 1e-12);
+    // Weekly sorties for the longest life still get a step each.
+    const longest = run({ refuelDemand: "lander", sortiesPerYear: 52, missionYears: 20 });
+    expect(campaignTimeline(longest.params, longest.result).filter((point) => point.event.startsWith("sortie "))).toHaveLength(1040);
+  });
+
   test("trains cannot dig faster: a plant held up by its strip gains nothing", () => {
     const stripped = { site: "polar", stripAheadDays: 365, commissioningDays: 0 } as const;
     const whole = run(stripped).result.campaign;

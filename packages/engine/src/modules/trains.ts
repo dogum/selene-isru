@@ -42,13 +42,23 @@ export function planTrains(
     j === trains || capacityKg <= 0
       ? Math.max(1, nMissions)
       : Math.min(Math.max(1, nMissions), Math.max(1, Math.ceil((sharedKg + ((totalKg - sharedKg) * j) / trains) / capacityKg - 1e-9)));
-  const digStartDay = (landing(1) - 1) * intervalDays + work.sharedDays;
   const startDays: number[] = [];
-  let stripDays = 0;
+  /** [day] when the faces stripped so far were done, and the trains running by then */
+  let day = (landing(1) - 1) * intervalDays + work.sharedDays;
+  let running = 0;
   for (let j = 1; j <= trains; j += 1) {
-    // Each train's own face is stripped in turn, by the fleet the running trains leave free.
-    stripDays += work.stripDays / (trains - j + 1);
-    startDays.push(Math.max((landing(j) - 1) * intervalDays + params.commissioningDays, digStartDay + stripDays));
+    // Each train's own face is stripped in turn, by the fleet the trains already running leave free.
+    let left = work.stripDays / trains;
+    for (;;) {
+      const next = startDays[running];
+      if (next === undefined || next > day + (left * trains) / (trains - running)) break;
+      const from = Math.max(day, next);
+      left = Math.max(0, left - ((from - day) * (trains - running)) / trains);
+      day = from;
+      running += 1;
+    }
+    day += (left * trains) / (trains - running);
+    startDays.push(Math.max((landing(j) - 1) * intervalDays + params.commissioningDays, day));
   }
   return {
     startDays,

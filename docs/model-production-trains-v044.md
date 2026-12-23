@@ -49,11 +49,14 @@ train j starts = later of
 ```
 
 The fleet strips one train's face at a time. Trains that are already running take their
-share of the diggers, so each face takes longer than the one before:
+share of the diggers, so a face takes longer once others are producing:
 
 ```
-strip for train j = (whole strip / T) / (1 - (j - 1) / T)
+days for a face = (whole strip / T) / (1 - running trains / T)
 ```
+
+A train that has landed but is still commissioning takes none. When commissioning outlasts
+the strip, the whole fleet digs every face and the trains start together.
 
 A train commissions like the whole plant does. It then makes its share of the output, and
 takes its share of spares and imported feed.

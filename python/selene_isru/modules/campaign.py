@@ -9,6 +9,8 @@ from .trains import day_at_output, output_days_by, plan_trains
 DAYS_PER_YEAR = 365
 # Landings marked one by one; beyond this the grid samples show the staircase.
 MAX_LANDING_EVENTS = 100
+# Sorties marked one by one: weekly for 20 years, with room for a ramp before them.
+MAX_SORTIE_EVENTS = 1200
 # Regular samples per timeline, whatever step was asked for.
 MAX_SAMPLES = 2000
 
@@ -32,7 +34,8 @@ def _used_by_sortie(
     """Product the first `sorties` sorties burned; those short of a component come first and take all that was made of it."""
     first = start_days[0]
     ramp_days = start_days[-1] - first
-    if ramp_days <= 0 or demand is None:
+    # A plant that cannot be landed uses nothing, whatever the demand was offered.
+    if ramp_days <= 0 or demand is None or used_kg_per_day <= 0:
         return sorties * (used_kg_per_day * interval_days)
 
     def output_by(sortie: int) -> float:
@@ -270,9 +273,9 @@ def campaign_timeline(params: dict[str, Any], result: dict[str, Any], step_days:
     if campaign["sortieIntervalDays"] is not None:
         sortie_interval = campaign["sortieIntervalDays"]
         sorties = _sorties_by(campaign["campaignEndDay"] - campaign["firstProductDay"], sortie_interval)
-        # Every sortie is marked, so the ledger draws its credit as a staircase.
-        # Unlike landings the count is bounded: at most 52 a year for 20 years.
-        for k in range(1, sorties + 1):
+        # Every sortie is marked, so the ledger draws its credit as a staircase,
+        # unless trains start over a deployment too long to draw each one.
+        for k in range(1, sorties + 1) if sorties <= MAX_SORTIE_EVENTS else [1, sorties]:
             t = campaign["firstProductDay"] + k * sortie_interval
             landers = _landers_by(params, basis, t)
             points.append({**_ledger_at(params, result, t, landers, -1), "event": f"before sortie {k}"})

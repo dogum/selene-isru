@@ -21,13 +21,20 @@ def plan_trains(
             return last
         return min(last, max(1, math.ceil((shared_kg + (total_kg - shared_kg) * j / trains) / capacity_kg - 1e-9)))
 
-    dig_start_day = (landing(1) - 1) * interval_days + shared_days
     start_days: list[float] = []
-    stripped_days = 0.0
+    # When the faces stripped so far were done, and the trains running by then.
+    day = (landing(1) - 1) * interval_days + shared_days
+    running = 0
     for j in range(1, trains + 1):
-        # Each train's own face is stripped in turn, by the fleet the running trains leave free.
-        stripped_days += strip_days / (trains - j + 1)
-        start_days.append(max((landing(j) - 1) * interval_days + params["commissioningDays"], dig_start_day + stripped_days))
+        # Each train's own face is stripped in turn, by the fleet the trains already running leave free.
+        left = strip_days / trains
+        while running < len(start_days) and start_days[running] <= day + left * trains / (trains - running):
+            start = max(day, start_days[running])
+            left = max(0, left - (start - day) * (trains - running) / trains)
+            day = start
+            running += 1
+        day += left * trains / (trains - running)
+        start_days.append(max((landing(j) - 1) * interval_days + params["commissioningDays"], day))
     return {
         "startDays": start_days,
         "lastLandingDay": last_landing_day,

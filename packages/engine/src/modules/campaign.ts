@@ -5,6 +5,8 @@ import type { CampaignResult, RefuelResult, SimParams, Warning } from "../types"
 const DAYS_PER_YEAR = 365;
 /** Landings marked one by one; beyond this the grid samples show the staircase. */
 const MAX_LANDING_EVENTS = 100;
+/** Sorties marked one by one: weekly for 20 years, with room for a ramp before them. */
+const MAX_SORTIE_EVENTS = 1200;
 /** Regular samples per timeline, whatever step was asked for. */
 const MAX_SAMPLES = 2000;
 
@@ -99,7 +101,8 @@ function usedBySortie(
 ): number {
   const first = startDays[0] ?? 0;
   const rampDays = (startDays[startDays.length - 1] ?? 0) - first;
-  if (rampDays <= 0 || demand === null) return sorties * (usedKgPerDay * intervalDays);
+  // A plant that cannot be landed uses nothing, whatever the demand was offered.
+  if (rampDays <= 0 || demand === null || usedKgPerDay <= 0) return sorties * (usedKgPerDay * intervalDays);
   const outputBy = (sortie: number): number => outputDaysBy(startDays, first + sortie * intervalDays);
   const component = (supply: number, need: number): number => {
     if (supply <= need) return supply * outputBy(sorties);
@@ -352,9 +355,11 @@ export function campaignTimeline(params: SimParams, source: CampaignSource, step
   });
   if (campaign.sortieIntervalDays !== null) {
     const operatingDays = campaign.campaignEndDay - campaign.firstProductDay;
-    // Every sortie is marked, so the ledger draws its credit as a staircase.
-    // Unlike landings the count is bounded: at most 52 a year for 20 years.
-    for (let k = 1; k <= sortiesBy(operatingDays, campaign.sortieIntervalDays); k += 1) {
+    const sorties = sortiesBy(operatingDays, campaign.sortieIntervalDays);
+    // Every sortie is marked, so the ledger draws its credit as a staircase,
+    // unless trains start over a deployment too long to draw each one.
+    const flown = sorties <= MAX_SORTIE_EVENTS ? Array.from({ length: sorties }, (_, i) => i + 1) : [1, sorties];
+    for (const k of flown) {
       const t = campaign.firstProductDay + k * campaign.sortieIntervalDays;
       points.push({ ...ledgerAt(params, source, t, landersBy(params, basis, t), -1), event: `before sortie ${k}` });
       add(t, `sortie ${k}`);
