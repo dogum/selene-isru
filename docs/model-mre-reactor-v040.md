@@ -46,6 +46,11 @@ By plant size:
 - **Reactor size matters more than cell voltage.** Capping reactors at half the
   size takes the default plant to 1,297 kW and 62.4 t.
 
+The inspector lists the reactors, their voltage, and their heat loss. The scene
+still draws one:
+
+![Default plant's reactor inspector](screenshots/mre-reactor/reactor.jpg)
+
 ## The model
 
 - **Reactors:** `count = ceil(target / mreReactorKgPerDay)`, all the same size.

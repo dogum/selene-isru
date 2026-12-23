@@ -536,7 +536,7 @@ export function AssetInspector(): React.JSX.Element | null {
     .sort((a, b) => a.margin - b.margin)[0];
   const status = warnings.some((warning) => warning.severity === "alarm")
     ? "alarm"
-    : warnings.length > 0
+    : warnings.some((warning) => warning.severity === "caution")
       ? "caution"
       : "nominal";
 
