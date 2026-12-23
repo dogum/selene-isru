@@ -315,7 +315,7 @@ interface CsvCaseRow {
 }
 
 /** Campaign ledger fields in the study CSV; paybackDays is empty when the plant never pays back. */
-const CAMPAIGN_COLUMNS: Array<keyof CampaignResult> = [
+const CAMPAIGN_COLUMNS: Array<Exclude<keyof CampaignResult, "trainStartDays">> = [
   "paybackDays",
   "paysBackInCampaign",
   "returnRatio",
@@ -324,6 +324,7 @@ const CAMPAIGN_COLUMNS: Array<keyof CampaignResult> = [
   "leoMassSavedKg",
   "deploymentDays",
   "firstProductDay",
+  "fullProductionDay",
   "deliveredKgPerDay",
   "usedKgPerDay",
   "resupplyKgPerYear",

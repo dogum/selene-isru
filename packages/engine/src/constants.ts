@@ -3578,6 +3578,16 @@ export const PARAM_META = {
     "group": "construction",
     "description": "Slag cooling delta",
     "source": "warning acceptance spec"
+  },
+  "nPlantTrains": {
+    "value": 1,
+    "min": 1,
+    "max": 12,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "campaign",
+    "description": "Production trains started as they land",
+    "source": "Linne et al. 2019 (NTRS 20190029197), oxygen plant of self-contained modules sharing one power system"
   }
 } as const satisfies Record<keyof SimParams, ParamMeta>;
 
@@ -3860,5 +3870,6 @@ export const DEFAULTS = {
   "tankerPayloadRatio": 1.5,
   "PTankerW": 365,
   "kPmadKgPerKw": 10,
-  "castDeltaT": 30
+  "castDeltaT": 30,
+  "nPlantTrains": 1
 } as const satisfies SimParams;

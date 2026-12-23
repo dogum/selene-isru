@@ -554,6 +554,7 @@ export interface SimParams {
   /** [m] */
   dHabitatM: number;
   /** [1] */
+  nPlantTrains: number;
   nPrepExcavators: number;
   padMethod: PadMethod;
   nLandingPads: number;
@@ -663,13 +664,19 @@ export interface CampaignResult {
   leoMassPerLandedKg: number;
   /** last infrastructure landing [day] */
   deploymentDays: number;
-  /** production start: deployment, then commissioning or the initial overburden strip, whichever is longer [day] */
+  /** first train's start: its landing, then commissioning or the groundwork ahead of it, whichever is longer [day] */
   firstProductDay: number;
-  /** end of `missionYears` of production [day] */
+  /** last train's start, when the plant reaches full output; the same day for a plant of one train [day] */
+  fullProductionDay: number;
+  /** share of the plant's landed mass every train needs before it can run [1] */
+  sharedMassFraction: number;
+  /** each production train's start, in order [day] */
+  trainStartDays: number[];
+  /** `missionYears` after an undivided plant would start, however many trains it has [day] */
   campaignEndDay: number;
-  /** average product delivered after downtime: O2, water, propellant, or the Sabatier products [kg/day] */
+  /** average product delivered at full output, after downtime: O2, water, propellant, or the Sabatier products [kg/day] */
   deliveredKgPerDay: number;
-  /** delivered product that a demand uses, which the ledger credits; all of it when there is no demand [kg/day] */
+  /** delivered product that a demand uses at full output, which the ledger credits; all of it when there is no demand [kg/day] */
   usedKgPerDay: number;
   /** days between the demand's sorties, which the ledger credits one at a time; null without a demand [day] */
   sortieIntervalDays: number | null;

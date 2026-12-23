@@ -1099,6 +1099,24 @@ describe("regression anchors", () => {
     }
   });
 
+  test("production trains that start as they land (v0.44)", () => {
+    // New and deliberate: one train is the undivided plant, and nothing about it moves.
+    const base = { site: "ridge" as const, landerPayloadKg: 12_000 };
+    const one = simulate(base).campaign;
+    const eight = simulate({ ...base, nPlantTrains: 8 }).campaign;
+    expectRel(one.firstProductDay, 638.33, 0.001);
+    expectRel(one.paybackDays!, 789, 0.001);
+    expectRel(eight.firstProductDay, 395, 0.001);
+    expectRel(eight.fullProductionDay, 638.33, 0.001);
+    expectRel(eight.paybackDays!, 636.3, 0.001);
+    expectRel(eight.sharedMassFraction, 0.6243, 0.001);
+    expectRel(one.returnRatio, 8.8, 0.001);
+    expectRel(eight.returnRatio, 9.304, 0.001);
+    const ilmenite = { equatorialProcess: "ilmenite" as const, landerPayloadKg: 12_000 };
+    expectRel(simulate(ilmenite).campaign.paybackDays!, 1382.6, 0.001);
+    expectRel(simulate({ ...ilmenite, nPlantTrains: 8 }).campaign.paybackDays!, 1094.6, 0.001);
+  });
+
   test("a polar plant on the ridge, fed by water tankers (v0.43)", () => {
     // New and deliberate: the crater stays the default, and nothing about it moves.
     const crater = simulate({ site: "polar" });

@@ -4,6 +4,7 @@ import math
 from typing import Any
 
 from ..constants import c
+from .trains import day_at_output, output_days_by
 
 DAYS_PER_YEAR = 365
 # Sorties drawn on the stores; enough to show the pattern settle.
@@ -101,6 +102,21 @@ def refuel_timeline(params: dict[str, Any], result: dict[str, Any]) -> list[dict
         points.append({"tDays": campaign["firstProductDay"] + t, "o2Kg": levels[0], "h2Kg": levels[1], "event": event})
 
     add(0, [0, 0], "production start")
+    first = campaign["firstProductDay"]
+    starts = campaign["trainStartDays"]
+    ramp = starts[-1] - first
+
+    def made_days(start: float, to: float) -> float:
+        """Days of full output between two times; past the ramp, the days themselves."""
+        if ramp <= 0 or start >= ramp:
+            return to - start
+        return output_days_by(starts, first + to) - output_days_by(starts, first + start)
+
+    def fill_day(start: float, days: float) -> float:
+        if ramp <= 0 or start >= ramp:
+            return start + days
+        return day_at_output(starts, output_days_by(starts, first + start) + days) - first
+
     for k in range(sorties + 1):
         start = k * interval
         end = min((k + 1) * interval, horizon)
@@ -110,17 +126,23 @@ def refuel_timeline(params: dict[str, Any], result: dict[str, Any]) -> list[dict
         fills = sorted(
             t
             for t in (
-                start + (store["capacity"] - store["level"]) / store["rate"]
+                fill_day(start, (store["capacity"] - store["level"]) / store["rate"])
                 if store["rate"] > 0 and store["level"] < store["capacity"]
                 else math.inf
                 for store in stores
             )
             if t < end - 1e-9
         )
-        for t in fills:
-            add(t, [min(s["capacity"], s["level"] + s["rate"] * (t - start)) for s in stores], "store full")
+        # Filling speeds up as each later train starts.
+        joins = [
+            (day - first, f"train {index + 1} starts")
+            for index, day in enumerate(starts)
+            if ramp > 0 and index > 0 and day != starts[index - 1] and start <= day - first < end - 1e-9
+        ]
+        for t, event in sorted([*((t, "store full") for t in fills), *joins], key=lambda mark: mark[0]):
+            add(t, [min(s["capacity"], s["level"] + s["rate"] * made_days(start, t)) for s in stores], event)
         for store in stores:
-            store["level"] = min(store["capacity"], store["level"] + store["rate"] * (end - start))
+            store["level"] = min(store["capacity"], store["level"] + store["rate"] * made_days(start, end))
         if end < (k + 1) * interval:
             add(end, [s["level"] for s in stores], "")
             break

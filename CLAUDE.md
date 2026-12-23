@@ -153,7 +153,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (247 vectors) plus
+`packages/engine/test/golden_vectors.json` (249 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -504,6 +504,7 @@ in `assets/ASSET_LICENSES.md`.
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
 | README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
+| Production trains: what lands first, starts by landing and by strip, ledger and sorties against an hour-by-hour count, payback on the whole plant, drawdown | v0.44 tests in `campaign.test.ts`, v0.44 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx`, train vectors in `dynamics_vectors.json` |
 | Polar plant on the ridge: tankers against NASA's two, mine and ridge loads, cable, beam, or reactor to the mine, crater untouched, rail, flows, scene schedule | v0.43 anchors in `regression.test.ts` / `test_regression.py`, `kleinhenz-paz-2020-ridge-tankers` in `external-benchmarks.test.ts`, `ridge-tankers.test.tsx` |
 | Brayton converters built once and run cooler, gas cooler by effectiveness, radiator as panels plus plumbing, 556 K water heat pipe note, retired `dTGasCoolerK` and `kRadiatorKgPerM2` | v0.42 anchors in `regression.test.ts` / `test_regression.py`, `johnson-mason-2005-brayton-off-design` and `siamidis-2006-lunar-radiator` in `external-benchmarks.test.ts`, `fission-converter.test.tsx`, `legacy-params.test.ts` |
 | Reactor behind terrain: clear distance from NASA's dose, shield never above a surface one, converter radiators and control power, NASA 40 kWe heat check | v0.41 anchors in `regression.test.ts` / `test_regression.py`, `levinsky-2026-terrain-dose` and `oleson-2022-converter-heat` in `external-benchmarks.test.ts`, `fission-converter.test.tsx`, `bindings.test.ts` |
@@ -606,7 +607,8 @@ script run on a clean checkout at all.
   `model-ridge-sites-v039.md` → `model-mre-reactor-v040.md` →
   `model-terrain-shield-v041.md` →
   `model-brayton-design-point-v042.md` →
-  `model-ridge-tankers-v043.md`) is
+  `model-ridge-tankers-v043.md` →
+  `model-production-trains-v044.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -752,6 +754,9 @@ script run on a clean checkout at all.
 - [`docs/model-ridge-tankers-v043.md`](docs/model-ridge-tankers-v043.md) — the polar
   plant on a sunlit ridge, water tankers sized by NASA's rules, three ways to power the
   mine below, and why the ridge wins only without a reactor.
+- [`docs/model-production-trains-v044.md`](docs/model-production-trains-v044.md) — a plant
+  that starts train by train as it lands, what every train waits for, and why digging
+  cannot be hurried.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { campaignAt, campaignTimeline, normalizeParams, PHYSICAL_CONSTANTS, simulate } from "../src/index";
+import { campaignAt, campaignTimeline, normalizeParams, PHYSICAL_CONSTANTS, refuelTimeline, simulate } from "../src/index";
 import type { SimParams } from "../src/types";
 
 function run(input: Partial<SimParams>): { params: SimParams; result: ReturnType<typeof simulate> } {
@@ -268,5 +268,117 @@ describe("campaign ledger behaviour", () => {
     expect(campaign.paybackDays).toBeNull();
     expect(campaign.returnRatio).toBe(0);
     expect(campaignTimeline(params, result).every((point) => point.leoMassSpentKg === 0 && point.productKg === 0)).toBe(true);
+  });
+});
+
+describe("production trains (v0.44)", () => {
+  const TRAINS: Array<[string, Partial<SimParams>]> = [
+    ["ten tonnes a day", { targetKgPerDay: 10000, landingsPerYear: 2, nPlantTrains: 4 }],
+    ["small landers", { site: "ridge", landerPayloadKg: 12000, nPlantTrains: 8 }],
+    ["a long strip on one lander", { site: "polar", stripAheadDays: 365, nPlantTrains: 5 }],
+    ["shared landers", { site: "polar", targetKgPerDay: 10000, nPlantTrains: 12, deploymentManifest: "shared" }],
+    ["crew sorties", { site: "ridge", landerPayloadKg: 12000, nPlantTrains: 8, refuelDemand: "lander", sortiesPerYear: 12 }],
+    ["more sorties than it can serve", { targetKgPerDay: 5000, landingsPerYear: 1, nPlantTrains: 6, refuelDemand: "lander", sortiesPerYear: 52 }],
+    ["propellant for crew sorties", { site: "polar", polarProduct: "propellant", targetKgPerDay: 8000, landingsPerYear: 1, nPlantTrains: 6, refuelDemand: "lander", sortiesPerYear: 30 }]
+  ];
+
+  test.each(TRAINS)("%s: the ledger agrees with an hour-by-hour count of the running trains", (_name, input) => {
+    const { params, result } = run(input);
+    const { campaign, refuel } = result;
+    expect(campaign.trainStartDays).toHaveLength(params.nPlantTrains);
+    expect(campaign.fullProductionDay).toBeGreaterThan(campaign.firstProductDay);
+    const running = (t: number): number => campaign.trainStartDays.filter((start) => start <= t).length / params.nPlantTrains;
+    const STEP = 1 / 24;
+    let productKg = 0;
+    let usedKg = 0;
+    let sinceSortie = 0;
+    let nextSortie = 1;
+    for (let hour = 0; ; hour += 1) {
+      const t = campaign.firstProductDay + (hour + 0.5) * STEP;
+      if (t >= campaign.campaignEndDay) break;
+      productKg += campaign.deliveredKgPerDay * running(t) * STEP;
+      sinceSortie += running(t) * STEP;
+      if (refuel !== null && (hour + 1) * STEP >= nextSortie * campaign.sortieIntervalDays! - 1e-9) {
+        usedKg +=
+          Math.min(refuel.supplyO2KgPerDay * sinceSortie, refuel.demandO2KgPerDay * campaign.sortieIntervalDays!) +
+          Math.min(refuel.supplyH2KgPerDay * sinceSortie, refuel.demandFuelKgPerDay * campaign.sortieIntervalDays!);
+        sinceSortie = 0;
+        nextSortie += 1;
+      }
+    }
+    expectRel(campaign.cumulativeProductKg, productKg, 1e-3);
+    expectRel(campaign.cumulativeUsedKg, refuel === null ? productKg : usedKg, 3e-3);
+    const end = campaignAt(params, result, campaign.campaignEndDay);
+    expectRel(end.productKg, campaign.cumulativeProductKg, 1e-12);
+    expectRel(end.usedKg, campaign.cumulativeUsedKg, 1e-12);
+    expectRel(end.landedMassKg, campaign.landedMassKg, 1e-12);
+    expectRel(end.leoMassSpentKg, campaign.leoMassSpentKg, 1e-12);
+  });
+
+  test.each(TRAINS)("%s: payback is the first day that covers the whole plant", (_name, input) => {
+    const { params, result } = run(input);
+    const { campaign } = result;
+    const day = campaign.paybackDays!;
+    expect(day).toBeGreaterThanOrEqual(campaign.deploymentDays);
+    const covered = (t: number): boolean => {
+      const point = campaignAt(params, result, t);
+      return point.leoMassSavedKg >= point.leoMassSpentKg * (1 - 1e-9);
+    };
+    expect(covered(day)).toBe(true);
+    const step = campaign.sortieIntervalDays ?? 0.01;
+    if (day - step >= campaign.deploymentDays) expect(covered(day - step)).toBe(false);
+    // Landing holds these plants up, so trains pay back sooner. The strip is another matter, below.
+    if (result.logistics.nMissions > 1) {
+      expect(day).toBeLessThanOrEqual(run({ ...input, nPlantTrains: 1 }).result.campaign.paybackDays! + (campaign.sortieIntervalDays ?? 0));
+    }
+  });
+
+  test("trains change when the plant runs, and nothing else about it", () => {
+    const whole = run({ targetKgPerDay: 10000, landingsPerYear: 2 }).result;
+    const split = run({ targetKgPerDay: 10000, landingsPerYear: 2, nPlantTrains: 4 }).result;
+    expect({ ...split, campaign: null }).toEqual({ ...whole, campaign: null });
+    expect(split.campaign.campaignEndDay).toBe(whole.campaign.campaignEndDay);
+    expect(split.campaign.deploymentDays).toBe(whole.campaign.deploymentDays);
+    expect(split.campaign.fullProductionDay).toBe(whole.campaign.firstProductDay);
+  });
+
+  test("a plant on one lander starts at once, however many trains it has", () => {
+    const one = run({}).result.campaign;
+    const eight = run({ nPlantTrains: 8 }).result.campaign;
+    expect(eight.trainStartDays).toEqual(Array(8).fill(one.firstProductDay));
+    expectRel(eight.paybackDays!, one.paybackDays!, 1e-12);
+    expectRel(eight.cumulativeProductKg, one.cumulativeProductKg, 1e-12);
+  });
+
+  test("the first train waits for a reactor, but not for solar arrays", () => {
+    const fission = run({ site: "ridge", landerPayloadKg: 12000, nPlantTrains: 8 }).result;
+    expect(fission.power.architecture).toBe("nuclear");
+    expect(fission.campaign.sharedMassFraction).toBeGreaterThan(fission.power.nuclearMassKg / fission.logistics.totalInfraMassKg);
+    const solar = run({ site: "polar", polarLayout: "ridge", targetKgPerDay: 10, landerPayloadKg: 1000, nPlantTrains: 8 }).result;
+    expect(solar.power.architecture).toBe("solar");
+    expect(solar.campaign.sharedMassFraction).toBeLessThan(0.3);
+  });
+
+  test("trains cannot dig faster: a plant held up by its strip gains nothing", () => {
+    const stripped = { site: "polar", stripAheadDays: 365, commissioningDays: 0 } as const;
+    const whole = run(stripped).result.campaign;
+    const split = run({ ...stripped, nPlantTrains: 5 }).result.campaign;
+    expect(split.firstProductDay).toBeLessThan(whole.firstProductDay);
+    expect(split.fullProductionDay).toBeGreaterThan(whole.firstProductDay);
+    // Every tonne mined early is a tonne of cover not stripped, so the output evens out.
+    expectRel(split.paybackDays!, whole.paybackDays!, 1e-9);
+    expectRel(split.cumulativeProductKg, whole.cumulativeProductKg, 1e-9);
+  });
+
+  test("the drawdown marks later trains and never overfills a store", () => {
+    const { params, result } = run({ site: "ridge", landerPayloadKg: 12000, nPlantTrains: 8, refuelDemand: "lander", sortiesPerYear: 12 });
+    const points = refuelTimeline(params, result);
+    const starts = points.filter((point) => /^train \d+ starts$/.test(point.event)).map((point) => point.tDays);
+    expect(starts).toEqual([...new Set(result.campaign.trainStartDays)].slice(1));
+    for (let i = 1; i < points.length; i += 1) {
+      expect(points[i]!.tDays).toBeGreaterThanOrEqual(points[i - 1]!.tDays - 1e-9);
+      const madeKg = result.refuel!.supplyO2KgPerDay * (points[i]!.tDays - points[i - 1]!.tDays);
+      expect(points[i]!.o2Kg - points[i - 1]!.o2Kg).toBeLessThanOrEqual(madeKg + 1e-6);
+    }
   });
 });

@@ -108,4 +108,6 @@ Screenshot: [the campaign panel with a 90-day strip at the pole](screenshots/ove
   rather than at a steady rate.
 - **Ramps and benches.** Deeper mines keep building ramps as they mine.
 - **Phased start-up.** Production could start on the first exposed face
-  while stripping continues (backlog: phased start-up).
+  while stripping continues (backlog: phased start-up). *(v0.44: done, and it
+  gains nothing when the strip is what holds the plant up; see
+  [`model-production-trains-v044.md`](model-production-trains-v044.md).)*

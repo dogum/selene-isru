@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-ridge-tankers-v043.md`](model-ridge-tankers-v043.md)), plus the
+[`model-production-trains-v044.md`](model-production-trains-v044.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -38,7 +38,7 @@ Empty. Pick from the tables below.
 | Named ridges: the real order of light and shadow instead of one average cycle, arrays lower or taller than 10 m, and the dark-period load each ridge's winter needs; the crater plant's own rim site | M | v0.39 |
 | Moon Base: the camp's landed mass and its share of the power bill, ridge surface temperature, making oxygen only in sunlight, and a Custom Site ridge environment | M | v0.38 |
 | Ridge plant: thawing by sunlight, a mine that rests in the dark, driving energy with slope and slip in cold soil, tanker spares, and planner kinds for Custom Site | M | v0.43 |
-| Phased start-up: production as each modular train lands, and on the first exposed face while stripping continues | M | v0.5, v0.15 |
+| Production trains: the extra mass of smaller units, a reactor for each half of the plant, the best landing order, and riding out a failed train | M | v0.44 |
 | Lander reuse: delivery landers refuelled with ISRU propellant lower `M0leo` after the first landing | M | v0.5, v0.7 |
 | Sizing for return or to fill the landings a plant needs, and a target that follows the demand live | S | v0.16 |
 | Methalox landers fed by the Sabatier loop (own mixture ratio and Isp) | M | v0.7 |

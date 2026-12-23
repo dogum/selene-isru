@@ -231,6 +231,13 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "initialStripDays": excavation["initialStripDays"],
             "reactorEarthworkDays": reactor_earthwork_days,
             "sitePrepDays": (site_prep["days"] or 0.0) + site_prep["padDays"] if params["sitePrepTiming"] == "before" else 0.0,
+            # One reactor feeds the whole plant, and one fleet digs for it; solar arrays and tanks come with their train.
+            "sharedMassKg": excavation["fleetMassKg"]
+            + math.floor(params["nPrepExcavators"]) * params["excavatorMassKg"]
+            + pad["massKg"]
+            + (0 if ridge_plant is None else ridge_plant["linkMassKg"])
+            + (power["selectedPowerMassKg"] if power["architecture"] == "nuclear" else 0),
+            "refuel": refuel,
         },
     )
     campaign_warnings = campaign.pop("warnings")

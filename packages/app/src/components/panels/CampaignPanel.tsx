@@ -77,15 +77,26 @@ export function CampaignPanel(): React.JSX.Element {
       ? `a ${Math.round(groundworkDays)}-day initial overburden strip`
       : `${Math.round(groundworkDays)} days ${tasks.map((task) => task.prose).join(tasks.length > 2 ? ", " : " and ").replace(/, (?=[^,]*$)/, ", and ")}`;
 
+  // Trains that start as they land produce while later landers are still arriving.
+  const trains = campaign.trainStartDays.length;
+  const ramps = campaign.fullProductionDay > campaign.firstProductDay;
+  const startWaves = new Set(campaign.trainStartDays).size;
   const phases = [
-    { id: "deploy", label: "DEPLOY", from: 0, to: campaign.deploymentDays },
-    {
-      id: "commission",
-      label: groundworkSets ? groundworkLabel : "COMMISSION",
-      from: campaign.deploymentDays,
-      to: campaign.firstProductDay
-    },
-    { id: "operate", label: "OPERATE", from: campaign.firstProductDay, to: campaign.campaignEndDay }
+    ...(ramps
+      ? [
+          { id: "deploy", label: "DEPLOY", from: 0, to: campaign.firstProductDay },
+          { id: "commission", label: "RAMP UP", from: campaign.firstProductDay, to: campaign.fullProductionDay }
+        ]
+      : [
+          { id: "deploy", label: "DEPLOY", from: 0, to: campaign.deploymentDays },
+          {
+            id: "commission",
+            label: groundworkSets ? groundworkLabel : "COMMISSION",
+            from: campaign.deploymentDays,
+            to: campaign.firstProductDay
+          }
+        ]),
+    { id: "operate", label: "OPERATE", from: campaign.fullProductionDay, to: campaign.campaignEndDay }
   ].filter((phase) => phase.to - phase.from > 0);
 
   const xDay = (days: number): number => chart.x(days / 365);
@@ -145,7 +156,7 @@ export function CampaignPanel(): React.JSX.Element {
                   width={Math.max(0, xDay(phase.to) - xDay(phase.from))}
                   height={height - margin.top - margin.bottom}
                 />
-                {xDay(phase.to) - xDay(phase.from) > 64 && (
+                {xDay(phase.to) - xDay(phase.from) > phase.label.length * 7.5 + 4 && (
                   <text className="axis-label" x={xDay(phase.from) + 4} y={margin.top - 6}>
                     {phase.label}
                   </text>
@@ -192,13 +203,15 @@ export function CampaignPanel(): React.JSX.Element {
         <p className="panel-caption">
           Both sides are mass in low Earth orbit. Spent is {dedicated ? "one full stack per infrastructure lander" : "the plant's share of each lander"},
           plus spares at {formatQtyProse(campaign.leoMassPerLandedKg, "kg/kg", 4)} per kg landed. Saved is{" "}
-          {refuel === null ? "product delivered" : "the product the refuelled lander burns"} × gear ratio {params.gearRatio}. Production
-          starts on day {Math.round(campaign.firstProductDay)}, after the last landing and{" "}
-          {groundworkSets
-            ? `${groundworkProse}, which outlasts ${params.commissioningDays} days of commissioning,`
-            : `${params.commissioningDays} days of commissioning`}{" "}
-          and averages {formatQtyProse(campaign.deliveredKgPerDay, "kg/day")} at{" "}
-          {Math.round(params.plantAvailability * 100)}% availability
+          {refuel === null ? "product delivered" : "the product the refuelled lander burns"} × gear ratio {params.gearRatio}.{" "}
+          {ramps
+            ? `The plant's ${trains} production trains start in ${startWaves} steps as they land, the first on day ${Math.round(campaign.firstProductDay)} and the last on day ${Math.round(campaign.fullProductionDay)}. The ${Math.round(campaign.sharedMassFraction * 100)}% of the plant that every train needs lands first: the digging fleet${result.power.architecture === "nuclear" ? ", the reactor and its radiator," : ""} and anything else they share. Together they average`
+            : `Production starts on day ${Math.round(campaign.firstProductDay)}, after the last landing and ${
+                groundworkSets
+                  ? `${groundworkProse}, which outlasts ${params.commissioningDays} days of commissioning,`
+                  : `${params.commissioningDays} days of commissioning`
+              } and averages`}{" "}
+          {formatQtyProse(campaign.deliveredKgPerDay, "kg/day")} at {Math.round(params.plantAvailability * 100)}% availability
           {refuel === null
             ? "."
             : `, of which the lander burns ${formatQtyProse(campaign.usedKgPerDay, "kg/day")}, credited as each sortie flies, every ${Math.round(campaign.sortieIntervalDays ?? 0)} days.`}
@@ -213,6 +226,11 @@ export function CampaignPanel(): React.JSX.Element {
           <div>LANDERS <b className="num">{logistics.nMissions}</b></div>
           <div>DEPLOYMENT <b className="num">{formatQtyText(campaign.deploymentDays, "days")}</b></div>
           <div>FIRST PRODUCT <b className="num">DAY {Math.round(campaign.firstProductDay)}</b></div>
+          {trains > 1 && (
+            <div>
+              TRAINS <b className="num">{trains} · {ramps ? `full output day ${Math.round(campaign.fullProductionDay)}` : "all start together"} · {Math.round(campaign.sharedMassFraction * 100)}% lands first</b>
+            </div>
+          )}
           <div>CAMPAIGN END <b className="num">DAY {Math.round(campaign.campaignEndDay)}</b></div>
           {result.sitePrep.movedKg > 0 && (
             <div>

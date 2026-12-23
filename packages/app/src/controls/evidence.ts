@@ -466,9 +466,16 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   commissioningDays: {
     rangeRationale: "Immediate start to a full year of checkout. NASA's polar case study assumes 48 hours; the 30-day default allows for a first-of-a-kind plant.",
-    validity: "One block of time after the last landing with no output, run alongside the fleet's initial overburden strip; production starts when both are done. Partial early operation and phased start-up are not modelled.",
+    validity: "One block of time after the last landing with no output, run alongside the fleet's initial overburden strip; production starts when both are done. A plant built in production trains commissions each one this way as it lands.",
     applicability: "Every site · deployment campaign",
     defaultUncertainty: 0.5
+  },
+  nPlantTrains: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "One undivided plant, which waits for its last lander, up to twelve equal trains. NASA's 2019 concept uses two self-contained modules on one power system and one liquefier.",
+    validity: "Whole trains, rounded down. The digging fleet, a fission power system, a ridge plant's supply to its mine, and landing pads land first, because every train needs them. Splitting a plant adds no mass here, and a train runs as efficiently as the whole plant would. Changes nothing when the plant fits on one lander, or when the last lander completes every train.",
+    applicability: "Every site · plants that need more than one lander, or a long overburden strip",
+    defaultUncertainty: 0
   },
   plantAvailability: {
     rangeRationale: "Half to full uptime after commissioning.",

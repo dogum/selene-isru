@@ -1046,3 +1046,18 @@ def test_polar_plant_on_the_ridge_fed_by_tankers_v043() -> None:
     assert bermed["power"]["architecture"] == "solar"
     assert bermed["ridgePlant"]["mineReactorEarthworkKg"] == bermed["power"]["reactorEarthworkKg"]
     assert bermed["excavation"]["reactorEarthworkDays"] > 30
+
+
+def test_production_trains_start_as_they_land_v044() -> None:
+    # New and deliberate: one train is the undivided plant, and nothing about it moves.
+    base = {"site": "ridge", "landerPayloadKg": 12_000}
+    one = simulate(base)["campaign"]
+    eight = simulate({**base, "nPlantTrains": 8})["campaign"]
+    assert one["trainStartDays"] == [one["firstProductDay"]]
+    assert_rel(one["paybackDays"], 789, 0.001)
+    assert_rel(eight["firstProductDay"], 395, 0.001)
+    assert_rel(eight["paybackDays"], 636.3, 0.001)
+    assert_rel(eight["returnRatio"], 9.304, 0.001)
+    # Digging cannot be hurried: a plant held up by its strip gains nothing.
+    stripped = {"site": "polar", "stripAheadDays": 365, "commissioningDays": 0}
+    assert_rel(simulate({**stripped, "nPlantTrains": 5})["campaign"]["paybackDays"], simulate(stripped)["campaign"]["paybackDays"], 1e-9)
