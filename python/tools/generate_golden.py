@@ -132,6 +132,10 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(
         ("polar-ridge-bermed-mine-reactor", {"site": "polar", "polarLayout": "ridge", "minePower": "reactor", "fissionSiting": "berm", "targetKgPerDay": 10})
     )
+    scenarios.append(("equatorial-four-trains", {"targetKgPerDay": 10000, "landingsPerYear": 2, "nPlantTrains": 4}))
+    scenarios.append(
+        ("ridge-trains-crew-sorties", {"site": "ridge", "landerPayloadKg": 12000, "nPlantTrains": 8, "refuelDemand": "lander", "sortiesPerYear": 12})
+    )
     scenarios.append(("polar-campaign-shared-pilot", {"site": "polar", "targetKgPerDay": 10, "deploymentManifest": "shared"}))
     # Propellant mode: the NASA baseline rate and a richer mixture ratio.
     scenarios.append(("polar-propellant-baseline", {"site": "polar", "polarProduct": "propellant", "targetKgPerDay": 67.26}))
@@ -190,6 +194,11 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
 CAMPAIGN_VECTORS: list[tuple[str, dict[str, Any], float]] = [
     ("equatorial-multi-lander-timeline", {"targetKgPerDay": 10000, "landingsPerYear": 2}, 90),
     ("polar-shared-pilot-timeline", {"site": "polar", "targetKgPerDay": 10, "deploymentManifest": "shared"}, 120),
+    (
+        "ridge-trains-crew-sorties-timeline",
+        {"site": "ridge", "landerPayloadKg": 12000, "nPlantTrains": 8, "refuelDemand": "lander", "sortiesPerYear": 12},
+        90,
+    ),
 ]
 
 
@@ -203,6 +212,10 @@ REFUEL_VECTORS: list[tuple[str, dict[str, Any]]] = [
     (
         "polar-propellant-tanker-drawdown",
         {"site": "polar", "polarProduct": "propellant", "refuelDemand": "lander", "sortiesPerYear": 8, "McargoDown": 5000},
+    ),
+    (
+        "ridge-trains-drawdown",
+        {"site": "ridge", "landerPayloadKg": 12000, "nPlantTrains": 8, "refuelDemand": "lander", "sortiesPerYear": 12},
     ),
 ]
 

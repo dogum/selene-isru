@@ -1,9 +1,12 @@
 import { launchMassPerMissionKg } from "./logistics";
-import type { CampaignResult, SimParams, Warning } from "../types";
+import { dayAtOutput, outputDaysBy, planTrains } from "./trains";
+import type { CampaignResult, RefuelResult, SimParams, Warning } from "../types";
 
 const DAYS_PER_YEAR = 365;
 /** Landings marked one by one; beyond this the grid samples show the staircase. */
 const MAX_LANDING_EVENTS = 100;
+/** Sorties marked one by one: weekly for 20 years, with room for a ramp before them. */
+const MAX_SORTIE_EVENTS = 1200;
 /** Regular samples per timeline, whatever step was asked for. */
 const MAX_SAMPLES = 2000;
 
@@ -18,8 +21,9 @@ const MAX_SAMPLES = 2000;
  *
  * Landers arrive at the cadence `landingsPerYear` from day 0, each carrying up
  * to one lander capacity of plant. Production starts once the last one has
- * landed and commissioning is done (all-up deployment), then runs for
- * `missionYears` at the plant's product rate × `plantAvailability`. Spares
+ * landed and commissioning is done, or train by train when the plant is built
+ * in `nPlantTrains`, and runs until `missionYears` after an undivided plant
+ * would have started, at the plant's product rate × `plantAvailability`. Spares
  * (`sparesFracPerYear` of the landed plant per year) and any imported process
  * feed (the Sabatier loop's CO2, which has no lunar source in this model)
  * ride as a mass share of other cargo. Without a demand, every kilogram
@@ -73,6 +77,45 @@ export interface CampaignFlows {
   reactorEarthworkDays?: number;
   /** landing zones, berms, and habitat cover dug before the first product [day] */
   sitePrepDays?: number;
+  /** landed mass every production train needs before it can run [kg] */
+  sharedMassKg: number;
+  /** the demand, whose sorties take less while only some trains run; null without one */
+  refuel: DemandRates | null;
+}
+
+/** What the plant offers a demand and what the demand can take, by component. */
+export type DemandRates = Pick<RefuelResult, "supplyO2KgPerDay" | "supplyH2KgPerDay" | "demandO2KgPerDay" | "demandFuelKgPerDay">;
+
+/**
+ * Product the first `sorties` sorties burned [kg]. Each takes what the trains
+ * made of a component since the last one, up to its load. Output only grows as
+ * trains start, so the sorties short of a component come first: their draw is
+ * all that was made of it.
+ */
+function usedBySortie(
+  sorties: number,
+  intervalDays: number,
+  startDays: readonly number[],
+  usedKgPerDay: number,
+  demand: DemandRates | null
+): number {
+  const first = startDays[0] ?? 0;
+  const rampDays = (startDays[startDays.length - 1] ?? 0) - first;
+  // A plant that cannot be landed uses nothing, whatever the demand was offered.
+  if (rampDays <= 0 || demand === null || usedKgPerDay <= 0) return sorties * (usedKgPerDay * intervalDays);
+  const outputBy = (sortie: number): number => outputDaysBy(startDays, first + sortie * intervalDays);
+  const component = (supply: number, need: number): number => {
+    if (supply <= need) return supply * outputBy(sorties);
+    let short = 0;
+    let met = Math.ceil(rampDays / intervalDays) + 1;
+    while (met - short > 1) {
+      const middle = Math.floor((short + met) / 2);
+      if (supply * (outputBy(middle) - outputBy(middle - 1)) < need * intervalDays) short = middle;
+      else met = middle;
+    }
+    return supply * outputBy(Math.min(sorties, short)) + need * intervalDays * Math.max(0, sorties - short);
+  };
+  return component(demand.supplyO2KgPerDay, demand.demandO2KgPerDay) + component(demand.supplyH2KgPerDay, demand.demandFuelKgPerDay);
 }
 
 function capacityKg(params: SimParams, basis: CampaignBasis): number {
@@ -94,13 +137,22 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
   // A lander that lands nothing deploys no plant: the ledger stays empty.
   const deployable = capacity > 0;
   const leoMassPerLandedKg = deployable ? launchMassPerMissionKg(params) / capacity : 0;
-  const deploymentDays = Math.max(0, basis.nMissions - 1) * landingIntervalDays(params);
   // The fleet prepares the site, digs a buried reactor's hole, and strips the first overburden while
   // the plant is commissioned; production waits for whichever finishes last.
-  const firstProductDay =
-    deploymentDays + Math.max(params.commissioningDays, flows.initialStripDays + (flows.reactorEarthworkDays ?? 0) + (flows.sitePrepDays ?? 0));
-  const operatingDays = params.missionYears * DAYS_PER_YEAR;
-  const campaignEndDay = firstProductDay + operatingDays;
+  const sharedMassKg = Math.min(basis.totalInfraMassKg, flows.sharedMassKg);
+  const plan = planTrains(params, basis.totalInfraMassKg, sharedMassKg, capacity, basis.nMissions, {
+    sharedDays: (flows.reactorEarthworkDays ?? 0) + (flows.sitePrepDays ?? 0),
+    stripDays: flows.initialStripDays
+  });
+  const { startDays } = plan;
+  const deploymentDays = plan.lastLandingDay;
+  const firstProductDay = startDays[0] ?? plan.undividedStartDay;
+  const fullProductionDay = startDays[startDays.length - 1] ?? plan.undividedStartDay;
+  // The plant's life is counted from when all of it could run, so trains only add output before that.
+  const missionDays = params.missionYears * DAYS_PER_YEAR;
+  const campaignEndDay = plan.undividedStartDay + missionDays;
+  /** days of full output over the campaign */
+  const operatingDays = startDays.length === 1 ? missionDays : outputDaysBy(startDays, campaignEndDay);
   const deliveredKgPerDay = deployable ? flows.productKgPerDay * params.plantAvailability : 0;
   // Only product something uses saves launch mass.
   const usedKgPerDay = deployable ? (flows.usedKgPerDay ?? deliveredKgPerDay) : 0;
@@ -117,7 +169,8 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
   const resupplyLeoPerDay = (leoMassPerLandedKg * (resupplyKgPerYear + feedKgPerYear)) / DAYS_PER_YEAR;
 
   const cumulativeProductKg = deliveredKgPerDay * operatingDays;
-  const landedMassKg = deployable ? basis.totalInfraMassKg + (resupplyKgPerYear + feedKgPerYear) * params.missionYears : 0;
+  const operatingYears = startDays.length === 1 ? params.missionYears : operatingDays / DAYS_PER_YEAR;
+  const landedMassKg = deployable ? basis.totalInfraMassKg + (resupplyKgPerYear + feedKgPerYear) * operatingYears : 0;
   const leoMassSpentKg = infraLeoKg + resupplyLeoPerDay * operatingDays;
   let cumulativeUsedKg: number;
   let leoMassSavedKg: number;
@@ -125,18 +178,43 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
   if (sortieIntervalDays === null) {
     cumulativeUsedKg = usedKgPerDay * operatingDays;
     leoMassSavedKg = savedPerDay * operatingDays;
-    paybackDays = savedPerDay > resupplyLeoPerDay ? firstProductDay + infraLeoKg / (savedPerDay - resupplyLeoPerDay) : null;
+    // Trains can earn before the last lander is paid for, but payback is on the whole plant.
+    paybackDays =
+      savedPerDay > resupplyLeoPerDay
+        ? Math.max(deploymentDays, dayAtOutput(startDays, infraLeoKg / (savedPerDay - resupplyLeoPerDay)))
+        : null;
   } else {
     // Saved launch mass arrives a sortie at a time, while spares accrue
     // daily, so payback falls on the first sortie that clears the spend.
     const usedPerSortieKg = usedKgPerDay * sortieIntervalDays;
-    cumulativeUsedKg = sortiesBy(operatingDays, sortieIntervalDays) * usedPerSortieKg;
+    const usedBy = (sorties: number): number => usedBySortie(sorties, sortieIntervalDays, startDays, usedKgPerDay, flows.refuel);
+    cumulativeUsedKg = deployable ? usedBy(sortiesBy(campaignEndDay - firstProductDay, sortieIntervalDays)) : 0;
     leoMassSavedKg = params.gearRatio * cumulativeUsedKg;
     const netPerSortieKg = params.gearRatio * usedPerSortieKg - resupplyLeoPerDay * sortieIntervalDays;
-    paybackDays =
-      netPerSortieKg > 0
-        ? firstProductDay + Math.max(1, Math.ceil(infraLeoKg / netPerSortieKg - 1e-9)) * sortieIntervalDays
-        : null;
+    if (netPerSortieKg > 0) {
+      const rampDays = fullProductionDay - firstProductDay;
+      const netBy = (sorties: number): number =>
+        params.gearRatio * usedBy(sorties) - resupplyLeoPerDay * outputDaysBy(startDays, firstProductDay + sorties * sortieIntervalDays);
+      // Past the ramp every sortie earns the same; within it each earns at least as much as the last.
+      let paying = 0;
+      const steadyFrom = rampDays > 0 ? Math.ceil(rampDays / sortieIntervalDays) : 0;
+      const earnedKg = steadyFrom > 0 ? netBy(steadyFrom) : 0;
+      if (earnedKg < infraLeoKg) {
+        paying = steadyFrom + Math.max(1, Math.ceil((infraLeoKg - earnedKg) / netPerSortieKg - 1e-9));
+      } else {
+        let short = 0;
+        paying = Math.max(1, steadyFrom);
+        while (paying - short > 1) {
+          const middle = Math.floor((short + paying) / 2);
+          if (netBy(middle) < infraLeoKg) short = middle;
+          else paying = middle;
+        }
+      }
+      const landed = Math.ceil((deploymentDays - firstProductDay) / sortieIntervalDays - 1e-9);
+      paybackDays = firstProductDay + Math.max(paying, landed) * sortieIntervalDays;
+    } else {
+      paybackDays = null;
+    }
   }
 
   const warnings: Warning[] = [];
@@ -155,6 +233,9 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
     leoMassPerLandedKg,
     deploymentDays,
     firstProductDay,
+    fullProductionDay,
+    sharedMassFraction: basis.totalInfraMassKg > 0 ? sharedMassKg / basis.totalInfraMassKg : 0,
+    trainStartDays: startDays,
     campaignEndDay,
     deliveredKgPerDay,
     usedKgPerDay,
@@ -184,27 +265,38 @@ function landersBy(params: SimParams, basis: CampaignBasis, tDays: number): numb
 export interface CampaignSource {
   logistics: CampaignBasis;
   campaign: CampaignResult;
+  refuel: DemandRates | null;
 }
 
 function ledgerAt(
   params: SimParams,
-  { logistics: basis, campaign }: CampaignSource,
+  { logistics: basis, campaign, refuel }: CampaignSource,
   tDays: number,
   landers: number,
   sortieOffset = 0
 ): CampaignPoint {
   const capacity = capacityKg(params, basis);
   const plantLandedKg = capacity > 0 ? Math.min(basis.totalInfraMassKg, landers * capacity) : 0;
-  const operatingDays = Math.min(
+  const sinceStartDays = Math.min(
     Math.max(0, tDays - campaign.firstProductDay),
     campaign.campaignEndDay - campaign.firstProductDay
   );
+  const operatingDays =
+    campaign.trainStartDays.length === 1
+      ? sinceStartDays
+      : outputDaysBy(campaign.trainStartDays, Math.min(tDays, campaign.campaignEndDay));
   const suppliesKg = ((campaign.resupplyKgPerYear + campaign.feedKgPerYear) * operatingDays) / DAYS_PER_YEAR;
   const productKg = campaign.deliveredKgPerDay * operatingDays;
   const usedKg =
     campaign.sortieIntervalDays === null
       ? campaign.usedKgPerDay * operatingDays
-      : (sortiesBy(operatingDays, campaign.sortieIntervalDays) + sortieOffset) * (campaign.usedKgPerDay * campaign.sortieIntervalDays);
+      : usedBySortie(
+          sortiesBy(sinceStartDays, campaign.sortieIntervalDays) + sortieOffset,
+          campaign.sortieIntervalDays,
+          campaign.trainStartDays,
+          campaign.usedKgPerDay,
+          refuel
+        );
   return {
     tDays,
     landers,
@@ -256,12 +348,18 @@ export function campaignTimeline(params: SimParams, source: CampaignSource, step
     if (i > 0) add(i * interval, `before landing ${i + 1}`, i);
     add(i * interval, `landing ${i + 1}`, i + 1);
   }
-  add(campaign.firstProductDay, "production start");
+  campaign.trainStartDays.forEach((start, index) => {
+    // Trains that start together are one event.
+    if (index > 0 && start === campaign.trainStartDays[index - 1]) return;
+    add(start, index === 0 ? "production start" : `train ${index + 1} starts`);
+  });
   if (campaign.sortieIntervalDays !== null) {
     const operatingDays = campaign.campaignEndDay - campaign.firstProductDay;
-    // Every sortie is marked, so the ledger draws its credit as a staircase.
-    // Unlike landings the count is bounded: at most 52 a year for 20 years.
-    for (let k = 1; k <= sortiesBy(operatingDays, campaign.sortieIntervalDays); k += 1) {
+    const sorties = sortiesBy(operatingDays, campaign.sortieIntervalDays);
+    // Every sortie is marked, so the ledger draws its credit as a staircase,
+    // unless trains start over a deployment too long to draw each one.
+    const flown = sorties <= MAX_SORTIE_EVENTS ? Array.from({ length: sorties }, (_, i) => i + 1) : [1, sorties];
+    for (const k of flown) {
       const t = campaign.firstProductDay + k * campaign.sortieIntervalDays;
       points.push({ ...ledgerAt(params, source, t, landersBy(params, basis, t), -1), event: `before sortie ${k}` });
       add(t, `sortie ${k}`);

@@ -246,6 +246,8 @@ and [shared](screenshots/campaign/campaign-pilot-shared.png),
 - **Phased start-up.** Production could begin as modular trains land rather
   than after the last lander. That would shorten payback for multi-lander
   plants.
+  *(v0.44: done; see
+  [`model-production-trains-v044.md`](model-production-trains-v044.md).)*
 - **Product demand.** Every kilogram produced is assumed useful. A demand
   ceiling, for example a refuelling campaign's propellant need, would cap
   `saved`. This connects to the planned lander-refuelling scenario.

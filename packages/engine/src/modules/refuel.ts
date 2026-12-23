@@ -1,4 +1,5 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
+import { dayAtOutput, outputDaysBy } from "./trains";
 import type { CampaignResult, RefuelResult, SimParams, StorageInventory, Warning } from "../types";
 
 const DAYS_PER_YEAR = 365;
@@ -100,7 +101,7 @@ export function simulateRefuel(
 
 /** A result carrying the demand and the stores: `SimResult` satisfies it. */
 export interface RefuelSource {
-  campaign: Pick<CampaignResult, "firstProductDay" | "campaignEndDay">;
+  campaign: Pick<CampaignResult, "firstProductDay" | "campaignEndDay" | "trainStartDays">;
   cryo: { inventories: readonly Pick<StorageInventory, "role" | "stream" | "reserveInventoryKg">[] };
   refuel: RefuelResult | null;
 }
@@ -122,7 +123,8 @@ const HORIZON_SORTIES = 3;
 
 /**
  * Tank drawdown: from production start (empty stores), each store fills at the
- * plant's rate after downtime up to its capacity, and every 365 /
+ * plant's rate after downtime (its running trains' share of it) up to its
+ * capacity, and every 365 /
  * `sortiesPerYear` days a sortie draws its load or whatever is there. Earth
  * supplies any shortfall. The store holds at least one sortie's load, so over
  * whole sorties the draw averages the demand's use of the plant.
@@ -143,19 +145,31 @@ export function refuelTimeline(params: SimParams, source: RefuelSource): RefuelT
     points.push({ tDays: campaign.firstProductDay + t, o2Kg: levels[0] ?? 0, h2Kg: levels[1] ?? 0, event });
   };
   add(0, [0, 0], "production start");
+  const first = campaign.firstProductDay;
+  const starts = campaign.trainStartDays;
+  const ramp = (starts[starts.length - 1] ?? first) - first;
+  // Days of full output between two times; past the ramp, the days themselves.
+  const madeDays = (from: number, to: number): number =>
+    ramp <= 0 || from >= ramp ? to - from : outputDaysBy(starts, first + to) - outputDaysBy(starts, first + from);
+  const fillDay = (from: number, days: number): number =>
+    ramp <= 0 || from >= ramp ? from + days : dayAtOutput(starts, outputDaysBy(starts, first + from) + days) - first;
   for (let k = 0; k <= sorties; k += 1) {
     const start = k * interval;
     const end = Math.min((k + 1) * interval, horizon);
     if (end <= start) break;
     // A store that fills before the next sortie levels off there.
     const fills = stores
-      .map((store) => (store.rate > 0 && store.level < store.capacity ? start + (store.capacity - store.level) / store.rate : Infinity))
+      .map((store) => (store.rate > 0 && store.level < store.capacity ? fillDay(start, (store.capacity - store.level) / store.rate) : Infinity))
       .filter((t) => t < end - 1e-9)
-      .sort((a, b) => a - b);
-    for (const t of fills) {
-      add(t, stores.map((store) => Math.min(store.capacity, store.level + store.rate * (t - start))), "store full");
+      .map((t) => ({ t, event: "store full" }));
+    // Filling speeds up as each later train starts.
+    const joins = starts
+      .map((day, index) => ({ t: day - first, event: `train ${index + 1} starts`, repeat: day === starts[index - 1] }))
+      .filter(({ t, repeat }) => ramp > 0 && !repeat && t > 0 && t >= start && t < end - 1e-9);
+    for (const { t, event } of [...fills, ...joins].sort((a, b) => a.t - b.t)) {
+      add(t, stores.map((store) => Math.min(store.capacity, store.level + store.rate * madeDays(start, t))), event);
     }
-    for (const store of stores) store.level = Math.min(store.capacity, store.level + store.rate * (end - start));
+    for (const store of stores) store.level = Math.min(store.capacity, store.level + store.rate * madeDays(start, end));
     if (end < (k + 1) * interval) {
       add(end, stores.map((store) => store.level), "");
       break;

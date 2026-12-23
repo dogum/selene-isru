@@ -4,10 +4,13 @@ import math
 from typing import Any
 
 from .logistics import launch_mass_per_mission_kg
+from .trains import day_at_output, output_days_by, plan_trains
 
 DAYS_PER_YEAR = 365
 # Landings marked one by one; beyond this the grid samples show the staircase.
 MAX_LANDING_EVENTS = 100
+# Sorties marked one by one: weekly for 20 years, with room for a ramp before them.
+MAX_SORTIE_EVENTS = 1200
 # Regular samples per timeline, whatever step was asked for.
 MAX_SAMPLES = 2000
 
@@ -25,19 +28,63 @@ def _landing_interval_days(params: dict[str, Any]) -> float:
     return DAYS_PER_YEAR / params["landingsPerYear"]
 
 
+def _used_by_sortie(
+    sorties: int, interval_days: float, start_days: list[float], used_kg_per_day: float, demand: dict[str, Any] | None
+) -> float:
+    """Product the first `sorties` sorties burned; those short of a component come first and take all that was made of it."""
+    first = start_days[0]
+    ramp_days = start_days[-1] - first
+    # A plant that cannot be landed uses nothing, whatever the demand was offered.
+    if ramp_days <= 0 or demand is None or used_kg_per_day <= 0:
+        return sorties * (used_kg_per_day * interval_days)
+
+    def output_by(sortie: int) -> float:
+        return output_days_by(start_days, first + sortie * interval_days)
+
+    def component(supply: float, need: float) -> float:
+        if supply <= need:
+            return supply * output_by(sorties)
+        short = 0
+        met = math.ceil(ramp_days / interval_days) + 1
+        while met - short > 1:
+            middle = (short + met) // 2
+            if supply * (output_by(middle) - output_by(middle - 1)) < need * interval_days:
+                short = middle
+            else:
+                met = middle
+        return supply * output_by(min(sorties, short)) + need * interval_days * max(0, sorties - short)
+
+    return component(demand["supplyO2KgPerDay"], demand["demandO2KgPerDay"]) + component(
+        demand["supplyH2KgPerDay"], demand["demandFuelKgPerDay"]
+    )
+
+
 def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict[str, Any]) -> dict[str, Any]:
     capacity = _capacity_kg(params, basis)
     # A lander that lands nothing deploys no plant: the ledger stays empty.
     deployable = capacity > 0
     leo_mass_per_landed_kg = launch_mass_per_mission_kg(params) / capacity if deployable else 0
-    deployment_days = max(0, basis["nMissions"] - 1) * _landing_interval_days(params)
     # The fleet digs a buried reactor's hole and strips the first overburden while the plant is
     # commissioned; production waits for whichever finishes last.
-    first_product_day = deployment_days + max(
-        params["commissioningDays"], flows["initialStripDays"] + flows.get("reactorEarthworkDays", 0.0) + flows.get("sitePrepDays", 0.0)
+    shared_mass_kg = min(basis["totalInfraMassKg"], flows["sharedMassKg"])
+    plan = plan_trains(
+        params,
+        basis["totalInfraMassKg"],
+        shared_mass_kg,
+        capacity,
+        basis["nMissions"],
+        flows.get("reactorEarthworkDays", 0.0) + flows.get("sitePrepDays", 0.0),
+        flows["initialStripDays"],
     )
-    operating_days = params["missionYears"] * DAYS_PER_YEAR
-    campaign_end_day = first_product_day + operating_days
+    start_days = plan["startDays"]
+    deployment_days = plan["lastLandingDay"]
+    first_product_day = start_days[0]
+    full_production_day = start_days[-1]
+    # The plant's life is counted from when all of it could run, so trains only add output before that.
+    mission_days = params["missionYears"] * DAYS_PER_YEAR
+    campaign_end_day = plan["undividedStartDay"] + mission_days
+    # Days of full output over the campaign.
+    operating_days = mission_days if len(start_days) == 1 else output_days_by(start_days, campaign_end_day)
     delivered_kg_per_day = flows["productKgPerDay"] * params["plantAvailability"] if deployable else 0
     # Only product something uses saves launch mass.
     if not deployable:
@@ -59,26 +106,55 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
     resupply_leo_per_day = leo_mass_per_landed_kg * (resupply_kg_per_year + feed_kg_per_year) / DAYS_PER_YEAR
 
     cumulative_product_kg = delivered_kg_per_day * operating_days
-    landed_mass_kg = basis["totalInfraMassKg"] + (resupply_kg_per_year + feed_kg_per_year) * params["missionYears"] if deployable else 0
+    operating_years = params["missionYears"] if len(start_days) == 1 else operating_days / DAYS_PER_YEAR
+    landed_mass_kg = basis["totalInfraMassKg"] + (resupply_kg_per_year + feed_kg_per_year) * operating_years if deployable else 0
     leo_mass_spent_kg = infra_leo_kg + resupply_leo_per_day * operating_days
     if sortie_interval_days is None:
         cumulative_used_kg = used_kg_per_day * operating_days
         leo_mass_saved_kg = saved_per_day * operating_days
+        # Trains can earn before the last lander is paid for, but payback is on the whole plant.
         payback_days = (
-            first_product_day + infra_leo_kg / (saved_per_day - resupply_leo_per_day) if saved_per_day > resupply_leo_per_day else None
+            max(deployment_days, day_at_output(start_days, infra_leo_kg / (saved_per_day - resupply_leo_per_day)))
+            if saved_per_day > resupply_leo_per_day
+            else None
         )
     else:
         # Saved launch mass arrives a sortie at a time, while spares accrue
         # daily, so payback falls on the first sortie that clears the spend.
         used_per_sortie_kg = used_kg_per_day * sortie_interval_days
-        cumulative_used_kg = _sorties_by(operating_days, sortie_interval_days) * used_per_sortie_kg
+
+        def used_by(sorties: int) -> float:
+            return _used_by_sortie(sorties, sortie_interval_days, start_days, used_kg_per_day, flows["refuel"])
+
+        cumulative_used_kg = used_by(_sorties_by(campaign_end_day - first_product_day, sortie_interval_days)) if deployable else 0
         leo_mass_saved_kg = params["gearRatio"] * cumulative_used_kg
         net_per_sortie_kg = params["gearRatio"] * used_per_sortie_kg - resupply_leo_per_day * sortie_interval_days
-        payback_days = (
-            first_product_day + max(1, math.ceil(infra_leo_kg / net_per_sortie_kg - 1e-9)) * sortie_interval_days
-            if net_per_sortie_kg > 0
-            else None
-        )
+        if net_per_sortie_kg > 0:
+            ramp_days = full_production_day - first_product_day
+
+            def net_by(sorties: int) -> float:
+                return params["gearRatio"] * used_by(sorties) - resupply_leo_per_day * output_days_by(
+                    start_days, first_product_day + sorties * sortie_interval_days
+                )
+
+            # Past the ramp every sortie earns the same; within it each earns at least as much as the last.
+            steady_from = math.ceil(ramp_days / sortie_interval_days) if ramp_days > 0 else 0
+            earned_kg = net_by(steady_from) if steady_from > 0 else 0
+            if earned_kg < infra_leo_kg:
+                paying = steady_from + max(1, math.ceil((infra_leo_kg - earned_kg) / net_per_sortie_kg - 1e-9))
+            else:
+                short = 0
+                paying = max(1, steady_from)
+                while paying - short > 1:
+                    middle = (short + paying) // 2
+                    if net_by(middle) < infra_leo_kg:
+                        short = middle
+                    else:
+                        paying = middle
+            landed = math.ceil((deployment_days - first_product_day) / sortie_interval_days - 1e-9)
+            payback_days = first_product_day + max(paying, landed) * sortie_interval_days
+        else:
+            payback_days = None
 
     warnings: list[dict[str, Any]] = []
     if not deployable:
@@ -97,6 +173,9 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
         "leoMassPerLandedKg": leo_mass_per_landed_kg,
         "deploymentDays": deployment_days,
         "firstProductDay": first_product_day,
+        "fullProductionDay": full_production_day,
+        "sharedMassFraction": shared_mass_kg / basis["totalInfraMassKg"] if basis["totalInfraMassKg"] > 0 else 0,
+        "trainStartDays": start_days,
         "campaignEndDay": campaign_end_day,
         "deliveredKgPerDay": delivered_kg_per_day,
         "usedKgPerDay": used_kg_per_day,
@@ -129,17 +208,23 @@ def _ledger_at(
     campaign = result["campaign"]
     capacity = _capacity_kg(params, basis)
     plant_landed_kg = min(basis["totalInfraMassKg"], landers * capacity) if capacity > 0 else 0
-    operating_days = min(
+    since_start_days = min(
         max(0, t_days - campaign["firstProductDay"]),
         campaign["campaignEndDay"] - campaign["firstProductDay"],
     )
+    starts = campaign["trainStartDays"]
+    operating_days = since_start_days if len(starts) == 1 else output_days_by(starts, min(t_days, campaign["campaignEndDay"]))
     supplies_kg = (campaign["resupplyKgPerYear"] + campaign["feedKgPerYear"]) * operating_days / DAYS_PER_YEAR
     product_kg = campaign["deliveredKgPerDay"] * operating_days
     if campaign["sortieIntervalDays"] is None:
         used_kg = campaign["usedKgPerDay"] * operating_days
     else:
-        used_kg = (_sorties_by(operating_days, campaign["sortieIntervalDays"]) + sortie_offset) * (
-            campaign["usedKgPerDay"] * campaign["sortieIntervalDays"]
+        used_kg = _used_by_sortie(
+            _sorties_by(since_start_days, campaign["sortieIntervalDays"]) + sortie_offset,
+            campaign["sortieIntervalDays"],
+            starts,
+            campaign["usedKgPerDay"],
+            result["refuel"],
         )
     if params["deploymentManifest"] == "shared":
         plant_leo_kg = campaign["leoMassPerLandedKg"] * plant_landed_kg
@@ -179,13 +264,18 @@ def campaign_timeline(params: dict[str, Any], result: dict[str, Any], step_days:
         if i > 0:
             add(i * interval, f"before landing {i + 1}", i)
         add(i * interval, f"landing {i + 1}", i + 1)
-    add(campaign["firstProductDay"], "production start")
+    starts = campaign["trainStartDays"]
+    for index, start in enumerate(starts):
+        # Trains that start together are one event.
+        if index > 0 and start == starts[index - 1]:
+            continue
+        add(start, "production start" if index == 0 else f"train {index + 1} starts")
     if campaign["sortieIntervalDays"] is not None:
         sortie_interval = campaign["sortieIntervalDays"]
         sorties = _sorties_by(campaign["campaignEndDay"] - campaign["firstProductDay"], sortie_interval)
-        # Every sortie is marked, so the ledger draws its credit as a staircase.
-        # Unlike landings the count is bounded: at most 52 a year for 20 years.
-        for k in range(1, sorties + 1):
+        # Every sortie is marked, so the ledger draws its credit as a staircase,
+        # unless trains start over a deployment too long to draw each one.
+        for k in range(1, sorties + 1) if sorties <= MAX_SORTIE_EVENTS else [1, sorties]:
             t = campaign["firstProductDay"] + k * sortie_interval
             landers = _landers_by(params, basis, t)
             points.append({**_ledger_at(params, result, t, landers, -1), "event": f"before sortie {k}"})

@@ -112,6 +112,22 @@ describe("campaign panel", () => {
     expect(screen.getByRole("button", { name: "SHARED MANIFEST" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("tells how the plant's trains start (v0.44)", () => {
+    act(() => useStore.getState().applyPatch({ ...DEFAULTS, site: "ridge", landerPayloadKg: 12_000, nPlantTrains: 8 }));
+    render(<CampaignPanel />);
+    expect(screen.getByText(/8 production trains start in 3 steps as they land, the first on day 395 and the last on day 638/)).toBeTruthy();
+    expect(screen.getByText(/The 62% of the plant that every train needs lands first: the digging fleet, the reactor and its radiator/)).toBeTruthy();
+    expect(screen.getByText(/full output day 638/)).toBeTruthy();
+    cleanup();
+    // On one lander, trains change nothing and the panel says so.
+    act(() => useStore.getState().applyPatch({ ...DEFAULTS, nPlantTrains: 8 }));
+    render(<CampaignPanel />);
+    expect(screen.getByText(/all start together/)).toBeTruthy();
+    expect(screen.getByText("PAYS BACK ON DAY 241")).toBeTruthy();
+    cleanup();
+    act(() => useStore.getState().applyPatch({ ...DEFAULTS }));
+  });
+
   it("names the initial overburden strip when it outlasts commissioning (v0.15)", () => {
     act(() => useStore.getState().applyPatch({ ...DEFAULTS, site: "polar" }));
     render(<CampaignPanel />);

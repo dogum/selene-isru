@@ -383,7 +383,15 @@ export function simulate(
     sortieIntervalDays: refuelOutput === null ? null : refuelOutput.refuel.sortieIntervalDays,
     initialStripDays: excavation.initialStripDays,
     reactorEarthworkDays,
-    sitePrepDays: params.sitePrepTiming === "before" ? (sitePrep.days ?? 0) + sitePrep.padDays : 0
+    sitePrepDays: params.sitePrepTiming === "before" ? (sitePrep.days ?? 0) + sitePrep.padDays : 0,
+    // One reactor feeds the whole plant, and one fleet digs for it; solar arrays and tanks come with their train.
+    sharedMassKg:
+      excavation.fleetMassKg +
+      Math.floor(params.nPrepExcavators) * params.excavatorMassKg +
+      pad.massKg +
+      (ridge === null ? 0 : ridge.result.linkMassKg) +
+      (power.architecture === "nuclear" ? power.selectedPowerMassKg : 0),
+    refuel: refuelOutput === null ? null : refuelOutput.refuel
   });
   const construction = simulateConstruction(params, production.slagKgPerDay);
   const materials = materialLedger(params, production, ilmenite);
