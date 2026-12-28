@@ -106,7 +106,7 @@ export function makeAudio(){
       case 'land':puff(0,475,.64,.31,185);knock(0,.27);stepTime=t+.3;break;
     }
   }
-  function update({walk,moving,spindle=0,relayHum=0,carrierLoad=0,stackLoad=0,waterPump=0,dig=0,split=0,belt=0,distMine=12,distPlant=12,paused,landing=-1,drive=0,scanning=false}){
+  function update({walk,moving,grader=0,spindle=0,relayHum=0,carrierLoad=0,stackLoad=0,waterPump=0,dig=0,split=0,belt=0,distMine=12,distPlant=12,paused,landing=-1,drive=0,scanning=false}){
     if(!active)return;
     const t=ctx.currentTime;
     const mix=(key,v,hz,q=0)=>{
@@ -125,6 +125,9 @@ export function makeAudio(){
     mix('breath',walk?.011+.076*breath*breath:0,920+breath*285);
     mix('mine',m*(.26+.052*Math.sin(t*25)),142+61*dig);
     mix('motor',m*.062,54+26*dig+Math.sin(t*3));
+    // Contact microphone on the cutter and a telemetry feed from the gearbox.
+    mix('cutter',grader*(.092+.039*Math.cos(t*16)),189+40*grader+15*Math.sin(t*4),1.7)
+    mix('traction',grader*.048,66+39*grader+2*Math.sin(t*16))
     mix('lathe',spindle*(.07+.02*Math.sin(13*t)),163+spindle*120+Math.sin(24*t)*3)
     mix('idler',carrierLoad*(.074+.04*Math.sin(17*t)),775,2)
     mix('substation',relayHum*.052,94+relayHum*12)

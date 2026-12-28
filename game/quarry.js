@@ -11,7 +11,7 @@ export const stages={
 }
 export const fresh=()=>({bank:1280,bucket:0,bed:0,bin:0,batch:0,used:0,pads:0,layers:0,
  job:'',u:0,auto:false,recipe:'blanket',atMill:false,kWh:0,kw:0,loads:0,hold:'',paused:false})
-export const criticalKW=o=>5.6+(o.annex?2:0)-(o.quarry?.layers||0)*.4
+export const criticalKW=o=>5.6+(o.annex?2:0)-(o.quarry?.layers||0)*.4-(o.civil?.shield ? .6 : 0)
 export const roundTrips=q=>q.loads-Number(q.atMill&&!q.bed)
 export const trained=q=>roundTrips(q)>0
 export function next(q){

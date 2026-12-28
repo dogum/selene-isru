@@ -6,7 +6,7 @@ function overview(s,title=false){
  if(title)return `<div class="fg-orbit"><div class="fg-kicker">First Lunar Colony</div><h2>Where to begin</h2></div>
  <p>Start First Light for a guided 20–30 minute campaign. The harvester feeds ice to the oxygen plant. Connect it to the habitat before the crew lands.</p>
  <h3>Prefer to build freely?</h3>
- <p>Open colony starts you with two crew, two bores and a working life-support line. Choose Dispatch to give the robots their first jobs or Night watch to keep four people supplied through a shadow.</p>
+ <p>Open colony starts you with two crew, two bores and a working life-support line. Open Earthworks with Z to move soil. Choose Dispatch to give the robots their first jobs or Night watch to keep four people supplied through a shadow.</p>
  <div class="fg-actions"><button data-do="saves">${icon('log')}Saves</button><button id="restart" hidden>Restart</button><button id="hard">Shadow Run</button></div>
  <p class="fg-note">Back to title returns to your choice of shift. Campaign and Open colony have separate local saves. Shadow Run is a timed challenge that uses the campaign slot.</p>`
 
@@ -37,7 +37,7 @@ const chapters=[
  ['home','Shifts & saves',overview],
  ['drone','Camera & controls',`
   <p>Drag to look around. Use the wheel or pinch to zoom. Select a machine to inspect it.</p>
-  <h3>Survey drone</h3>
+  <h3>Survey camera</h3><p>Drone is a free observation view. Use the CLV-1 for a surface survey or follow the grader to see its mast feed.</p>
   <p>Move with <kbd>WASD</kbd>. Use <kbd>Page Up</kbd> and <kbd>Page Down</kbd> for altitude. Right-drag or hold <kbd>Shift</kbd> and drag to pan. Press <kbd>0</kbd> to return to base.</p>
   <h3>On foot</h3>
   <p><kbd>V</kbd> switches between drone and suit. Walk with <kbd>WASD</kbd>, arrows or the thumbstick. Hold <kbd>Shift</kbd> to run or push the stick to its edge. Jump with <kbd>Space</kbd>. Tap <kbd>C</kbd> outdoors to switch between helmet and third person.</p>
@@ -45,6 +45,15 @@ const chapters=[
   <p>After the crew arrives, park at Hab 01 and open Motor pool <kbd>J</kbd> to swap the Lunar Cruiser and CLV-1. Press <kbd>R</kbd> to enter or exit. Steer with <kbd>WASD</kbd>, arrows or touch. <kbd>Space</kbd> brakes. <kbd>V</kbd> steps out.</p>
   <p>Press <kbd>C</kbd> for Chase, Hood or the driving position (Cabin on the Cruiser, Driver on CLV-1). <kbd>F</kbd> toggles lamps.</p>
   <p class="fg-note"><kbd>E</kbd> Main action &nbsp; <kbd>P</kbd> Pause &nbsp; <kbd>H</kbd> Hide controls &nbsp; <kbd>K</kbd> 3D inventory</p>`],
+ ['grade','Earthworks',`
+  <h3>Put GR-01 to work</h3>
+  <p>Choose Open colony or land the first crew. Press <kbd>Z</kbd>. Select Excavate and dispatch the six-wheel grader. The default borrow pit supplies enough soil for the east shield. Press <kbd>Z</kbd> again to queue Shield. Close panels to run time. You can stack up to four jobs.</p>
+  <p>Follow the grader from Orders and use <kbd>C</kbd> for its tool camera. It exchanges a depleted 6 kWh pack through a 10 kW charging service. In Balanced, that service waits out shadows. The grader needs a working relay.</p>
+  <h3>Draw a haul road</h3>
+  <p>Choose a corridor, then tap the map to move the nearest interior bend. Amber marks cuts and blue marks fills. The road balances its own soil. Its clock excludes recharging and travel to site. Open Orders to time a loaded Cruiser on the original and graded surfaces, then try a North Depot delivery.</p>
+  <h3>Build with the soil</h3>
+  <p>Raise reuses excavated soil. A certified foundation lets utilities reach 53 m from home. The Kite apron saves two construction kits. A berm screens the east wall and reduces the habitat heating load. Work already cut stays in place if you cancel.</p>
+  <p>Walk outside and face open ground. Press <kbd>X</kbd> to scoop 20 L and <kbd>X</kbd> again to deposit it. Avoid structures, roads and active work zones. One metre survey cells resolve the surface. Volumes use a fixed bulk density of 1.6 tonnes per cubic metre.</p>`],
  ['o2','First Light',`
   <p>Fill Hab 01’s oxygen bank before the crew arrives. In First Light a late finish moves the landing to the next window. Shadow Run ends at 110 seconds.</p>
   <h3>1 &nbsp; Extract the ice</h3>

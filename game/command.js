@@ -1,3 +1,4 @@
+import {padBusy} from './civil.js'
 import {mapSpan} from './field.js'
 import {depotState} from './depot.js'
 import {flightThreshold} from './night.js'
@@ -71,17 +72,18 @@ export function commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,worl
  }
  function space(){
   const cost='1 frame and 2 kits',blocked=o.components<1||o.parts<2
-  const cargo=o.flight,hold=cargo?'Kite away':!o.pad?'Build a pad':!o.refinery?'Install the skid':o.noLink?'Check relay':o.fuel<flightThreshold(o)?(o.cell?.priority==='hab'?'Refuel to 13.5 kg · 4.5 kg reserved':'Refuel'):!available(o)?'Pack one pallet':''
+  const prep=padBusy(o),padHold=prep||o.components<1||(!o.civil?.pad&&o.parts<2)
+  const cargo=o.flight,hold=prep?'Grader on apron':cargo?'Kite away':!o.pad?'Build a pad':!o.refinery?'Install the skid':o.noLink?'Check relay':o.fuel<flightThreshold(o)?(o.cell?.priority==='hab'?'Refuel to 13.5 kg · 4.5 kg reserved':'Refuel'):!available(o)?'Pack one pallet':''
   return metrics(['Field ice',fixed(o.raw)+' kg'],['Propellant',fixed(o.fuel)+' kg'],['Pallets',available(o)])+
    (!o.pad||!o.refinery?hint(o.components+' frames · '+o.parts+' kits available'):'')+
    (o.refinery?tile('Electrolysis · '+fixed(o.refineryKW)+' kW',fixed(o.fuel/9)+' kg H₂ / '+fixed(o.fuel*8/9)+' kg O₂ · '+(o.fuel>=18?'Full':!o.crack?'Idle':!o.raw?'Waiting for ice':o.cell?.kw?'Stack active':o.refineryKW?'Splitting ice':'Grid hold'),btn('toggle.crack',o.crack?'Stop':'Refine',!o.crack)+btn('see.plant','View')):
     tile('Propellant skid · 12 kW',cost+'. Split 9 kg of ice in 250 s at full power.',btn('unit.refinery','Install',!blocked,blocked)))+
-   (!o.pad?tile('Kite landing pad',cost+'. Reusable cargo hopper and surface beacon.',btn('unit.pad','Build',!blocked,blocked)):
+   (!o.pad?tile('Kite landing pad',(prep?'Grader working':o.civil?.pad?'Prepared apron · 1 frame':cost)+'. Reusable cargo hopper and surface beacon.',btn('unit.pad','Build',!padHold,padHold)):
     tile('Kite · '+o.flights+(o.flights===1?' flight':' flights'),cargo?manifests[cargo.id][0]+' inbound in '+Math.ceil(68-cargo.t)+' s':'Short hop to North Depot · 164 m each way.',btn('see.pad',cargo?'Watch':'View')))+
    hint((hold?hold+' · ':'')+'Manifest / 1 pallet + 9 kg propellant')+
    (o.repeatFlight?tile('Auto dispatch · '+manifests[o.repeatFlight][0],'Next flight leaves when cargo, fuel and relay are ready.',btn('repeatFlight.off','Cancel')):'')+
    Object.entries(manifests).map(([id,[label,reward]])=>tile(label,reward+' · '+depotState(o).stock[id]+' in stock',(o.refinery&&o.pad?btn('repeatFlight.'+id,'Repeat',o.repeatFlight===id):'')+btn('flight.'+id,'Launch',!hold&&!!o.depot.stock[id],!!hold||!o.depot.stock[id]))).join('')+
-   row(btn('economy.north','North Depot'),btn('night','Night watch'),btn('desk.mill','Factory'),btn('desk.fleet','Freight'))+
+   row(btn('civil.pad','Prepare apron'),btn('economy.north','North Depot'),btn('night','Night watch'),btn('desk.mill','Factory'),btn('desk.fleet','Freight'))+
    '<p>Repeat launches automatically whenever the cargo, fuel and relay are ready. Cancel leaves a flight already in progress alone.</p>'
  }
  function desk(section='crew'){

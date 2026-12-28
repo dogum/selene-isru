@@ -42,10 +42,10 @@ export function welcomeMarkup(campaign,free){
     <path d="M42 25A18 18 0 1 1 23 6C8 12 12 40 33 33Q39 31 42 25" fill="currentColor"/>
     <path d="M8 41 40 7" stroke="currentColor" stroke-width="1.8"/><circle cx="35" cy="12" r="4" fill="#ffb344"/>
    </svg>Selene</h2>
-   <div class="intro-sub">Lunar Economy</div>
+   <div class="intro-sub">Civil Engineering</div>
   </div>
   <div class="intro-options">
-   ${last?summary(last,sandbox):'<p>Turn lunar ice into air before the crew lands. Or run a working colony and trade with North Depot.</p>'}
+   ${last?summary(last,sandbox):'<p>Turn lunar ice into air before the crew lands. Choose Open colony to dispatch a grader, move soil and build a haul road.</p>'}
    <div class="intro-routes">${main}${other}</div>
    <div class="intro-links">
     <button type="button" data-do="saves">${icon('log')}Saves</button>

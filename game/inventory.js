@@ -1,3 +1,4 @@
+import {makeGrader} from './civil-rig.js'
 import {makeDepot} from './depot-rig.js'
 import {makeWorks} from './works-rig.js'
 import {makeSubstation,makeSolarFarm,makeFission} from './authority-rig.js'
@@ -84,6 +85,9 @@ export function register(world,o){
  function row(id,group,name,model,rating,role,related,status,angle=.55,borrowed=false){
   entries.push({id,group,name,model,rating,role,related,status,angle,borrowed,shared})
  }
+ row('grader',jobs,'GR-01 grader',()=>makeGrader().root,'6 kWh traction pack',
+  'Choose an alignment or mark a borrow pit in Earthworks. This six-wheel robot cuts high ground, places excavated soil and compacts the return lane.',
+  'cruiser',o?.civil?.pose?(o.civil.jobs.length?'Work order active':'Standing by'):'Ready to deploy',-.82)
  row('worker',jobs,'ORBIT worker',()=>makeDroid().root,'2.2 kWh pack',
   'Delegate EVA jobs, line patrol, unloading Argo or hauling ingots. Stagger the pair so one can work while the other recharges.',
   'dock',o?.bots?.length?o.bots.map(b=>Math.round(b.wh/22)+'%').join(' / ')+' charge':'ORBIT 01 / 02',.43)

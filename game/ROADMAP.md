@@ -74,7 +74,17 @@ Go outside and do a job by hand. Give a machine the same job. Walk back out at s
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 1.5 Lunar Economy
+## Current release • 1.6 Civil Engineering
+
+Start a staffed shift. Press **Z → Excavate → Dispatch grader**, then queue **Shield**. Close panels to run the clock. Follow GR-01 and use **C** for the cutter feed. Outside the habitat, **X** scoops or deposits 20 L. The Field Guide includes an Earthworks walkthrough.
+
+- **Ground and machinery.** A saved surface drives the render mesh, contact heights, rocks, running gear and grading marks. The six-wheel GR-01 has suspension, rotating tools, an opening gate, lunar ejecta, work sound, distance detail and a 3D inventory entry.
+- **Operator decisions.** Reserve soil and kits across four orders. Design a pit, pile, foundation, Kite apron, habitat berm or road. Interrupt and re-survey work without undoing the ground. Finite packs recharge from the industrial bus. Old shifts start with untouched terrain.
+- **Freight.** Choose the route and width. Reposition bends and review the longitudinal profile. Grade high points and compact fill, then switch completed lanes in Orders. Both rovers use the new corridor for depot exchanges. The loaded comparison runs an identical 40 kg Cruiser return in each case.
+- **Acceptance.** The full build and 33 suites cover old shifts, mid-pass reloads, cancellation and restart, soil conservation, power holds, six-wheel contact, crew tools, pad interlocks and real pallet handoffs. The default dig banked 41.584 m³. The east screen consumed 33.480 m³ and left 8.104 m³. In the commissioning fixture the same loaded run took 45.1 → 39.5 seconds on South arc, 63.1 → 57.9 on North bypass and 45.8 → 42.2 on Direct. These are simulation results. Equipment and bends change the outcome.
+- **Limits.** One-metre heightfield, ±2 m relief change, fixed bulk density, regional spoil bank and abstracted pack exchange. Shielding gives a 600 W thermal credit without modeling dose. Hardware frame times and touch ergonomics still need device testing.
+
+## Previous release • 1.5 Lunar Economy
 
 One release connects five Phase II milestones. Both old v2 saves and new campaigns can use **Economy (U)** after landing. Open colony has a working starter settlement. Leave a panel to advance time. **Log (L)** has five additional optional objectives.
 
@@ -162,7 +172,7 @@ Verified in the preview through battery and purifier placement, the descent film
 
 ## Next playable milestone
 
-**1.6 Civil Engineering.** Grade a road between the home apron and the depot. Make the player choose the alignment, spend actual soil and compare the same loaded trip before and after construction. Show the grader working and the change in wheel contact. Preserve both old approaches, connected freight routes and active orders. Then extend the same earthworks to pad preparation, foundations and shielding. Check hardware frame times, close-up shadows, cockpit clearance and touch controls before raising the scene budget. Keep Phases III and IV on the horizon until Phase II holds up under sustained play.
+**1.7 Fleet Operations.** Take a tanker or an articulated hauler down a road you graded. Complete one delivery by hand, then give the same run to a machine. Show payload, stopping distance, battery reserve, congestion and queue position at both ends. Make a blocked loader, an empty charger and a convoy interruption recoverable from the cab or the dispatch desk. Connect excavation and stockpile haulage to the same fleet. Keep the free survey camera distinct from any future physical scout. Repeat on an older colony and measure frame times, shadows, cockpit clearance and touch controls with traffic moving. Keep Phases III and IV on the horizon until Phase II holds up under sustained play.
 
 ## Continuity
 

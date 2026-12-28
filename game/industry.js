@@ -1,3 +1,4 @@
+import {padBusy} from './civil.js'
 import {shopFirst} from './works.js'
 // One play second = one process minute. Surface transport uses a separate
 // real-time flight clock, just like walking and crew descent.
@@ -28,15 +29,17 @@ export function buildUnit(o,id,west=false){
   if(o.parts<3)return false
   o.parts-=3;o.west=west
  }else{
-  if(o.components<1||o.parts<2)return false
-  o.parts-=2;o.components--
+  if(id==='pad'&&padBusy(o))return false
+  const kits=id==='pad'&&o.civil?.pad?0:2
+  if(o.components<1||o.parts<kits)return false
+  o.parts-=kits;o.components--
  }
  o[id]=true
  return true
 }
 export function launch(o,id){
  stocks(o)
- if(!o.pad||!o.refinery||o.flight||o.noLink||!running(o,'relay')||o.fuel<flightThreshold(o)||available(o)<1||!Object.hasOwn(manifests,id))return false
+ if(padBusy(o)||!o.pad||!o.refinery||o.flight||o.noLink||!running(o,'relay')||o.fuel<flightThreshold(o)||available(o)<1||!Object.hasOwn(manifests,id))return false
  const d=depotState(o)
  if(!d.stock[id])return false
  d.stock[id]--

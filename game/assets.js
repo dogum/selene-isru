@@ -1,4 +1,5 @@
 import {terrainHeight} from './landscape.js'
+import {terrainWorks} from './groundworks.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const V=T.Vector3
@@ -68,7 +69,7 @@ export function surface(buffer,maps){
  const g=new T.PlaneGeometry(1,1,count-1,count-1);g.rotateX(-Math.PI/2)
  for(let i=0;i<count*count;i++)g.attributes.position.setXYZ(i,A[i%count],h[i]/160,A[Math.floor(i/count)])
  g.computeVertexNormals()
- const height=terrainHeight(h,A)
+ const survey=terrainHeight(h,A)
  let [soil,normal,detail,rock,rockN]=maps;rock.colorSpace=T.SRGBColorSpace
  for(let tx of [detail,normal]){tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=4}
  soil.anisotropy=4;soil.colorSpace=detail.colorSpace=T.SRGBColorSpace
@@ -76,8 +77,8 @@ export function surface(buffer,maps){
  let m=new T.MeshStandardMaterial({color:0xedeff5,map:soil,normalMap:normal,normalScale:new T.Vector2(.88,.88),roughness:1})
  m.onBeforeCompile=s=>{
   s.uniforms.fine={value:detail};s.uniforms.daylight=ground.userData.daylight
-  s.vertexShader='varying vec3 localP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalP=position;')
-  s.fragmentShader='varying vec3 localP; uniform sampler2D fine;uniform float daylight;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  s.vertexShader='attribute vec4 civil; attribute vec2 chainage; varying vec2 trackUV; varying vec4 bedState; varying vec3 localP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalP=position;bedState=civil;trackUV=chainage;')
+  s.fragmentShader='varying vec2 trackUV; varying vec4 bedState; varying vec3 localP; uniform sampler2D fine;uniform float daylight;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
     vec2 tiled=localP.xz*vec2(.134,-.134);
     float radiusFromBase=length(localP.xz);
     float rangeXZ=length(localP.xz-cameraPosition.xz);
@@ -112,8 +113,36 @@ export function surface(buffer,maps){
                        +.086*ripples*(dust+basalt);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*soilReflectance*tint,nearField);
     }
+    // Disturbed fines under the high-angle camera still need live normals.
+    // Fade the baked survey plate only on touched soil, retaining its far rim.
+    vec2 printPixel=fwidth(trackUV);
+    float worked=smoothstep(.015,.98,bedState.x);
+    if(worked>.001){
+      float fines=dot(fineColor,vec3(.32,.42,.26))-.18;
+      float roll=bedState.y;
+      vec3 spoil=vec3(.198,.186,.174)-bedState.z*vec3(.072,.066,.058);
+      vec3 grade=vec3(.102,.101,.099)+.015*bedState.w;
+      vec3 materialColor=mix(spoil,grade,roll);
+      materialColor+=clamp(fines,-.09,.13)*mix(1.08,.46,roll);
+      // GR-01 wheels, 2.46 m track and 28 mirrored grousers per 0.914 m
+      // wheel. A footprint filter removes the teeth before they alias.
+      if(bedState.w>.01){
+        float lateral=trackUV.x-1.23;
+        float d=abs(lateral);
+        float aa=clamp(.57*printPixel.x,.016,.48);
+        float tyre=1.-smoothstep(.226-aa,.226+aa,d);
+        float rim=1.-smoothstep(.014,.044+aa,abs(d-.245));
+        float rib=sin((trackUV.y+.153*lateral)*61.269);
+        float lug=(1.-smoothstep(.022,.086,printPixel.y))*smoothstep(.28,.83,rib);
+        float mark=bedState.w*(1.-smoothstep(.14,.76,printPixel.x));
+        materialColor*=1.+mark*(.084*rim-tyre*(.155+.145*lug));
+      }
+      diffuseColor.rgb=mix(diffuseColor.rgb,materialColor,worked);
+      nearField=max(nearField,worked);
+      farMix*=1.-worked;
+    }
    `).replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replaceAll('vNormalMapUv','mix(vNormalMapUv,tiled,fieldView)'))
-     .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replaceAll('vNormalMapUv','tiled'))
+     .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replaceAll('vNormalMapUv','tiled').replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1. - .65 * bedState.y);'))
      .replace('#include <opaque_fragment>',`
     // A little ground bounce keeps relief visible inside the local shadow.
     outgoingLight+=diffuseColor.rgb*nearField*mix(.009,.039,daylight);
@@ -129,6 +158,7 @@ export function surface(buffer,maps){
  // Keep aggregates spatially coherent. The GPU only sees nearby gravel
  // and rocks in the view frustum, instead of every stone on the plateau.
  const patches=[]
+ const height=terrainWorks(survey,mesh,ground,patches)
  function partition(inst,span,limit){
   const groups=new Map(),mat=new T.Matrix4(),color=new T.Color()
   for(let i=0;i<inst.count;i++){
@@ -148,6 +178,7 @@ export function surface(buffer,maps){
   }
  }
  ground.userData.cull=(cam,soft)=>{
+  if(height.patch)height.patch.material=mesh.material
   for(const [obj,limit] of patches){
    const ball=obj.boundingSphere
    obj.visible=cam.position.distanceToSquared(ball.center)<(limit*(soft?.54:1)+ball.radius)**2

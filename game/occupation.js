@@ -1,3 +1,4 @@
+import {civilStep,reserved,certified,onLane} from './civil.js'
 import {gridPower} from './authority.js'
 import {worksStep} from './works.js'
 import {cellPower,dusk,dawn,audit} from './night.js'
@@ -50,6 +51,8 @@ export const sunlight=x=>Math.max(0,Math.min(.34,(-x-8)*.014))
 export function placeCheck(o,k,x,z,rover,height=()=>0){
  const p=plans[k],here={x,z}
  if(!p||!Number.isFinite(x+z))return 'Outside the survey'
+ if(reserved(o,x,z,p.r))return 'Grader working here'
+ if(onLane(o,x,z,p.r))return 'Keep the haul road clear'
  if(o.parts<p.cost)return 'Need more kits'
  // Reserve the two freight lanes on the loading apron.
  if(k!=='well'){
@@ -58,7 +61,7 @@ export function placeCheck(o,k,x,z,rover,height=()=>0){
    if(Math.hypot(x-3-u*h,z-az-u*d)<p.r+2.1)return 'Keep the freight lane clear'
   }
  }
- if(k!=='well'&&Math.hypot(x,z)>38)return 'Beyond cable reach'
+ if(k!=='well'&&Math.hypot(x,z)>38&&!certified(o,x,z))return 'Beyond cable reach'
  if(k==='well'&&!o.sites.some(b=>b.scanned&&!b.well&&distance(b,here)<=16))return 'Select a surveyed field'
  if(rover&&distance(rover,here)<p.r+4.4)return rover.vehicle==='clv'?'CLV-1 in the way':'Cruiser in the way'
  for(let [a,b,r] of bodies)if(Math.hypot(x-a,z-b)<p.r+r+.4)return 'Keep the apron clear'
@@ -236,6 +239,7 @@ export function operate(s){
  robotStep(s,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=1.6*(o.bots?.length||2)),record)
  industryStep(s,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=12)&&!o.refuge,record)
  worksStep(o,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=5),record)
+ civilStep(o,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=10),record)
  s.gen=gen;s.draw=used;s.throttle=support
  s.battery=Math.max(0,Math.min(s.cap,s.battery+(gen-used)*dt/60))
  audit(s,dt)

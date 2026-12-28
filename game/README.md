@@ -1,10 +1,22 @@
-# Selene • Lunar Economy
+# Selene • Civil Engineering
 
-A single-player lunar colony game. Release 1.5.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 1.6.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
-From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css and dist/authority.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css and dist/civil.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Civil Engineering · 1.6
+
+**First dig.** Choose **Open colony** or resume a shift after the crew has landed. Press **Z** → **Excavate** → **Dispatch grader**. The default pin gives a 6 m radius cut with a 90 cm central depth. Open **Z** again and queue **Shield**. Close the panel to run time. Follow GR-01 from Orders and press **C** to switch between the exterior and the tool camera. **0** returns home. You can drive, work in the plant or walk the site while the machine works.
+
+- **Give orders.** Survey from the map or place the pin at your boots. Up to four orders share a projected balance of soil and kits. Hold and resume the line, or cancel from the back. Unstarted orders return their kits. A cancelled cut stays in the world. Resurvey to finish a partially built site.
+- **Move soil.** Raise uses the spoil bank. Overlap fills, cut into a slope, or reclaim a mound. On foot outside, face clear ground and press **X** to collect 20 L. Face another spot and press **X** again to empty the bag. A scoop moves a single survey vertex 2 cm. Built areas and active jobs are protected.
+- **Open a haul road.** Spend two kits. Choose South arc, North bypass or Direct, tap to reposition interior bends and choose a 6, 8 or 10 m strip. Compare cut and fill against the proposed profile. When the grader finishes, choose **Orders → Time loaded run**. This replays a simulated 40 kg Cruiser return over the same alignment with and without grading. Try a live delivery under **Economy** with either rover. Orders lets you switch between completed roads.
+- **Build on the surface.** Prepare a foundation and install solar, storage or water equipment from Orders within 53 m of Hab 01. Preparing the Kite apron costs one kit and replaces two temporary support kits. The east berm uses 33.48 m³ on untouched ground. It reduces modeled habitat heating demand by 600 W.
+- **Read a stoppage.** GR-01 runs on a 6 kWh pack. Exchange charging draws up to 10 kW at 92% efficiency and yields to life support and factory loads. Allow daylight, restore the relay, or pause competing equipment. The estimate excludes transfers and charging stops. Use **G** to check grid headroom.
+
+The terrain uses a one-metre grid with edits up to 2 m above or below the initial surface. Soil accounting uses integer bank litres at an assumed 1.6 t/m³. Compaction changes support and rolling resistance. It does not change bulk volume. The regional soil bank and pack delivery abstract local haulage. There are no underground voids or particle-scale soil mechanics. The berm is a directional screen with an assumed thermal benefit. Radiation dose is outside the model.
 
 ## Lunar Economy · 1.1–1.5
 

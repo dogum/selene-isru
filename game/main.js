@@ -326,7 +326,9 @@ async function start(){
   const spindle=(sim.o?.line?.motor||0)/8*local(-16,47)
   const carrierLoad=(sim.o?.line?.beltKW||0)/1.2*Math.max(local(-55,Math.min(47,Math.max(-1,p.z))),local(Math.min(-19,Math.max(-55,p.x)),47))
   const relayHum=Math.min(1,((sim.o?.authority?.homeKW||0)+(sim.o?.authority?.yardKW||0))/12)*local(93,65)
-  audio.update({...sim,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:0,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:paused||colony.placing||modal.open&&!colony.scanning,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
+  const gr=sim.o?.civil?.pose
+  const grader=gr&&gr.action!=='idle'?local(gr.x,gr.z)*(gr.action==='drive'?.35:1):0
+  audio.update({...sim,grader,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:0,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:paused||colony.placing||modal.open&&!colony.scanning,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
   if(!modal.open){
    if(now-lastUi>90){refresh();lastUi=now}else positionTags()
   }

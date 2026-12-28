@@ -1,3 +1,5 @@
+import {north} from './depot.js'
+import {depot} from './fleet.js'
 import {cockpit} from './cabin.js'
 // Lunar Cruiser. World coordinates in metres, +X is forward, yaw about +Y.
 import * as T from 'three'
@@ -22,8 +24,8 @@ function blocked(x,z,a,extra){
 }
 // Two metre site grid. A bounded shortest path search runs only when a target
 // changes. Pull the route taut where the Cruiser's turning envelope is clear.
-function course(s,g,extra){
- const end=(x,z)=>hypot(x-g.x,z-g.z)<4.85+(g.stand||0)
+function course(s,g,extra,pin=false){
+ const end=(x,z)=>hypot(x-g.x,z-g.z)<(pin?.2:4.85+(g.stand||0))
  function clear(a,b){
   const dx=b.x-a.x,dz=b.z-a.z,n=Math.ceil(hypot(dx,dz))
   for(let k=1;k<=n;k++){
@@ -53,16 +55,67 @@ function course(s,g,extra){
  }
  return [g]
 }
+// Keep the ordinary site pathfinder on the unprepared approaches. Only
+// snap to the selected corridor when leaving a terminal or resuming on it.
+// The nearest *directed segment* prevents backtracking after a mid-haul save.
+const home=depot(0)
+function byRoad(s,g,extra,route){
+ const out=g.x===north.x&&g.z===north.z
+ if(!route?.length||(!out&&(g.x!==home.x||g.z!==home.z)))return course(s,g,extra)
+ const points=route.filter(p=>!hit(p.x,p.z,3.85,extra))
+ if(!out)points.reverse()
+ points.push(g)
+ let from=out?home:north,index=0,best=Infinity
+ for(let i=0;i<points.length;i++){
+  const to=points[i],dx=to.x-from.x,dz=to.z-from.z
+  const u=clamp(((s.x-from.x)*dx+(s.z-from.z)*dz)/(dx*dx+dz*dz||1),0,1)
+  const d=hypot(from.x+dx*u-s.x,from.z+dz*u-s.z)
+  if(d<=best){
+   best=d;index=i
+   if(i+1<points.length&&(1-u)*hypot(dx,dz)<1.3)index++
+  }
+  from=to
+ }
+ if(best>21)return course(s,g,extra)
+ const path=[]
+ from=s
+ for(let i=index;i<points.length;i++){
+  const pin=i+1<points.length
+  const to=pin?{...points[i],lane:true}:g
+  if(pin&&hypot(to.x-from.x,to.z-from.z)<1.3)continue
+  for(const p of course(from,to,extra,pin))path.push(p===to?p:{x:p.x,z:p.z,approach:true})
+  from=to
+ }
+ return path
+}
+// Each wheel assembly reads its own compaction at the contact patch.
+// CLV-1 has two axles, the Cruiser has three. Braking and rolling resistance
+// transition smoothly as the outside tires leave the compacted track.
+function support(road,s,fx,fz,light){
+ const half=light?1.59:2,gauge=light?1.025:1.94
+ let q=0
+ for(let i=-1;i<=1;i++){
+  if(i===0&&light)continue
+  const x=s.x+i*half*fx,z=s.z+i*half*fz
+  q+=road(x-gauge*fz,z+gauge*fx)+road(x+gauge*fz,z-gauge*fx)
+ }
+ return clamp(q/(light?4:6),0,1)
+}
 export function chassis(height,topSpeed=8.5){
  const reverse=-min(4,topSpeed)
- const s={...berth}
+ const s={...berth},light=topSpeed<4
+ const mass=light?650:6000 // assumed vehicle masses (kg), excluding the manifest
  let goal=null,path=[]
  function step(dt,pedal,turn,brake,extra=[]){
   if(abs(pedal)>.035||abs(turn)>.035||brake)s.autopilot=null
   if(goal!==s.autopilot){
    goal=s.autopilot
-   path=goal?course(s,goal,extra):[]
+   path=goal?byRoad(s,goal,extra,height.route?.()):[]
   }
+  const fx=cos(s.yaw),fz=-sin(s.yaw)
+  const road=height.road?support(height.road,s,fx,fz,light):0
+  const kg=height.payload?.()||0
+  const traction=mass/(mass+kg)
   let aim=null
   if(goal){
    let d=hypot(goal.x-s.x,goal.z-s.z)
@@ -71,22 +124,30 @@ export function chassis(height,topSpeed=8.5){
    const next=path[0],dx=next.x-s.x,dz=next.z-s.z
    const remain=path.length>1?hypot(dx,dz)-1:d-5.25-(goal.stand||0)
    aim=angle(atan2(-dz,dx)-s.yaw)
-   const demand=min(6.6,topSpeed,Math.sqrt(max(0,2*1.18*remain)))*max(0,cos(aim*1.45))
+   // Carry speed through shallow surveyed bends. The same turn envelope
+   // applies on the survey run. Detours between structures crawl through
+   // waypoints to keep clearance while avoiding a full stop at each turn.
+   let exit=0
+   if(next.lane||next.approach){
+    const ahead=path[1]
+    const bend=abs(angle(atan2(ahead.z-next.z,ahead.x-next.x)-atan2(dz,dx)))
+    exit=next.lane?min(topSpeed,(1.5+.4*road)/max(.21,bend)):max(0,2.6-1.8*bend)
+   }
+   const demand=min(6.6+1.8*road,topSpeed,Math.sqrt(max(0,exit*exit+2*(1.18+.2*road)*remain)))*max(0,cos(aim*1.45))
    brake=s.speed>demand+.2||s.speed<-.02
    pedal=brake?0:clamp((demand-s.speed)*1.7,0,1)
    turn=clamp(-aim*2,-1,1)
   }
   s.steer=approach(s.steer,turn,dt*4.5)
-  const fx=cos(s.yaw),fz=-sin(s.yaw)
   const rise=(height(s.x+2*fx,s.z+2*fz)-height(s.x-2*fx,s.z-2*fz))/4
   const slope=Math.atan(rise)
   const grip=G*cos(slope)
   // Rolling loss, regenerative braking, and gravity parallel to the grade.
-  if(brake||pedal*s.speed<-.04)s.speed=approach(s.speed,0,dt*(grip*1.35+.62))
+  if(brake||pedal*s.speed<-.04)s.speed=approach(s.speed,0,dt*(grip*(1.35+.11*road)+.62*traction))
   else if(abs(pedal)<.03&&abs(s.speed)<.04)s.speed=0
   else {
-   s.speed+=dt*(pedal*grip*.91-G*sin(slope))
-   s.speed=clamp(approach(s.speed,0,dt*(pedal ? .08+.017*s.speed*s.speed : .67)),reverse,topSpeed)
+   s.speed+=dt*(pedal*grip*(.91+.07*road)*traction-G*sin(slope))
+   s.speed=clamp(approach(s.speed,0,dt*(pedal ? .08-.05*road+(.017-.007*road)*s.speed*s.speed : .67-.10*road)),reverse,topSpeed)
   }
   const yawRate=min(.91,2.6/max(1,abs(s.speed)))
   const yaw=angle(s.yaw+dt*(aim===null?-s.steer*yawRate*(s.speed<-.05?-1:1):clamp(aim*2.6,-yawRate,yawRate)))
