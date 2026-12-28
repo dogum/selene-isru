@@ -333,7 +333,7 @@ async function start(){
   const relayHum=Math.min(1,((sim.o?.authority?.homeKW||0)+(sim.o?.authority?.yardKW||0))/12)*local(93,65)
   const gr=sim.o?.civil?.pose
   const grader=gr&&gr.action!=='idle'?local(gr.x,gr.z)*(gr.action==='drive'?.35:1):0
-  audio.update({...sim,grader,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:0,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:paused||colony.placing||modal.open&&!colony.scanning,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
+  audio.update({...sim,grader,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:colony.motorSpeed,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:paused||colony.placing||modal.open&&!colony.scanning,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
   if(!modal.open){
    if(now-lastUi>90){refresh();lastUi=now}else positionTags()
   }

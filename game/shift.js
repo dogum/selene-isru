@@ -1,3 +1,6 @@
+import {dispatchRover,releaseRover,runRover} from './rover-run.js'
+import {motorDesk} from './motor-desk.js'
+import {motorState} from './motor-line.js'
 import {earthworks} from './earthworks.js'
 import {tabs,exchangePanel} from './exchange.js'
 import {north,overlook,available,depotState,loadContract,exchange,abandon,manifests,parked} from './depot.js'
@@ -79,7 +82,7 @@ export function shift(world,cam,audio,api){
  const film=()=>o&&o.landing>=0&&o.landing<26
  function show(section,title,body){
   if(plan||film())return
-  scan=null;cam.locked=true
+  motors.keysOff();scan=null;cam.locked=true
   modal.removeAttribute('aria-label')
   modal.className='desk'
   panel.innerHTML=btn('close','×').replace('<button','<button aria-label="Close"').replace('class=""','class="closebtn"')+'<div class="eyebrow">'+section+'</div><h2>'+title+'</h2>'+body
@@ -107,16 +110,17 @@ export function shift(world,cam,audio,api){
  function inspectSite(get,range,angle=.52,pitch=.33){
   close();cam.track(get,angle,range,pitch);api.play()
  }
- const models=inventory(world,modal,panel,close,motorPool),space=spaceRig(world)
+ const models=inventory(world,modal,panel,close,motorPool,id=>motors.action(o,'select',id)),space=spaceRig(world)
  const civil=earthworks({world,cam,show,close,modal,api,write,audio,record,btn,build(kind,p){
   const why=placeCheck(o,kind,p.x,p.z,cam.rover,world.height)
   if(why)return why
   if(!construct(s,kind,p.x,p.z,0,cam.rover,world.height))return 'Check kits and foundation clearance.'
   audio.event('build');world.renderer.shadowMap.needsUpdate=true;write()
  }})
+ const motors=motorDesk({world,cam,modal,api:{...api,civil:()=>action('civil')},show,close,write,audio})
  const desk=commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,world,write,api,audio})
  function clear(){
-  civil.reset();leaveMenu();northScene(null,0);southScene(null,0);ridgeScene(null,0);power(null);ceremony=0
+  motors.clear();civil.reset();leaveMenu();northScene(null,0);southScene(null,0);ridgeScene(null,0);power(null);ceremony=0
   drone2?.(null,0);droids?.(null,0);habitat?.(null,0);space(null);events={}
   $('civilButton').hidden=$('tradeButton').hidden=$('motorButton').hidden=$('dispatchButton').hidden=true
   key='';plan=null;service=null;$('loom').setAttribute('hidden','');document.body.classList.remove('wiring');scan=null;goal=-1;tickSave=0;startModal=false;aim=null
@@ -128,6 +132,7 @@ export function shift(world,cam,audio,api){
   if(!o)world.obstacles=()=>[]
  }
  function setScene(){
+  if(o.crew)motorState(o)
   civil.bind(o)
   if(!infra)infra=makeInfrastructure(world.scene,world.height)
   if(!arrival)arrival=makeArrival(world.scene,world.height,world.crew)
@@ -154,7 +159,7 @@ export function shift(world,cam,audio,api){
   if(data.mode==='drive'&&o?.crew)cam.drive()
   if(data.mode==='suit')cam.suitAt(data.pos[0],data.pos[1])
   if(film())document.body.classList.add('landing')
-  write();api.notify(data.saved?'Shift restored':'Open colony • T for Dispatch · K for Inventory')
+  write();api.notify(data.saved?'Shift restored':'Open colony • O for Fleet · Z for Earthworks')
  }
  function launch(){
   clear()
@@ -239,7 +244,12 @@ export function shift(world,cam,audio,api){
     [o.civil?.shield,'Protect Hab 01 with an east berm','shield'],
     [o.civil?.cert.length,'Certify a foundation','level'],
     [o.civil?.pad,'Prepare the Kite apron','pad']
-   ].map(([done,title,id])=>tile(title,'GR-01',done?'<span class="good">Done</span>':btn('civil.'+id,'Survey'))).join(''):'')+hint('Station channel')+o.records.map(r=>tile(r.title,r.body,'<span class="clock">'+time(r.t)+'</span>')).join(''))
+   ].map(([done,title,id])=>tile(title,'GR-01',done?'<span class="good">Done</span>':btn('civil.'+id,'Survey'))).join(''):'')+(o.motors?hint('Fleet operations')+[
+    [o.motors.handoffs,'Take the wheel and hand a truck back','tanker'],
+    [o.motors.tipped,'Excavate and return soil from North','hauler'],
+    [o.motors.ballast,'Commission the water jacket','tanker'],
+    [o.motors.spares,'Bring spare parts home by truck','utility']
+   ].map(([done,title,k])=>tile(title,'Surface fleet',done?'<span class="good">Done</span>':btn('motors.select.'+k,'Fleet'))).join(''):'')+hint('Station channel')+o.records.map(r=>tile(r.title,r.body,'<span class="clock">'+time(r.t)+'</span>')).join(''))
  }
  function grid(){
   const w=windowAt(o.t),peak=15+s.deploy*9+running(o,'solar')*9
@@ -511,6 +521,15 @@ export function shift(world,cam,audio,api){
   if(cam.rover.autopilot||Math.abs(cam.rover.speed)>.2)return 'Stop the rover before switching.'
   return ''
  }
+ function roverDesk(msg=''){
+  const d=depotState(o),c=d.road
+  show('Fleet operations &nbsp; / &nbsp; Rover freight',cam.roverName,
+   '<p>'+(c?manifests[c.id][1]+' · '+(c.leg==='out'?'Pallet bound for North':'Loaded at North')+' · '+(c.robot?c.robotHold||'Automatic':'Manual'):'Seal a 1.2 kg ice pallet. Your deployed rover can drive both legs and exchange cargo while you work elsewhere.')+'</p>'+
+   (c?row(btn(c.robot?'roverstop':'roverauto',c.robot?'Take controls':'Resume haul',true),btn('ride','Ride along')):
+   Object.entries(manifests).map(([id,[label,goods]])=>tile(label,goods+' · '+d.stock[id]+' in stock',btn('roverauto.'+id,'Dispatch',true))).join(''))+
+   '<p>'+(msg||'Take over with WASD. The manifest stays aboard. Choose Resume haul to hand it back.')+'</p>'+
+   row(btn('motors','Fleet'),btn('motor','Motor pool'),btn('economy','Contracts')))
+ }
  function motorPool(){
   const reason=holdRover(),clv=cam.rover.vehicle==='clv'
   const card=(id,name,image,info,active)=>'<article><img src="'+image+'.jpg" alt=""><section><h3>'+name+'</h3><p>'+info+'</p>'+
@@ -519,7 +538,7 @@ export function shift(world,cam,audio,api){
    '<div class="motor">'+card('heavy','Lunar Cruiser','heavy','Six wheels and an enclosed cabin. Reach distant bores at up to 31 km/h.',!clv)+
    card('clv','CLV-1','light','Open cockpit and four-wheel steering. Survey close to the ground at up to 10 km/h.',clv)+'</div>'+
    '<p class="poolNote">'+(reason||'Either rover carries 2.7 kg of samples or one trade bundle. Switching puts you in the driver’s seat at Hab 01.')+'</p>'+
-   row(btn('map','Field map'),btn('inspectRide','Inspect rover'),btn('close','Back')))
+   row(btn('motors','Fleet operations',true),btn('roverdesk','Auto freight'),btn('map','Field map'),btn('inspectRide','Inspect rover'),btn('close','Back')))
   modal.classList.add('garage')
  }
  function map(){
@@ -736,6 +755,14 @@ export function shift(world,cam,audio,api){
  function action(str){
   let [name,arg,port]=str.split('.'),i=Number(arg)
   if(film()&&name!=='skip'||plan&&!(plan.k?['install','cancel','unpin','direct']:['install','manualwire','cancel','rotate','suggest']).includes(name))return
+  if(name==='motors'){
+   if(arg==='swap'){motors.sync();arg=motors.control}
+   motors.action(o,arg,port);key='';return
+  }
+  if(motors.active){
+   if(name==='camera'||name==='lights'){motors.action(o,name==='camera'?'cam':'lamps');return}
+   if(!['close','save','saves','load','title','guide','log','inventory'].includes(name))motors.releaseSeat()
+  }
   if(startModal)modal.removeAttribute('aria-labelledby')
   if(!['close','cancel','lock'].includes(name))audio.event('select')
   switch(name){
@@ -769,6 +796,7 @@ export function shift(world,cam,audio,api){
   }
   if(!plan&&['install','manualwire','unpin','direct','rotate','suggest'].includes(name))return
   if(!o||(!o.crew&&['drive','go','manual','tow','factory','jobs'].includes(name)))return
+  if(['go','manual','exchange','stop','tow'].includes(name)&&o.depot?.road?.robot)releaseRover(o,cam.rover)
   if(name==='civil'){civil.action(o,arg,port);key='';return}
   if(desk.action(s,name,arg,port)){key='';return}
   switch(name){
@@ -942,6 +970,16 @@ export function shift(world,cam,audio,api){
     }
     break
    case 'skip':if(film())finishFilm();break
+   case 'roverdesk':roverDesk();break
+   case 'roverauto':{
+    const error=dispatchRover(o,cam.rover,arg)
+    if(error){roverDesk(error);break}
+    goal=o.depot.road.leg==='out'?5:-1
+    close();if(cam.mode==='orbit')cam.track(()=>cam.rover,.64,13,.37)
+    api.play();write();api.notify(cam.roverName+' • Automatic freight');break
+   }
+   case 'roverstop':releaseRover(o,cam.rover);cam.rover.speed=0
+   case 'ride':close();cam.drive();api.play();write();break
    case 'motor':if(o?.crew)motorPool();break
    case 'stage':
     if(!o?.crew||!['clv','heavy'].includes(arg)||holdRover()||(arg==='clv')===(cam.rover.vehicle==='clv'))return
@@ -1036,6 +1074,10 @@ export function shift(world,cam,audio,api){
   if(o.refuge||o.stability<75)return task('Emergency   /   '+Math.round(o.stability)+'% integrity',o.refuge?'Crew sheltering in Argo. Restore reserves to 35% to return.':'Life support interrupted. Select Shelter or use a reserve pack.','grid','Life support','build','Build')
   if(!running(o,'relay')&&!o.depot?.road)return task('Connect the ridge','Deploy a survey relay to find ice beyond the landing site.',o.parts?'add.relay':'factory',o.parts?'Place relay':'Make kits','grid','Grid')
   if(o.field&&!o.field.done)return fieldTask(task,r)
+  if(o.depot?.road?.robot){
+   const c=o.depot.road
+   return task(cam.roverName+'   /   Auto freight',c.robotHold||(c.leg==='out'?'Delivering pallet to North Depot':'Returning to Hab 01 · '+manifests[c.id][1]),'roverstop','Take controls','roverdesk','Manifest')
+  }
   if(o.depot?.road&&!aut){
    const {leg,id}=o.depot.road,out=leg==='out',near=parked(r,out?north:camp,out?13:20)
    return task('Surface haul   /   '+manifests[id][0],near?out?'Hand over the pallet and collect your return cargo.':manifests[id][1]+' ready to unload.':out?'Deliver the sealed pallet to North Depot.':'Bring your return load to the Hab 01 apron.',near?'exchange':out?'go.5':'go.-1',near?out?'Exchange cargo':'Unload cargo':out?'Drive north':'Drive home','economy','Contracts')
@@ -1088,7 +1130,7 @@ export function shift(world,cam,audio,api){
   const crew=!!o.crew,walk=cam.mode==='suit',drive=cam.mode==='drive',w=windowAt(o.t),r=cam.rover
   const stage=!crew?0:!running(o,'relay')?1:!o.manual?2:o.route<0?3:o.science<3?4:o.certified?6:5
   const active=current()
-  $('civilButton').hidden=$('tradeButton').hidden=$('motorButton').hidden=$('dispatchButton').hidden=$('cutButton').hidden=!crew
+  $('fleetButton').hidden=$('civilButton').hidden=$('tradeButton').hidden=$('motorButton').hidden=$('dispatchButton').hidden=$('cutButton').hidden=!crew
   $('lineButton').classList.toggle('warn',gaps(o).length>0)
   aim=active.id
   for(let id of ['ops','waterTile'])$(id).hidden=false
@@ -1187,6 +1229,8 @@ export function shift(world,cam,audio,api){
    txt('roverID',cam.roverName);txt('kph',Math.round(Math.abs(r.speed)*3.6)+' km/h  ·  '+r.km.toFixed(2)+' km')
    txt('bearing',f.name+'   '+Math.round(distance(r,f))+' m')
   }
+  if(walk&&crew&&motors.nearSeat(o))txt('tip','E board machine · X soil · Space jump')
+  motors.hud(o,wall,txt)
  }
  function update(dt,now,paused){
   wall=now;models.paint(now)
@@ -1200,6 +1244,11 @@ export function shift(world,cam,audio,api){
    $('caption').hidden=false
    txt('sub',paused?'Descent paused. Press P to resume.':t<5?'“Argo 02. We have the beacon.”':t<9.4?'“Coming down over the east rim.”':t<14?'“Five metres. Steady.”':t<16.5?'“Contact. Engine off.”':t<21.4?'“Lift is clear. Opening the hatch.”':'“Hab 01, we’re home.”')
    if(o.landing>=26)finishFilm()
+  }
+  if(!paused&&o.depot?.road?.robot){
+   const msg=runRover(o,cam,Math.min(dt,.36),record)
+   goal=o.depot?.road?.leg==='out'?5:-1
+   if(msg){write();api.notify(msg)}
   }
   civil.finish()
   if(lastCycle!==o.cycles){
@@ -1252,7 +1301,7 @@ export function shift(world,cam,audio,api){
   if(o.crew&&!droids)droids=droidRig(world.scene,world.height)
   droids?.(o,now);habitat(o,now);space(o)
   if(o.flight&&desk.watchingPad()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   const t=o.flight.t,p=flightPose(t,world.height),c=world.camera
+   const t=o.flight.t,p=flightPose(t,world.height,o.flight.trim),c=world.camera
    // A pad-side lens for each burn and a broadside chase at altitude.
    const u=Math.min(t,68-t)
    if(u<4)c.position.set(apron.x+10,world.height(apron.x,apron.z)+5.6,apron.z+12)
@@ -1261,6 +1310,7 @@ export function shift(world,cam,audio,api){
    c.lookAt(p.x-(u>=23?2:0),p.y+1.9,p.z)
   }
   if(film())arrival.shot(world.camera,o.landing)
+  else motors.paint(o,now)
  }
  function keydown(k){
   if(film()){if(k==='escape')finishFilm();return k!=='p'}
@@ -1271,6 +1321,7 @@ export function shift(world,cam,audio,api){
    if(k==='enter'&&plan&&!plan.error&&document.activeElement.tagName!=='BUTTON')install()
    return true
   }
+  if(o?.crew&&motors.keydown(o,k))return true
   if(k==='k'&&cam.mode!=='fly'&&!document.body.classList.contains('clean')){action('inventory');return true}
   if(!o||document.body.classList.contains('clean'))return false
   if(k==='c'&&civil.lens()){key='';return true}
@@ -1282,7 +1333,11 @@ export function shift(world,cam,audio,api){
  function step(){
   s=api.state()
   if(!s.hard&&s.won&&!s.o)warm()
-  if(s.o){operate(s);if(!o)o=s.o}
+  if(s.o){
+   if(!o)o=s.o
+   if(s.o.crew&&!s.o.motors)motorState(s.o)
+   operate(s,world.height,motors.input())
+  }
  }
  function sync(now){
   if(!s?.started)return
@@ -1292,11 +1347,11 @@ export function shift(world,cam,audio,api){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)write()})
  modal.addEventListener('close',()=>{
   if(modal.open)return
-  scan=null;modal.className='';cam.locked=!!plan||!!film()
+  scan=null;modal.className='';cam.locked=motors.active||!!plan||!!film()
   modal.removeAttribute('aria-label')
   if(ceremony){ceremony=0;leaveMenu();cam.home();return}
   if(startModal&&!s.started){launch();return}
   leaveMenu()
  })
- return {pose,get followingGrader(){return civil.following},get atTitle(){return startModal},step,update,hud,paint,clear,launch,keydown,write,sync,action,film,get scanning(){return !!scan},get placing(){return !!plan},get locked(){return !!plan||!!film()}}
+ return {pose,get motorSpeed(){return motors.speed},get motorActive(){return motors.active},get followingGrader(){return civil.following||motors.active},get atTitle(){return startModal},step,update,hud,paint,clear,launch,keydown,write,sync,action,film,get scanning(){return !!scan},get placing(){return !!plan},get locked(){return !!plan||!!film()}}
 }

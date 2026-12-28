@@ -1,3 +1,4 @@
+import {helm} from './helm.js'
 // West cut. Mass in kg, power in kW. One second at 1x is one plant minute.
 // A batch is reserved as soon as a stroke begins. Interrupted work never
 // needs to take the same material or pay for the same energy twice.
@@ -35,14 +36,25 @@ export function work(o,dt,take,enabled,record){
  if(!q)return
  q.kw=0;q.hold=''
  if(q.paused){q.hold='Operator hold';return}
- if(!q.job&&q.auto&&trained(q))order(q,next(q))
+ const k=helm(o,'tipper')||helm(o,'excavator')
+ if(k){
+  // Interlocked work cell. Hold the valve to cycle the excavator or bin.
+  // Only the tipper can command traction, with a dead-man brake on release.
+  const job=q.job||next(q)
+  if(!job)return
+  const travel=k.id==='tipper'&&(job==='haul'||job==='back')
+  const demand=travel?(job==='haul'?k.throttle:-k.throttle):Number(k.work)
+  if(k.brake||demand<=0){q.hold=travel?'Traction brake':'Valve closed';return}
+  if(!q.job)order(q,job)
+ }else if(!q.job&&(q.cycle||q.auto&&trained(q)))order(q,next(q))
  if(!q.job)return
  if(o.noLink||o.refuge||!enabled){
   q.hold=o.noLink?'Connect survey relay':o.refuge?'Crew in shelter':'Grid hold · check priority'
   return
  }
  const [,seconds,kw]=stages[q.job]
- const request=Math.min(kw,Math.max(0,(1-q.u)*seconds*kw/dt))
+ const pedal=k?.id==='tipper'&&['haul','back'].includes(q.job)?Math.abs(k.throttle):1
+ const request=Math.min(kw*pedal,Math.max(0,(1-q.u)*seconds*kw/dt))
  q.kw=request*take(request)
  q.kWh+=q.kw*dt/60
  if(!q.kw)q.hold='Waiting for power'
@@ -63,7 +75,7 @@ export function work(o,dt,take,enabled,record){
   case 'blanket':
    q.layers++;record(o,'Habitat skirt '+q.layers+' / 3','Thermal load reduced by 400 W.')
    break
-  case 'back':q.atMill=false;if(!q.bank)q.auto=false;break
+  case 'back':q.atMill=false;delete q.cycle;if(!q.bank)q.auto=false;break
  }
  q.used+=q.batch;q.batch=0;q.job='';q.u=0
 }

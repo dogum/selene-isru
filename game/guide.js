@@ -6,7 +6,7 @@ function overview(s,title=false){
  if(title)return `<div class="fg-orbit"><div class="fg-kicker">First Lunar Colony</div><h2>Where to begin</h2></div>
  <p>Start First Light for a guided 20–30 minute campaign. The harvester feeds ice to the oxygen plant. Connect it to the habitat before the crew lands.</p>
  <h3>Prefer to build freely?</h3>
- <p>Open colony starts you with two crew, two bores and a working life-support line. Open Earthworks with Z to move soil. Choose Dispatch to give the robots their first jobs or Night watch to keep four people supplied through a shadow.</p>
+ <p>Open colony starts you with two crew, two bores and a working life-support line. Press O for Fleet or Z for Earthworks. Choose Dispatch to give the robots their first jobs or Night watch to keep four people supplied through a shadow.</p>
  <div class="fg-actions"><button data-do="saves">${icon('log')}Saves</button><button id="restart" hidden>Restart</button><button id="hard">Shadow Run</button></div>
  <p class="fg-note">Back to title returns to your choice of shift. Campaign and Open colony have separate local saves. Shadow Run is a timed challenge that uses the campaign slot.</p>`
 
@@ -21,7 +21,7 @@ function overview(s,title=false){
    <span>${icon('helmet')}${s.o?.crew||0} crew</span>
   </div>
  </div>
- <p>${s.sandbox?'Your outpost is staffed. Open Dispatch with <kbd>T</kbd> to assign a worker or send a crawler to the ice fields.':s.hard?'Make 1,040 g of oxygen in 110 seconds. Choose First Light below for the full campaign.':s.o?'Use the Log <kbd>L</kbd> to check your next objective. You can keep building after the station earns its permanent certification.':'Start the harvester, then follow the gold prompts to make air for your first crew. Allow 20–30 minutes at 1× for the campaign.'} Close this guide to run the clock.</p>
+ <p>${s.sandbox?'Your outpost is staffed. Use <kbd>O</kbd> for Fleet. Open Dispatch with <kbd>T</kbd> to assign a worker or send a crawler to the ice fields.':s.hard?'Make 1,040 g of oxygen in 110 seconds. Choose First Light below for the full campaign.':s.o?'Use the Log <kbd>L</kbd> to check your next objective. You can keep building after the station earns its permanent certification.':'Start the harvester, then follow the gold prompts to make air for your first crew. Allow 20–30 minutes at 1× for the campaign.'} Close this guide to run the clock.</p>
  <div class="fg-actions"><button data-do="saves">${icon('log')}Saves</button><button id="restart">${icon('refresh')}Restart</button></div>
  <h3>Play your way</h3>
  <p>First Light takes you from an empty habitat to a permanent base. Open colony starts with two crew, two bores, two frames and 10.2 kg of ice. Shadow Run is a 110-second oxygen challenge.</p>
@@ -45,6 +45,15 @@ const chapters=[
   <p>After the crew arrives, park at Hab 01 and open Motor pool <kbd>J</kbd> to swap the Lunar Cruiser and CLV-1. Press <kbd>R</kbd> to enter or exit. Steer with <kbd>WASD</kbd>, arrows or touch. <kbd>Space</kbd> brakes. <kbd>V</kbd> steps out.</p>
   <p>Press <kbd>C</kbd> for Chase, Hood or the driving position (Cabin on the Cruiser, Driver on CLV-1). <kbd>F</kbd> toggles lamps.</p>
   <p class="fg-note"><kbd>E</kbd> Main action &nbsp; <kbd>P</kbd> Pause &nbsp; <kbd>H</kbd> Hide controls &nbsp; <kbd>K</kbd> 3D inventory</p>`],
+ ['fleet','Fleet operations',`
+  <h3>Take a shift on South arc</h3>
+  <p>Open Fleet with <kbd>O</kbd> after crew landing. Select a machine and Take controls or Dispatch. Follow watches an existing job. From outside, walk close to a stopped vehicle and press <kbd>E</kbd>. Exit with <kbd>V</kbd> or return home with <kbd>0</kbd>.</p>
+  <p>Use <kbd>WASD</kbd> for throttle and steering, Space for brakes, <kbd>E</kbd> at a bay and <kbd>R</kbd> for handoff. Steering also takes control while following. Cycle chase, cab and tool views with <kbd>C</kbd>. Toggle lights with <kbd>F</kbd>. Watch your stopping distance on descents.</p>
+  <h3>Choose the work</h3>
+  <p>Dispatch convoy starts a North run. EX-01 excavates 400 L per bucket. AH-01 hauls up to 2 m³ to the Earthworks bank. WT-01 brings water for heat storage. A sealed pallet lets UT-01 join for four kits. Select Repeat to keep one route running. Trucks use the road selected at departure.</p>
+  <p>Stop a line in Service bay to inspect its queue. If a pack is low, check charger status and grid reserve. A stopped truck can be recovered for one kit with cargo intact. Operators returning to a saved shift resume a manual truck from Hold.</p>
+  <h3>Work the original machines</h3>
+  <p>Scroll the roster for crawlers, grader, bank excavator, tipper and ice harvester. Their work uses the original plant inventories. Some tools follow a fixed lane or remain anchored. Link to ORBIT to walk a worker and hold E for work assist. Rovers can carry a contract both ways from Auto freight. Kite accepts horizontal trim in flight while guidance manages vertical thrust.</p>`],
  ['grade','Earthworks',`
   <h3>Put GR-01 to work</h3>
   <p>Choose Open colony or land the first crew. Press <kbd>Z</kbd>. Select Excavate and dispatch the six-wheel grader. The default borrow pit supplies enough soil for the east shield. Press <kbd>Z</kbd> again to queue Shield. Close panels to run time. You can stack up to four jobs.</p>

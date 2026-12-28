@@ -209,7 +209,7 @@ export function clvDrive(w){
   }
   systems()
  }
- function run(dt,pedal,steer,brake){
+ function run(dt,pedal,steer,brake,remote=false){
   const extra=w.obstacles?.()||[],steps=Math.ceil(dt*90),yaw=s.yaw
   let distance=0
   for(let i=0;i<steps;i++){
@@ -217,6 +217,7 @@ export function clvDrive(w){
    distance+=s.speed*dt/steps
   }
   pose(distance,angle(s.yaw-yaw),dt)
+  if(remote)return
   camY+=(car.position.y-camY)*(1-Math.exp(-dt*9))
   heading+=angle(s.yaw-heading)*(1-Math.exp(-dt*8))
   if((hold-=dt)<0&&abs(s.speed)>.3)offset*=Math.exp(-dt*2.6)

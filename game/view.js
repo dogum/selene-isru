@@ -288,8 +288,10 @@ export function controls(w,$,audio){
  [[6,1.18,5.5],[10,2.22,0],[12.4,2.4,8.48],[11.54,2.62,0]],
  [[-6,9,32],[0,4,1],[10,13,36],[0,4.4,1]]
  ]
+ let roverInput=false
  function update(dt,tourTime=null){
   let x=panX+Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),z=panY+Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'))
+  roverInput=mode==='drive'&&(Math.abs(x)>.035||Math.abs(z)>.035||keys.has(' '))
   let mult=dt/Math.max(1,Math.hypot(x,z)),dx=(x*Math.cos(az)+z*Math.sin(az))*mult,dz=(z*Math.cos(az)-x*Math.sin(az))*mult
   moving=Math.hypot(x,z)>.04
   let fov=42
@@ -396,5 +398,6 @@ export function controls(w,$,audio){
  return {invite,changePerspective,ascend,lift,get inAnnex(){return insideCabin()},get thirdPerson(){return third&&!insideCabin()},
  get droneHeight(){return c.position.y-w.height(c.position.x,c.position.z)},
  get heading(){return ((Math.round(-az*180/PI)%360)+360)%360},
+ remoteRover(dt){cruiser.run(dt,0,0,false,true)},get roverInput(){return roverInput},
  tracking:fn=>tracker===fn,viewName:()=>cruiser.view,changeView:()=>cruiser.change(),lights:()=>cruiser.lights(),drive,leave,dismountAt,suitAt,survey,track,getPosition,get rover(){return rover},get roverName(){return cruiser===light?"CLV-1":"Lunar Cruiser"},swapRover,restoreRover,resetRover(keep=false){hero?.clear();restoreRover(keep?{vehicle:rover.vehicle}:null)},pickupView,carryView(){suitAt(1.55,10.75,-.085,-.1)},high(){home();el=1.08;at.set(0,0,-.9);r=43;az=0},home,focus,suit,zoom,jump,update,tour(){prepare('fly');film=0;transition=0},get mode(){return mode},get marker(){return marker},get moving(){return moving},get distant(){return mode==='orbit'&&r>19},set locked(b){locked=b;if(b)clear()}}
 }

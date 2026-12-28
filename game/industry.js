@@ -55,10 +55,10 @@ export function trajectory(t){
  const y=r<2?4.86*r*r:19.44+19.44*(r-2)-.81*(r-2)**2
  return {x,y,burn:u<28&&r<2,tilt:(v<14?1:-1)*Math.min(1,r*2,14-r)*.28}
 }
-export function flightPose(t,height){
+export function flightPose(t,height,trim){
  const p=trajectory(t),u=p.x/span
  const a=height(port.x,port.z)+1.562,b=height(receiver.x,receiver.z)+1.56
- return {...p,x:port.x+u*(receiver.x-port.x),z:port.z+u*(receiver.z-port.z),y:a+(b-a)*u+p.y}
+ return {...p,x:port.x+u*(receiver.x-port.x)+(trim?.x||0),z:port.z+u*(receiver.z-port.z)+(trim?.z||0),y:a+(b-a)*u+p.y}
 }
 export function industryStep(s,dt,take,enabled,record){
  const o=stocks(s.o)

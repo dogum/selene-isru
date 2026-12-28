@@ -1,5 +1,6 @@
 // ORBIT surface workers. Distance in metres, packs in Wh. One second of
 // play is one plant minute, the same conversion used by the main grid.
+import {helm} from './helm.js'
 import {progress,trips,deliver} from './sorties.js'
 import {gaps,socket,reseat} from './circuits.js'
 export const dock=[8,18.5,1.48],extension=[10.8,18.5,1.48],capacity=2200
@@ -250,11 +251,22 @@ function aim(b,yaw,dt){
  const d=Math.atan2(Math.sin(yaw-b.yaw),Math.cos(yaw-b.yaw))
  b.yaw+=Math.max(-dt*5,Math.min(dt*5,d))
 }
+function wear(o,b,step,record){
+ // Abrasive regolith loads seals with distance, 25% faster carrying
+ // a load. A service stop never interrupts an active handoff.
+ b.metres+=step
+ const dust=b.dust+step*(b.carry?1.25:1)/serviceDistance
+ if(dust>=1&&b.dust<1)record(o,b.name+' · Service due','Finishing this run. Service at the rack costs one kit.')
+ b.dust=Math.min(1,dust)
+}
+export const workerTools={walls,berth,speed,drain,action,wear}
 export function robotStep(s,dt,take,enabled,record=()=>{}){
  const o=s.o
  if(!o?.crew)return
  for(const b of bots(o)){
   b.kw=0;b.rolling=false
+  const pilot=helm(o,'orbit'+(b.id+1))
+  if(pilot?.step(s,b,dt,record))continue
   if(b.mode==='dock'){
    aim(b,0,dt)
    if(b.dust>=1&&!b.service&&b.autoService&&o.parts>2)service(o,b.id)
@@ -299,14 +311,9 @@ export function robotStep(s,dt,take,enabled,record=()=>{}){
   b.wh-=used;b.usedWh+=used
   if(b.path.length){
    const [x,z]=b.path[0],dx=x-b.x,dz=z-b.z,d=Math.hypot(dx,dz),step=Math.min(d,speed(b.carry)*dt)
-   // Abrasive regolith loads seals with distance, 25% faster carrying
-   // a load. A service stop never interrupts an active handoff.
-   b.metres+=step
-   const dust=b.dust+step*(b.carry?1.25:1)/serviceDistance
-   if(dust>=1&&b.dust<1)record(o,b.name+' · Service due','Finishing this run. Service at the rack costs one kit.')
-   b.dust=Math.min(1,dust)
+   wear(o,b,step,record)
    // Reverse onto the contact plate with the pack towards the rack.
-   const docking=b.mode==='home'&&b.path.length===1
+   const docking=b.mode==='home'&&b.path.length===1&&d<1.95
    aim(b,docking?0:Math.atan2(dx,dz),dt)
    if(d){b.x+=dx*step/d;b.z+=dz*step/d;b.walk+=docking?-step:step;b.rolling=true}
    if(step===d){

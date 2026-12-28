@@ -11,6 +11,7 @@ import {loadCLV} from './clv.js'
 import {expedition} from './assets.js'
 import {begin} from './occupation.js'
 import {initial} from './sim.js'
+import {motorState} from './motor-line.js'
 
 // Use the real geometry and crew archive, stubbing only label painting.
 const fetchPrior=globalThis.fetch
@@ -48,9 +49,9 @@ const old=JSON.stringify(s.o)
 const entries=register(world,s.o)
 assert.deepEqual(entries.map(e=>e.id),register(world,null).map(e=>e.id))
 assert.equal(new Set(entries.map(e=>e.id)).size,entries.length)
-assert.ok(entries.length>=37)
+assert.ok(entries.length>=41)
 const ids=new Set(entries.map(e=>e.id))
-for(const id of ['worker','grader','dock','suit','cruiser','clv','crawler','annex','argo','well','mill','refinery','cell','pad','hopper'])assert.ok(ids.has(id),id)
+for(const id of ['tanker','hauler','digger','utility','worker','grader','dock','suit','cruiser','clv','crawler','annex','argo','well','mill','refinery','cell','pad','hopper'])assert.ok(ids.has(id),id)
 assert.match(entries.find(e=>e.id==='worker').status,/50%.*100%/)
 for(const e of entries){
  assert.ok(e.role.length>60&&e.name&&e.rating&&e.status,e.id)
@@ -69,6 +70,38 @@ for(const e of entries){
  if(process.env.INVENTORY_DEBUG)console.log(e.id,size.toArray().map(n=>n.toFixed(2)).join(' × '))
  release()
 }
+// The display uses the actual payload and pack level in isolation. Loading
+// an older shift above must not start the fleet by opening its guide.
+assert(!s.o.motors)
+const testColony=structuredClone(s.o),units=motorState(testColony).units
+Object.assign(units.tanker,{mode:'manual',load:1,charge:3.75})
+Object.assign(units.hauler,{mode:'auto',load:.5,leg:'home',tool:.8})
+Object.assign(units.utility,{mode:'hold',goods:'pallet',load:.015})
+Object.assign(units.digger,{mode:'auto',load:1,leg:'bin'})
+const stored=JSON.stringify(testColony)
+const gallery=register(world,testColony).filter(e=>e.group==='Surface fleet')
+assert.equal(gallery.length,4)
+for(const e of gallery){
+ const {root,release}=exhibit(e)
+ if(e.id==='tanker'){
+  assert.match(e.status,/Manual.*50%.*400 L/)
+  assert(root.getObjectByName('Tank level'))
+ }
+ if(e.id==='hauler'){
+  assert.match(e.status,/Auto.*1600 kg/)
+  assert(root.getObjectByName('Tipping bed').rotation.z>.6)
+ }
+ if(e.id==='utility'){
+  assert.match(e.status,/Ice pallet/)
+  assert(root.getObjectByName('Insulated ice case'))
+ }
+ if(e.id==='digger'){
+  assert.match(e.status,/640 kg/)
+  assert(root.getObjectByName('Spoil'))
+ }
+ release()
+}
+assert.equal(JSON.stringify(testColony),stored)
 assert.deepEqual(states(),before)
 assert.equal(disposed,0)
 assert.equal(JSON.stringify(s.o),old)

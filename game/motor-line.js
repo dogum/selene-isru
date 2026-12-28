@@ -1,0 +1,299 @@
+// Surface fleet. One custody record per machine. Control changes never move
+// inventory. Plant time is compressed, wheel speed and steering use SI seconds.
+import {motorSpecs,driveMotor,autoMotor} from './motor-drive.js'
+import {routes,bank,extractSoil} from './civil.js'
+import {depotState,available,receive} from './depot.js'
+import {depotObstacles} from './depot-rig.js'
+import {powerObstacles} from './authority.js'
+export const types={
+ tanker:['WT-01','Water tanker','Thermal storage',400,7.5,[33,31]],
+ hauler:['AH-01','Articulated hauler','Regolith freight',2000,9,[43,31]],
+ digger:['EX-01','Bucket excavator','North borrow pit',400,5,[119,-146]],
+ utility:['UT-01','Service truck','Spare parts',1,5,[23,31]]
+}
+export const bays={
+ home:{x:32,z:18,name:'Hab 01 • Unload'},
+ north:{x:135,z:-126,name:'North • Load'},
+ pit:{x:115,z:-139,name:'Borrow pit'},
+ bin:{x:127,z:-133,name:'Soil hopper'}
+}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+const cap=k=>types[k][3]
+const make=k=>{
+ const [, , , ,size,[x,z]]=types[k]
+ return {kind:k,x,z,yaw:k==='digger'?-2:1.57,travel:0,dist:0,steer:0,speed:0,kw:0,slope:0,stop:0,load:0,tool:0,lights:false,
+  charge:size,size,spent:0,leg:k==='digger'?'pit':'north',legIndex:0,path:[],route:'',mode:'idle',hold:'',repeat:false,cycles:0,service:0,queue:0,delay:0}
+}
+export function motorState(o){
+ return o.motors??={units:Object.fromEntries(Object.keys(types).map(k=>[k,make(k)])),water:1200,ballast:0,heat:0,benefit:0,draw:0,
+  soil:0,spares:0,pumped:0,dug:0,tipped:0,priority:0,charged:0,heater:0,charger:true,loader:true,convoy:false,running:0,clock:0,stamp:0}
+}
+export function loadText(v){
+ if(v.kind==='utility')return v.goods==='pallet'?'Ice pallet':v.goods==='kits'?'4 kits':'Empty'
+ return v.kind==='tanker'?Math.round(400*v.load)+' L':Math.round(cap(v.kind)*1.6*v.load)+' kg'
+}
+export const targetName=v=>v.kind==='utility'&&v.leg==='home'&&!v.goods?'Hab 01 • Collect':v.kind==='digger'&&v.leg==='pit'?'Borrow pit':v.mode==='park'?'Motor pool':bays[v.leg].name
+export const destination=v=>v.mode==='park'?{x:types[v.kind][5][0],z:types[v.kind][5][1]}:bays[v.leg]
+export function motorOrder(o,k,cmd){
+ const m=motorState(o),v=m.units[k]
+ if(cmd==='convoy'){
+  m.convoy=true
+  for(const [i,key] of ['tanker','hauler','utility','digger'].entries()){
+   const unit=m.units[key]
+   if(key==='utility'&&!unit.goods&&!available(o))continue
+   if(unit.mode==='idle'||unit.mode==='park'||unit.mode==='hold'){unit.delay=key==='digger'||unit.mode==='hold'?0:i*12;motorOrder(o,key,'dispatch')}
+   if(key==='digger')unit.repeat=true
+  }
+  return true
+ }
+ if(cmd==='pauseAll'||cmd==='resumeAll'){
+  for(const u of Object.values(m.units)){
+   if(cmd==='pauseAll'&&['auto','park'].includes(u.mode)){u.savedMode=u.mode;u.mode='hold'}
+   if(cmd==='resumeAll'&&u.savedMode&&u.mode==='hold'){u.mode=u.savedMode;u.savedMode=''}
+  }
+  return true
+ }
+ if(cmd==='loader'||cmd==='charger'){m[cmd]=!m[cmd];return true}
+ if(!v)return false
+ if(cmd==='repeat'){v.repeat=!v.repeat;return true}
+ if(cmd==='lamps'){v.lights=!v.lights;return true}
+ if(cmd==='charge'){
+  v.recharge=!v.recharge;v.hold=''
+  return true
+ }
+ if(cmd==='tow'){
+  // Recovery returns to a dedicated parking stall, with cargo still aboard.
+  if(o.parts<1||Math.abs(v.speed)>.4)return false
+  o.parts--;[v.x,v.z]=types[k][5];v.yaw=k==='digger'?-2:1.57
+  v.mode='hold';v.speed=v.kw=v.service=v.tool=v.queue=v.ticket=0;v.path=[];v.hold='Recovered';v.savedMode=''
+  return true
+ }
+ if(cmd==='manual'||cmd==='hold'||cmd==='dispatch'){
+  if(k==='utility'&&!v.goods&&v.leg!=='home'){v.leg='home';v.path=[]}
+  if(v.mode==='manual'&&cmd==='dispatch')m.handoffs=(m.handoffs||0)+1
+  if(v.mode==='park')v.path=[]
+  v.mode=cmd==='dispatch'?'auto':cmd;v.savedMode='';v.hold='';v.jammed=0
+  if(cmd!=='dispatch')v.delay=0
+  if(cmd==='dispatch')v.recharge=false
+  return true
+ }
+ return false
+}
+export function pathFor(o,v){
+ const end=destination(v)
+ const road=o.civil?.route||routes(2)
+ if(v.kind==='digger'||v.mode==='park'||v.leg==='home'&&!v.goods&&v.kind==='utility')return [end]
+ // Separate the approach and departure ends of the north loading loop.
+ return v.leg==='north'?[...road,{x:132,z:-111},{x:139,z:-117},end]:[{x:129,z:-128},{x:121,z:-125},{x:116,z:-114},...road.slice(0,-1).reverse(),end]
+}
+function mapLane(o,v){
+ if(v.path.length)return
+ const plan=pathFor(o,v)
+ v.path=plan.map(({x,z})=>({x,z}))
+ v.legIndex=0
+ if(v.path.length>1){
+  const travel=v.path.slice(1).reduce((n,p,i)=>n+dist(p,v.path[i]),0)
+  if(dist(v,destination(v))<travel*.9){
+   let best=Infinity
+   for(let i=0;i<v.path.length;i++){
+    const d=dist(v,v.path[i])
+    if(d<best){best=d;v.legIndex=i}
+   }
+  }
+ }
+ v.route=o.civil?.route?'Graded lane':'Survey trail'
+}
+export function motorObstacles(o){
+ const a=[...depotObstacles,...powerObstacles(o),...o.buildings.map(p=>[p.x,p.z,p.kind==='solar'?3.1:2])]
+ if(o.pad)a.push([58,-10,6])
+ if(o.refinery)a.push([55,-30,4])
+ if(o.annex)a.push([o.west?-31:32,-54,6])
+ return a
+}
+// Heat capacity of a sealed, insulated tank over a 20 K working range.
+// The water is ballast, never counted as breathable water or as fuel.
+export function heatDraw(o,dt,shadow){
+ const m=o.motors
+ if(!m)return 0
+ m.benefit=shadow?Math.min(m.ballast*.0025,m.heat*60/dt):0
+ m.heat=Math.max(0,m.heat-m.benefit*dt/60)
+ m.heater=0
+ return m.benefit
+}
+export const heatCap=m=>m.ballast*4.18*20/3600
+export function loadingHold(o,v){
+ const m=o.motors
+ if(!m.loader)return 'Loading arms on hold'
+ if(v.leg==='pit'&&m.soil>=8000)return 'Hopper full · send AH-01'
+ if(v.leg==='north'){
+  if(v.kind==='tanker'&&m.water<400)return 'Reservoir transferred'
+  if(v.kind==='hauler'&&m.soil<400)return 'Empty bin · send EX-01'
+  if(v.kind==='utility'&&!depotState(o).stock.spares)return 'Awaiting kit supply'
+ }
+ if(v.leg==='home'&&v.kind==='utility'&&!v.goods&&available(o)<1)return 'Seal an ice pallet'
+ return ''
+}
+const serviceTime={tanker:4.5,digger:3,hauler:4,utility:2.5}
+function transfer(o,v,record){
+ const m=o.motors,k=v.kind,end=v.leg
+ if(loadingHold(o,v))return false
+ let finish=false,label=''
+ if(k==='digger'){
+  if(end==='pit'){
+   const n=extractSoil(o,bays.pit.x,bays.pit.z,400)
+   if(!n){v.hold='Pit exhausted or reserved';v.mode='hold';return false}
+   m.dug+=n;v.load=n/400;v.leg='bin'
+  }else{
+   m.soil+=Math.round(v.load*400);v.load=0;v.leg='pit';finish=true;label='Bucket delivered to North'
+  }
+ }else if(end==='north'){
+  if(k==='tanker'){m.water-=400;v.load=1}
+  if(k==='hauler'){
+   const q=Math.min(2000,m.soil)
+   m.soil-=q;v.load=q/2000
+  }
+  if(k==='utility'){
+   if(v.goods!=='pallet')return false
+   const d=depotState(o)
+   d.stock.spares--;d.received++;v.goods='kits';v.load=1
+  }
+  v.leg='home'
+ }else{
+  if(k==='utility'&&!v.goods){
+   o.exported++;v.goods='pallet';v.load=.015;v.leg='north'
+  }else{
+   if(k==='tanker'){m.ballast+=400;m.pumped+=400;label='400 L added to thermal storage'}
+   if(k==='hauler'){
+    const c=bank(o),n=Math.round(2000*v.load)
+    c.offsite-=n;c.stock+=n;m.tipped+=n;label=(n/1000).toFixed(1)+' m³ delivered to Earthworks'
+   }
+   if(k==='utility'){receive(o,'spares');m.spares+=4;v.goods='';label='Four kits delivered'}
+   v.load=0;v.leg=k==='utility'?'home':'north';finish=true
+  }
+ }
+ if(finish){
+  v.cycles++;m.stamp++
+  if(k!=='digger'||v.cycles%5===0)record(o,types[k][0]+' • Delivered',label)
+  if(!v.repeat||k==='tanker'&&m.water===0){
+   v.mode=v.mode==='manual'?'manual':'park'
+   if(v.mode==='manual')v.finished=true
+  }
+ }
+ v.path=[];v.ticket=0;v.legIndex=v.queue=v.service=v.tool=0;v.hold='';v.jammed=0
+ return true
+}
+const none={}
+// Priority follows arrival at each end. A held machine releases the loader.
+// A moving truck brakes for the vehicle ahead, including manual takeovers.
+function traffic(v,all){
+ let limit=Infinity
+ const a=Math.cos(v.yaw),b=-Math.sin(v.yaw)
+ for(const w of all){
+  if(v===w)continue
+  const dx=w.x-v.x,dz=w.z-v.z,forward=a*dx+b*dz
+  const same=Math.cos(v.yaw-w.yaw)
+  if(forward<=0||forward>32||Math.abs(a*dz-b*dx)>3.1||same<.2)continue
+  if(w.mode==='idle'||w.mode==='hold')continue
+  if(forward<10+v.stop)limit=Math.min(limit,Math.max(0,Math.min(w.speed+(forward-9)*.45,(forward-6)*.5)))
+ }
+ return limit
+}
+export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
+ const m=o.motors
+ if(!m)return
+ m.clock+=dt;m.draw=m.running=0
+ if(!o.shadow&&enabled&&m.heat<heatCap(m)){
+  const ask=Math.min(3,surplus,(heatCap(m)-m.heat)*60/(dt*.96))
+  m.heater=ask>0?ask*take(ask):0;m.heat+=m.heater*.96*dt/60
+ }
+ const all=Object.values(m.units)
+ let obstacles
+ for(const v of all){
+  const dest=destination(v),d=dist(v,dest)
+  if(!['manual','auto'].includes(v.mode)||d>26){v.ticket=v.queue=0}
+  else if(!v.ticket)v.ticket=++m.priority
+ }
+ let socket=false
+ for(const v of all){
+  const k=v.kind,manual=v.mode==='manual',auto=v.mode==='auto'||v.mode==='park',park=v.mode==='park'
+  const dest=destination(v),d=dist(v,dest),prev=v.hold
+  const input=controls.id===k?controls:none
+  v.queue=v.ticket?1+all.filter(w=>w.leg===v.leg&&w.ticket&&w.ticket<v.ticket).length:0
+  v.hold='';v.kw=0
+  if(v.mode==='idle')continue
+  if(auto&&!park&&v.leg==='north'&&v.kind==='tanker'&&!m.water){v.hold='Reservoir transferred';v.mode='hold';v.speed=0;continue}
+  if((v.mode==='hold'||manual&&input===none)&&!v.recharge){
+   v.hold=prev||'Paused';v.speed=0;continue
+  }
+  m.running++
+  if(v.delay>0){v.delay=Math.max(0,v.delay-dt);v.hold='Convoy spacing';v.speed=0;continue}
+  if(auto&&(o.noLink||o.refuge)){v.hold=o.noLink?'Relay offline':'Crew sheltering';v.speed=0;continue}
+  if(v.charge<.002||auto&&v.charge/v.size<.15)v.recharge=true
+  if(v.recharge){
+   v.speed=0
+   if(!m.charger||!enabled||socket){v.hold=!m.charger?'Charger offline':!enabled?'Grid reserve':'Charger occupied';continue}
+   const ask=Math.min(8,(v.size-v.charge)*60/(.9*dt))
+   m.draw=ask>0?ask*take(ask):0;socket=true
+   v.hold=m.draw?'Charging at '+m.draw.toFixed(1)+' kW':'No grid power'
+   v.charge=Math.min(v.size,v.charge+m.draw*.90*dt/60);m.charged+=m.draw*dt/60
+   if(v.charge>=v.size-.00001){v.recharge=false;v.hold=''}
+   continue
+  }
+  if(!v.path.length)mapLane(o,v)
+  const wait=v.queue>1,docked=d<3.6&&Math.abs(v.speed)<.23
+  const working=!park&&docked&&!wait&&(auto||input.work||v.service>0)
+  if(wait&&d<12&&(!manual||!input.throttle)){v.hold='Queue '+v.queue+' · '+dest.name;v.speed=0;continue}
+  if(working){
+   v.stop=v.speed=0
+   const why=loadingHold(o,v)
+   if(why){
+    v.hold=why
+    if(manual&&input.throttle)v.service=v.tool=0
+    continue
+   }
+   v.kw=k==='digger'?14:k==='utility'?3:7
+   v.service=Math.min(1,v.service+dt/serviceTime[k])
+   v.tool=Math.sin(Math.PI*v.service)
+   if(v.service>=1)transfer(o,v,record)
+  }else{
+   if(park&&docked){v.mode='idle';v.speed=0;v.path=[];v.hold='';continue}
+   obstacles??=motorObstacles(o)
+   if(manual){
+    driveMotor(v,dt,input.throttle||0,input.steer||0,!!input.brake,h,obstacles)
+    if(docked&&!input.throttle)v.hold='E · '+(v.load?'Transfer cargo':'Start loading')
+   }else{
+    const limit=traffic(v,all)
+    const stopped=autoMotor(v,dt,v.path,h,obstacles,limit,all)
+    if(stopped)v.speed=0
+    if(limit<1)v.hold='Following traffic'
+    v.jammed=!docked&&Math.abs(v.speed)<.06&&limit>0?(v.jammed||0)+dt:0
+    if(v.jammed>4)v.hold='Blocked · take controls'
+   }
+  }
+  // One drive second models ten seconds of sustained electrical duty. Plant chargers keep the existing 60× clock.
+  const e=Math.min(v.charge,Math.max(0,v.kw)*dt/360)
+  v.charge-=e;v.spent+=e
+ }
+}
+export function checkMotors(o){
+ const m=o?.motors
+ if(!m)return
+ const bad=()=>{throw Error('Invalid fleet shift')}
+ for(const k of Object.keys(types)){
+  const v=m.units[k]
+  if(!v||v.kind!==k||!['idle','hold','manual','auto','park'].includes(v.mode)||
+   ![v.charge,v.x,v.z,v.yaw,v.speed,v.load,v.service,v.dist,v.travel].every(Number.isFinite)||
+   v.charge<0||v.charge>types[k][4]+.001||v.load<0||v.load>1||!Array.isArray(v.path)||v.path.length>24||
+   v.path.some(p=>!Number.isFinite(p.x+p.z)))bad()
+ }
+ const {hauler,digger,tanker,utility}=m.units
+ if(utility.goods==='pallet'?utility.load!==.015||utility.leg!=='north':
+    utility.goods==='kits'?utility.load!==1||utility.leg!=='home':utility.load!==0||utility.goods)bad()
+ if(![0,1].includes(tanker.load)||!['north','home'].includes(tanker.leg)||!['north','home'].includes(hauler.leg)||
+    !['north','home'].includes(utility.leg)||!['pit','bin'].includes(digger.leg)||
+    !!tanker.load!==(tanker.leg==='home')||!!hauler.load!==(hauler.leg==='home')||!!digger.load!==(digger.leg==='bin'))bad()
+ if(![m.soil,m.water,m.ballast,m.heat,m.dug,m.tipped].every(n=>Number.isFinite(n)&&n>=0)||
+  m.water+tanker.load*400+m.ballast!==1200||m.heat>heatCap(m)+1e-5||
+  m.soil+Math.round(2000*hauler.load+400*digger.load)!==(o.civil?.offsite||0)||
+  m.dug-m.tipped!==(o.civil?.offsite||0))bad()
+}

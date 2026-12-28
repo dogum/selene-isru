@@ -1,3 +1,6 @@
+import {kiteStep} from './kite-link.js'
+import {motorStep,heatDraw} from './motor-line.js'
+import {helm,harvesters} from './helm.js'
 import {civilStep,reserved,certified,onLane} from './civil.js'
 import {gridPower} from './authority.js'
 import {worksStep} from './works.js'
@@ -149,7 +152,7 @@ export function rescue(s){
  o.stability=Math.min(100,o.stability+28);record(o,'Emergency pack used','Reserve cell, breathing gas and drinking water connected.')
  return true
 }
-export function operate(s){
+export function operate(s,h=()=>0,controls){
  const o=s.o
  if(!o||o.landing>=0&&!o.crew)return
  if(!o.crew){
@@ -172,7 +175,7 @@ export function operate(s){
  s.shade=shade
  let gen=(o.ridgeFeed?1.5*shade:0)+15*(1-shade*.955)+s.deploy*9*(1-shade*.93)
  for(let b of o.buildings)if(b.kind==='solar'&&online(b))gen+=9*(1-shade*(.965-sunlight(b.x)))
- const critical=criticalKW(o),protectedMode=o.policy==='shelter',lean=protectedMode||o.policy==='balanced'&&phase
+ const critical=criticalKW(o)-heatDraw(o,dt,phase),protectedMode=o.policy==='shelter',lean=protectedMode||o.policy==='balanced'&&phase
  gen+=gridPower(s,dt,gen)
  gen+=cellPower(s,dt,gen,critical+(running(o,'relay')?.5:0))
  const pool=gen+Math.min(31,s.battery*60/dt)
@@ -205,9 +208,12 @@ export function operate(s){
  }
  const split=runAir&&s.buffer>0&&s.tank<.159999
  const filter=runWater&&s.buffer>Number(split)
- const feed=runWater||runAir
- const rate=take((split?10.5:0)+(filter?3:0)+(feed&&s.cargo.length?1:0)+(s.bin<5&&feed?5.5:0)+(s.tank>0&&runAir?.6:0))
- s.dig=feed&&s.bin<5?rate:0;s.belt=feed&&s.cargo.length?rate:0;s.split=split?rate:0;s.flow=s.tank>0&&runAir?rate:0
+ harvesters.set(o,s)
+ const miner=helm(o,'miner')
+ const cutIce=miner?miner.work&&!miner.brake&&!o.refuge&&!o.noLink:runWater||runAir
+ const feed=runWater||runAir||cutIce
+ const rate=take((split?10.5:0)+(filter?3:0)+(feed&&s.cargo.length?1:0)+(s.bin<5&&cutIce?5.5:0)+(s.tank>0&&runAir?.6:0))
+ s.dig=cutIce&&s.bin<5?rate:0;s.belt=feed&&s.cargo.length?rate:0;s.split=split?rate:0;s.flow=s.tank>0&&runAir?rate:0
  s.work+=s.dig*dt/2.37
  if(s.work>=1){s.bin++;s.work--;s.made++}
  for(let q of s.cargo)q.x+=s.belt*dt
@@ -237,12 +243,14 @@ export function operate(s){
  // Industrial drives yield to the crew, relay, workshop and ice press.
  runCut(o,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=10),record)
  robotStep(s,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=1.6*(o.bots?.length||2)),record)
+ kiteStep(o,dt)
  industryStep(s,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=12)&&!o.refuge,record)
  worksStep(o,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=5),record)
  const graderHold=phase&&o.policy!=='industry'?'Waiting for sunrise':
   protectedMode&&s.battery<=s.cap*.85?'Shelter reserve · 85%':
   s.battery<=s.cap*.25&&gen-used<10?'Grid reserve · 25%':''
  civilStep(o,dt,take,!graderHold,record,graderHold||'Waiting for grid power')
+ motorStep(o,h,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=8),record,controls,Math.max(0,gen-used))
  s.gen=gen;s.draw=used;s.throttle=support
  s.battery=Math.max(0,Math.min(s.cap,s.battery+(gen-used)*dt/60))
  audit(s,dt)

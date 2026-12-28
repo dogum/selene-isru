@@ -331,7 +331,7 @@ export function spaceRig(world){
   if(!pad)return
   pad.visible=ship.visible=!!o?.pad
   if(!o?.pad)return
-  const f=o.flight,t=f?.t||0,p=flightPose(t,height)
+  const f=o.flight,t=f?.t||0,p=flightPose(t,height,f?.trim)
   ship.position.set(p.x,p.y,p.z)
   ship.rotation.set(0,Math.atan2(135,93),-p.tilt)
   exhaust.visible=!!f&&p.burn

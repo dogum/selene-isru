@@ -1,3 +1,5 @@
+import {makeMotorRig} from './motor-rigs.js'
+import {types as fleetTypes,loadText} from './motor-line.js'
 import {makeGrader} from './civil-rig.js'
 import {makeDepot} from './depot-rig.js'
 import {makeWorks} from './works-rig.js'
@@ -70,7 +72,7 @@ function ridgeModel(index){
  }
  return root
 }
-const jobs='Automation',hab='Crew & shelter',plant='Life support',power='Power',explore='Expeditions',industry='Industry',flight='Flight'
+const surface='Surface fleet',jobs='Automation',hab='Crew & shelter',plant='Life support',power='Power',explore='Expeditions',industry='Industry',flight='Flight'
 export function register(world,o){
  const base=i=>()=>world.objects[i].root.clone()
  const built=kind=>{
@@ -85,6 +87,31 @@ export function register(world,o){
  function row(id,group,name,model,rating,role,related,status,angle=.55,borrowed=false){
   entries.push({id,group,name,model,rating,role,related,status,angle,borrowed,shared})
  }
+ // Use a fresh rig in its live work pose. Never rotate, hide or dispose a
+ // working vehicle or create a motor line merely by inspecting the equipment.
+ function vehicle(id,rating,role,related,angle){
+  const unit=o?.motors?.units[id]
+  const [code,name]=fleetTypes[id]
+  const mode=unit?.hold||({auto:'Auto',manual:'Manual',hold:'Hold',park:'Returning',idle:'Parked'})[unit?.mode]||'Ready'
+  const status=unit?mode+' · '+Math.round(100*unit.charge/unit.size)+'% · '+loadText(unit):o?.crew?'Ready to dispatch':'Available after landing'
+  row(id,surface,code+' '+name.toLowerCase(),()=>{
+   const rig=makeMotorRig(id)
+   if(unit)rig.update({...unit,x:0,z:0,yaw:0})
+   return rig.root
+  },rating,role,related,status,angle)
+ }
+ vehicle('tanker','400 L · 7.5 kWh',
+  'Bring sealed water from North Depot to Hab 01. Heat the thermal store in sunlight to offset habitat power demand in shadow. Drinking water stays separate.',
+  'battery',.65)
+ vehicle('hauler','2 m³ · 9 kWh',
+  'Load loose regolith at North Depot. Steer at the center joint and tip the bed at Hab 01 to replenish the Earthworks soil bank. A full load weighs 3.2 tonnes.',
+  'digger',.59)
+ vehicle('digger','400 L · 5 kWh',
+  'Cut the north borrow pit and tip each bucket into the soil hopper. Five full buckets supply one hauler. Keep an eye on the cutting edge from the cab.',
+  'hauler',2.38)
+ vehicle('utility','1 pallet · 5 kWh',
+  'Collect a sealed ice pallet at home and exchange it for four construction kits at North Depot. Return to the apron to unload the sealed kit bundle.',
+  'north',.73)
  row('grader',jobs,'GR-01 grader',()=>makeGrader().root,'6 kWh traction pack',
   'Choose an alignment or mark a borrow pit in Earthworks. This six-wheel robot cuts high ground, places excavated soil and compacts the return lane.',
   'cruiser',o?.civil?.pose?(o.civil.jobs.length?'Work order active':'Standing by'):'Ready to deploy',-.82)
@@ -333,11 +360,11 @@ function studio(soft){
 const two=n=>String(n).padStart(2,'0')
 const button=(cmd,label,symbol)=>'<button type="button" data-command="'+cmd+'" aria-label="'+label+'" title="'+label+'">'+
  (symbol==='x'?'×':icon(symbol))+'</button>'
-export function inventory(world,modal,panel,close,motorPool){
+export function inventory(world,modal,panel,close,motorPool,openFleet){
  let view,shell,selected='worker',entries,visible,current,dirty,az,el,zoom,spin,last=0
  const find=q=>shell.querySelector(q)
  const fingers=new Map(),pan=new T.Vector2()
- const categories=[jobs,hab,plant,power,explore,industry,flight]
+ const categories=[surface,jobs,hab,plant,power,explore,industry,flight]
  const code=id=>two(entries.findIndex(e=>e.id===id)+1)
  function updateSpin(value){
   spin=value
@@ -369,7 +396,9 @@ export function inventory(world,modal,panel,close,motorPool){
   find('.inv-code').textContent=code(id)+' / '+e.group
   find('.inv-status').textContent=e.status
   find('.inv-title').textContent=e.name
-  find('.inv-pool').hidden=!shell.dataset.motor||!['cruiser','clv'].includes(id)
+  const fleet=e.group===surface
+  find('.inv-pool').hidden=!shell.dataset.motor||(fleet?!openFleet:!motorPool||!['cruiser','clv'].includes(id))
+  find('.inv-pool').textContent=fleet?'Fleet':'Motor pool'
   find('.inv-role').textContent=e.role
   find('.inv-rating').textContent=e.rating
   find('.inv-size').textContent=dims.toArray().map(n=>n.toFixed(1)).join(' × ')+' m'
@@ -408,7 +437,12 @@ export function inventory(world,modal,panel,close,motorPool){
  }
  function action(cmd){
   if(cmd==='exit')return close()
-  if(cmd==='pool'&&shell.dataset.motor){clear();motorPool();return}
+  if(cmd==='pool'&&shell.dataset.motor){
+   clear()
+   if(current.group===surface)openFleet?.(current.id)
+   else motorPool?.()
+   return
+  }
   if(cmd==='reset')reset()
   if(cmd==='spin')updateSpin(!spin)
   if(cmd==='more'||cmd==='less')magnify(cmd==='more'?1.24:1/1.24)
@@ -475,7 +509,7 @@ export function inventory(world,modal,panel,close,motorPool){
   view??=studio(world.soft)
   shell=document.createElement('div')
   shell.className='inv-shell'
-  if(o?.crew&&motorPool)shell.dataset.motor='enabled'
+  if(o?.crew&&(motorPool||openFleet))shell.dataset.motor='enabled'
   shell.innerHTML=`
    <div class="inv-head"><i>${icon('ice')}</i><strong>Inventory</strong><span>${entries.length} systems</span>
     ${button('prev','Previous asset (←)','back')}${button('next','Next asset (→)','arrow')}${button('exit','Close inventory','x')}</div>

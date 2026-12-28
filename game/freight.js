@@ -179,8 +179,9 @@ function makeCrawler(scene,height,n){
   const u=o.freight
   const at=m=>transit({via:o.via,n:o.n,route:o.route,sites:o.sites,freight:clamp(u+m/length,0,1)})
   const head=at(3.4),tail=at(-3.4)
-  const yaw=atan2(head.x-tail.x,head.z-tail.z),s=sin(yaw),c=cos(yaw)
-  const meters=last?(u-last.u)*length:0
+  const yaw=o.detour?p.yaw+(o.detour.reversed?Math.PI:0):atan2(head.x-tail.x,head.z-tail.z),s=sin(yaw),c=cos(yaw)
+  const meters=!last?0:o.detour?(o.detour.travel-(last.drive??0))*(o.detour.reversed?-1:1):(u-last.u)*length
+  const travel=(last?.travel||0)+meters
   if(route!==o.route||abs(meters)>8){
    route=o.route;trail.count=stamp=0;last=null;loaded=+!!o.pending
   }
@@ -217,11 +218,11 @@ function makeCrawler(scene,height,n){
   for(let i=0;i<shadowPos.count;i++)shadowPos.setY(i,sample(shadowPos.getX(i),shadowPos.getZ(i))-h+.026)
   shadowPos.needsUpdate=true
   if(last&&abs(meters)>.00001){
-   const prev=last.stamp,sign=Math.sign(meters),travel=u*length
+   const prev=last.stamp,sign=Math.sign(meters)
    let d=prev
    while((travel-d)*sign>=.279){
     d+=.279*sign
-    const k=(d-last.u*length)/meters,angle=last.yaw+k*delta
+    const k=(d-last.travel)/meters,angle=last.yaw+k*delta
     for(const side of [-1.139,1.139]){
      const tx=last.x+(x-last.x)*k+side*cos(angle),tz=last.z+(z-last.z)*k-side*sin(angle)
      tmp.position.set(tx,height(tx,tz)+.017,tz)
@@ -233,7 +234,7 @@ function makeCrawler(scene,height,n){
    if(d!==prev)trail.instanceMatrix.needsUpdate=true
    last.stamp=d
   }
-  last={x,z,yaw,u,time:o.t,stamp:last?.stamp??u*length}
+  last={x,z,yaw,u,time:o.t,travel,drive:o.detour?.travel,stamp:last?.stamp??travel}
   front.color.setHex(o.leg==='out'?0xfff9d9:0xff4420)
   back.color.setHex(o.leg==='back'?0xfff9d9:0xff4420)
   nav.color.setHex(t%1<.23?0xf0ffee:0x1d918c)

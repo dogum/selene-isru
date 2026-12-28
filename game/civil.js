@@ -1,3 +1,4 @@
+import {helm,wheel,retrace} from './helm.js'
 // GR-01 production control. A signed mm at a 1 m² vertex is one bank litre.
 // Soil is accounted for in place, in a distributed spoil bank or in the EVA bag.
 // A contract freezes its own design surface before it enters the work queue.
@@ -179,7 +180,7 @@ export function design(o,base,spec){
 
 // Transfer GR-01 between sites via a 3 m grid, keeping out of built footprints.
 // Loaded work steps themselves follow the pre-surveyed blade swath.
-function transfer(o,a,b){
+export function transfer(o,a,b){
  const obstacles=obstructions(o).filter(([x,z,r])=>Math.hypot(a.x-x,a.z-z)>r+2&&Math.hypot(b.x-x,b.z-z)>r+2)
  const clear=(a,b)=>{
   const dx=b.x-a.x,dz=b.z-a.z,w=dx*dx+dz*dz||1
@@ -241,7 +242,7 @@ export function cancelLast(o){
   }
   c.rev++
  }
- if(!c.jobs.length){c.held=false;c.hold='';c.power=0;c.pose.action='idle';c.pose.work=0}
+ if(!c.jobs.length){delete c.rejoin;c.held=false;c.hold='';c.power=0;c.pose.action='idle';c.pose.work=0}
  return true
 }
 function revise(c,changes,kind){
@@ -290,13 +291,15 @@ export function civilStep(o,dt,take,enabled,record,gridHold='Waiting for grid po
  if(!c)return
  c.power=0;c.hold=''
  const j=c.jobs[0],p=c.pose
- if(!j){if(p){p.work=0;p.action='idle';p.load=0}return}
- if(c.held||o.noLink||o.refuge){c.hold=c.held?'On hold':o.noLink?'Restore the relay':'Crew in shelter';p.work=0;p.action='idle';return}
+ const k=helm(o,'grader')
+ if(!j&&!k){if(p){p.speed=0;p.work=0;p.action='idle';p.load=c.scoop?1:0}return}
+ if(c.held||o.noLink||o.refuge){if(k)k.tap=false;p.speed=0;c.hold=c.held?'On hold':o.noLink?'Restore the relay':'Crew in shelter';p.work=0;p.action='idle';return}
  // Ready packs are exchanged via the supply train. A pack is filled on the
  // industrial bus and can finish a pass through a loss of grid generation.
  if(c.charge<.01)c.charging=true
  if(c.charging){
-  p.action='idle';p.work=0
+  if(k)k.tap=false
+  p.speed=0;p.action='idle';p.work=0
   const request=Math.min(10,(capacity-c.charge)*60/(.92*dt))
   if(enabled&&request>0)c.power=request*take(request)
   c.kWh+=c.power*dt/60;c.charge+=.92*c.power*dt/60
@@ -304,17 +307,32 @@ export function civilStep(o,dt,take,enabled,record,gridHold='Waiting for grid po
   c.hold=c.power?'Charging':gridHold
   return
  }
+ if(k&&(!j||!k.work||k.brake)){
+  if(j&&!c.rejoin)p.speed=0
+  driveGrader(o,c,p,j,k,dt)
+  return
+ }
+ if(c.rejoin){
+  const r=c.rejoin
+  if(!r.path)r.path=transfer(o,p,r)
+  if(!r.path){c.hold='Return to the survey';return}
+  p.work=0;p.action='drive';p.load=c.scoop?1:0
+  if(retrace(p,r,3.2*dt,dt))delete c.rejoin
+  burn(c,dt,2.4)
+  return
+ }
+ if(k){k.stroke=0;k.tap=false;k.message=''}
  const step=j.steps[j.i],eta=step.duration-j.dt
  const kw={drive:2.4,cut:7.2,compact:4.8,fill:4.2}[step.action]
  const t=Math.min(dt,eta,c.charge*60/kw)
  const u=t/eta,dx=step.x-p.x,dz=step.z-p.z
+ p.speed=Math.hypot(dx,dz)/eta
  p.x+=dx*u;p.z+=dz*u;p.travel+=Math.hypot(dx,dz)*u
  if(Math.abs(dx)+Math.abs(dz)>.001){
   const a=Math.atan2(-dz,dx)-p.yaw
   p.yaw+=clamp(Math.atan2(Math.sin(a),Math.cos(a)),-t*2.4,t*2.4)
  }
- const used=kw*t/60
- c.charge=Math.max(0,c.charge-used);c.used+=used
+ burn(c,t,kw)
  p.work=step.action==='drive'?0:1;p.action=step.action
  p.load=clamp(p.load+(step.action==='cut'?.48:step.action==='drive'?-.1:-.38)*t,0,1)
  j.dt+=t;j.elapsed+=t
@@ -361,7 +379,9 @@ export function checkCivil(c){
   if(!Number.isInteger(+k)||Math.abs(point(+k).x)>165||Math.abs(point(+k).z)>165||!Array.isArray(v)||!Number.isFinite(v[0])||Math.abs(v[0])>2||!Number.isFinite(v[1])||v[1]<0||v[1]>1)bad()
   sum+=Math.round(1000*v[0])
  }
- if(sum+c.stock+c.bag!==0||c.cut-c.fill!==c.stock+c.bag)bad()
+ const inventory=c.stock+c.bag+(c.offsite??0)+(c.scoop??0)
+ if(!Number.isSafeInteger(c.offsite??0)||(c.offsite??0)<0||![0,400].includes(c.scoop??0))bad()
+ if(sum+inventory!==0||c.cut-c.fill!==inventory)bad()
  for(const j of c.jobs){
   if(!Object.hasOwn(tools,j.type)||!c.pose||!Array.isArray(j.steps)||!j.steps[j.i]||!Number.isFinite(j.dt+j.seconds+j.elapsed))bad()
   for(const s of j.steps){
@@ -369,4 +389,79 @@ export function checkCivil(c){
    for(let i=0;i<s.edits.length;i+=3)if(!Number.isInteger(s.edits[i])||!Number.isInteger(s.edits[i+1])||Math.abs(s.edits[i+1])>2000||!Number.isInteger(s.edits[i+2]))bad()
   }
  }
+}
+
+function burn(c,t,kw){
+ const used=Math.min(c.charge,t*kw/60)
+ c.charge-=used;c.used+=used
+}
+// A flat-bottom cut with a slight central crown. Compute and check the entire
+// footprint before committing any soil. A pending survey has first claim.
+function scoopPatch(o,x,z,litres,place,bin){
+ if(!Number.isFinite(x+z)||!Number.isSafeInteger(litres)||litres<=0||litres>18000)return 0
+ const c=bank(o),ob=obstructions(o)
+ x=Math.round(x);z=Math.round(z)
+ if(place&&(c[bin]||0)<litres)return 0
+ if(c.jobs.some(j=>j.steps.some(s=>s.action!=='drive'&&Math.abs(s.x-x)<j.radius+3&&walk(s,{x,z})<j.radius+3)))return 0
+ const edits=[],cells=[]
+ for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+  const X=x+dx,Z=z+dz,key=vertex(X,Z),cell=c.cells[key]
+  if(cell?.[2]||!clearSoil(ob,X,Z,'manual'))return 0
+  cells.push({key,mm:Math.round((cell?.[0]||0)*1000),w:dx||dz?1:2})
+ }
+ let left=litres
+ while(left){
+  const available=cells.filter(a=>place?a.mm<2000:a.mm> -2000)
+  if(!available.length)return 0
+  const scale=Math.max(1,Math.floor(left/available.reduce((s,a)=>s+a.w,0)))
+  for(const a of available){
+   const n=Math.min(left,scale*a.w,2000+(place?-a.mm:a.mm))
+   a.mm+=place?n:-n;left-=n
+  }
+ }
+ for(const a of cells)edits.push(a.key,a.mm,0)
+ if(place)c.stock+=litres
+ revise(c,edits,0)
+ if(!place)c.stock-=litres
+ c[bin]=(c[bin]||0)+(place?-litres:litres)
+ return litres
+}
+export function extractSoil(o,x,z,litres){
+ return scoopPatch(o,x,z,litres,false,'offsite')
+}
+function driveGrader(o,c,p,j,k,dt){
+ // An interrupted pass remembers its exact resume point. The saved survey
+ // index, clock and material reservation never advance during free driving.
+ p.work=0;p.action='idle'
+ if(j){k.stroke=0;k.tap=false}
+ if(!j&&k.tap){
+  k.tap=false
+  if(Math.abs(p.speed||0)>.42)k.message='Stop to scoop'
+  else k.stroke=.95
+ }
+ if(k.stroke>0){
+  p.speed=0;p.action=c.scoop?'fill':'cut';p.work=1
+  k.message='';k.stroke=Math.max(0,k.stroke-dt)
+  p.load=c.scoop?k.stroke/.95:1-k.stroke/.95
+  burn(c,dt,c.scoop?4.2:7.2)
+  if(!k.stroke){
+   const x=p.x+3*Math.cos(p.yaw),z=p.z-3*Math.sin(p.yaw)
+   if(!scoopPatch(o,x,z,400,!!c.scoop,'scoop'))k.message='Protected soil or depth limit'
+   p.load=c.scoop?1:0
+  }
+  return
+ }
+ if(k.throttle||k.steer||p.speed){
+  if(j){
+   c.rejoin??={x:p.x,z:p.z,yaw:p.yaw}
+   delete c.rejoin.path
+  }
+  if(!k.obstacles||k.count!==o.buildings.length){k.obstacles=obstructions(o);k.count=o.buildings.length}
+  k.message=''
+  wheel(p,k,dt,+!!c.scoop,k.obstacles,3.2)
+  p.action='drive'
+  burn(c,dt,2.4)
+ }
+ if(!j)p.load=c.scoop?1:0
+ if(k.blocked)c.hold='Obstacle · reverse'
 }

@@ -297,7 +297,7 @@ export function expeditionDrive(w){
    w.renderer.shadowMap.needsUpdate=true;shadows=w.soft?.33:.068
   }
  }
- function run(dt,throttle,steer,brake){
+ function run(dt,throttle,steer,brake,remote=false){
   const extra=w.obstacles?.()||[],steps=Math.ceil(dt*90),wasYaw=s.yaw
   let dist=0
   for(let i=0;i<steps;i++){
@@ -305,6 +305,7 @@ export function expeditionDrive(w){
    dist+=s.speed*dt/steps
   }
   pose(dist,angle(s.yaw-wasYaw),dt)
+  if(remote)return
   const y=car.position.y
   camHeight+=clamp(1-Math.exp(-dt*8),0,1)*(y-camHeight)
   heading+=angle(s.yaw-heading)*(1-Math.exp(-dt*7.5))

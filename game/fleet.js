@@ -1,3 +1,5 @@
+import {helm,wheel,clamp,retrace} from './helm.js'
+import {obstructions,transfer} from './civil.js'
 import {powerObstacles} from './authority.js'
 // A program is copied at departure. Editing it cannot move a loaded vehicle.
 import {running} from './circuits.js'
@@ -35,6 +37,7 @@ export function transit(v){
  const length=ds.reduce((a,b)=>a+b,0)
  let d=v.freight*length,i=0
  while(i<ds.length-1&&d>ds[i])d-=ds[i++]
+ if(v.detour)return {x:v.detour.x,z:v.detour.z,yaw:v.detour.yaw+Math.PI/2,length}
  const a=path[i],b=path[i+1],u=d/ds[i]
  return {x:a.x+u*(b.x-a.x),z:a.z+u*(b.z-a.z),yaw:Math.atan2(b.x-a.x,b.z-a.z)+(v.leg==='back'?Math.PI:0),length}
 }
@@ -61,21 +64,81 @@ export function logistics(o,dt,record){
   else if(start&&v.day&&o.shadow)v.wait='Waiting for sunlight'
   else if(start&&other.freight>0&&f.x*o.sites[other.route].x>0)v.wait='Shared lane occupied'
   else if(start&&o.raw+(other.freight?other.pending||2.7:0)+2.7>capacityKg(o)+1e-7)v.wait='Store full · run press or fuel'
-  if(v.wait)continue
+  const k=helm(o,n?'crawler2':'crawler')
+  if(v.wait){if(k)k.tap=false;if(v.detour)v.detour.speed=0;continue}
   if(start)v.via=f.via||null
-  const du=2.24*dt/transit(vehicle(o,n)).length
+  const current=vehicle(o,n),p=transit(current),du=2.24*dt/p.length
+  if(k){
+   const car=v.detour??={x:p.x,z:p.z,yaw:p.yaw-Math.PI/2,travel:0,speed:0,reversed:v.leg==='back'}
+   delete car.rejoin
+   if(!k.obstacles||k.count!==o.buildings.length){k.obstacles=obstructions(o);k.count=o.buildings.length}
+   wheel(car,k,dt,(v.pending||0)/2.7,k.obstacles,3.9)
+   // A nonzero progress marker keeps the return slot reserved off course.
+   const course=legs(current),dock=crawlerDock(o,current)
+   if(!start||Math.abs(car.speed)>.001){
+    v.freight=Math.max(1e-6,projection(car,course,p.length).u)
+   }
+   const latch=k.work||k.tap
+   k.tap=false
+   if(k.blocked)v.wait='Obstacle · reverse'
+   if(!latch){
+    if(v.leg==='out'&&f.stock<(v.full?2.7:1.2)&&Math.hypot(car.x-dock.x,car.z-dock.z)<=5)v.wait='Filling bore buffer'
+    continue
+   }
+   if(Math.hypot(car.x-dock.x,car.z-dock.z)>5){v.wait='Approach the berth';continue}
+   if(Math.abs(car.speed)>.38){v.wait='Brake to transfer';continue}
+   car.speed=0
+  }else if(v.detour){
+   // No snapping on release or reload. Rejoin the nearest point by road,
+   // preserving both the booked bore and the exact ice mass on board.
+   const car=v.detour
+   if(!car.rejoin){
+    const path=legs(current),foot=projection(start?path[0]:car,path,p.length)
+    car.rejoin={path:transfer(o,car,foot),yaw:foot.yaw+(v.leg==='back'?Math.PI:0)}
+   }
+   if(!car.rejoin.path){car.speed=0;v.wait='Drive back to the lane';continue}
+   if(retrace(car,car.rejoin,2.24*dt,dt))delete v.detour
+   continue
+  }
   if(v.leg==='out'){
-   v.freight=Math.min(1,v.freight+du)
-   if(v.freight<1)continue
+   if(!k){v.freight=Math.min(1,v.freight+du);if(v.freight<1)continue}
    if(f.stock<(v.full?2.7:1.2)){v.wait='Filling bore buffer';continue}
    v.pending=Math.min(2.7,f.stock);f.stock-=v.pending;v.leg='back'
   }else{
-   v.freight=Math.max(0,v.freight-du)
-   if(v.freight>0)continue
+   if(k)v.freight=0
+   else {v.freight=Math.max(0,v.freight-du);if(v.freight>0)continue}
    o.turn=1-n;o.trips++;v.loads=(v.loads||0)+1;o.raw+=v.pending;o.delivered+=v.pending
    o.received=n;v.pending=0;v.leg='out'
    if(v.next!=null){v.route=v.next;v.next=null}
    if(o.trips<=3)record(o,'Freight received','Crawler 0'+(n+1)+' delivered a load from '+f.name+'.')
   }
+  // The cab switches ends when the payload changes. The chassis does not.
+  if(k){v.detour.yaw+=Math.PI;v.detour.reversed=!v.detour.reversed}
  }
+}
+
+function projection(p,path,length){
+ let travelled=0,best=Infinity,result
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],dx=b.x-a.x,dz=b.z-a.z,span=Math.hypot(dx,dz)
+  const t=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(span*span||1),0,1)
+  const x=a.x+t*dx,z=a.z+t*dz,d=Math.hypot(x-p.x,z-p.z)
+  if(d<best){
+   best=d
+   result={x,z,yaw:Math.atan2(-dz,dx),u:clamp((travelled+t*span)/length,0,1)}
+  }
+  travelled+=span
+ }
+ return result
+}
+
+// Manual docking aims for the actual bore, which the player may place up to
+// 16 m from the beacon. Keep the coupling clear of its equipment footprint.
+export function crawlerDock(o,v){
+ if(v.leg==='back')return depot(v.n)
+ const well=o.buildings.find(b=>b.kind==='well'&&b.site===v.route)
+ const points=legs(v)
+ if(!well)return points.at(-1)
+ const a=points.at(-2),dx=a.x-well.x,dz=a.z-well.z,t=5.8/(Math.hypot(dx,dz)||1)
+ return {x:well.x+dx*t,z:well.z+dz*t}
 }

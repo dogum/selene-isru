@@ -8,6 +8,8 @@ const output=guideMarkup(campaign)
 const count=[...output.matchAll(/role="tab"/g)].length
 
 assert.ok(count>=10)
+assert.match(output,/Fleet operations.*<\/button>/)
+assert.match(output,/Dispatch convoy/)
 assert.match(output,/Motor pool.*CLV-1/)
 assert.match(output,/O₂ 0%/)
 assert.match(output,/Battery 100%/)

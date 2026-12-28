@@ -1,10 +1,35 @@
-# Selene • Civil Engineering
+# Selene • Fleet Operations
 
-A single-player lunar colony game. Release 1.6.1 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 1.7.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
-From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css and dist/civil.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css and dist/motors.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Fleet Operations · 1.7
+
+Choose **Open colony** or resume after the crew lands. Press **O → Dispatch convoy**. You are following WT-01. Press **C** for the cab and **R** to take the wheel. Drive toward the amber marker on the radar. Brake inside the four guide posts, tap **E** and watch the pump fill the tank. Hand it back with **R** and select **EX-01 → Follow** in Fleet. You can move between machines while the others keep working. Close panels to run the clock.
+
+| Input | At the controls |
+| --- | --- |
+| O | Open the roster, map, orders and service bay |
+| E on foot | Board a nearby stopped surface machine |
+| WASD or arrows, Space | Drive, steer and brake. Driving while watching takes control |
+| E at rest | Start a transfer within 3.6 m of a bay. Hold for continuous work on site machines |
+| C, F | Switch between exterior, cab and tool cameras. Toggle work lights |
+| R | Take controls or return the current job to automation |
+| V, 0 | Exit to the surface where possible, or return to the home view |
+| I | Inspect frame time and draw calls during play |
+
+### Plan a run
+
+- **WT-01.** North holds 1,200 L of heat storage water. Each 400 L delivery adds 9.29 kWh of thermal capacity over a 20 K working range. A 3 kW heater stores available surplus at 96% efficiency. Each load can offset up to 1 kW of heating demand in shadow while stored energy lasts. This closed loop is separate from crew drinking water.
+- **EX-01 and AH-01.** The excavator cuts 400 L passes from the actual terrain into an 8 m³ hopper. The hauler brings up to 2 m³ (3.2 t) into the same stockpile used by Earthworks. Put both on repeat to build a soil reserve. The bin and both vehicles count against the soil balance.
+- **UT-01.** Seal a 1.2 kg ice pallet first to include the service truck. It collects at Hab 01, exchanges at North for four construction kits, then unloads at home. The truck, rovers and Kite share the same export and depot inventories.
+- **Recover a delay.** Check for an empty hopper, a queue or a stopped loader. Service bay can isolate and restore loading or charging. Stopped trucks can be recovered for one kit with their cargo. Use Hold convoy to pause automatic surface runs, then Resume convoy. The 8 kW service charger handles one pack at 90% efficiency and yields to the colony reserve. Vehicle motion uses real seconds at 1×, electrical drive duty uses ten seconds per play second, and grid charging uses the existing 60× plant time. Pack exchange is modeled remotely.
+- **Use the rest of the fleet.** Choose Rovers for CLV-1 or the Cruiser. In Auto freight, send the deployed rover on a whole exchange and use Resume haul after a manual takeover. Assign bores in Dispatch, prepare jobs in Earthworks or Quarry, or link to an ORBIT worker. Grader and crawler jobs use their existing tools. The bank excavator and ice cutter work in place. The mill tipper runs on a 14 m lane. Kite accepts horizontal trim during coast using an 8 m/s allowance, with automatic launch and landing guidance.
+
+The four North machines use simplified contact, slope, load and braking models. The route controller steers around fixed obstructions and nearby traffic. A badly obstructed lane can still need manual recovery. Manual truck shifts restore on hold. Automatic orders, transfers and cargo persist in the original v2 save slots.
 
 ## Civil Engineering · 1.6
 

@@ -74,7 +74,17 @@ Go outside and do a job by hand. Give a machine the same job. Walk back out at s
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 1.6 Civil Engineering
+## Current release • 1.7 Fleet Operations
+
+Open a staffed save or Open colony. Press **O → Dispatch convoy → C** to ride in the tanker. **R** takes or returns the wheel. Drive with WASD, brake with Space and tap E at a bay. Try switching to the excavator while the tanker comes home.
+
+- **Operate or delegate.** Four new surface vehicles share a fleet map, bay queues, repeat orders, hold and resume, pack service, recovery and live instruments. Hand off during travel or a transfer without recreating the payload. Graded roads alter real wheel contact. The new equipment brings the 3D inventory to 41 entries.
+- **Move goods.** Dig the North pit, feed the hopper, tip into Earthworks, bring back finite thermal storage water and exchange a sealed pallet for kits. Watch the heater offset demand in shadow. Check optional goals in Log.
+- **Existing equipment.** Take both crawlers, GR-01, West cut tools, the ice cutter, individual ORBIT links and Kite from the same roster. Both rovers support autonomous depot freight with manual overrides. The survey camera remains an observation view.
+- **Verification.** Build and 40 game suites include 1,444 new rig poses. With uninterrupted test power and one pallet, all four standard route fixtures delivered 1,200 L of soil, 400 L of water and four kits in 165–193 simulation seconds. A separate 300-second colony run with normal power crossed shadow through five reloads and offset 1 kW. A manual-input tanker test drove both legs, transferred twice and handed the next trip to automation, including a loaded takeover. Browser checks covered a pre-fleet four-person colony, South arc, cab instruments, brake takeover and handback.
+- **Limits.** The close-range traffic model does not guarantee clearance through every player layout. Tool strokes and pack exchanges are assisted. Fixed equipment stays anchored, the tipper follows its mill lane and Kite retains vertical guidance. Leave hardware performance, mobile ergonomics and prolonged mixed traffic on the regression list.
+
+## Previous release • 1.6 Civil Engineering
 
 Start a staffed shift. Press **Z → Excavate → Dispatch grader**, then queue **Shield**. Close panels to run the clock. Follow GR-01 and use **C** for the cutter feed. Outside the habitat, **X** scoops or deposits 20 L. The Field Guide includes an Earthworks walkthrough.
 
@@ -173,7 +183,7 @@ Verified in the preview through battery and purifier placement, the descent film
 
 ## Next playable milestone
 
-**1.7 Fleet Operations.** Take a tanker or an articulated hauler down a road you graded. Complete one delivery by hand, then give the same run to a machine. Show payload, stopping distance, battery reserve, congestion and queue position at both ends. Make a blocked loader, an empty charger and a convoy interruption recoverable from the cab or the dispatch desk. Connect excavation and stockpile haulage to the same fleet. Keep the free survey camera distinct from any future physical scout. Repeat on an older colony and measure frame times, shadows, cockpit clearance and touch controls with traffic moving. Keep Phases III and IV on the horizon until Phase II holds up under sustained play.
+**1.8 Lunar Commerce.** Let a colony negotiate contracts against changing demand, local stock and the actual cost of transport. Show why a shipment is worth taking, let the player choose how to deliver it, and settle exactly once across a reload. Keep existing freight useful even without a market order. Test a late delivery, stock depletion, a stalled convoy and recovery through shadow. Keep Phase II the competition target.
 
 ## Continuity
 
