@@ -1,6 +1,6 @@
 # Selene • Civil Engineering
 
-A single-player lunar colony game. Release 1.6.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 1.6.1 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 

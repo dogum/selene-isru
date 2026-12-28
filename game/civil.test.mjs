@@ -135,3 +135,14 @@ for(const type of ['shield','pad','level']){
  enqueue(s.o,'road',{via:0});finish(s)
  assert.equal(placeCheck(s.o,'solar',31,9),'Keep the haul road clear')
 }
+{
+ const s=openColony(),o=s.o
+ enqueue(o,'cut',cut)
+ const c=o.civil
+ c.charge=0;o.policy='shelter';s.battery=s.cap*.52
+ operate(s);assert.equal(c.hold,'Shelter reserve · 85%');assert.equal(c.power,0)
+ o.policy='balanced';o.t=220
+ operate(s);assert.equal(c.hold,'Waiting for sunrise');assert.equal(c.power,0)
+ o.t=12;s.battery=s.cap
+ operate(s);assert.equal(c.hold,'Charging');assert(c.power>0)
+}

@@ -78,6 +78,7 @@ Go outside and do a job by hand. Give a machine the same job. Walk back out at s
 
 Start a staffed shift. Press **Z → Excavate → Dispatch grader**, then queue **Shield**. Close panels to run the clock. Follow GR-01 and use **C** for the cutter feed. Outside the habitat, **X** scoops or deposits 20 L. The Field Guide includes an Earthworks walkthrough.
 
+- **1.6.1 camera and power feedback.** Sample the exterior tracker after the last physics step so the full grader stays in frame on slow 4× runs. Show whether charging is waiting for sunlight, the 85% Shelter reserve or the 25% grid reserve. In a resumed four-person browser shift the South arc comparison returned 46.6 → 41.2 seconds with site obstacles, saving 12%.
 - **Ground and machinery.** A saved surface drives the render mesh, contact heights, rocks, running gear and grading marks. The six-wheel GR-01 has suspension, rotating tools, an opening gate, lunar ejecta, work sound, distance detail and a 3D inventory entry.
 - **Operator decisions.** Reserve soil and kits across four orders. Design a pit, pile, foundation, Kite apron, habitat berm or road. Interrupt and re-survey work without undoing the ground. Finite packs recharge from the industrial bus. Old shifts start with untouched terrain.
 - **Freight.** Choose the route and width. Reposition bends and review the longitudinal profile. Grade high points and compact fill, then switch completed lanes in Orders. Both rovers use the new corridor for depot exchanges. The loaded comparison runs an identical 40 kg Cruiser return in each case.

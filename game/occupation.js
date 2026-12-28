@@ -239,7 +239,10 @@ export function operate(s){
  robotStep(s,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=1.6*(o.bots?.length||2)),record)
  industryStep(s,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=12)&&!o.refuge,record)
  worksStep(o,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=5),record)
- civilStep(o,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=10),record)
+ const graderHold=phase&&o.policy!=='industry'?'Waiting for sunrise':
+  protectedMode&&s.battery<=s.cap*.85?'Shelter reserve · 85%':
+  s.battery<=s.cap*.25&&gen-used<10?'Grid reserve · 25%':''
+ civilStep(o,dt,take,!graderHold,record,graderHold||'Waiting for grid power')
  s.gen=gen;s.draw=used;s.throttle=support
  s.battery=Math.max(0,Math.min(s.cap,s.battery+(gen-used)*dt/60))
  audit(s,dt)

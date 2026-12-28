@@ -1298,5 +1298,5 @@ export function shift(world,cam,audio,api){
   if(startModal&&!s.started){launch();return}
   leaveMenu()
  })
- return {pose,get atTitle(){return startModal},step,update,hud,paint,clear,launch,keydown,write,sync,action,film,get scanning(){return !!scan},get placing(){return !!plan},get locked(){return !!plan||!!film()}}
+ return {pose,get followingGrader(){return civil.following},get atTitle(){return startModal},step,update,hud,paint,clear,launch,keydown,write,sync,action,film,get scanning(){return !!scan},get placing(){return !!plan},get locked(){return !!plan||!!film()}}
 }

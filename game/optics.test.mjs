@@ -101,3 +101,20 @@ eq(pixels(1366,1024,false,2,false),3100000)
 eq(pixelRatio(1920,1080,1,false,2,false),1)
 eq(pixelRatio(1920,1080,1,true,.55,true),.55)
 console.log('Opening camera framing and handoff, reduced motion, orbit damping, two-finger pan, touch cancellation and pixel budgets passed.')
+
+// Accelerated, slow-frame grading pass with a moving target and a turn.
+{
+ const {cam,camera}=rig(1362,936)
+ const grader={x:30,z:8}
+ cam.track(()=>grader,1.06,12.4,.32)
+ for(const [dx,dz] of [[0,0],[7.8,0],[7.8,0],[0,-7.8],[0,-7.8],[-7.8,0]]){
+  grader.x+=dx;grader.z+=dz
+  cam.update(.36)
+  const mid=new T.Vector3(grader.x,1.2,grader.z).project(camera)
+  eq(mid.x,0);eq(mid.y,0)
+  for(const x of [-3,3])for(const y of [0,3])for(const z of [-1.7,1.7]){
+   const v=new T.Vector3(grader.x+x,y,grader.z+z).project(camera)
+   assert(Math.abs(v.x)<.95&&Math.abs(v.y)<.95)
+  }
+ }
+}

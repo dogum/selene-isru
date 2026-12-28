@@ -285,7 +285,7 @@ function complete(o,c,j,record){
   cubic(j.cut||j.fill)+(j.cut?' excavated.':' placed.')
  record(o,label(j)+' complete',message)
 }
-export function civilStep(o,dt,take,enabled,record){
+export function civilStep(o,dt,take,enabled,record,gridHold='Waiting for grid power'){
  const c=o.civil
  if(!c)return
  c.power=0;c.hold=''
@@ -301,7 +301,7 @@ export function civilStep(o,dt,take,enabled,record){
   if(enabled&&request>0)c.power=request*take(request)
   c.kWh+=c.power*dt/60;c.charge+=.92*c.power*dt/60
   if(c.charge>=capacity-1e-7)c.charging=false
-  c.hold=c.power?'Charging':'Waiting for grid power'
+  c.hold=c.power?'Charging':gridHold
   return
  }
  const step=j.steps[j.i],eta=step.duration-j.dt

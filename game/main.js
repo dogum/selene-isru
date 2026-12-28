@@ -295,8 +295,12 @@ async function start(){
   }
   let dt=Math.min(.36,elapsed)
   const presenting=modal.open&&['welcome','dedication'].includes(modal.className)
+  const updateView=!presenting&&!colony.film()&&(!modal.open||age===1)
+  // On a slow frame at 4× the grader can move several metres. Follow its
+  // final pose for this frame, while keeping driver inputs before physics.
+  const followAfterStep=updateView&&colony.followingGrader
   if(presenting)colony.pose(now/1000)
-  else if(!colony.film()&&(!modal.open||age===1))cam.update(check||paused&&cam.mode==='drive'?0:dt,check?(now-check.start)/1000:null)
+  else if(updateView&&!followAfterStep)cam.update(check||paused&&cam.mode==='drive'?0:dt,check?(now-check.start)/1000:null)
   if(!paused&&!modal.open&&!colony.placing&&!document.hidden){
    let s=sim
    time+=elapsed*(s.won&&!s.o||s.lost?1:speed)
@@ -312,6 +316,7 @@ async function start(){
    }
    if(wonAt!==null&&time-wonAt>4.0&&!shown){shown=true;setClean(false);dialog('end')}
   }
+  if(followAfterStep)cam.update(dt)
   colony.update(elapsed,now/1000,paused||modal.open||document.hidden)
   if(!modal.open)colony.sync(now/1000)
   if(now>notice)$('toast').hidden=true

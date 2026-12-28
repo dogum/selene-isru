@@ -67,7 +67,7 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
   return '<h3>GR-01 &nbsp; / &nbsp; '+phase(c)+'</h3>'+
    stat(['Pack',pct(c)],['Bus',c.power.toFixed(1)+' kW'],['Soil bank',cubic(c.stock)])+
    (j?c.jobs.map((a,i)=>pair((i+1)+' &nbsp; '+label(a),i?'Queued':progress(a)+'%')+(i?'':meter(progress(a)))).join('')+
-    '<p class="cv-help">Orders reserve kits and soil. A charging stop or shadow can extend the shift. Close this panel to continue.</p>'+
+    '<p class="cv-help">'+(c.held?'Resume to release the queue.':c.charging&&!c.power?'Check Grid (G). Charging pauses in shadow outside Industry. Shelter keeps 85% in reserve. Below 25%, the charger needs 10 kW of surplus.':'Orders reserve kits and soil. A charging stop or shadow can extend the shift.')+' Close this panel to continue.</p>'+
     row(btn('civil.watch','Follow grader',true),b('pause',c.held?'Resume':'Hold'),b('cancel',confirm?'Confirm cancel':c.jobs.length>1?'Remove last':'Cancel order'))+
     (confirm?'<p class="cv-warning">Started work stays on the ground. Unused kits return for unstarted orders only.</p>':''):
     '<p>'+(r?label(r)+' complete. '+cubic(r.cut)+' cut and '+cubic(r.fill)+' placed.':'Choose a task above to send your first order.')+'</p>'+
@@ -98,7 +98,7 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
   const chart='<div><canvas width="840" height="518" id="cvMap" aria-label="Survey map, north up"></canvas>'+
    pair('<span class="cv-cut">Cut</span> &nbsp; <span class="cv-fill">Fill</span>',status)+
    (road?profile(plan.section)+'<small>Original grade in grey · Proposed grade in blue</small>':
-    '<div class="cv-check">'+(isOrders?'Ground survey':fmt(plan))+'<small>Bank '+cubic(c.stock)+' &nbsp; / &nbsp; '+o.parts+' kits</small></div>')+'</div>'
+    '<div class="cv-check">'+(isOrders?'Ground survey':fmt(plan))+'<small>Bank '+cubic(c.stock)+' &nbsp; / &nbsp; '+o.parts+(o.parts===1?' kit':' kits')+'</small></div>')+'</div>'
   const choices=(key,opts,units)=>row(...opts.map(v=>b(key+'.'+v,v+units,spec[key]===v)))
   const controls=road?row(...alignments.map(([t],i)=>b('via.'+i,t,spec.via===i&&!spec.route)),spec.route?b('reset','Reset'):'')+
     pair('Strip width',row(...[3,4,5].map(v=>b('size.'+v,v*2+' m',spec.size===v)))):
@@ -109,7 +109,7 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
    caption(road?Math.round(distance(plan.track))+' m   /   Depot corridor':level?'Certified utility site':loose?'Loose regolith':mode==='pad'?'Kite   /   launch apron':'Hab 01   /   east face')+
    '<p>'+tips[mode]+'</p>'+controls+pin+
    (j?stat(['Cut',cubic(j.cut)],['Fill',cubic(j.fill)],['Work time',minutes(j.seconds)])+
-    '<small>'+((j.cut+j.fill)*density/1000).toFixed(1)+' t moved · '+cost(j)+' kits · before stops</small>':'')+
+    '<small>'+((j.cut+j.fill)*density/1000).toFixed(1)+' t moved · '+cost(j)+(cost(j)===1?' kit':' kits')+' · before stops</small>':'')+
    (warnings?'<p class="cv-warning">'+warnings+'</p>':'')+
    '<div class="cv-action">'+btn('civil.send',c.jobs.length?'Queue order':'Dispatch grader',true,!!plan.error)+
    (plan.missing>0?b('cut','Get soil'):mode==='pad'&&c.pad?btn('desk.port','Spaceport'):b('orders','Work orders'))+'</div>'+
