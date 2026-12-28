@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {lineAction,worksStep,worksHold,network,reason} from './works.js'
+import {lineAction,worksStep,worksHold,network,reason,monitorWorks} from './works.js'
 import {openColony} from './sandbox.js'
 import {capacityKg,room} from './fleet.js'
 import {operate} from './occupation.js'
@@ -73,3 +73,22 @@ for(const priority of ['shared','shop','frames']){
  assert.equal(o.built+o.line.cut,2)
 }
 console.log('South works · costs, reservations, ice limits, flow, energy, custody, priority, mid-batch restore, UI and servo retrofit passed')
+
+{
+ const o=openColony().o,l=network(o)
+ build(o,'store','belt','cell')
+ o.metal=1
+ assert(lineAction(o,'run'))
+ const step=dt=>worksStep(o,dt,()=>1,true,()=>{})
+ step(6)
+ assert.match(monitorWorks(o,false),/Cut blanks 50%/)
+ step(6);step(25)
+ assert.match(monitorWorks(o,false),/Ingots cut 1 · Servos ready 1/)
+ assert.doesNotMatch(monitorWorks(o,false),/Belt|transferred/)
+ assert.match(monitorWorks(o,true),/Belt deliveries 0/)
+ o.ingots=1
+ step(16)
+ assert.match(monitorWorks(o,true),/In transit 50%/)
+ step(16)
+ assert.match(monitorWorks(o,true),/Belt deliveries 1 · Workshop ingots 1/)
+}

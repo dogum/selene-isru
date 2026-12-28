@@ -60,6 +60,17 @@ export function reason(o){
   !l.motor&&l.priority==='frames'&&o.machine&&o.components<6&&o.metal===1&&nextWork(o)==='split'?'Last ingot held for frames':
   !l.motor?'Waiting for grid power':recipes[l.batch?.id||nextWork(o)][0]
 }
+// A rover or a worker can deliver alloy without using the conveyor.
+export function monitorWorks(o,followingBelt){
+ const l=o.line,pct=part=>Math.floor(100*part.u)+'%'
+ if(followingBelt&&l.belt){
+  const state=!l.rolling?'Belt paused':!l.load?o.metal>=8?'Workshop rack full':'Waiting at West cut':l.beltKW?'In transit':'Waiting for grid power'
+  return state+(l.load?' '+pct(l.load):'')+' · Belt deliveries '+l.moved+' · Workshop ingots '+o.metal
+ }
+ if(!l.cell)return 'Stored ice '+o.raw.toFixed(1)+' kg'+(l.tank?' · Water '+l.water.toFixed(1)+' L':'')
+ const state=l.run?reason(o):l.batch?'Paused':'Idle'
+ return state+(l.batch?' '+pct(l.batch):'')+' · Ingots cut '+l.cut+' · Servos ready '+l.drives
+}
 // Alternate which machine may claim the last ingot in Shared mode.
 export const shopFirst=o=>o.line?.run&&o.line.cell&&nextWork(o)==='split'&&!o.line.batch&&
  (o.line.priority==='shop'||o.line.priority==='shared'&&o.line.turn)

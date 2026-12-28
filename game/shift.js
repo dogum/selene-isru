@@ -1,7 +1,7 @@
 import {tabs,exchangePanel} from './exchange.js'
 import {north,overlook,available,depotState,loadContract,exchange,abandon,manifests,parked} from './depot.js'
 import {depotRig,depotObstacles} from './depot-rig.js'
-import {lineAction,works,worksBodies,reason} from './works.js'
+import {lineAction,works,worksBodies,monitorWorks} from './works.js'
 import {worksRig,beltPose} from './works-rig.js'
 import {authorityAction,powerObstacles} from './authority.js'
 import {authorityRig} from './authority-rig.js'
@@ -977,11 +977,12 @@ export function shift(world,cam,audio,api){
     c.mode==='backup'?'Backup starts below 35% charge.':o.shadow?'Solar covers the habitat load.':'The stack will start at dusk if the habitat needs power.'
    return task('FC-01   /   '+(c.badge?'Colony standard earned':'Surface power'),tip,'night',c.badge&&!c.name?'Name colony':'Night watch','base','Home')
   }
-  if(cam.tracking(lookNorth))return task('North Depot   /   Receiving berth',depotState(o).received+' pallets exchanged · '+o.depot.hauls+' road deliveries · '+o.flights+(o.flights===1?' flight':' flights'),'economy','Contracts','base','Home')
+  if(cam.tracking(lookNorth))return task('North Depot   /   Receiving berth','Pallets exchanged '+depotState(o).received+' · Road deliveries '+o.depot.hauls+' · Flights '+o.flights,'economy','Contracts','base','Home')
   if(cam.tracking(lookGrid))return task('East Ridge   /   '+gridView.name,fixed(o.authority?.homeKW||0)+' kW to home · '+fixed(o.authority?.yardKW||0)+' kW to the skid','economy.power','Power Authority','base','Home')
   if(cam.tracking(lookWorks)||cam.tracking(lookBelt)){
-   const l=o.line
-   return task('South works   /   '+fixed(l.kw)+' kW',(l.cell?reason(o)+' · ':'')+l.moved+' ingots transferred · '+l.drives+' servos ready',l.cell?'economy.shop':'economy.supply',l.cell?'Assembly':'Logistics','base','Home')
+   const l=o.line,belt=cam.tracking(lookBelt),cell=l.cell&&!belt,expand=cell&&l.drives>0&&o.bots.length<4
+   return task((belt?'Alloy conveyor':'South works')+'   /   '+fixed(belt?l.beltKW||0:l.kw)+' kW',monitorWorks(o,belt),
+    cell?'economy.shop':'economy.supply',cell?'Assembly':'Logistics',expand?'desk.crew':'base',expand?'Workers':'Home')
   }
   if(cam.tracking(lookPress)){
    const ready=available(o)>0
