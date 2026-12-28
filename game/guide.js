@@ -2,7 +2,14 @@ import {icon} from './icons.js'
 
 // Keep every control mounted while reading. The simulator owns their handlers,
 // and switching chapters never recreates the benchmark or save buttons.
-function overview(s){
+function overview(s,title=false){
+ if(title)return `<div class="fg-orbit"><div class="fg-kicker">First Lunar Colony</div><h2>Where to begin</h2></div>
+ <p>Start First Light for a guided 20–30 minute campaign. The harvester feeds ice to the oxygen plant. Connect it to the habitat before the crew lands.</p>
+ <h3>Prefer to build freely?</h3>
+ <p>Open colony starts you with two crew, two bores and a working life-support line. Choose Dispatch to give the robots their first jobs or Night watch to keep four people supplied through a shadow.</p>
+ <div class="fg-actions"><button data-do="saves">${icon('log')}Saves</button><button id="restart" hidden>Restart</button><button id="hard">Shadow Run</button></div>
+ <p class="fg-note">Back to title returns to your choice of shift. Campaign and Open colony have separate local saves. Shadow Run is a timed challenge that uses the campaign slot.</p>`
+
  const mode=s.sandbox?'Open colony':s.hard?'Shadow Run':'First Light'
  const percent=(x,y)=>Math.min(100,Math.round(100*x/y))+'%'
  return `<div class="fg-orbit">
@@ -103,6 +110,15 @@ const chapters=[
   <p>Spend two frames and four kits in total for the propellant skid and Kite pad. Turn on Refine. Each flight needs 9 kg of water for propellant and one sealed 1.2 kg ice pallet.</p>
   <h3>Send a flight</h3>
   <p>The cold press and skid share an ice store. Choose Limit to one pallet in Factory to protect fuel supplies. Select incoming cargo from North Depot or set a repeating manifest.</p>`],
+ ['sun','Night watch',`
+  <p>After landing, press <kbd>Y</kbd> or open Grid and choose Night watch. Either start can earn a colony standard. Flight and the five log objectives are optional.</p>
+  <h3>Set up the east yard</h3>
+  <p>Install the propellant skid and FC-01 for a total of two frames and four kits. Select Refine. Use Dispatch → Settlement to build Annex 02 and admit the second watch before the shadow. Close the panel to run time.</p>
+  <h3>Allocate your fuel</h3>
+  <p>Shadow supplies the habitat and radio when sunlight falls short. Backup starts at 35% battery and stops at 55%. The stack delivers up to 6 kW. The refinery pauses during discharge. A full 9 kg batch costs 50 kWh to split and returns 16 kWh. Water fills the connected habitat, then the field store. Overflow is vented.</p>
+  <p>Habitat holds 4.5 kg back from each launch. Kite keeps 9 kg away from the stack. Shared lets either system drain the tanks.</p>
+  <h3>Name your colony</h3>
+  <p>Keep four people supplied for an entire shadow with the relay and water station online, without using an emergency pack. Supply 3 kWh from the stack or hold at least 80% battery the entire time. At sunrise, open Night watch to name the colony. The station keeps running after the dedication.</p>`],
  ['frame','Graphics & credits',`
   <p>Choose a graphics mode for this session. Auto adapts detail to the device.</p>
   <div class="fg-actions" role="group" aria-label="Graphics mode"><button id="auto">Auto</button><button id="full">Full detail</button><button id="lean">Light</button></div>
@@ -113,13 +129,13 @@ const chapters=[
   <p>Three.js · Space Grotesk · Lunar Cruiser II and CLV-1 engineering models · Earth from Apollo 17, NASA · Moon 01 and Moon Rock 05 textures, Poly Haven.</p>`]
 ]
 
-export function guideMarkup(s){
+export function guideMarkup(s,title=false){
  const menu=chapters.map(([symbol,name],i)=>`
   <button role="tab" id="fg-tab-${i}" aria-controls="fg-page-${i}" aria-selected="${!i}" tabindex="${i?-1:0}">${icon(symbol)}${name}</button>`).join('')
  const topics=chapters.map(([,name])=>`<option>${name}</option>`).join('')
  const pages=chapters.map(([,name,body],i)=>`
   <section role="tabpanel" tabindex="0" id="fg-page-${i}" aria-labelledby="fg-tab-${i}" ${i?'hidden':''}>
-   ${i?`<div class="fg-kicker">Section ${String(i+1).padStart(2,'0')} / ${chapters.length}</div><h2>${name}</h2>${body}`:body(s)}
+   ${i?`<div class="fg-kicker">Section ${String(i+1).padStart(2,'0')} / ${chapters.length}</div><h2>${name}</h2>${body}`:body(s,title)}
   </section>`).join('')
  return `<div class="fg-shell">
    <div class="fg-top">

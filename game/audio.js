@@ -93,12 +93,16 @@ export function makeAudio(){
       case 'build':knock(0,.26);puff(0,690,.51,.22,312);puff(.078,3030,.33,.88,850,.08);radio(.424);break;
       case 'start':radio(0);puff(.038,474,.46,.77,1900,.12);knock(.224,.18);break;
       case 'warn':puff(0,612,.86,.32,235,.018,4);puff(.148,521,.67,.42,175,.021,3);break;
+      case 'charter':
+        // Two mechanical detents on the standard, followed by the crew radio opening.
+        knock(0,.16,193);puff(.04,286,.22,.77,1130,.13,2.9)
+        knock(.74,.22,139);puff(.77,1740,.15,.2,460);radio(1.27);break
       case 'win':knock(0,.29,157);puff(.07,452,.59,1.55,2270,.19);puff(.25,2800,.27,1.24,580,.1);radio(.89);break;
       case 'jump':puff(0,714,.35,.33,242);stepTime=t+.55;break;
       case 'land':puff(0,475,.64,.31,185);knock(0,.27);stepTime=t+.3;break;
     }
   }
-  function update({walk,moving,waterPump=0,dig=0,split=0,belt=0,distMine=12,distPlant=12,paused,landing=-1,drive=0,scanning=false}){
+  function update({walk,moving,stackLoad=0,waterPump=0,dig=0,split=0,belt=0,distMine=12,distPlant=12,paused,landing=-1,drive=0,scanning=false}){
     if(!active)return;
     const t=ctx.currentTime;
     const mix=(key,v,hz,q=0)=>{
@@ -117,6 +121,8 @@ export function makeAudio(){
     mix('breath',walk?.011+.076*breath*breath:0,920+breath*285);
     mix('mine',m*(.26+.052*Math.sin(t*25)),142+61*dig);
     mix('motor',m*.062,54+26*dig+Math.sin(t*3));
+    mix('coolant',stackLoad*.087,123+stackLoad*37+Math.sin(t*2)*1.3);
+    mix('recirculation',stackLoad*.149,364+97*stackLoad,2.7);
     mix('filterSkid',waterPump*.093,91+waterPump*17+Math.sin(t*4));
     mix('filterFlow',waterPump*(.12+.03*Math.cos(t*7)),436+64*Math.sin(t*2.6),1.65);
     mix('pump',p*(.157+.029*Math.sin(t*9)),190+122*split);

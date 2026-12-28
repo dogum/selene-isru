@@ -1,3 +1,4 @@
+import {cellPower,dusk,dawn,audit} from './night.js'
 import {criticalKW,work as runCut} from './quarry.js'
 import {direct,logistics,depot,room as freightRoom} from './fleet.js'
 export {transit} from './fleet.js'
@@ -138,6 +139,7 @@ export function certify(s){
 export function rescue(s){
  const o=s.o
  if(!o.emergency)return false
+ if(o.cell?.trial)o.cell.trial.problem||='Emergency pack used'
  o.emergency--;s.battery=Math.min(s.cap,s.battery+5);s.oxygen=Math.min(s.target,s.oxygen+.4);o.water=Math.min(o.waterCap,o.water+1)
  o.stability=Math.min(100,o.stability+28);record(o,'Emergency pack used','Reserve cell, breathing gas and drinking water connected.')
  return true
@@ -155,16 +157,18 @@ export function operate(s){
  const {phase,shade}=windowAt(o.t)
  if(phase!==o.shadow){
   o.shadow=phase
-  if(phase){o.interrupted=false;record(o,'Ridge shadow','Switching to stored power.')}
+  if(phase){o.interrupted=false;dusk(s,windowAt(o.t).duration);record(o,'Ridge shadow','Switching to stored power.')}
   else{
    o.cycles++;if(!o.interrupted)o.fullNights++
    record(o,'Sunrise '+o.cycles,o.interrupted?'Emergency systems used.':'Uninterrupted life support through the shadow.')
+   dawn(o,record)
   }
  }
  s.shade=shade
  let gen=(o.ridgeFeed?1.5*shade:0)+15*(1-shade*.955)+s.deploy*9*(1-shade*.93)
  for(let b of o.buildings)if(b.kind==='solar'&&online(b))gen+=9*(1-shade*(.965-sunlight(b.x)))
  const critical=criticalKW(o),protectedMode=o.policy==='shelter',lean=protectedMode||o.policy==='balanced'&&phase
+ gen+=cellPower(s,dt,gen,critical+(running(o,'relay')?.5:0))
  const pool=gen+Math.min(31,s.battery*60/dt)
  let used=0
  function take(request){if(!request)return 0;let actual=Math.max(0,Math.min(pool-used,request));used+=actual;return actual/request}
@@ -230,4 +234,5 @@ export function operate(s){
  industryStep(s,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=12)&&!o.refuge,record)
  s.gen=gen;s.draw=used;s.throttle=support
  s.battery=Math.max(0,Math.min(s.cap,s.battery+(gen-used)*dt/60))
+ audit(s,dt)
 }

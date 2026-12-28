@@ -1,3 +1,4 @@
+import {stackSite} from './stack.js'
 import {guideMarkup,bindGuide} from './guide.js'
 import {online} from './circuits.js'
 import {shift} from './shift'
@@ -72,10 +73,20 @@ function dialog(type){
  <h2>${s.won?'Welcome home.':'The crew held in orbit.'}</h2>
  <p>${s.won?'The airlock is ready. Your line filled the oxygen bank in <b>'+fmt(s.finish)+'</b>. '+(s.finish<=s.deadline?'The crew can land on schedule.':'The crew will take the next landing window.'):'You filled '+Math.floor(s.oxygen/s.target*100)+'% of the reserve. Charge before the shadow, then sprint when sunlight returns.'}</p>
  <p>${s.processed} loads processed &nbsp; · &nbsp; ${Math.round(s.oxygen*1000)} g O₂ delivered<br>${Math.round(s.battery/s.cap*100)}% battery remaining</p>`:
- guideMarkup(s)
+ guideMarkup(s,colony.atTitle)
  $('panel').innerHTML=end?data+`<div class="row"><button class="primary" id="resume">Explore site</button><button id="restart">Restart</button><button id="hard">${s.hard?'First light':'Shadow run'}</button></div>`:data
  if(!end){
   bindGuide($('panel'))
+  if(colony.atTitle){
+   $('resume').querySelector('span').textContent='Back to title'
+   $('resume').ariaLabel=$('resume').title='Back to title'
+   // Timing tools need a running scene. Keep the selected save untouched
+   // until the player explicitly chooses a start.
+   for(const id of ['live','runbench']){
+    $(id).disabled=true;$(id).title='Start or resume a shift first'
+   }
+   $('live').parentElement.insertAdjacentHTML('beforebegin','<p>Start or resume a shift to measure performance.</p>')
+  }
   $('runbench').onclick=beginBench
   $('live').onclick=()=>{monitor=!monitor;monitorTimes=[];updateAt=0;$('benchmark').hidden=!monitor;modal.close()}
   const opts=['auto','full','lean']
@@ -86,12 +97,20 @@ function dialog(type){
   for(let k of opts){
    reflectMode(k)
    $(k).onclick=()=>{
-    quality=k;adjusted=false;world.economy(k==='lean'?true:null)
+    quality=k;adjusted=false;world.economy(k==='lean'?true:k==='auto'?'auto':null)
     opts.forEach(reflectMode)
    }
   }
  }
- $('restart').onclick=()=>{if(s.sandbox)colony.action('newFree');else if(!s.started||confirm('Restart this shift? The current autosave will be replaced.'))replay(s.hard)};$('hard').onclick=()=>{if(!s.started||confirm('Switch scenarios? Save your shift manually first to keep it.'))replay(!s.hard)};$('resume').onclick=()=>modal.close()
+ $('restart').onclick=()=>{
+  if(colony.atTitle)return colony.action('new')
+  if(s.sandbox)return colony.action('newFree')
+  if(!s.started||confirm('Restart this shift? The current autosave will be replaced.'))replay(s.hard)
+ }
+ $('hard').onclick=()=>{
+  if((!colony.atTitle&&!s.started)||confirm('Switch scenarios? Starting the new scenario will replace the campaign autosave.'))replay(!s.hard)
+ }
+ $('resume').onclick=()=>modal.close()
  cam.locked=true;modal.showModal()
 }
 modal.onclose=()=>{cam.locked=modal.open||colony.locked}
@@ -275,7 +294,9 @@ async function start(){
    }
   }
   let dt=Math.min(.36,elapsed)
-  if(!colony.film()&&(!modal.open||age===1))cam.update(check||paused&&cam.mode==='drive'?0:dt,check?(now-check.start)/1000:null)
+  const presenting=modal.open&&['welcome','dedication'].includes(modal.className)
+  if(presenting)colony.pose(now/1000)
+  else if(!colony.film()&&(!modal.open||age===1))cam.update(check||paused&&cam.mode==='drive'?0:dt,check?(now-check.start)/1000:null)
   if(!paused&&!modal.open&&!colony.placing&&!document.hidden){
    let s=sim
    time+=elapsed*(s.won&&!s.o||s.lost?1:speed)
@@ -283,7 +304,7 @@ async function start(){
    if(s.won)s.hatchAge+=elapsed
    let prior=s.shade
    while(lag>=STEP){if(!s.o)tick(s);if(s.won&&!s.hard)colony.step();lag-=STEP}
-   if(!prior&&s.shade){audio.event('warn');notify('Ridge shadow • Battery supply')}
+   if(!prior&&s.shade){audio.event('warn');notify(s.o?.cell?'Ridge shadow • Night watch':'Ridge shadow • Battery supply')}
    if(prior&&!s.shade)notify('Solar power restored')
    if(!s.o&&(s.won||s.lost)&&wonAt===null){
     wonAt=time;audio.event(s.won?'win':'warn');notify(s.won?'Habitat online':'Window closed')
@@ -300,15 +321,24 @@ async function start(){
    const pump=sim.o.buildings.find(b=>b.kind==='water'&&online(b))
    if(pump)waterPump=sim.o.filterRate/(1+.07*((p.x-pump.x)**2+(p.z-pump.z)**2+p.y**2))
   }
-  audio.update({...sim,waterPump,drive:cam.mode==='drive'?cam.rover.speed:0,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:paused||colony.placing||modal.open&&!colony.scanning,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
-  if(now-lastUi>.09*1000){refresh();lastUi=now}else positionTags()
-  if(age>4&&quality==="auto"&&!adjusted&&sim.started&&!check&&!modal.open&&!paused){
+  const stackLoad=sim.o?.cell?.kw?sim.o.cell.kw/(6*(1+.032*((p.x-stackSite.x)**2+(p.z-stackSite.z)**2+p.y**2))):0
+  audio.update({...sim,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:0,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:paused||colony.placing||modal.open&&!colony.scanning,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
+  if(!modal.open){
+   if(now-lastUi>90){refresh();lastUi=now}else positionTags()
+  }
+  if(age>4&&quality==="auto"&&adjusted!==true&&sim.started&&!check&&!modal.open&&!paused){
    slow=elapsed>.06?slow+1:Math.max(0,slow-1)
-   if(slow>7){world.economy(elapsed>.2);adjusted=true;if(elapsed>.2)notify("Light graphics • Change in help")}
+   if(slow>7){
+    const light=elapsed>.2||adjusted==='scaled'
+    world.economy(light);slow=0;adjusted=light?true:'scaled'
+    if(light)notify('Light graphics • Change in help')
+   }
   }
   let c=world.camera,pose=[c.position.x,c.position.y,c.position.z,c.quaternion.x,c.quaternion.y,c.quaternion.z,c.fov,c.aspect].join()
   let quiet=cam.mode!=='fly'&&!colony.placing&&(!sim.started||paused||sim.lost||!sim.o&&sim.hatchAge>4)
-  if(age===1||!modal.open&&!document.hidden&&(!quiet||pose!==lastPose||now-lastRender>(paused?1500:135))){
+  const presentationDue=presenting&&now-lastRender>=1000/24&&(pose!==lastPose||now-lastRender>1500)
+  const gameDue=!modal.open&&(!quiet||pose!==lastPose||now-lastRender>(paused?1500:135))
+  if(age===1||!document.hidden&&(presentationDue||gameDue)){
     colony.paint(time);world.draw(time,sim,now/1000);lastRender=now;lastPose=pose
   }
   if(age===1){$('loading').style.opacity=0;setTimeout(()=>$('loading').hidden=true,450)}

@@ -2,7 +2,17 @@
 
 First Light runs independently from the trade space simulator. The Pages build serves the game under game/. Saved shifts remain local to each browser origin.
 
-## Current release • 0.9.1 Motor pool
+## Current release • 1.0 First Lunar Colony
+
+- **Choose a shift.** First Light and Open colony share a live title view. Resume shows the latest local autosave alongside the other mode. Log → Saves → Save & exit to title writes to the correct v2 slot. Existing colonies need no reset. The original opening, campaign certification, Shadow Run and five optional milestones remain available.
+- **Night watch (Y).** After landing, install the electrolysis skid and an FC-01 stack, refine field ice and admit the second watch. Choose how to divide the shared gas supply between automatic or manual Kite flights and the grid. The 6 kW stack supports the critical bus in shadow or on low charge. It returns water to the habitat and bulk feed while respecting crawler reservations. No simultaneous refining and discharge. The new stack has a live output meter, terrain-adjusted supports, coolant sound and the 31st inventory exhibit.
+- **Found a colony.** Four crew must ride out a full shadow with the relay and water station online, continuous life support and no emergency pack. Deliver 3 kWh from the stack or hold 80% charge throughout. Both routes need FC-01 installed. A gold standard deploys at sunrise. Open Night watch to name the base, see a dedication over the actual settlement and keep building. The last four crossings and the first successful one persist.
+- **Cameras and accessibility.** The title and dedication respect reduced motion. Drone orbit and zoom ease using elapsed time. Two-finger translation, pinch, input cancellation and stick ownership work independently. Auto uses a smaller initial pixel budget on touch displays. Static terrain skips repeat transform updates.
+- **Checks.** The build, 20 game suites and whitespace checks passed. A 3,600 s four-crew simulation sustained ten clean shadows, eight completed flights and 40 haul deliveries with a 9.55 kWh battery minimum. Tests cover both qualification paths, failed crossings and retries, charge hysteresis, tank reserves, energy and mass conservation, crawler reservations, save continuity, equipment and UI. Two Pages tests and the offline 42-frame proof across 14 camera shots passed.
+- **Play session.** Resumed a prior four-crew 0.9.1 sandbox, installed a stack, enabled refining, set Shelter and observed the 119 s crossing. The stack delivered 8.03 kWh, with 93% minimum battery charge. Named the test colony Meridian, watched the dedication, continued playing, reloaded with 12 hauls and one flight intact, inspected the stack and returned to the title.
+- **Limits.** Fixed east-yard utility links, immediate installation, ideal gas storage and a simplified net efficiency. No transient stack temperature or boiloff. The preview used slow software WebGL. Real GPU and physical mobile performance, every layout and audio mix quality still need hardware testing.
+
+## Previous release • 0.9.1 Motor pool
 
 - **Drive CLV-1.** Open colony or land the crew, then press J at Hab 01. The original polar study supplies the vehicle mesh, seated pilot, suspension and wire wheels. Four-wheel steering, moving arms, terrain contacts, headlights, chase, hood and driver views work with the existing missions. Top speed is 10 km/h. The same field controllers and route clearances serve both vehicles.
 - **Inspect the colony.** The wider Field Guide has eleven topics with keyboard navigation, a compact phone selector, live shift information and persistent inventory access. The 30-model inventory opens directly from Motor pool and links back on the two vehicles.
@@ -67,7 +77,7 @@ Verified in the preview through battery and purifier placement, the descent film
 
 ## Next playable milestone
 
-**1.0 First Lunar Colony.** Unify pacing and onboarding across both starts. Strengthen the opening invitation, accessible controls, long-run resource choices, camera polish and GPU/mobile performance. Build a satisfying colony achievement that keeps the player's base playable. Preserve the five optional objectives and the original First Light.
+**1.1 North Depot.** Turn the off-map destination into a persistent place. Start with one working receiving berth, a bounded stock of outgoing cargo and a return contract that can be fulfilled by flight or surface haul. Keep the current three manifests compatible, retain open play after dedication and measure mobile and GPU frame times before raising the asset budget.
 
 ## Continuity
 

@@ -1,5 +1,6 @@
 // One play second = one process minute. Surface transport uses a separate
 // real-time flight clock, just like walking and crew descent.
+import {flightThreshold} from './night.js'
 import {running} from './circuits.js'
 export const yard={x:55,z:-30,aim:2.95},port={x:58,z:-10,aim:3.85}
 export const manifests={
@@ -38,7 +39,7 @@ export function buildUnit(o,id,west=false){
 }
 export function launch(o,id){
  stocks(o)
- if(!o.pad||!o.refinery||o.flight||o.noLink||!running(o,'relay')||o.fuel<9||available(o)<1||!Object.hasOwn(manifests,id))return false
+ if(!o.pad||!o.refinery||o.flight||o.noLink||!running(o,'relay')||o.fuel<flightThreshold(o)||available(o)<1||!Object.hasOwn(manifests,id))return false
  o.fuel-=9;o.spent+=9;o.exported++
  o.flight={id,t:0};return true
 }
@@ -84,7 +85,7 @@ export function industryStep(s,dt,take,enabled,record){
    record(o,'Assembly ready','One 20 kg structural frame available at the workshop.')
   }
  }
- if(o.refinery&&o.crack&&o.fuel<18&&o.raw>0){
+ if(o.refinery&&o.crack&&!o.cell?.kw&&o.fuel<18&&o.raw>0){
   // 9 kg water per 50 kWh produces a batch of 1 kg H₂ + 8 kg O₂.
   const rate=9/(50*60)
   const kw=Math.min(12,Math.min(18-o.fuel,o.raw)/(dt*rate))

@@ -69,3 +69,8 @@ picker.selectedIndex=3
 picker.onchange()
 check(3)
 console.log('Field guide · campaign and sandbox, controls, tabs, keyboard and touch picker passed')
+
+const title=guideMarkup(campaign,true)
+assert.match(title,/Where to begin/)
+assert.doesNotMatch(title,/Current shift|0 crew/)
+for(const id of ['resume','restart','hard','live','runbench'])assert(title.includes('id="'+id+'"'))

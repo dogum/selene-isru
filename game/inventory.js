@@ -1,3 +1,4 @@
+import {makeStack} from './stack.js'
 import {clvModel} from './clv.js'
 // Surface equipment register. Build isolated exhibits on demand, including
 // equipment that has not yet been placed on the player's shift.
@@ -122,6 +123,9 @@ export function register(world,o){
  row('battery',power,'Storage skid',()=>facility('battery'),'+6 kWh capacity',
   'Store surplus power for shadow crossings. The skid arrives empty. Connect it early enough to charge before the light goes.',
   'dock',built('battery'))
+ row('cell',power,'FC-01 fuel cell',makeStack,'6 kW net',
+  'The stack combines shared hydrogen and oxygen to back up Hab 01. Its condensate tops up drinking water before returning to the ice store. Set tank priority in Night watch.',
+  'refinery',o?.cell?o.cell.kw.toFixed(1)+' kW · '+o.cell.kWh.toFixed(1)+' kWh delivered':'East yard · Night watch',-.47)
  if(world.battery)row('pack',power,'Portable cell',()=>world.battery.clone(),'+3 kWh',
   'Carry the orange battery from the Cruiser to the plant rack on foot. Dock it there to extend the First Light reserve.',
   'oxygen','EVA equipment',.57,true)

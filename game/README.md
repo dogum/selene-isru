@@ -1,10 +1,38 @@
-# Selene • Automation
+# Selene • First Lunar Colony
 
-A single-player lunar colony game. Release 0.9.1 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 1.0.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
-From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css and dist/inventory.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css and dist/welcome.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Running the game
+
+Serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css and dist/welcome.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## First Lunar Colony · 1.0
+
+The opening camera shows the original site. First Light starts the guided campaign. Open colony starts a staffed sandbox. When returning, Resume selects the newest autosave and the other mode remains available. Use Saves to open a checkpoint. During play, Log → Saves → Save & exit to title returns to these choices. Existing campaigns and sandboxes keep their separate v2 slots. A named settlement shows its name on return.
+
+### Night watch
+
+1. In Open colony, press **Y** or choose **Night watch** beside the shadow countdown. The same option unlocks in the campaign once the crew lands. Install the propellant skid and the FC-01 stack for one frame and two kits each. Choose Refine and leave Shadow and Habitat selected. If the starter frames went into a pad, make another in Factory.
+2. Select Crew. Install Annex 02 on either rim for three kits and admit two more people. Close the panel so the transfer can finish. Keep the water station and relay connected. Use the Grid to switch to Shelter if industrial loads are draining storage. View stack follows the machine. K opens its 3D inventory entry under Power.
+3. Bring four crew through one full shadow without a life-support interruption or an emergency pack. Supply at least 3 kWh from the stack **or** keep the connected battery at 80% or more throughout the crossing. The stack must be installed for either route. A failed or partial crossing retries at the next dusk.
+4. At sunrise, open Night watch, give the colony a name and watch its dedication. The standard stays on the stack. Keep playing, review the last four crossings or rename your colony. The five Log objectives and the original campaign certification are separate.
+
+The FC-01 uses the same propellant tanks as Kite. The skid draws up to 12 kW. Splitting 9 kg of field ice takes 50 kWh and yields 1 kg hydrogen and 8 kg oxygen. The stack converts that batch into 16 kWh net and 9 kg of water, a 32% electrical round trip. Its 6 kW rating and rates are gameplay assumptions. The connected habitat gets product water first. Excess goes to the ice store after crawler reservations. The stack vents any further excess. Refining pauses during discharge.
+
+| Setting | Effect |
+| --- | --- |
+| Shadow | Supply the shortfall in habitat and relay power during ridge shadow. |
+| Backup | Start at 35% battery and stop at 55%, including in sunlight. |
+| Off | No discharge. A solar or storage-heavy base can still earn the standard. |
+| Habitat | Keep 4.5 kg of gas on site. Manual and repeating flights require 13.5 kg before launch. |
+| Shared | The first consumer to need gas can drain the tanks. |
+| Kite | Keep 9 kg in reserve for a flight. Only surplus is available to the stack. |
+
+Auto graphics limits initial render resolution on high-density touch displays. Full still uses the higher pixel budget. Two-finger drags pan the drone while pinching changes range. Reduced motion disables title drift and dedication movement.
 
 ## Motor pool and Field Guide · 0.9.1
 

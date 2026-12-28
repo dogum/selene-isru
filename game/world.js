@@ -1,14 +1,21 @@
 import {loadCLV} from './clv.js'
-import {qualitySwitch} from './lean'
+import {qualitySwitch} from './lean.js'
 import * as T from 'three'
-import {makeMiner} from './miner'
-import {makePlant} from './plant'
-import {makeHab} from './hab'
-import {makeBelt,makePipe} from './belt'
-import {makeArray} from './solar'
-import {surface,skies,lighting,bin,expedition,clamp,smooth,random} from './assets'
+import {makeMiner} from './miner.js'
+import {makePlant} from './plant.js'
+import {makeHab} from './hab.js'
+import {makeBelt,makePipe} from './belt.js'
+import {makeArray} from './solar.js'
+import {surface,skies,lighting,bin,expedition,clamp,smooth,random} from './assets.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const V=T.Vector3,PI=Math.PI
+// Preserve full quality on explicitly selected Full. Limit the offscreen
+// buffer in Auto on phones and tablets, where CSS pixels can map to 9+
+// physical pixels each. The menu and labels remain at native resolution.
+export function pixelRatio(w,h,ratio,soft,cap,compact){
+ const budget=soft?1150000:compact?1550000:3100000
+ return Math.min(cap,soft?.87:2,ratio,Math.sqrt(budget/(w*h)))
+}
 function environment(scene,renderer){
  const w=256,h=128,p=new Float32Array(w*h*4)
  for(let i=0;i<w*h;i++){
@@ -73,7 +80,8 @@ function details(scene){
 export async function setup(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.07,1300)
- let soft=/swiftshader|llvmpipe/i.test((()=>{let gl=renderer.getContext(),ex=gl.getExtension('WEBGL_debug_renderer_info');return ex?gl.getParameter(ex.UNMASKED_RENDERER_WEBGL):''})())
+ const software=/swiftshader|llvmpipe/i.test((()=>{let gl=renderer.getContext(),ex=gl.getExtension('WEBGL_debug_renderer_info');return ex?gl.getParameter(ex.UNMASKED_RENDERER_WEBGL):''})())
+ let soft=software
  const loader=new T.TextureLoader()
  const assets=Promise.all([bin('ground.bin'),expedition(),loadCLV(),...['soil.jpg','nor_gl.jpg','diff.jpg','earth.jpg','basalt.jpg','bn.jpg'].map(x=>loader.loadAsync(x))])
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
@@ -111,8 +119,13 @@ export async function setup(canvas){
  rack.position.set(2.33,0,2.45)
  let powerGlow=glow(0,0,0,.67,0x64ffc1)
  scene.add(crew.car,clv,crew.suit,ground)
+ // The surface and its rock patches never move. Skip transform updates
+ // for these static meshes while preserving per-camera visibility tests.
+ ground.updateMatrixWorld(true)
+ ground.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
  crew.suit.traverse(m=>{if(m.isMesh)m.userData.heroDetail=true})
  const objects=[miner,plant,hab,belt,pipe,a1,a2]
+ a1.update(1)
  objects.forEach(({root},i)=>{
   root.position.set([-12,0,12,-8.7,3,-11,2][i],0,i>4?-12:0)
   if(i>4)root.rotation.y=-.27
@@ -142,7 +155,7 @@ export async function setup(canvas){
  let d=new T.Object3D(),seeds=Array.from({length:196},()=>[random(),random(),random(),random()])
  let path
  scene.add(light.target)
- let lastShadow=-2,lastConfig='',lastAnim=-1
+ let lastShadow=-2,lastConfig='',lastDeploy=-1
  function draw(t,s,now){
   const o=s.o
   const film=o&&o.landing>=0&&o.landing<26
@@ -179,7 +192,9 @@ export async function setup(canvas){
   belt.root.scale.x=.001+.999*smooth(s.beltAge/1.2);pipe.root.scale.x=.001+.999*smooth(s.pipeAge/1.2)
   light.intensity=4.75-s.shade*4.48
   scene.environmentIntensity=.46-s.shade*.16
-  belt.update(t,s.belt);pipe.update(t,s.flow);a1.update(1);a2.update(s.deploy)
+  if(s.builtB)belt.update(t,s.belt)
+  if(s.builtP)pipe.update(t,s.flow)
+  if(lastDeploy!==s.deploy){a2.update(s.deploy);lastDeploy=s.deploy}
   crew.animate(t,s.won);beacons[0].visible=!!s.dig&&t%1<.4;beacons[1].visible=!!s.split&&t%.8<.4;beacons[2].visible=s.won
   let n=0
   function ore(x,y,z,k){
@@ -191,26 +206,32 @@ export async function setup(canvas){
   }
   s.cargo.forEach(o=>ore(-8.7+o.x,1.11,0,o.id))
   for(let i=0;i<s.bin;i++)ore(-9.42,1.16+Math.floor(i/2)*.27,-.26+i%2*.54,i)
-  ice.count=n;ice.instanceMatrix.needsUpdate=true
+  ice.visible=n>0;ice.count=n
+  if(n)ice.instanceMatrix.needsUpdate=true
   sky.position.copy(camera.position)
   ground.userData.cull(camera,soft)
   path??=qualitySwitch(scene,ground,renderer)
   path.update();renderer.render(scene,camera)
  }
- let cap=2
- function economy(verySlow){
-  soft=verySlow===true
-  cap=verySlow===null?2:soft?.55:1
+ let cap=2,full=false
+ const coarse=globalThis.matchMedia?.('(pointer: coarse)')
+ function economy(mode){
+  // Auto starts with full materials and can step down to native CSS
+  // resolution, then Light. Only an explicit Full bypasses the touch cap.
+  const auto=mode==='auto',lightweight=mode===true
+  soft=auto?software:lightweight
+  full=mode===null
+  cap=full||auto?2:lightweight?.55:1
   path??=qualitySwitch(scene,ground,renderer)
-  path.apply(soft)
+  path.apply(lightweight)
   resize()
  }
  function resize(){
-  let w=innerWidth,h=innerHeight
+  const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
   camera.aspect=w/h;camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(cap,soft?.87:2,devicePixelRatio,Math.sqrt((soft?1150000:3100000)/(w*h))))
-  renderer.setSize(w,h,false)
+  const ratio=pixelRatio(w,h,devicePixelRatio,soft,cap,!full&&coarse?.matches)
+  renderer.setDrawingBufferSize(w,h,ratio)
  }
  resize();window.addEventListener('resize',resize)
- return {scene,camera,height,draw,economy,soft,objects,crew,clv,renderer,battery}
+ return {scene,camera,height,draw,economy,get soft(){return soft},objects,crew,clv,renderer,battery}
 }
