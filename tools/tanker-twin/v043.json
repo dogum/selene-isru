@@ -1,0 +1,28 @@
+{
+  "commit": "95f893693d43dfab3161fd88e1a6573b8bc18fb2",
+  "parameter": {
+    "etaDrive": 0.6,
+    "Tpsr": 40,
+    "tankerWaterKg": 800,
+    "dTankerRouteKm": 5.2,
+    "hTankerClimbM": 550,
+    "vTankerMps": 0.27,
+    "tTankerRechargeH": 10,
+    "eTankerWhPerKgKm": 0.085,
+    "tankerPayloadRatio": 1.5,
+    "PTankerW": 365
+  },
+  "physical": {
+    "gL": 1.62,
+    "rhoStore_waterIce": 917,
+    "densityAluminumKgPerM3": 2700,
+    "fTankerMargin": 0.38,
+    "tTankerWallM": 0.003,
+    "fTankerUllage": 0.5,
+    "SETankerBatteryWhPerKg": 140,
+    "DoDTankerBattery": 0.8,
+    "dHfusIce": 333600,
+    "cIceMean": 1300,
+    "TiceMelt": 273.15
+  }
+}

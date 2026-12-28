@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SELENE / Ridge tanker lab</title>
+<style>
+*{box-sizing:border-box}
+body{background:#090f17;color:#edf1f7;font:14px system-ui,sans-serif;margin:0;--amber:#ffca79;--ice:#8fded6;--muted:#a0b1c4;--line:#283340;font-variant-numeric:tabular-nums}
+main{max-width:1470px;margin:auto;padding:0 3.2vw 36px}
+header,.row,nav,.bar,.play{display:flex;align-items:center;gap:12px}
+header{height:70px;justify-content:space-between;border-bottom:1px solid var(--line)}
+.logo{font-weight:800;letter-spacing:3px;font-size:16px;display:flex;align-items:center;gap:13px}
+.moon{width:29px;height:29px;border-radius:50%;background:radial-gradient(circle at 69% 35%,#121d2a 0 49%,#e2eaf4 51%);border:1px solid #8c9aad;transform:rotate(15deg)}
+small,.mono,label,h4{font:11px ui-monospace,monospace;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+h1{font-size:clamp(27px,3vw,39px);letter-spacing:-1.5px;font-weight:580;margin:21px 0 3px}
+p{color:#b3c0ce;line-height:1.55;margin:4px 0 14px}
+nav>div{display:grid;gap:7px}h2{font-size:17px;font-weight:550;margin:0}
+nav{display:grid;grid-template-columns:1.5fr 1fr 1.2fr 1.3fr;margin:18px 0}
+label{display:grid;gap:7px}
+select,button{appearance:none;border:1px solid #364353;background:#15202c;color:#edf3f7;border-radius:7px;padding:9px 13px;font:500 14px system-ui;cursor:pointer;min-width:0}
+select{background:#15202c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1L6 6L11 1' stroke='%23a6b9c9' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:30px;width:100%}
+button:hover,select:hover{border-color:#8da5b7}
+button.on,.primary{background:var(--amber);color:#141b23;border-color:var(--amber)}
+.fleet{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.fleet button{padding:9px 0}
+.grid{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(310px,1fr);gap:16px}
+section,aside,details{background:#101924;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+.view{position:relative}
+#world{width:100%;height:clamp(350px,32vw,495px);display:block;cursor:grab;touch-action:none}
+.overlay{position:absolute;top:15px;left:16px;right:16px;display:flex;align-items:start;justify-content:space-between;pointer-events:none}
+.overlay button{pointer-events:auto;background:#101927e6;padding:7px 11px;font-size:12px}
+#tag,.badge{font:11px monospace;letter-spacing:.6px;background:#101927df;padding:8px 10px;border-radius:5px;color:var(--ice)}
+#block{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);background:#1b1514eb;border:1px solid var(--amber);padding:14px;color:var(--amber);border-radius:8px;font-weight:600;text-align:center}
+.caption{position:absolute;bottom:12px;left:16px;right:16px;font-size:11px;text-shadow:0 1px 3px black;pointer-events:none}
+.play{padding:14px 16px;gap:11px}
+.play button,.play select{padding:7px 10px;font-size:12px}
+.play select{width:83px;flex:none;background-image:none}
+#play{width:65px;flex:none}
+#clock{font:13px monospace;white-space:nowrap}
+input{width:100%;min-width:15px;accent-color:var(--amber);cursor:pointer}
+#live{display:grid;grid-template-columns:1.3fr repeat(3,1fr);border-top:1px solid var(--line);padding:14px 16px;gap:10px;align-items:center}
+#live b{font-weight:500;font-size:16px;display:block;margin-top:4px}
+aside,.panel,details{padding:19px}
+.row{justify-content:space-between;flex-wrap:wrap}
+.big{font-size:40px;letter-spacing:-1.8px;margin:10px 0 0;font-weight:520}
+.big span{color:var(--muted);font-size:16px;letter-spacing:0}
+.amber{color:var(--amber)}.ice{color:var(--ice)}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+#chart{display:grid;gap:4px;margin:10px 0}
+.bar{background:none;border:1px solid transparent;padding:5px 7px;gap:10px;font:13px monospace}
+.bar.selected{background:#1c2834;border-color:#3b4857}
+.bar strong{font-weight:500;min-width:48px;text-align:right}
+.track{background:#273341;flex:1;height:9px;border-radius:3px;position:relative}
+.track i{display:block;background:#71969e;height:100%;border-radius:3px}
+.track:after{content:'';position:absolute;right:2%;top:-3px;bottom:-3px;width:1px;background:#e7eef6}
+.selected i{background:var(--amber)}
+.call{border-left:2px solid var(--ice);padding:6px 0 6px 12px;margin-top:12px;color:#cfdbe6;font-size:13px;line-height:1.5}
+#notes{margin-top:12px;font-size:12px;margin-bottom:0}
+.lower{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#profile{width:100%;height:113px;margin:10px 0 2px;display:block}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{text-align:right;border-bottom:1px solid var(--line);padding:9px 0}
+td:first-child,th:first-child{text-align:left;color:var(--muted);font-weight:400}
+th{font-weight:500}
+#roster tr{cursor:pointer}
+#roster tr:hover{color:var(--amber)}
+details{margin-top:16px}summary{cursor:pointer}details p{font-size:13px;max-width:100ch;margin-top:14px}
+#source{font-size:12px;margin:9px 0}
+#evidence{color:var(--ice)}
+@media(max-width:950px){.grid,.lower{grid-template-columns:1fr}#world{height:44vw;min-height:290px}nav{grid-template-columns:1fr 1fr}main{padding:0 15px 30px}}
+@media(max-width:560px){header{height:57px}.logo{font-size:13px}.logo small,.caption span{display:none}nav{gap:12px 8px}nav select{font-size:12px;padding-left:7px}.fleet button{padding:7px 0}#world{height:250px;min-height:0}.play{gap:6px;padding:10px 8px}.play select{width:65px}#clock{font-size:11px}#live{grid-template-columns:1fr 1fr}.overlay{left:7px;right:7px;top:7px}.overlay button,#tag{font-size:10px;padding:6px}.panel{padding:13px}small,label{font-size:10px}.row{gap:6px}#download{font-size:12px;padding:7px}.caption{font-size:10px}td,th{font-size:12px}}
+</style>
+<main>
+<header><div class="logo"><i class="moon"></i> SELENE <small>/ ISRU &nbsp; • &nbsp; v0.43 study</small></div><button id="download">Export case ↓</button></header>
+<h1>Ridge tanker fleet</h1><p>Explore water delivery from a shadowed mine to a sunlit processing plant.</p>
+<nav>
+<label>Road profile<select id="route"><option value="rolling">Rolling ascent</option><option value="uniform">Uniform grade</option><option value="scarp">Steep scarp</option><option value="connecting">Connecting Ridge</option></select></label>
+<label>Water · kg/day<select id="rate"></select></label>
+<label>Operating case<select id="mode"></select></label>
+<div><small>Tankers</small><div class="fleet" id="fleet"></div></div>
+</nav>
+<div class="grid">
+<section>
+<div class="view"><canvas id="world" aria-label="Orbitable 3D tanker replay"></canvas>
+<div class="overlay"><span id="tag"></span><div><button id="focus">Follow T01</button> <button id="home">Reset view</button></div></div>
+<div id="block" hidden></div>
+<div class="caption">Illustrative 3D · exaggerated scale <span> &nbsp; / &nbsp; Drag to orbit &nbsp; / &nbsp; Scroll to zoom</span></div></div>
+<div class="play"><button class="primary" id="play">Play</button><span id="clock"></span><input aria-label="Replay hour" id="time" type="range" min="0" step=".001"><select aria-label="Replay speed" id="speed"><option value=".1">0.1 h/s</option><option value="1" selected>1 h/s</option><option value="6">6 h/s</option><option value="24">24 h/s</option></select></div>
+<div id="live"></div>
+</section>
+<aside>
+<div class="row"><h2>Ridge deliveries</h2><small>365 days</small></div>
+<div class="big" id="through"></div><div id="compare"></div>
+<hr>
+<div class="row"><h2>Fleet sizing</h2><small>98% target</small></div>
+<div id="chart"></div>
+<div id="call" class="call"></div>
+<p id="notes"></p>
+</aside>
+</div>
+<div class="lower">
+<section class="panel"><div class="row"><h2>Road elevation</h2><small id="evidence"></small></div>
+<canvas id="profile"></canvas><div class="row" id="roadstats"></div><p id="source"></p></section>
+<section class="panel"><div class="row"><h2>Vehicle telemetry</h2><small>Choose a unit</small></div>
+<table><thead><tr><th>Unit</th><th>Activity</th><th>Water</th><th>Charge</th></tr></thead><tbody id="roster"></tbody></table>
+<p class="ice" id="force" style="margin:12px 0 0;font-size:13px"></p><p style="margin:8px 0 0;font-size:12px" id="traceNote"></p></section>
+<section class="panel"><h2>Engineering comparison</h2><table id="engineering"></table></section>
+<section class="panel"><h2>Operating ledger</h2><table id="ledger"></table></section>
+</div>
+<details><summary>Assumptions, evidence and replay timing</summary>
+<p>The first 144 hours of dispatch (720 hours at 67.26 kg/day) replay from empty, fully charged tankers. The annual results start after 30 days of warm-up. A batch counts at the end of thaw, so opening inventory can lift the measured rate slightly above the feed. Choose the smallest fleet delivering at least 98% of feed among one to six units. The bars use the selected case and one seed.</p>
+<p>One direct filler and one independent mine charger operate first come, first served. Each ridge dock thaws 800 kg in 10 h and charges concurrently. Repair cases assume a 15% chance per return of 30–90 hours offline, seed 43. Parked units draw 365 W each from shore. Motion adds 35 W. Both plugs draw 350 W at 90% efficiency unless specified. No regenerative braking. The available friction coefficient is 0.42 and slip rises linearly to 13% at the traction limit. These are exploratory choices.</p>
+<p>The baseline reproduces the tanker functions at Selene commit 95f89369. The operational pack includes the change in platform and margin mass. Connecting Ridge uses a separate, shorter design distance and a correspondingly smaller pack. The original battery holds one ideal loaded climb at 80% usable depth. Departure is blocked if either leg violates reserve or force limits. Power shown here covers tanker service only. The road drawing, solar exposure, buildings, off-road ground and vehicle dimensions are schematic. The profile plot uses model distances and heights. This study makes no claim of route feasibility or hardware validation.</p>
+</details>
+</main>
+<script>
+'use strict';
+const db=/*DATA*/;
+const $=id=>document.getElementById(id);
+const fmt=(n,d=1)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+let k,mode,rate,n=3,unit=0,time=22,playing=false,traces,l,a,s,heights,heightFactor,limit;
+
+/*SCENE*/
+function state(rows){
+  let r=rows.find(x=>time<x[1])||rows.at(-1),[t,u,phase,m,b,e,h]=r;
+  let portion=sat((time-t)/(u-t)),moving=['Up','Down'].includes(phase);
+  let f=phase.includes('Thaw')||phase==='Ridge queue'||(phase==='Charge'&&m===0&&rows.indexOf(r)>0&&rows[rows.indexOf(r)-1][2].includes('Thaw'))?1:0;
+  let energy=e+(h-e)*portion,slip=0,grade=0,force=0;
+  if(moving){
+    let dt=time-t,dist=0;energy=e;
+    for(let x of l[phase.toLowerCase()].segments){
+      let q=sat(dt/x.hours);dist+=x.m*q;energy-=x.wh*q;dt-=x.hours;
+      slip=x.slip;grade=x.grade;force=x.forceN;
+      if(dt<=0)break;
+    }
+    f=sat(dist/lengthM());if(phase==='Down')f=1-f;
+  }
+  return {phase,moving,f,energy,kg:b<m?m:m+(b-m)*portion,slip,grade,force};
+}
+function lengthM(){return db.routes[k].reduce((v,x)=>v+x[0],0)}
+function plot(){
+  let c=$('profile'),w=c.clientWidth,h=c.clientHeight,g=c.getContext('2d');
+  c.width=w*dpr;c.height=h*dpr;g.scale(dpr,dpr);
+  let min=Math.min(...heights),max=Math.max(...heights),x=v=>40+v*(w-51),y=v=>h-10-(h-20)*(v-min)/(max-min);
+  g.font='10px monospace';
+  for(let i=0;i<3;i++){
+    let z=min+(max-min)*i/2;g.fillStyle='#91a5bc';g.fillText(fmt(z,0)+' m',1,y(z)+3);
+    g.fillStyle='#293544';g.fillRect(x(0),y(z),w-51,1)
+  }
+  let dist=0,L=lengthM();g.beginPath();g.moveTo(x(0),y(0));
+  for(let [j,[len]] of db.routes[k].entries()){dist+=len;g.lineTo(x(dist/L),y(heights[j+1]))}
+  g.strokeStyle='#89ddd4';g.lineWidth=2;g.stroke();g.lineTo(x(1),h-5);g.lineTo(x(0),h-5);g.fillStyle='#89ddd417';g.fill();
+  let target=units[unit].f*L,z=0;
+  for(let [len,dz] of db.routes[k]){z+=dz*sat(target/len);target-=len}
+  g.fillStyle='#ffca79';g.beginPath();g.arc(x(units[unit].f),y(z),5,0,2*pi);g.fill();
+}
+function draw(){
+  render();plot();
+  let u=units[unit];
+  $('time').value=time;$('clock').textContent=fmt(time,2)+' h';
+  $('focus').textContent=focus?'Overview':'Follow T0'+(unit+1);
+  $('live').innerHTML=[['T0'+(unit+1),u.phase],['Battery',fmt(100*u.energy/l.capWh)+'%'],['Grade',u.moving?fmt(100*u.grade)+'%':'Parked'],['Slip',u.moving?fmt(u.slip*100)+'%':'—']].map(([key,val])=>'<div><small>'+key+'</small><b>'+val+'</b></div>').join('');
+  $('force').textContent=u.moving?'T0'+(unit+1)+' · wheel force '+fmt(u.force,0)+' N · '+fmt(u.energy,0)+' Wh remaining':'T0'+(unit+1)+' · '+fmt(u.energy,0)+' Wh remaining';
+  $('roster').innerHTML=units.map((v,i)=>'<tr data-unit="'+i+'" class="'+(i===unit?'amber':'')+'"><td>T0'+(i+1)+'</td><td>'+v.phase+'</td><td>'+fmt(v.kg,0)+' kg</td><td>'+fmt(100*v.energy/l.capWh)+'%</td></tr>').join('');
+}
+function table(id,rows){
+  $(id).innerHTML=rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+}
+function loadCase(reset=true){
+  k=$('route').value;mode=$('mode').value;rate=+$('rate').value;
+  let o=db.options[mode], runs=i=>db.runs[[k,mode,rate,i].join('/')];
+  l=db.travel[k+'/'+mode];a=db.baseline[k+'/'+rate];[s,traces]=runs(n);
+  limit=rate<100?720:144;$('time').max=limit;
+  if(reset){unit=0;time=a.fillHours+(l.up?.hours||0)*.5;focus=false;zoom=1}
+  time=Math.min(limit,time);
+  heights=[0];for(let [,z] of db.routes[k])heights.push(heights.at(-1)+z);
+  heightFactor=10/heights.at(-1);
+  $('tag').textContent=k==='connecting'?'LOLA · TRANSECT':'SYNTHETIC · 5.2 KM';
+  $('block').hidden=!l.block;$('block').textContent='Dispatch held · '+l.block;
+  $('through').innerHTML=fmt(s.kgDay)+' <span>kg/day</span>';
+  $('compare').innerHTML='<span class="ice">'+fmt(100*s.kgDay/rate)+'% of feed</span> &nbsp; · &nbsp; '+s.trips+' unloads';
+  let best=0;
+  $('chart').innerHTML=Array.from({length:6},(_,j)=>{
+    let i=j+1,value=runs(i)[0].kgDay;
+    if(!best&&value>=.98*rate)best=i;
+    return '<button data-n="'+i+'" class="bar '+(n===i?'selected':'')+'">'+i+'<div class="track"><i style="width:'+sat(value/rate*100,0,100)+'%"></i></div><strong>'+fmt(value)+'</strong></button>';
+  }).join('');
+  $('call').textContent=l.block?'More vehicles cannot resolve this dispatch limit.':(best?'At least '+best+' tanker'+(best>1?'s':'')+' for '+fmt(.98*rate,1)+' kg/day.':'No fleet through six reaches the target. Ridge capacity is '+fmt(o.docks*19200/Math.max(10,l.up.wh/o.ridge_w/o.eta),0)+' kg/day.')+' The v0.43 estimate is '+a.count+'.';
+  $('notes').textContent=o.pack+'× pack · '+o.ridge_w+' W per ridge plug · '+o.docks+' dock'+(o.docks>1?'s':'')+'. '+(o.failure?'15% repair chance per return, 30–90 h offline. Seed 43.':'No unscheduled repairs.');
+  $('fleet').innerHTML=Array.from({length:6},(_,i)=>'<button data-n="'+(i+1)+'" class="'+(n===i+1?'on':'')+'">'+(i+1)+'</button>').join('');
+  $('traceNote').textContent='Replay from cold start · '+limit+' h. Annual totals exclude the first 30 days.';
+  $('evidence').textContent=k==='connecting'?'Terrain sample':'Synthetic';
+  $('roadstats').innerHTML=[fmt(lengthM(),1)+' m road','+'+fmt(heights.at(-1),2)+' m net',fmt(Math.max(...db.routes[k].map(([d,h])=>100*Math.abs(h)/Math.sqrt(d*d-h*h))))+'% peak grade'].map(t=>'<span>'+t+'</span>').join('');
+  $('source').textContent=k==='connecting'?'LOLA-derived center row, 49 points over 240 horizontal meters. Hypothetical endpoints. This short transect cannot establish the full route.':'Constructed elevation profile using the study distance and net climb. Local grades and bends are assumed.';
+  let val=(x,unit='',d=1)=>x==null?'—':fmt(x,d)+unit;
+  table('engineering',[['Per tanker','v0.43','Operating'],['Dry mass',val(a.tanker.massKg,' kg'),val(l.dryKg,' kg')],['Usable energy',val(a.tanker.climbWh,' Wh',0),val(l.capWh*.8,' Wh',0)],['Loaded energy',val(a.tanker.climbWh,' Wh',0),val(l.up?.wh,' Wh',0)],['Return energy',val(a.tanker.descentWh,' Wh',0),val(l.down?.wh,' Wh',0)],['Up / down',fmt(a.driveHours,2)+' h each',l.down?fmt(l.up.hours,2)+' / '+fmt(l.down.hours,2)+' h':'—'],['Fleet haul load',val(a.haulPowerW/1000,' kW',2),val(s.haulGridWh/8760000,' kW',2)]]);
+  table('ledger',[['Fill time per load',fmt(a.fillHours,2)+' h'],['Thaw dock utilization',fmt(s.dockH/87.6/o.docks)+'%'],['Ridge queue per unload',s.trips?fmt(s.ridgeQueueH/s.trips,2)+' h':'—'],['Unavailable for repair',fmt(s.repairH/24)+' vehicle-days'],['Uncaptured feed',fmt(s.curtailedKg/1000,2)+' t'],['Grid energy for charging',fmt((s.mineGridWh+s.ridgeGridWh)/1000)+' kWh'],['Opening → closing water',fmt(s.startKg,0)+' → '+fmt(s.endKg,0)+' kg']]);
+  dirty=true;draw();
+}
+$('rate').innerHTML=db.rates.map(v=>'<option>'+v+'</option>').join('');$('rate').value=1000;
+$('mode').innerHTML=Object.keys(db.options).map(v=>'<option>'+v+'</option>').join('');$('mode').value='Repairs';
+for(let id of ['mode','rate','route'])$(id).onchange=()=>loadCase();
+$('chart').onclick=$('fleet').onclick=e=>{let b=e.target.closest('[data-n]');if(b){n=+b.dataset.n;unit=Math.min(n-1,unit);loadCase(false)}};
+$('roster').onpointerdown=e=>{let tr=e.target.closest('tr');if(tr){unit=+tr.dataset.unit;draw()}};
+$('time').oninput=e=>{time=+e.target.value;draw()};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play'};
+$('focus').onclick=()=>{focus=!focus;zoom=1;dirty=true;draw()};
+$('home').onclick=()=>{focus=false;yaw=-.27;pitch=.53;zoom=1;dirty=true;draw()};
+$('download').onclick=()=>{
+  let el=document.createElement('a');el.download='tanker-'+k+'-'+rate+'-'+n+'.json';
+  el.href=URL.createObjectURL(new Blob([JSON.stringify({route:k,segments:db.routes[k],mode,ops:db.options[mode],rate,fleet:n,warm:30,days:365,aggregate:a,legs:l,summary:s,trace:traces},null,2)]));
+  el.click();setTimeout(()=>URL.revokeObjectURL(el.href),1000);
+};
+resize();loadCase();
+let last=0;
+function tick(t){
+  if(t-last>33){if(playing){time=(time+Math.min(.2,(t-last)/1000)*Number($('speed').value))%limit;draw()}last=t}
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</html>
