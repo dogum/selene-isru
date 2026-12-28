@@ -1,11 +1,11 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {bots,capacity,dock} from './robots.js'
+import {bots,capacity,dock,extension,serviceTime} from './robots.js'
 
 const {PI,sin,cos,atan2,acos,min,max,hypot}=Math,Q=PI/2
 const snow=0xedece6,grey=0xb8bcbf,steel=0x88939c,iron=0x4c535d,seal=0x222833,rubber=0x10151b
-const amber=0xf4881b,ice=0x41b8c7
+const amber=0xf4881b,ice=0x41b8c7,accents=[amber,ice,0xc45745,0x8bac68]
 const limb=(p,x=0,y=0,z=0)=>{
  const g=new T.Group()
  p.add(g);g.position.set(x,y,z)
@@ -52,7 +52,7 @@ function lamp(p,x,y,z,w,h,d,color){
  return m
 }
 function numeral(box,p,num,x,y,z){
- const rows=['abcdef','bc','abged'][num]
+ const rows=['abcdef','bc','abged','abcdg','fgbc'][num]
  for(const k of rows){
   const mid='adg'.includes(k),dx=mid?0:'bc'.includes(k)?.009:-.009
   const dy=mid?(k==='g'?0:k==='a'?.017:-.017):'fb'.includes(k)?.0085:-.0085
@@ -60,7 +60,7 @@ function numeral(box,p,num,x,y,z){
  }
 }
 export function makeDroid(index=0){
- const {box,pin,joint,finish}=tooling(),accent=index?ice:amber
+ const {box,pin,joint,finish}=tooling(),accent=accents[index]
  const root=new T.Group(),hips=limb(root),body=limb(hips,0,.105),head=limb(body,0,.496)
  root.name='ORBIT-0'+(index+1)
  // Floating waist and a ribbed, pressure-free midsection.
@@ -189,7 +189,9 @@ export function makeDroid(index=0){
   head.rotation.x=.08+.19*work+(b.kw?.135:0)
   head.rotation.y=.22*sin(t*.54+index*3.12)*(1-walking)-body.rotation.y
   alloy.visible=b.carry==='20 kg ingot';cargo.visible=laden&&!alloy.visible
-  eye.material.color.set(b.kw?0x86ffc1:0xb1faff)
+  // Lock joints during service. A dim amber visor signals a power hold.
+  if(b.service){head.rotation.y=0;head.rotation.x=.32;body.rotation.x=.07}
+  eye.material.color.set(b.service?b.kw?0xffb846:0x764728:b.dust>=1?0xff7744:b.kw?0x86ffc1:0xb1faff)
   for(const l of legs){
    const dx=level-l.y,knee=acos(min(1,hypot(dx,l.z)/.848)),hip=-atan2(l.z,dx)-knee
    l.thigh.rotation.x=hip;l.shin.rotation.x=2*knee
@@ -205,9 +207,9 @@ export function makeDroid(index=0){
  return {root,pose}
 }
 
-export function makeDock(){
- const root=new T.Group(),{box,pin,finish}=tooling(),lights=[]
- root.name='ORBIT · dual charging rack'
+export function makeDock(first=0,ground=null){
+ const root=new T.Group(),{box,pin,finish}=tooling(),lights=[],tools=[]
+ root.name='ORBIT · dual charging rack '+(first?'B':'A')
  box(root,iron,0,.024,0,2.56,.167,1.38,.034)
  box(root,grey,0,.094,0,2.47,.052,1.35,.015)
  box(root,seal,0,1.113,-.536,2.44,1.779,.23,.065)
@@ -222,6 +224,38 @@ export function makeDock(){
  }
  for(let s of [-1,1]){
   const x=s*.6
+  if(ground){
+   // Keep the rack level. Screw jacks settle into the
+   // surveyed slope, with independent grated approach ramps on the front.
+   for(const z of [-.52,.52])for(const u of [-.48,.48]){
+    const a=x+u,y=ground(a,z)
+    pin(root,iron,a,y-.012,z,.14,.08)
+    pin(root,steel,a,y/2,z,.054,-y)
+    pin(root,seal,a,-.08,z,.085,.082)
+    pin(root,amber,a,-.051,z,.088,.02)
+   }
+   const end=ground(x,1.47),drop=.14-end,d=hypot(.81,drop),pitch=atan2(drop,.81)
+   for(const u of [-.46,.46])box(root,amber,x+u,.046+end/2,1.065,.046,.048,d,.008,pitch)
+   for(let n=0;n<11;n++){
+    const f=(n+.5)/11
+    box(root,n%3?iron:steel,x,.124-drop*f,.66+f*.81,.9,.033,d/15,0,pitch)
+   }
+  }
+  // Sliding dust extraction carriage. Paired shoes straddle the arm
+  // joints and traverse their rails while the cleaning pump has power.
+  const tool=limb(root,x,1.77,-.17)
+  tool.name='Seal service '+(first+(s<0?1:2))
+  tools.push(tool)
+  box(tool,iron,0,0,-.1,.698,.069,.096,.009)
+  for(let side of [-1,1]){
+   const rail=side*.346
+   pin(tool,steel,rail,0,-.098,.063,.13)
+   pin(tool,seal,rail,0,-.098,.067,.067)
+   box(tool,snow,rail,0,.045,.068,.094,.333,.019)
+   box(tool,amber,rail,0,.151,.074,.101,.046,.008)
+   box(tool,seal,rail,0,.235,.082,.138,.096,.009)
+   for(let n=-1;n<=1;n++)pin(tool,steel,rail,n*.035,.289,.011,.021,0,Q)
+  }
   box(root,rubber,x,.121,.115,.91,.013,1.014)
   for(let u of [-1,1]){
    box(root,amber,x+u*.414,.129,.12,.036,.007,.962)
@@ -241,36 +275,103 @@ export function makeDock(){
   box(root,seal,x,2.03,-.353,.788,.104,.028)
   const bar=lamp(root,x,2.03,-.337,.563,.03,.004,0x91ffdf)
   for(let i=0;i<8;i++)box(root,iron,x-.28+.08*i,2.03,-.332,.009,.041,.005)
-  numeral(box,root,0,x+.311,2.03,-.335);numeral(box,root,s<0?1:2,x+.349,2.03,-.335)
+  numeral(box,root,0,x+.311,2.03,-.335);numeral(box,root,first+(s<0?1:2),x+.349,2.03,-.335)
   lights.push(bar)
  }
  finish()
  function update(b,t){
-  const m=lights[b.id],u=b.wh/capacity
-  m.position.x=(b.id?.6:-.6)-.2815*(1-u)
-  m.scale.x=u
-  m.material.color.set(b.mode==='dock'?b.kw?0xc1ff86:0x83fff4:0xfabb66)
+  const index=b.id%2,m=lights[index],u=b.wh/capacity
+  m.position.x=(index?.6:-.6)-.2815*(1-u)
+  m.scale.x=max(.001,u)
+  m.material.color.set(b.service?0xffba4c:b.dust>=1?0xff7146:b.mode==='dock'?b.kw?0xc1ff86:0x83fff4:0xfabb66)
   if(b.kw)m.material.color.multiplyScalar(.75+.25*sin(5*t))
+  tools[index].position.y=1.77-(b.service?1.49*sin(PI*b.service/serviceTime)**2:0)
  }
  return {root,update}
 }
 
+// At depot distances a worker spans a handful of pixels. Keep load,
+// bearing and gait visible without rendering every joint and fingertip.
+function fieldUnit(index){
+ const near=makeDroid(index),root=new T.LOD(),far=new T.Group()
+ const {box,finish}=tooling(),accent=accents[index],feet=[],arms=[]
+ const torso=limb(far,0,.914),load=limb(torso,0,.15,.33)
+ box(torso,iron,0,.16,0,.29,.37,.22)
+ box(torso,snow,0,.4,0,.38,.24,.241)
+ box(torso,accent,0,.365,.123,.31,.052,.02)
+ box(torso,snow,0,.7,-.015,.21,.219,.2)
+ box(torso,rubber,0,.69,.063,.22,.18,.142)
+ box(torso,grey,0,.37,-.153,.232,.29,.097)
+ box(load,steel,0,0,0,.39,.14,.185)
+ for(const sign of [-1,1]){
+  const leg=limb(torso,sign*.102),arm=limb(torso,sign*.235,.447)
+  box(leg,iron,0,-.45,0,.108,.81,.105)
+  box(leg,snow,0,-.243,.01,.156,.28,.144)
+  box(leg,snow,0,-.56,.01,.128,.25,.123)
+  box(leg,rubber,0,-.863,.04,.136,.086,.24)
+  box(arm,iron,0,-.28,0,.083,.61,.089)
+  box(arm,snow,0,-.13,0,.121,.32,.129)
+  box(arm,accent,0,-.25,0,.126,.048,.136)
+  box(arm,snow,0,-.435,.02,.102,.201,.098)
+  feet.push(leg);arms.push(arm)
+ }
+ finish()
+ root.addLevel(near.root,0)
+ root.addLevel(far,100,.1)
+ far.visible=false
+ function pose(b,floor,t){
+  near.pose(b,floor,t)
+  const phase=(b.walk||0)*2*PI/1.16,swing=b.rolling?.35*sin(phase):0
+  torso.position.y=.914-.032*(b.rolling?cos(phase)**2:0)-.139*sin(PI*(b.work||0)/3.2)
+  feet[0].rotation.x=swing;feet[1].rotation.x=-swing
+  arms[0].rotation.x=b.carry?-.71:-swing
+  arms[1].rotation.x=b.carry?-.71:swing
+  load.visible=!!b.carry;load.scale.y=b.carry==='20 kg ingot'?.73:1.3
+ }
+ return {root,pose}
+}
+
 export function droidRig(scene,height){
- const group=limb(scene),rack=makeDock(),units=[makeDroid(0),makeDroid(1)]
+ const group=limb(scene),racks=[],units=[]
  group.visible=false
- const [x,z]=dock,y=height(x,z)
- group.add(rack.root,...units.map(u=>u.root));rack.root.position.set(x,y,z)
+ // Added rack and articulated meshes are built only when commissioned.
+ // On returning to an earlier save hide those assets for later reuse.
+ function install(i){
+  const [x,z]=i?extension:dock
+  let y=height(x,z)
+  for(const a of [-1.28,0,1.28])for(const b of [-.69,0,.69])y=max(y,height(x+a,z+b))
+  y+=.06
+  const ground=(a,b)=>height(x+a,z+b)-y
+  const rack=makeDock(i*2,ground)
+  rack.root.position.set(x,y,z);group.add(rack.root);racks.push(rack)
+ }
  // Blend from regolith to each raised induction plate on the last stride.
  const floor=(a,b)=>{
   const h=height(a,b)
-  if(Math.abs(x-a)>1.285||Math.abs(z-b)>1.1)return h
-  return h+max(0,min(1,(z+1.09-b)*2.45))*(y+.143-h)
+  for(const rack of racks){
+   const {x,y,z}=rack.root.position
+   if(rack.root.visible&&Math.abs(x-a)<=1.285&&b-z>=-.69&&b-z<=1.47){
+    const end=height(x+(a>x?.6:-.6),z+1.47)
+    return max(h,end+min(1,(z+1.47-b)/.81)*(y+.143-end))
+   }
+  }
+  return h
  }
  return (o,t=o?.t||0)=>{
   group.visible=!!o?.crew
   if(!group.visible)return
-  for(const b of bots(o)){
-   const u=units[b.id]
+  const list=bots(o)
+  while(2*racks.length<list.length)install(racks.length)
+  while(units.length<list.length){
+   const u=fieldUnit(units.length)
+   units.push(u);group.add(u.root)
+  }
+  for(const [i,r] of racks.entries())r.root.visible=2*i<list.length
+  if(list.length===3)racks[1].update({id:3,wh:0},t)
+  for(const [i,u] of units.entries()){
+   const b=list[i],rack=racks[i>>1]
+   u.root.visible=!!b
+   if(!b)continue
    u.root.position.set(b.x,floor(b.x,b.z),b.z)
    u.root.rotation.y=b.yaw
    u.pose(b,floor,t);rack.update(b,t)

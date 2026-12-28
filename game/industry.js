@@ -1,14 +1,11 @@
+import {shopFirst} from './works.js'
 // One play second = one process minute. Surface transport uses a separate
 // real-time flight clock, just like walking and crew descent.
 import {flightThreshold} from './night.js'
 import {running} from './circuits.js'
 export const yard={x:55,z:-30,aim:2.95},port={x:58,z:-10,aim:3.85}
-export const manifests={
- spares:['Maintenance','Four construction kits',4],
- stores:['Life support','Two emergency reserve packs',2],
- feed:['Foundry','Two 20 kg ingots at the workshop',2]
-}
-export const available=o=>o.crates-(o.exported||0)
+import {manifests,available,depotState,resupply,receive,receiver} from './depot.js'
+export {manifests,available}
 export function stocks(o){
  for(const k of ['ingots','metal','components','casting','built','exported','flights','fuel','spent','refined','slag','recut'])o[k]??=0
  return o
@@ -40,19 +37,29 @@ export function buildUnit(o,id,west=false){
 export function launch(o,id){
  stocks(o)
  if(!o.pad||!o.refinery||o.flight||o.noLink||!running(o,'relay')||o.fuel<flightThreshold(o)||available(o)<1||!Object.hasOwn(manifests,id))return false
+ const d=depotState(o)
+ if(!d.stock[id])return false
+ d.stock[id]--
  o.fuel-=9;o.spent+=9;o.exported++
  o.flight={id,t:0};return true
 }
 // Short powered climb and braking burn. Ballistic midcourse at 1.62 m/s².
-// Return is the time reverse. 520 m between pads, no orbital capability.
+// Return is the time reverse. Use the surveyed pad separation for horizontal burns.
+export const span=Math.hypot(receiver.x-port.x,receiver.z-port.z)
 export function trajectory(t){
  const u=Math.min(t,68-t),v=Math.max(0,Math.min(28,u)),r=Math.min(v,28-v)
- const x=v<2?5*v*v:v>26?500+20*(v-26)-5*(v-26)**2:20*(v-1)
+ const x=span*(v<2?v*v/4:v>26?26-(28-v)**2/4:v-1)/26
  const y=r<2?4.86*r*r:19.44+19.44*(r-2)-.81*(r-2)**2
  return {x,y,burn:u<28&&r<2,tilt:(v<14?1:-1)*Math.min(1,r*2,14-r)*.28}
 }
+export function flightPose(t,height){
+ const p=trajectory(t),u=p.x/span
+ const a=height(port.x,port.z)+1.562,b=height(receiver.x,receiver.z)+1.56
+ return {...p,x:port.x+u*(receiver.x-port.x),z:port.z+u*(receiver.z-port.z),y:a+(b-a)*u+p.y}
+}
 export function industryStep(s,dt,take,enabled,record){
  const o=stocks(s.o)
+ resupply(o,dt)
  if(o.rotation>0){
   o.rotation=Math.max(0,o.rotation-dt)
   if(!o.rotation){
@@ -61,22 +68,21 @@ export function industryStep(s,dt,take,enabled,record){
   }
  }
  if(o.flight){
+  if(o.flight.t<34&&o.flight.t+dt>=34)o.depot.received++
   o.flight.t+=dt
   if(o.flight.t>=68-1e-7){
-   const id=o.flight.id,[,item,n]=manifests[id]
-   if(id==='spares')o.parts+=n
-   if(id==='stores')o.emergency+=n
-   if(id==='feed')o.metal+=n
+   const id=o.flight.id,[,item]=manifests[id]
+   receive(o,id)
    o.flight=null;o.flights++;record(o,'Kite • Cargo received',item+'. One 1.2 kg pallet exported.')
   }
  }
- o.fabricatorKW=0;o.refineryKW=0
+ o.fabricatorKW=0;o.refineryKW=o.authority?.yard?(o.authority.yardKW||0):0
  if(!o.flight&&o.repeatFlight&&!o.refuge&&launch(o,o.repeatFlight)){
   record(o,'Kite • Automatic departure',manifests[o.repeatFlight][0]+' manifest dispatched.')
  }
  if(!enabled)return
- if(o.machine&&(o.casting||o.metal)&&o.components<6){
-  if(!o.casting){o.metal--;o.casting=1}
+ if(o.machine&&(o.casting||o.metal&&(!shopFirst(o)||o.metal>1))&&o.components<6){
+  if(!o.casting){o.metal--;o.casting=1;if(o.line)o.line.turn=true}
   const kw=Math.min(8,o.casting*8*30/dt)
   o.fabricatorKW=kw*take(kw)
   o.casting=Math.max(0,o.casting-dt*o.fabricatorKW/(8*30))
@@ -85,7 +91,7 @@ export function industryStep(s,dt,take,enabled,record){
    record(o,'Assembly ready','One 20 kg structural frame available at the workshop.')
   }
  }
- if(o.refinery&&o.crack&&!o.cell?.kw&&o.fuel<18&&o.raw>0){
+ if(o.refinery&&!o.authority?.yard&&o.crack&&!o.cell?.kw&&o.fuel<18&&o.raw>0){
   // 9 kg water per 50 kWh produces a batch of 1 kg H₂ + 8 kg O₂.
   const rate=9/(50*60)
   const kw=Math.min(12,Math.min(18-o.fuel,o.raw)/(dt*rate))

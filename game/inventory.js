@@ -1,3 +1,6 @@
+import {makeDepot} from './depot-rig.js'
+import {makeWorks} from './works-rig.js'
+import {makeSubstation,makeSolarFarm,makeFission} from './authority-rig.js'
 import {makeStack} from './stack.js'
 import {clvModel} from './clv.js'
 // Surface equipment register. Build isolated exhibits on demand, including
@@ -162,6 +165,21 @@ export function register(world,o){
  row('mill',industry,'Regolith mill',()=>quarry(3),'160 kg batch',
   'Choose footings, insulation or alloy. Smelting yields two 20 kg ingots and 120 kg of tailings. Send a worker to collect the metal.',
   'worker',o?.quarry?(o.ingots||0)+' ingots waiting':'West cut')
+ row('north',flight,'North Depot',makeDepot,'Receiving berth',
+  'Swap a sealed ice pallet for supplies. Reserve the same finite rack by rover or Kite. The least stocked rack receives one new bundle every five minutes.',
+  'hopper',o?.depot?o.depot.hauls+' road deliveries':'North ridge',-.34)
+ row('works',industry,'South works',makeWorks,'32.4 kg total storage',
+  'The warehouse doubles cold storage. Add a water main, a powered conveyor and a machining cell. Turn alloy into servo kits for the conveyor or the next ORBIT worker.',
+  'mill',o?.line?.store?o.line.drives+' spare servos':'South yard',-.2)
+ row('east',power,'East substation',makeSubstation,'8 kWh',
+  'Protect the ridge reserve and choose which load gets power first. The dedicated fuel feeder supplies electrolysis independently of the base grid.',
+  'farm',o?.authority?.hub?o.authority.bank.toFixed(1)+' kWh stored':'East Ridge')
+ row('farm',power,'Ridge solar farm',makeSolarFarm,'16 kW peak',
+  'Collect sunlight from the high ridge. The array keeps one fifth of its output in deep shadow. Check your substation before connecting a second source.',
+  'east',o?.authority?.solar?o.authority.solarKW.toFixed(1)+' kW':'East Ridge')
+ row('fission',power,'Surface fission',makeFission,'12 kW',
+  'A sealed surface power module supplies the ridge through darkness. Allow forty seconds for output to ramp. A charged battery can cover the startup interval.',
+  'east',o?.authority?.fission?o.authority.fissionKW.toFixed(1)+' kW':'East Ridge')
  row('argo',flight,'Argo 02',()=>lander(world),'2 seats',
   'Ferry the first two occupants to the south apron. Four landing legs spread the load on uneven regolith. A lift brings the crew down to the surface.',
   'hab',o?.crew?'On surface':'Crew ferry',.51)
@@ -172,7 +190,7 @@ export function register(world,o){
   'Install the pad with two kits and one structural frame. Before calling Kite, check the relay and set aside one 1.2 kg ice pallet for export.',
   'hopper',o?.pad?'Installed':'Freight terminal',.44)
  row('hopper',flight,'Kite hopper',()=>makeHopper(),'9 kg propellant',
-  'Trade a sealed pallet of ice for kits, reserve packs or ingots. Power the relay to dispatch a 520 m surface hop. The flight computer handles the return.',
+  'Trade a sealed pallet of ice for kits, reserve packs or ingots. Power the relay to dispatch a 164 m surface hop. The flight computer handles the return.',
   'refinery',o?.flight?'In flight':o?.pad?'On pad':'Local freight',-.52)
  return entries
 }

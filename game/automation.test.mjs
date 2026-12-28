@@ -173,9 +173,9 @@ function account(o){
  close(trajectory(10).y-2*trajectory(11).y+trajectory(12).y,-1.62)
  for(let t=0;t<=34;t+=.25){
   const a=trajectory(t),b=trajectory(68-t)
-  assert(a.y>=-1e-9&&a.x>=0&&a.x<=520)
+  assert(a.y>=-1e-9&&a.x>=0&&a.x<=Math.hypot(93,135)+1e-8)
   close(a.x,b.x);close(a.y,b.y)
-  if(t>=28){close(a.x,520);close(a.y,0);assert(!a.burn)}
+  if(t>=28){close(a.x,Math.hypot(93,135));close(a.y,0);assert(!a.burn)}
  }
 }
 for(const industrial of [false,true]){

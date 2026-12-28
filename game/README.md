@@ -1,14 +1,41 @@
-# Selene • First Lunar Colony
+# Selene • Lunar Economy
 
-A single-player lunar colony game. Release 1.0.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
-
-## Running the game
-
-From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css and dist/welcome.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+A single-player lunar colony game. Release 1.5.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
-Serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css and dist/welcome.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css and dist/authority.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Lunar Economy · 1.1–1.5
+
+**First run.** Choose Open colony or resume any staffed settlement. Press **U** for Economy. Select **Seal one pallet**, let the cold press run for about 67 seconds at full power, then return to Economy. Pick **Foundry → Rover** at the Hab 01 apron. At the depot exchange your ice, drive home and unload. The two incoming ingots can become a frame and a servo. Existing press orders can keep packing. Panels pause the clock. The Log tracks five optional economic milestones alongside the original goals.
+
+### North Depot · 1.1
+
+- The assisted course visits the receiving bay at 135 E, 133 N. Stop within 13 m of the bay, then within 20 m of the home apron. Either rover has one dedicated manifest slot. Field samples, an ingot, an active expedition or a crew EVA can block dispatch.
+- A bundle costs one sealed 1.2 kg ice pallet. Reserve four construction kits, two emergency packs or two 20 kg ingots. A surface booking holds one pallet until exchange. Cancel before exchange to release it. Towing after exchange returns the incoming cargo to its rack and leaves the ice at the depot.
+- Both routes draw from the same three racks, each with three slots. Every 300 simulation seconds a supply run adds one bundle to the least stocked rack, rotating ties. Resupply is abstracted. Automatic flights wait for stock and use the current manifest. Air and road bookings cannot spend the same pallet.
+- The surveyed landing pads are 164 m apart horizontally. Kite keeps its 68 s cycle and 9 kg burn allowance. A 28 s powered and ballistic transfer, 12 s crane turn and 28 s return use the actual pad elevations. The elapsed time and original manifest in a saved 1.0 flight carry over. A missing depot initializes once.
+
+### Logistics Network · 1.2
+
+Build the warehouse in Logistics for three kits. Storage rises from 16.2 to 32.4 kg. Crawler reservations and condensate recovery share that limit. A two-kit water main melts up to 25 g per simulation second into a 6 L tank at 1.5 kW. Choose Supply to pump via an online purifier at up to 40 mL/s and 0.4 kW, Fill only to hold the reserve, or Hold to stop. Protect 0, 1.2 or 9 kg from melting. The press and refinery still share the ice.
+
+The elevated conveyor costs a frame and two kits. It reserves a single unclaimed West cut billet, yields to robot reservations and takes 32 s at 1.2 kW. A servo retrofit halves transit time. Stop or lose power at any point and the cargo stays where it is. Follow it from Logistics. Warehouse, elevated span and water line use fixed surveyed routes.
+
+### Robotic Workforce · 1.3
+
+Under **Dispatch → Workers → Expand** add two more ORBIT workers. Each uses a servo kit or one frame plus two kits. Their 2.2 kWh packs start empty. Set direct jobs or prioritize repairs, ingots and construction supplies within All areas, West cut or Argo. Service sets a 60%, 80% or 100% departure threshold. A route still has to fit the energy budget. Loaded travel wears seals 25% faster. Service after 640 equivalent metres costs one kit and 12 s at 1.2 kW. Automatic service protects the last two kits. Dynamic traffic avoidance is limited.
+
+### The Factory · 1.4
+
+The assembly cell costs a frame and two kits. Choose a single run or repeat. Each 20 kg billet cuts into two 10 kg blanks in 12 s at 5 kW. Two blanks feed a 25 s, 8 kW servo order. One blank makes fasteners for two build kits in 16 s at 4 kW. Build kits also assume landed hardware. The cell cuts missing blanks automatically. Material stays in its active batch when power drops or the next recipe changes. Shared priority alternates access to the last billet with the frame press. Use the production record for spindle energy, work time and total outputs.
+
+### Power Authority · 1.5
+
+Install the East substation for two kits. It contains an empty 8 kWh bank with a 6 kW limit and 94% efficiency each way. The ridge farm supplies 16 kW in sun and 3.2 kW in shadow. The sealed fission module ramps to 12 kW over 40 s. Select the habitat, fuel or storage priority. A dedicated feeder takes electrolysis off the home bus. Check 300 V cable losses, curtailment and actual imports in the energy log. Demand follows the last tick, so a sudden load drop can clip imports. Generators are electrical game models with assumed performance.
+
+For **Split shift**, install Annex 02 and admit four people. Build the refinery and enable Refine. Connect the East substation and ridge farm. Use ridge on the electrolysis tie and select Store first. Keep room for propellant and turn off FC-01 during the test. Deliver at least 4 kWh to each branch in one shadow. A repeatable result is covered by the power tests.
 
 ## First Lunar Colony · 1.0
 
@@ -47,13 +74,13 @@ For a quick drive, choose **Open colony → Motor pool → Drive CLV-1**. The ca
 Select **Open colony** alongside Start harvester, on the continue screen or in Help. It comes with a working life-support line, two crew, two bores, 10.2 kg of ice and two landed frames. Those supplies can demonstrate a first launch without a new quarry run. Continue an older shift to use the same features after the crew lands. The five optional milestones in Log (L) are independent of campaign certification.
 
 - Press **T** to open Dispatch. Close a panel to run the clock. Assign an ORBIT worker to unload Argo, recover a cell, perform a survey task, patrol disconnected cables and hoses, or carry ingots. Follow the worker in the field. Jobs reserve their cargo. A recall lets an in-progress delivery finish. Each 2.2 kWh worker has its own 1.6 kW berth with 90% charge efficiency. A shadow or low station reserve may hold charging. The two packs start full.
-- Under **Freight**, try Kepler Flats and Beacon Rise for simultaneous trips. The campaign requires one manual load delivered to the apron first. Each departure reserves 2.7 kg in the 16.2 kg store. A smaller return load frees space. Excess manual cargo stays in the Cruiser. Choose all hours or daylight departures, the 1.2 kg minimum or a full load. Tap Edit route and select a clear point on the same side of the map. Changes apply at the apron. A relay outage holds vehicles in place.
+- Under **Freight**, try Kepler Flats and Beacon Rise for simultaneous trips. The campaign requires one manual load delivered to the apron first. Each departure reserves 2.7 kg in the 16.2 kg starter store. A smaller return load frees space. Excess manual cargo stays in the Cruiser. Choose all hours or daylight departures, the 1.2 kg minimum or a full load. Tap Edit route and select a clear point on the same side of the map. Changes apply at the apron. A relay outage holds vehicles in place.
 - **Settlement** offers two sites for Annex 02. Install for three kits. Enter by walking up the ramp or use Enter in Dispatch. Watch the crew boards change when the second watch arrives. The transfer checks for sunlight, 7 kWh, 2.5 L water, 780 g oxygen, at least 90% integrity and working water and relay connections at both ends. Try adding western solar before running the extra crew, electrolysis and the cold press together.
 - For **Factory**, pick Alloy in Quarry (Q). A 42 second, 14 kW separation step produces two 20 kg ingots and 120 kg of tailings per 160 kg batch. Complete the return leg to unlock repeat. Assign a worker to Haul ingots or park at the mill and carry one to the workshop in the Cruiser. Start the frame press. Each 20 kg frame takes 30 seconds at 8 kW. The original kit printer uses landed hardware and makes a separate resource.
 - In **Spaceport**, build the skid and pad for one frame and two kits each. Turn on Refine. Run the cold press in Factory with Limit to one pallet to protect fuel stock. Each 9 kg of water takes 50 kWh at the skid, yielding 1 kg hydrogen and 8 kg oxygen. A full 12 kW cycle takes 250 play seconds. Each flight spends one sealed 1.2 kg pallet and 9 kg of propellant at departure. A round trip takes 68 seconds at 1×. Choose four kits, two emergency packs or two ingots. Repeat keeps that manifest active until canceled. A flight already in progress returns once. The outpost record counts all sealed pallets while the port shows stock still available.
 - **K** opens the interactive 3D inventory. Filter by system, drag to orbit, scroll or pinch to zoom, and follow the link to the next machine. **V** swaps between drone and suit. Page Up and Page Down change altitude. **C** switches between helmet and third person outdoors. Hold Shift to run or push the thumbstick through its outer zone. Space jumps. The interior keeps helmet view. On the Cruiser, C cycles chase, hood and cabin. F toggles work lamps. **0** returns the drone to base.
 
-ORBIT, Annex 02 and Kite are original gameplay designs with assumed performance. The worker controllers use energy budgeting and grid-based navigation. Plant time is compressed. Kite uses an idealized 520 m surface hop, 1.62 m/s² ballistic coast and powered end segments. The depot exchange happens off-map. These models are for gameplay and are not flight-qualified hardware data.
+ORBIT, Annex 02 and Kite are original gameplay designs with assumed performance. The worker controllers use energy budgeting and grid-based navigation. Plant time is compressed. Kite uses an idealized 164 m surface hop, 1.62 m/s² ballistic coast and powered end segments. Cargo changes hands at North Depot. These models are for gameplay and are not flight-qualified hardware data.
 
 ## A first shift
 

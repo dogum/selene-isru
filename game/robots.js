@@ -2,17 +2,64 @@
 // play is one plant minute, the same conversion used by the main grid.
 import {progress,trips,deliver} from './sorties.js'
 import {gaps,socket,reseat} from './circuits.js'
-export const dock=[8,18.5,1.48],capacity=2200
-const berth=i=>[dock[0]+(i? .6:-.6),dock[1]+.15]
+export const dock=[8,18.5,1.48],extension=[10.8,18.5,1.48],capacity=2200
+export const maxUnits=4,serviceTime=12,serviceDistance=640
+const berth=i=>{
+ const [x,z]=i<2?dock:extension
+ return [x+(i%2?.6:-.6),z+.15]
+}
 const contract=id=>/^eva[0-2]$/.test(id)?Number(id[3]):-1
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+export const priorities={patrol:['patrol','metal','kits'],metal:['metal','patrol','kits'],kits:['kits','patrol','metal']}
+export const districts={all:'All areas',west:'West cut',east:'Argo'}
+export const thresholds=[60,80,100]
+function unit(id){
+ const [x,z]=berth(id)
+ return {id,name:'ORBIT-0'+(id+1),x,z,yaw:0,wh:id<2?capacity:0,kw:0,job:'',ticket:'',
+  status:id<2?'Ready':'Awaiting first charge',done:0,carry:'',mode:'dock',walk:0,work:0,rolling:false}
+}
 export function bots(o){
  o.kitsLeft??=8;o.ingots??=0;o.metal??=0
- return o.bots??=[0,1].map(id=>{
-  const [x,z]=berth(id)
-  return {id,name:'ORBIT-0'+(id+1),x,z,yaw:0,wh:capacity,kw:0,job:'',ticket:'',status:'Ready',done:0,
-   carry:'',mode:'dock',walk:0,work:0,rolling:false}
- })
+ o.bots??=[unit(0),unit(1)]
+ // Upgrade v2 workers in place. Leave queued work, power and load custody intact.
+ for(const b of o.bots)if(b.dust==null){
+  Object.assign(b,{district:'all',first:'patrol',threshold:100,dust:0,service:0,services:0,
+   autoService:false,metres:0,usedWh:0,gridWh:0,serviceWh:0})
+ }
+ return o.bots
+}
+export function expansionHold(o){
+ if(!o.crew)return 'Await crew landing'
+ if(bots(o).length>=maxUnits)return 'Both racks full'
+ const [x,z,r]=extension
+ if(o.buildings.some(b=>Math.hypot(b.x-x,b.z-z)<r+(b.kind==='solar'?5.7:b.kind==='water'?2.5:2.1)+.4))return 'Clear the east rack site'
+ return ''
+}
+export function commission(o,source){
+ if(expansionHold(o))return false
+ if(source==='drive'&&o.line?.drives>=1)o.line.drives--
+ else if(source==='frame'&&o.components>=1&&o.parts>=2){o.components--;o.parts-=2}
+ else return false
+ o.bots.push(unit(o.bots.length))
+ bots(o)
+ return true
+}
+export function tune(o,i,key,value){
+ const b=bots(o)[i]
+ if(!o.crew||!b)return false
+ if(key==='district'&&typeof value==='string'&&Object.hasOwn(districts,value)||key==='first'&&typeof value==='string'&&Object.hasOwn(priorities,value)||
+    key==='threshold'&&thresholds.includes(value)||key==='autoService'&&typeof value==='boolean'){
+  b[key]=value;b.wait=0
+  if(!jobsFor(b).includes(b.first))b.first='patrol'
+  return true
+ }
+ return false
+}
+export function service(o,i){
+ const b=bots(o)[i]
+ if(!o.crew||!b||b.mode!=='dock'||b.service||!b.dust||o.parts<1)return false
+ o.parts--;b.service=serviceTime;b.kw=0;b.status='Service queued'
+ return true
 }
 export function claimed(o,i){
  return !!o.bots?.some(b=>b.job==='eva'+i||b.ticket==='eva'+i)
@@ -27,6 +74,7 @@ export function orders(o,i){
   {id:'patrol',label:'Line patrol',detail:'Reseat released cables and pipes on call',disabled:b.job==='patrol'},
   {id:'kits',label:'Unload Argo',detail:o.kitsLeft+' kits left · repeat to workshop',disabled:!o.kitsLeft||b.job==='kits'},
   {id:'metal',label:'Haul ingots',detail:'West cut → workshop · 20 kg per run',disabled:b.job==='metal'},
+  {id:'auto',label:'Auto shift',detail:'Follow the work plan',disabled:b.job==='auto'},
   {id:'recall',label:'Recall',detail:b.carry?'Finish delivery, then dock':'Cancel order and dock',disabled:!b.job}
  ]
 }
@@ -37,8 +85,8 @@ export function assign(o,i,id){
  b.wait=0
  // Never abandon reserved inventory. Finish any handoff before reassignment.
  if(b.carry)b.status='Finishing delivery'
- else if(b.mode==='dock')b.status=b.job?'Queued':'Ready'
- else if(b.mode!=='home'){
+ else if(b.mode==='dock'&&!b.service)b.status=b.job?'Queued':'Ready'
+ else if(b.mode!=='home'&&b.mode!=='dock'){
   b.ticket='';b.work=0;b.mode='home'
   b.path=b.past.reverse();b.status='Returning'
  }
@@ -51,7 +99,7 @@ export function assign(o,i,id){
 const walls=[[-13,0,5.1,2.6],[0,0,3.6,3],[12,0,4.6,3.5],[10,4,1.5,1.2],
  [-11,-12,2,1.65],[2,-12,2,1.65],[-4.8,10.6,.8,.8],[-5.9,0,3.5,1.2],[5.5,0,3.1,.8],
  [-12.5,3.7,1.4,1],[15,4.8,.9,1.2],[2.33,2.44,1,.9],[-7,-4.7,.9,1.1],[-3.8,-5.1,.9,1.1],[14,-5.5,.9,1.1],
- [-9,18,3.8,2.5],[6.7,12.9,3.95,2.96],[dock[0],dock[1]-.28,1.6,1.05],[30,-23,5.6,5.4],[-55,-12,2.1,10]]
+ [-9,18,3.8,2.5],[6.7,12.9,3.95,2.96],[dock[0],dock[1]-.28,1.6,1.05],[extension[0],extension[1]-.28,1.6,1.05],[30,-23,5.6,5.4],[-55,-12,2.1,10]]
 function navigation(o){
  const width=129,size=width*width,at=(x,z)=>(z+64)*width+x+64
  const wall=new Uint8Array(size)
@@ -101,20 +149,55 @@ function navigation(o){
 const speed=loaded=>loaded?1.18:1.42
 const drain=loaded=>(loaded?860:590)/60
 const action=3.2
-const home=b=>[b.id?9:7,20]
-function launch(o,b){
- const job=b.job,j=contract(job),t=trips[j],e=progress(o)
+const home=b=>[[7,9,10,12][b.id],20]
+// Cargo stays at source until it reaches the robot. Reserve a pickup slot
+// against other workers at dispatch. A crew pickup can still take precedence.
+function freeItems(o,id){
+ const n=id==='metal'?o.ingots:o.kitsLeft
+ return n-o.bots.filter(b=>b.mode==='pick'&&b.ticket===id).length
+}
+const allowed=(district,x)=>district==='all'||(district==='east')===(x>=0)
+function repairTarget(o,district){
+ return gaps(o).find(({b:g,k})=>g[k]&&allowed(district,g.x)&&
+  !o.bots.some(p=>p.ticket==='patrol'&&p.line?.x===g.x&&p.line.z===g.z&&p.line.k===k))
+}
+export function jobsFor(b){
+ return priorities[b.first].filter(job=>job==='patrol'||allowed(b.district,job==='kits'?30:-55))
+}
+function launch(o,b,job=b.job){
+ // A shift can change duties on every return. Lower priority tasks can
+ // still run when the preferred path is blocked or too long for the pack.
+ if(job==='auto'){
+  b.status='On call'
+  let reason
+  for(const candidate of jobsFor(b)){
+   if(candidate!=='patrol'&&freeItems(o,candidate)<1)continue
+   if(candidate==='patrol'&&!repairTarget(o,b.district))continue
+   launch(o,b,candidate)
+   if(b.mode!=='dock')return
+   reason??=b.status
+  }
+  b.status=reason||'On call'
+  return
+ }
+ const j=contract(job),t=trips[j],e=progress(o)
  const cancelled=()=>{b.job='';b.status='Ready'}
  if(t&&(e.done.includes(j)||e.id===j)||job==='kits'&&!o.kitsLeft)return cancelled()
- if(job==='metal'&&!o.ingots){b.status='Waiting for ingots';return}
+ if((job==='metal'||job==='kits')&&freeItems(o,job)<1){
+  b.status=job==='metal'?'Waiting for ingots':'Pickup reserved';return
+ }
  let from=t?.from||[30,-16.5,'Argo'],to=t?.to||[-9,21,'Workshop']
  if(job==='metal')from=[-55,-3,'West cut']
  if(job==='patrol'){
-  const gap=gaps(o).find(({b:g,k})=>g[k]&&!o.bots.some(p=>p.ticket==='patrol'&&p.line?.x===g.x&&p.line.z===g.z&&p.line.k===k))
+  const gap=repairTarget(o,b.job==='auto'?b.district:'all')
   if(!gap){b.status='Watching lines';return}
   const p=socket(gap.b,gap.k)
   b.line={x:gap.b.x,z:gap.b.z,k:gap.k}
   from=[p.x,p.z,gap.k==='dc'?'DC socket':'Pipe coupling']
+ }
+ // Hold at a shared source until the previous dispatch has a head start.
+ if((job==='metal'||job==='kits')&&o.bots.some(p=>p.ticket===job&&p.mode==='pick'&&distance([p.x,p.z],berth(p.id))<7)){
+  b.status='Staggering departures';return
  }
  const path=navigation(o),start=home(b),out=path(start,from)
  const middle=out&&(job==='patrol'?[]:path(out.at(-1)||start,to))
@@ -174,22 +257,54 @@ export function robotStep(s,dt,take,enabled,record=()=>{}){
   b.kw=0;b.rolling=false
   if(b.mode==='dock'){
    aim(b,0,dt)
-   if(b.wh<capacity-.001){
+   if(b.dust>=1&&!b.service&&b.autoService&&o.parts>2)service(o,b.id)
+   if(b.service){
+    // Service carriage shares the charging contacts. Pay one kit once,
+    // then advance only in proportion to power actually delivered.
+    const kw=1.2*Math.min(1,b.service/dt)
+    if(enabled)b.kw=kw*take(kw)
+    b.serviceWh+=b.kw*dt*1000/60
+    b.service=Math.max(0,b.service-b.kw*dt/1.2)
+    b.status=b.kw?'Servicing':'Service waiting for power'
+    if(b.service<1e-8){
+     b.service=0;b.dust=0;b.services++;b.status='Service complete';b.wait=0
+     record(o,b.name+' · Service complete','Dust seals replaced. Cleared to resume work.')
+    }
+    continue
+   }
+   // Charge past a configured minimum if the next job needs more
+   // energy. Dispatch first so a departing worker never draws phantom kW.
+   if(b.job&&b.dust<1){
+    if(b.wh<capacity*b.threshold/100){b.status='Waiting for charge';b.wait=0}
+    else{
+     b.wait=(b.wait||0)-dt
+     if(b.wait<=0){
+      b.wait=1;launch(o,b)
+      if(b.mode!=='dock')continue
+     }
+    }
+   }
+   if(b.wh<capacity){
     const kw=Math.min(1.6,(capacity-b.wh)*60/(dt*900))
     if(enabled)b.kw=kw*take(kw)
+    b.gridWh+=b.kw*dt*1000/60
     b.wh=Math.min(capacity,b.wh+b.kw*dt*900/60)
-    b.status=b.kw?'Charging':'Waiting for power'
-    if(b.kw||b.wh<100)continue
-   }else{b.wh=capacity;if(!b.job)b.status='Ready'}
-   if(b.job){
-    b.wait-=dt
-    if(b.wait<=0){b.wait=1;launch(o,b)}
-   }
+    if(b.kw)b.status='Charging'
+    else if(!b.job)b.status='Waiting for power'
+   }else if(!b.job)b.status='Ready'
+   if(b.dust>=1)b.status=b.autoService&&o.parts<=2?'Keep 2 kits · service held':'Service due'
    continue
   }
-  b.wh=Math.max(0,b.wh-drain(b.carry)*dt)
+  const used=Math.min(b.wh,drain(b.carry)*dt)
+  b.wh-=used;b.usedWh+=used
   if(b.path.length){
    const [x,z]=b.path[0],dx=x-b.x,dz=z-b.z,d=Math.hypot(dx,dz),step=Math.min(d,speed(b.carry)*dt)
+   // Abrasive regolith loads seals with distance, 25% faster carrying
+   // a load. A service stop never interrupts an active handoff.
+   b.metres+=step
+   const dust=b.dust+step*(b.carry?1.25:1)/serviceDistance
+   if(dust>=1&&b.dust<1)record(o,b.name+' · Service due','Finishing this run. Service at the rack costs one kit.')
+   b.dust=Math.min(1,dust)
    // Reverse onto the contact plate with the pack towards the rack.
    const docking=b.mode==='home'&&b.path.length===1
    aim(b,docking?0:Math.atan2(dx,dz),dt)

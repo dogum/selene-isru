@@ -12,7 +12,7 @@ export const range=(r,p)=>Math.hypot(r.x-p.x,r.z-p.z)
 export const near=(r,i)=>range(r,ridge[i])<13&&Math.abs(r.speed)<.25
 export const terminal={x:-140.2,z:-87.4}
 export function startField(o,r,base){
- if(!o.crew||o.field||o.cargo||range(r,base)>20||Math.abs(r.speed)>.25||o.eva?.id>=0)return false
+ if(!o.crew||o.field||o.cargo||o.depot?.road||o.hauling||range(r,base)>20||Math.abs(r.speed)>.25||o.eva?.id>=0)return false
  o.field={wh:capacity,km:r.km,payload:null,swaps:0,done:false}
  return true
 }

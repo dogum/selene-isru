@@ -2,7 +2,91 @@
 
 First Light runs independently from the trade space simulator. The Pages build serves the game under game/. Saved shifts remain local to each browser origin.
 
-## Current release • 1.0 First Lunar Colony
+## The road to a lunar economy
+
+Go outside and do a job by hand. Give a machine the same job. Walk back out at sunrise and find a settlement that kept working through the night. The player can lead a colony from a helmet, a vehicle seat or a survey drone. Keep the original First Light opening playable alongside a sandbox with independent saves.
+
+**Competition target — Phase II.** Invest in the depth, feel and reliability of the connected economy before expanding the map again. Phases III and IV preserve the longer ambition. They are proposals, with no release date or competition dependency. A milestone counts as shipped when its working loop, feedback, saves and tests ship together. Record partial coverage and open work in the release log.
+
+### Phase I · Establish a foothold
+
+| Release | Delivered |
+| --- | --- |
+| 0.1 First Light | Harvest ice, produce oxygen and activate the habitat. Preserve the original challenge. |
+| 0.2 First Occupation | Land crew, manage reserves, build and scout the first fields. |
+| 0.3 Groundbreaking | Site machinery, stake cables and hoses, diagnose and repair connections. |
+| 0.4 Beyond the Ridge | Explore Faraday, recover observations and improve field production. |
+| 0.5 Heavy Industry | Excavate and haul soil, mill footings and insulate the habitat. |
+| 0.6 Automation | Delegate EVA and freight, operate two crawlers and recharge ORBIT. |
+| 0.7 Permanent Settlement | Admit the second watch, enter Annex 02 and explore on foot or by drone. |
+| 0.8 Industrial Independence | Smelt alloy, haul ingots and manufacture structural frames. |
+| 0.9 Spaceport | Refine propellant, launch Kite and exchange cargo. |
+| 0.9.1 Motor Pool | Drive CLV-1, inspect equipment and navigate the revised Field Guide. |
+| 1.0 First Lunar Colony | Choose campaign or sandbox, sustain four people through shadow and name the colony. |
+
+### Phase II · Build a lunar economy
+
+| Milestone | What the player should be able to do |
+| --- | --- |
+| 1.1 North Depot | Visit a persistent receiving berth, reserve finite stock and complete the same exchange by flight or surface haul. |
+| 1.2 Logistics Network | Store supplies in warehouses and tanks. Route flows through pipes and conveyors. Set distribution rules, see a bottleneck and fix it. |
+| 1.3 Robotic Workforce | Expand a humanoid crew. Choose jobs, priorities, work zones and charging reserves. Service worn machines. |
+| 1.4 The Factory | Turn raw materials into components and finished goods through linked recipes. Set repeat orders and inspect production statistics. |
+| 1.5 Power Authority | Build solar farms, surface fission and substations. Trade transmission losses against storage and microgrid priorities. |
+| 1.6 Civil Engineering | Grade terrain, lay roads and landing pads, prepare foundations and build regolith radiation shielding. |
+| 1.7 Fleet Operations | Drive or dispatch tankers, articulated haulers, excavators and utility vehicles. Assemble autonomous convoys. |
+| 1.8 Lunar Commerce | Negotiate dynamic contracts. Make import and export decisions as local supply, demand and transport costs change. |
+| 1.9 Industrial Districts | Connect independent production sites and settlements through regional freight. Diagnose regional shortages. |
+| 2.0 The Lunar Economy | Sustain the industrial network under player direction through repeated shadows, failures and changes in demand. |
+
+**Phase II acceptance playthrough.** Find an ice deposit, dispatch a survey worker, establish power, send construction equipment, open extraction, configure a tanker run and assign maintenance. Visit the site in person while the home economy continues to run. Repeat from an older save. Profile the busiest approach, play a continuous 20–30 minute session, and verify that a newcomer can find and recover a stalled line without a developer console. This is the target for review, not a claim of readiness.
+
+### Phase III · Make it a living world
+
+| Proposal | Scope |
+| --- | --- |
+| 2.1 Human Factors | Individual skills, shift schedules, fatigue and morale. |
+| 2.2 Inside the Colony | Walkable connected interiors, working airlocks, personal quarters and control rooms. |
+| 2.3 Closed Loop | Greenhouses, food, waste recycling and atmospheric control. |
+| 2.4 The Environment | Dust, thermal cycling, radiation and equipment degradation. |
+| 2.5 Emergency Operations | Equipment failures, rescue missions and redundant services. |
+| 2.6 Research & Development | Laboratories, technology choices and engineering upgrades. |
+| 2.7 Lunar Transportation | Pressurized shuttles, passenger routes, rail and freight. |
+| 2.8 Deep Exploration | Permanently shadowed regions, lava tubes and geological prospecting. |
+| 2.9 Settlement Planning | Residential districts, public services and population growth. |
+| 3.0 A Permanent Presence | A civilization of individually simulated inhabitants. |
+
+### Phase IV · Beyond the surface
+
+| Proposal | Scope |
+| --- | --- |
+| 3.1 Heavy Lift | Large crew and cargo landers and landing operations. |
+| 3.2 Orbital Logistics | Orbital depots, refueling and surface-to-orbit supply chains. |
+| 3.3 Earth Connection | Launch windows, procurement, resupply and transport economics. |
+| 3.4 Lunar Shipyard | Build and assemble spacecraft with lunar resources. |
+| 3.5 Regional Expansion | Geographically distinct lunar regions. |
+| 3.6 Competing Interests | Commercial operators, international partnerships and competing settlements. |
+| 4.0 Cislunar Civilization | An interconnected Earth–Moon economy. |
+
+### Three commitments for every release
+
+- **Graphics and immersion.** Improve terrain, physically based materials, lighting, shadows and exposure. Hold machinery to the Cruiser standard. Animate crew, robots and instruments. Keep helmet, third-person, cockpit, drone and strategic views connected. Use spatial sound, suit cues and structure-borne vibration. Profile GPU, levels of detail and touch controls before raising budgets.
+- **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
+- **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
+
+## Current release • 1.5 Lunar Economy
+
+One release connects five Phase II milestones. Both old v2 saves and new campaigns can use **Economy (U)** after landing. Open colony has a working starter settlement. Leave a panel to advance time. **Log (L)** has five additional optional objectives.
+
+- **1.1 North Depot.** Seal an export pallet. Book a return manifest by rover or Kite. Exchange at the working berth and unload at Hab 01. Surface and air reservations share stock. The destination now lies within the rover map. The flight follows the actual 164 m pad separation and both elevations. A gantry, inventory racks, map course, lamps and flight cameras show the transfer.
+- **1.2 Logistics Network.** Build the warehouse at South works, double ice capacity, set protected ice for the water main, pump drinking water and follow a real billet along the West cut conveyor. A servo doubles conveyor speed. Loss of power preserves custody.
+- **1.3 Robotic Workforce.** Expand Dispatch to four ORBIT workers. Set work areas, priority, charge thresholds and optional automatic seal servicing. Added articulated service tools, a second charging rack and lower-detail distant workers.
+- **1.4 The Factory.** Program the cell for blanks, servos or build kits. Set ingot priority against the original frame press. Track work time, output and energy. Use the first drive on the line or to commission a new worker.
+- **1.5 Power Authority.** Install a substation, solar farm and sealed fission module. Switch feeders, battery reserve and dispatch priority. Earn Split shift by delivering 4 kWh each to home and fuel in one shadow. The Field Guide covers the new systems. Inspect 36 models with **K**.
+- **Checks.** Build and all 27 game suites passed. Tests include both rover returns, a legacy flight, 783 crane poses, 961 conveyor poses, repeated v2 restores, energy accounting, 18,000 mixed feeder dispatches, robot service and press contention. A 1,800 s simulation from starter stock sustained four people across five shadows with 34 reloads, one rover trade, 32 crawler deliveries, four flights, 14 conveyor transfers, three servos and 12 frames. The home bank stayed above 3.41 kWh. The existing 3,600 s stability run still passed.
+- **Limits.** The new installations and the two utility routes use surveyed sites. Delivery to the depot racks is abstracted. The flight uses an idealized local coast and fixed burn budget. The battery and feeder model uses nominal voltage and prior demand. There is no reactor thermal simulation. Traffic avoidance remains limited. The browser preview uses software WebGL. Real device performance, mobile layout and final sound balance need hardware review.
+
+## Previous release • 1.0 First Lunar Colony
 
 - **Choose a shift.** First Light and Open colony share a live title view. Resume shows the latest local autosave alongside the other mode. Log → Saves → Save & exit to title writes to the correct v2 slot. Existing colonies need no reset. The original opening, campaign certification, Shadow Run and five optional milestones remain available.
 - **Night watch (Y).** After landing, install the electrolysis skid and an FC-01 stack, refine field ice and admit the second watch. Choose how to divide the shared gas supply between automatic or manual Kite flights and the grid. The 6 kW stack supports the critical bus in shadow or on low charge. It returns water to the habitat and bulk feed while respecting crawler reservations. No simultaneous refining and discharge. The new stack has a live output meter, terrain-adjusted supports, coolant sound and the 31st inventory exhibit.
@@ -77,7 +161,7 @@ Verified in the preview through battery and purifier placement, the descent film
 
 ## Next playable milestone
 
-**1.1 North Depot.** Turn the off-map destination into a persistent place. Start with one working receiving berth, a bounded stock of outgoing cargo and a return contract that can be fulfilled by flight or surface haul. Keep the current three manifests compatible, retain open play after dedication and measure mobile and GPU frame times before raising the asset budget.
+**1.6 Civil Engineering.** Grade a road between the home apron and the depot. Make the player choose the alignment, spend actual soil and compare the same loaded trip before and after construction. Show the grader working and the change in wheel contact. Preserve both old approaches, connected freight routes and active orders. Then extend the same earthworks to pad preparation, foundations and shielding. Check hardware frame times, close-up shadows, cockpit clearance and touch controls before raising the scene budget. Keep Phases III and IV on the horizon until Phase II holds up under sustained play.
 
 ## Continuity
 

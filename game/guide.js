@@ -98,7 +98,7 @@ const chapters=[
   <p>Open Dispatch <kbd>T</kbd> after the crew lands. Assign jobs, then close the panel so time advances.</p>
   <h3>ORBIT workers</h3>
   <p>Under Workers, send a robot on a sortie, unload Argo, patrol service lines or carry ingots. The second worker can take a different job. Each robot routes around structures and finishes its delivery before returning to charge.</p>
-  <p>Each berth draws 1.6 kW from the grid to refill a 2.2 kWh pack. Low reserves or shadow can hold charging.</p>
+  <p>Expand the team to four with a servo or a frame and two kits. Auto shift lets each worker prioritize repairs, alloy or Argo supplies by area. Check dust, departure charge and automatic seal replacement under Service. Each berth draws 1.6 kW from the grid to refill a 2.2 kWh pack. Low reserves or shadow can hold charging.</p>
   <h3>Freight routes</h3>
   <p>Assign bores on opposite sides to run two crawlers at once. Try Kepler Flats and Beacon Rise. Choose daylight departures or all hours, then a minimum of 1.2 kg or a full load. Departures reserve 2.7 kg in the store.</p>
   <p class="fg-note">Hold stops a crawler even on the road. Edit route adds a waypoint on the same side of the map for the next trip.</p>`],
@@ -119,6 +119,21 @@ const chapters=[
   <p>Habitat holds 4.5 kg back from each launch. Kite keeps 9 kg away from the stack. Shared lets either system drain the tanks.</p>
   <h3>Name your colony</h3>
   <p>Keep four people supplied for an entire shadow with the relay and water station online, without using an emergency pack. Supply 3 kWh from the stack or hold at least 80% battery the entire time. At sunrise, open Night watch to name the colony. The station keeps running after the dedication.</p>`],
+ ['trade','North Depot',`
+  <p>Open Economy <kbd>U</kbd> after landing. In Open colony, select Seal one pallet. Give the press about 67 seconds at full power. Press <kbd>U</kbd> again and choose your return cargo.</p>
+  <h3>By road</h3>
+  <p>Park at Hab 01, choose Rover on a manifest and follow the assisted route. Exchange cargo at the beacon, drive home and unload. The return slot is reserved until you unload. Recovery releases the reservation. Exported ice stays at the depot.</p>
+  <h3>By air</h3>
+  <p>Build both flight units, refine 9 kg of propellant and leave a pallet available. Kite exchanges at the same berth. Each rack holds three bundles. The lowest rack gets one bundle every five minutes. Repeat flights wait if a rack runs dry.</p>`],
+ ['lines','South works',`
+  <p>In Economy <kbd>U</kbd>, open Logistics and build the warehouse. Its extra 16.2 kg makes room for six full crawler loads. Add a water main to melt ice into a 6 L reserve. Choose Supply to top up the connected purifier, or Fill only to keep the water in storage.</p>
+  <h3>Alloy to servo</h3>
+  <p>Bring back Foundry cargo or smelt alloy in the quarry. A conveyor can take billets that workers have not claimed. Set Assembly to one servo, start the order and close the panel. The cell cuts two 10 kg blanks before winding one drive. Fit it to the conveyor or expand your workforce.</p>
+  <p>Frames and the assembly cell compete for ingots. Select Cell for the next available ingot. Balanced stops industry in shadow. Watch supply levels and the relay when a machine waits.</p>`],
+ ['bolt','East Ridge',`
+  <p>In Economy <kbd>U</kbd>, open Power Authority. Build a substation and choose ridge solar or surface fission. Switch the electrolysis tie to the ridge and enable Refine in Spaceport. The substation divides output between Hab 01, fuel production and an 8 kWh battery.</p>
+  <h3>Split shift</h3>
+  <p>Send 4 kWh to each feeder during the same shadow. For a clean test, charge the ridge bank first, stock field ice, leave room in the propellant tanks and switch the fuel cell off. Use the diagram to compare delivered power with cable losses.</p>`],
  ['frame','Graphics & credits',`
   <p>Choose a graphics mode for this session. Auto adapts detail to the device.</p>
   <div class="fg-actions" role="group" aria-label="Graphics mode"><button id="auto">Auto</button><button id="full">Full detail</button><button id="lean">Light</button></div>

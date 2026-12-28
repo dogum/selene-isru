@@ -1,8 +1,10 @@
+import {powerObstacles} from './authority.js'
 // A program is copied at departure. Editing it cannot move a loaded vehicle.
 import {running} from './circuits.js'
 import {yieldRate} from './ridge.js'
 export const limit=16.2
-export const room=o=>Math.max(0,limit-o.raw-[o,o.second].reduce((sum,v)=>sum+(v?.freight?v.pending||2.7:0),0))
+export const capacityKg=o=>limit*(o.line?.store?2:1)
+export const room=o=>Math.max(0,capacityKg(o)-o.raw-[o,o.second].reduce((sum,v)=>sum+(v?.freight?v.pending||2.7:0),0))
 export const depot=n=>n?{x:3,z:28}:{x:3,z:22}
 export function fleet(o){
  if(o.loads==null)o.loads=Math.max(0,o.trips-(o.second?.loads||0))
@@ -15,7 +17,7 @@ export function program(o,i,x,z){
  const f=o.sites[i],end={x:f.x,z:f.z+6},a={x:f.x<0?-35:43,z:27}
  for(const b of [a,end]){
   if(Math.hypot(b.x-x,b.z-z)<10)return false
-  for(const [bx,bz,r] of [[-55,-13,14],[0,-48,20],[56,-30,11],[58,-10,10],[-31,-54,10],[32,-54,10],...o.buildings.filter(b=>b.site!==i).map(b=>[b.x,b.z,b.kind==='well'?4:7])]){
+  for(const [bx,bz,r] of [[-55,-13,14],[0,-48,20],[56,-30,11],[58,-10,10],[-31,-54,10],[32,-54,10],...powerObstacles(o),...o.buildings.filter(b=>b.site!==i).map(b=>[b.x,b.z,b.kind==='well'?4:7])]){
    const dx=x-b.x,dz=z-b.z,u=Math.min(1,Math.max(0,((bx-b.x)*dx+(bz-b.z)*dz)/(dx*dx+dz*dz)))
    if(Math.hypot(bx-b.x-u*dx,bz-b.z-u*dz)<r)return false
   }
@@ -58,7 +60,7 @@ export function logistics(o,dt,record){
   else if(v.hold)v.wait='Operator hold'
   else if(start&&v.day&&o.shadow)v.wait='Waiting for sunlight'
   else if(start&&other.freight>0&&f.x*o.sites[other.route].x>0)v.wait='Shared lane occupied'
-  else if(start&&o.raw+(other.freight?other.pending||2.7:0)+2.7>limit+1e-7)v.wait='Store full · run press or fuel'
+  else if(start&&o.raw+(other.freight?other.pending||2.7:0)+2.7>capacityKg(o)+1e-7)v.wait='Store full · run press or fuel'
   if(v.wait)continue
   if(start)v.via=f.via||null
   const du=2.24*dt/transit(vehicle(o,n)).length

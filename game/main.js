@@ -322,7 +322,11 @@ async function start(){
    if(pump)waterPump=sim.o.filterRate/(1+.07*((p.x-pump.x)**2+(p.z-pump.z)**2+p.y**2))
   }
   const stackLoad=sim.o?.cell?.kw?sim.o.cell.kw/(6*(1+.032*((p.x-stackSite.x)**2+(p.z-stackSite.z)**2+p.y**2))):0
-  audio.update({...sim,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:0,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:paused||colony.placing||modal.open&&!colony.scanning,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
+  const local=(x,z)=>1/(1+.016*((p.x-x)**2+(p.z-z)**2+(p.y-world.height(x,z)-2)**2))
+  const spindle=(sim.o?.line?.motor||0)/8*local(-16,47)
+  const carrierLoad=(sim.o?.line?.beltKW||0)/1.2*Math.max(local(-55,Math.min(47,Math.max(-1,p.z))),local(Math.min(-19,Math.max(-55,p.x)),47))
+  const relayHum=Math.min(1,((sim.o?.authority?.homeKW||0)+(sim.o?.authority?.yardKW||0))/12)*local(93,65)
+  audio.update({...sim,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:0,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:paused||colony.placing||modal.open&&!colony.scanning,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
   if(!modal.open){
    if(now-lastUi>90){refresh();lastUi=now}else positionTags()
   }

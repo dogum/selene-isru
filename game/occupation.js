@@ -1,8 +1,10 @@
+import {gridPower} from './authority.js'
+import {worksStep} from './works.js'
 import {cellPower,dusk,dawn,audit} from './night.js'
 import {criticalKW,work as runCut} from './quarry.js'
 import {direct,logistics,depot,room as freightRoom} from './fleet.js'
 export {transit} from './fleet.js'
-import {dock,robotStep} from './robots.js'
+import {dock,extension,robotStep} from './robots.js'
 import {industryStep,available} from './industry.js'
 // First Occupation. Each step = one minute of operations per play second / 60.
 // Real seconds for locomotion and film. Flows are kg, litres, kW and kWh.
@@ -15,7 +17,7 @@ export const plans={
  relay:{name:'Survey relay',r:2,cost:1,hint:'Opens the field map and remote drilling. Draws 0.5 kW.'},
  well:{name:'Ice bore',r:3.65,cost:2,hint:'Independent collector. Place near a surveyed beacon.'}
 }
-export const bodies=[dock,[-9,18,3.9],[-12,0,5.35],[0,0,4.3],[12,0,5.3],[-11,-12,5.65],[2,-12,5.65],[-5.7,0,1.8],[5.5,0,1.8],[6.7,12.9,5.2],[-4.8,10.6,1.3],[30,-23,8],[-12,4,1.5],[10,4,1.7]]
+export const bodies=[dock,extension,[-9,18,3.9],[-12,0,5.35],[0,0,4.3],[12,0,5.3],[-11,-12,5.65],[2,-12,5.65],[-5.7,0,1.8],[5.5,0,1.8],[6.7,12.9,5.2],[-4.8,10.6,1.3],[30,-23,8],[-12,4,1.5],[10,4,1.7]]
 export const camp={x:3,z:22,name:'Hab 01'}
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const count=(o,k)=>o.buildings.reduce((n,b)=>n+(b.kind===k),0)
@@ -112,7 +114,7 @@ export function survey(o,i){
 }
 export function load(o,i){
  const f=o.sites[i]
- if(!f||o.cargo||f.stock<.45)return false
+ if(!f||o.cargo||o.hauling||o.depot?.road||f.stock<.45)return false
  o.lastSource=i;o.cargo=Math.min(2.7,f.stock);f.stock-=o.cargo;return true
 }
 export function unload(o){
@@ -168,6 +170,7 @@ export function operate(s){
  let gen=(o.ridgeFeed?1.5*shade:0)+15*(1-shade*.955)+s.deploy*9*(1-shade*.93)
  for(let b of o.buildings)if(b.kind==='solar'&&online(b))gen+=9*(1-shade*(.965-sunlight(b.x)))
  const critical=criticalKW(o),protectedMode=o.policy==='shelter',lean=protectedMode||o.policy==='balanced'&&phase
+ gen+=gridPower(s,dt,gen)
  gen+=cellPower(s,dt,gen,critical+(running(o,'relay')?.5:0))
  const pool=gen+Math.min(31,s.battery*60/dt)
  let used=0
@@ -227,11 +230,12 @@ export function operate(s){
  o.packRate=discretionary&&o.order&&(!o.single||!available(o))&&o.raw>.00001?take(9):0
  const ice=Math.min(o.raw,o.packRate*dt*.018)
  o.raw-=ice;o.crate+=ice
- if(o.crate>=1.2-1e-9){o.crates++;o.crate=Math.max(0,o.crate-1.2);record(o,'Pallet '+o.crates+' sealed','1.2 kg of field ice preserved for the next crew.')}
+ if(o.crate>=1.2-1e-9){if(o.sealOnce){delete o.sealOnce;o.order=false}o.crates++;o.crate=Math.max(0,o.crate-1.2);record(o,'Pallet '+o.crates+' sealed','1.2 kg of field ice preserved for the next crew.')}
  // Industrial drives yield to the crew, relay, workshop and ice press.
  runCut(o,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=10),record)
- robotStep(s,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=3.2),record)
+ robotStep(s,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=1.6*(o.bots?.length||2)),record)
  industryStep(s,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=12)&&!o.refuge,record)
+ worksStep(o,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=5),record)
  s.gen=gen;s.draw=used;s.throttle=support
  s.battery=Math.max(0,Math.min(s.cap,s.battery+(gen-used)*dt/60))
  audit(s,dt)

@@ -1,6 +1,8 @@
+import {north} from './depot.js'
 import {legs,transit,vehicle} from './fleet.js'
 import {ridge} from './ridge.js'
 // Map uses the same ground heights as the wheels. North is decreasing Z.
+export const mapSpan=338
 export function cartography(height){
  let surface
  function terrain(){
@@ -18,7 +20,7 @@ export function cartography(height){
   let g=canvas.getContext('2d'),w=canvas.width,h=canvas.height
   const a=w/2,b=h/2,r=Math.min(w,h)/2-4
   let cx=full?0:rover.x,cz=full?10:rover.z
-  let s=full?Math.min(w/360,h/302):r/115
+  let s=full?Math.min(w/360,h/mapSpan):r/115
   const px=x=>a+(x-cx)*s,pz=z=>b+(z-cz)*s
   g.clearRect(0,0,w,h);g.save()
   if(!full){g.beginPath();g.arc(a,b,r,0,7);g.clip()}
@@ -42,7 +44,7 @@ export function cartography(height){
   }
   g.font='bold 20px monospace';g.textAlign='center';g.fillStyle='#dce3ea'
   if(!full)g.fillText('N',a,30)
-  for(let marker of [{x:0,z:0,name:'Hab 01',scanned:true},...o.sites,...ridge]){
+  for(let marker of [{x:0,z:0,name:'Hab 01',scanned:true},...o.sites,...ridge,north]){
    let x=px(marker.x),z=pz(marker.z),d=Math.hypot(x-a,z-b)
    if(!full&&d>r-19){
     if(marker!==goal&&!(goal?.name==='Hab 01'&&marker.x===0))continue

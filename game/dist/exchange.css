@@ -1,0 +1,34 @@
+#modal.desk.exchange{width:min(94vw,970px);max-height:92dvh;overscroll-behavior:contain}
+#ops #tradeButton{color:#ffc26c}
+.ex-tabs,.ex-options,.ex-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0}
+.ex-tabs{border-block:1px solid #b0ddff30;gap:0;margin-bottom:20px}
+#modal .ex-tabs button{background:none;border:none;box-shadow:none;border-radius:0;border-bottom:2px solid transparent;flex:1;min-height:44px;margin:0;color:#c5d2df}
+#modal .ex-tabs button[aria-pressed=true]{color:#ffbf60;border-color:currentColor;background:#ffb3410d}
+.ex-cols{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.ex-cols article{min-width:0}
+#modal.desk .row{flex-wrap:wrap}
+#modal .ex-cols button:focus-visible{outline:2px solid white;outline-offset:2px}
+.ex-cols section{padding:12px 0;border-top:1px solid #b6d1ee29}
+.ex-cols section:first-child{border:0}
+.exchange section h3{font-size:1.08rem;margin:0}
+.exchange h3 small{float:right;font:600 .93rem monospace;color:var(--mint)}
+#modal .ex-cols p{color:#c5d2df;font-size:.94rem;line-height:1.45;margin:6px 0 10px}
+.ex-cap,.ex-label{display:flex;justify-content:space-between;color:var(--ice);font:600 .84rem/1.4 monospace;letter-spacing:.025em}
+.ex-label{text-transform:uppercase;color:#ffbd57;margin-bottom:14px}
+.ex-cap{margin-top:12px}
+.ex-bar{height:5px;border-radius:4px;background:#45556977;overflow:hidden;margin:6px 0 12px}
+.ex-bar i{display:block;height:100%;background:var(--mint)}
+#modal :is(.ex-tabs,.ex-options,.ex-actions) button,#modal .ex-recipe{min-height:38px;padding:7px 13px;font-size:.91rem}
+#modal .ex-recipe{width:100%;margin:4px 0;justify-content:space-between;flex-wrap:wrap;min-height:56px}
+#modal .ex-recipe span{font-size:.87rem;color:#c1d0df}
+#modal .ex-recipe[aria-pressed=true],#modal .ex-options button[aria-pressed=true]{border-color:var(--ice);background:#8cedff14;color:var(--ice)}
+#modal .ex-tabs button:hover{color:white;background:#ffffff14}
+.ex-map canvas{width:100%;height:auto;border-radius:10px;border:1px solid #81acbf42}
+@media(max-width:1340px){body.occupied #ops button{font-size:0;gap:0;padding-inline:10px}body.occupied #ops #tradeButton{font-size:14px;gap:6px}}
+@media(max-width:740px){
+ .ex-cols{grid-template-columns:1fr;gap:14px}
+ #modal .ex-tabs button{flex:1 0 44%}
+ #modal.desk.exchange{padding:19px 16px}
+ .ex-map{max-width:320px;margin:auto}
+}
+@media(max-width:700px),(max-height:540px){body.occupied #ops button,body.occupied #ops #tradeButton{font-size:0;gap:0;padding-inline:6px}}

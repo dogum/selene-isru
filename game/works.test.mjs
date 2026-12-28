@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict'
+import {lineAction,worksStep,worksHold,network,reason} from './works.js'
+import {openColony} from './sandbox.js'
+import {capacityKg,room} from './fleet.js'
+import {operate} from './occupation.js'
+import {STEP} from './sim.js'
+import {validate,snapshot} from './saves.js'
+import {tabs,exchangePanel} from './exchange.js'
+const r={x:3,z:22,speed:0}
+const resume=s=>validate(snapshot(s,{rover:r,getPosition:()=>[3,22]},-1)).sim
+const near=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' ≠ '+b)
+const run=(s,t)=>{for(let i=0;i<Math.round(t/STEP);i++)operate(s)}
+function build(o,...ids){
+ for(const id of ids)assert(lineAction(o,'add',id))
+}
+{
+ let s=openColony(),o=s.o
+ const parts=o.parts
+ assert(!lineAction(o,'add','cell'))
+ assert(worksHold(o,'store',[{x:-12,z:47}]))
+ assert(!lineAction(o,'add','store',[{x:-14,z:47}]))
+ build(o,'store','tank','belt','cell')
+ assert(!lineAction(o,'add','cell'));assert.equal(o.parts,parts-9)
+ assert.equal(capacityKg(o),32.4)
+ assert.equal(o.components,0)
+ o.freight=.1;near(room(o),32.4-o.raw-2.7)
+ o.freight=0
+ assert(lineAction(o,'water','fill'));assert(lineAction(o,'stock','9'))
+ const step=(dt,scale=1)=>worksStep(o,dt,()=>scale,true,()=>{})
+ for(let i=0;i<121;i++)step(1)
+ near(o.raw,9);near(o.line.water,1.2)
+ near(o.line.energy,1.2)
+ assert(lineAction(o,'water','auto'));o.water=2
+ step(1,.5);near(o.line.pumped,.02)
+ s=resume(s);o=s.o
+ for(let i=0;i<70;i++)step(1)
+ near(o.line.water,0);near(o.water,3.2)
+ near(o.line.energy,1.4)
+ assert(lineAction(o,'run'))
+ o.ingots=2;o.bots=[{mode:'pick',ticket:'metal'}]
+ step(8);near(o.line.load.u,.25)
+ assert(lineAction(o,'roll'));step(30);near(o.line.load.u,.25)
+ assert(lineAction(o,'roll'));o.noLink=true;step(20);near(o.line.load.u,.25)
+ o.noLink=false;step(23);step(1)
+ assert.equal(o.line.batch.id,'split')
+ s=resume(s);o=s.o
+ for(let i=0;i<20;i++)step(1,.5)
+ step(1)
+ assert.equal(o.line.blanks,2);assert.equal(o.ingots,1)
+ step(20);assert.equal(o.line.batch.id,'drive')
+ assert(lineAction(o,'product','kits'))
+ step(5);near(o.line.processEnergy,1+8*25/60);assert.equal(o.line.drives,1)
+ assert(!o.line.run&&lineAction(o,'boost'));assert(!lineAction(o,'boost'))
+ assert.equal(o.line.drives,0);o.bots=[];step(16);assert.equal(o.line.moved,2)
+ assert(lineAction(o,'run')&&lineAction(o,'repeat'))
+ for(let i=0;i<48;i++)step(1)
+ assert.equal(o.line.kits,4);assert.equal(o.line.blanks,0)
+ assert.equal(reason(o),'Waiting for an ingot')
+ assert.equal(o.line.cut,2)
+ near(o.line.energy,1.4+1.2*48/60+o.line.processEnergy)
+ for(const id of Object.keys(tabs))assert.doesNotMatch(exchangePanel(s,id,[r]),/NaN|undefined/)
+}
+for(const priority of ['shared','shop','frames']){
+ const s=openColony(),o=s.o
+ build(o,'store','cell')
+ o.machine=true;o.metal=1
+ assert(lineAction(o,'priority',priority));assert(lineAction(o,'run'))
+ run(s,41)
+ assert.equal(o.line.drives,Number(priority==='shop'))
+ assert.equal(o.built,Number(priority!=='shop'))
+ o.metal++;run(s,45)
+ if(priority==='shared')assert(o.line.drives===1&&o.built===1)
+ assert.equal(o.built+o.line.cut,2)
+}
+console.log('South works · costs, reservations, ice limits, flow, energy, custody, priority, mid-batch restore, UI and servo retrofit passed')

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {yard,port,trajectory} from './industry.js'
+import {yard,port,flightPose} from './industry.js'
 export {makeAnnex} from './annex.js'
 const pearl=0xe3e1d4,steel=0x919599,coal=0x22242c,black=0x111621,gold=0xd99732,orange=0xe8691b,blue=0x19779b,light=0x9df7ff
 const tau=Math.PI*2
@@ -331,9 +331,9 @@ export function spaceRig(world){
   if(!pad)return
   pad.visible=ship.visible=!!o?.pad
   if(!o?.pad)return
-  const f=o.flight,t=f?.t||0,p=trajectory(t)
-  ship.position.set(port.x+p.x,base+.362+p.y,port.z)
-  ship.rotation.z=-p.tilt;ship.visible=p.x<230
+  const f=o.flight,t=f?.t||0,p=flightPose(t,height)
+  ship.position.set(p.x,p.y,p.z)
+  ship.rotation.set(0,Math.atan2(135,93),-p.tilt)
   exhaust.visible=!!f&&p.burn
   exhaust.scale.y=.94+.18*Math.sin(t*71)
  }

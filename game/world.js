@@ -155,6 +155,7 @@ export async function setup(canvas){
  let d=new T.Object3D(),seeds=Array.from({length:196},()=>[random(),random(),random(),random()])
  let path
  scene.add(light.target)
+ const facing=new V()
  let lastShadow=-2,lastConfig='',lastDeploy=-1
  function draw(t,s,now){
   const o=s.o
@@ -164,7 +165,16 @@ export async function setup(canvas){
    const west=o.quarry&&Math.hypot(camera.position.x+55,camera.position.z+13)<28
    let x=film?30:west?-55:far?car.x:2,z=film?-23:west?-13:far?car.z:-3
    let size=film?18:west?20:far?24:42
-   if(!film&&Math.hypot(camera.position.x,camera.position.z)>40&&camera.position.y<20){x=camera.position.x;z=camera.position.z;size=24}
+   if(!film&&Math.hypot(camera.position.x,camera.position.z)>40){
+    // Track the visible ground rather than the camera footprint. A low
+    // look angle at the depot can put the berth outside a 24 m shadow tile.
+    const c=camera.position
+    camera.getWorldDirection(facing)
+    const along=clamp((c.y-height(c.x,c.z))/Math.max(.28,-facing.y),0,38)
+    x=c.x+along*facing.x;z=c.z+along*facing.z
+    size=clamp(20+along*.44,24,39)
+    size=Math.round(size/4)*4
+   }
    if(shadow.camera.right!==size||Math.hypot(light.target.position.x-x,light.target.position.z-z)>3){
     const y=height(x,z)
     light.target.position.set(x,y,z);light.position.set(x-62,y+26.66,z+21.7)
@@ -184,7 +194,7 @@ export async function setup(canvas){
   powerGlow.visible=battery.visible
   powerGlow.position.copy(battery.position);powerGlow.position.y+=.32;powerGlow.position.z+=.24
   let config=[s.eva,s.builtB,s.builtP,s.solar,s.won,s.beltAge>1.2,s.pipeAge>1.2,s.deploy>=1,o?.buildings.length,o?.crew].join()
-  if(config!==lastConfig||o&&(now-lastShadow>(soft?1:film?.06:.17))&&(film||o.flight||o.bots?.some(b=>b.rolling)||o.quarry?.kw||o.second?.route>=0||o.route>=0||Math.abs(o.moving||0)>.04)||now-lastShadow>(soft?6:.24)&&(s.dig||s.deploy<1&&s.solar||s.won&&s.hatchAge<2.6)){
+  if(config!==lastConfig||o&&(now-lastShadow>(soft?1:film?.06:.17))&&(film||o.flight||o.line?.motor||o.line?.beltKW||o.bots?.some(b=>b.rolling)||o.quarry?.kw||o.second?.route>=0||o.route>=0||Math.abs(o.moving||0)>.04)||now-lastShadow>(soft?6:.24)&&(s.dig||s.deploy<1&&s.solar||s.won&&s.hatchAge<2.6)){
    renderer.shadowMap.needsUpdate=true;lastShadow=now;lastConfig=config
   }
   miner.update(t,s.dig);plant.update(t,s.split);hab.update(t,s.oxygen/s.target,s.won&&!o?.refuge)
