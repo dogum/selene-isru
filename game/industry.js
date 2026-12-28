@@ -1,0 +1,97 @@
+// One play second = one process minute. Surface transport uses a separate
+// real-time flight clock, just like walking and crew descent.
+import {running} from './circuits.js'
+export const yard={x:55,z:-30,aim:2.95},port={x:58,z:-10,aim:3.85}
+export const manifests={
+ spares:['Maintenance','Four construction kits',4],
+ stores:['Life support','Two emergency reserve packs',2],
+ feed:['Foundry','Two 20 kg ingots at the workshop',2]
+}
+export const available=o=>o.crates-(o.exported||0)
+export function stocks(o){
+ for(const k of ['ingots','metal','components','casting','built','exported','flights','fuel','spent','refined','slag','recut'])o[k]??=0
+ return o
+}
+export function clearance(s){
+ const o=s.o
+ return !o.annex?'Install Annex 02':o.crew!==2?'Four aboard':o.rotation?'Transfer inbound':
+  !running(o,'water')?'Connect a purifier':!running(o,'relay')||o.noLink?'Connect the relay':
+  s.battery<7?'Store 7 kWh':o.water<2.5?'Store 2.5 L of water':s.oxygen<.78?'Store 780 g of oxygen':
+  o.stability<90?'Restore 90% integrity':o.shadow?'Wait for sunlight':''
+}
+export function approve(s){
+ if(clearance(s))return false
+ s.o.rotation=32;return true
+}
+export function buildUnit(o,id,west=false){
+ stocks(o)
+ if(!o.crew||o[id]||!['annex','refinery','pad'].includes(id))return false
+ if(id==='annex'){
+  if(o.parts<3)return false
+  o.parts-=3;o.west=west
+ }else{
+  if(o.components<1||o.parts<2)return false
+  o.parts-=2;o.components--
+ }
+ o[id]=true
+ return true
+}
+export function launch(o,id){
+ stocks(o)
+ if(!o.pad||!o.refinery||o.flight||o.noLink||!running(o,'relay')||o.fuel<9||available(o)<1||!Object.hasOwn(manifests,id))return false
+ o.fuel-=9;o.spent+=9;o.exported++
+ o.flight={id,t:0};return true
+}
+// Short powered climb and braking burn. Ballistic midcourse at 1.62 m/s².
+// Return is the time reverse. 520 m between pads, no orbital capability.
+export function trajectory(t){
+ const u=Math.min(t,68-t),v=Math.max(0,Math.min(28,u)),r=Math.min(v,28-v)
+ const x=v<2?5*v*v:v>26?500+20*(v-26)-5*(v-26)**2:20*(v-1)
+ const y=r<2?4.86*r*r:19.44+19.44*(r-2)-.81*(r-2)**2
+ return {x,y,burn:u<28&&r<2,tilt:(v<14?1:-1)*Math.min(1,r*2,14-r)*.28}
+}
+export function industryStep(s,dt,take,enabled,record){
+ const o=stocks(s.o)
+ if(o.rotation>0){
+  o.rotation=Math.max(0,o.rotation-dt)
+  if(!o.rotation){
+   if(clearance(s)){record(o,'Transfer held','Resupply Annex 02 and clear the crew again.')}
+   else{o.crew=4;record(o,'Second watch','Imani and Costa moved into Annex 02. Crew oxygen and water demand doubled.')}
+  }
+ }
+ if(o.flight){
+  o.flight.t+=dt
+  if(o.flight.t>=68-1e-7){
+   const id=o.flight.id,[,item,n]=manifests[id]
+   if(id==='spares')o.parts+=n
+   if(id==='stores')o.emergency+=n
+   if(id==='feed')o.metal+=n
+   o.flight=null;o.flights++;record(o,'Kite • Cargo received',item+'. One 1.2 kg pallet exported.')
+  }
+ }
+ o.fabricatorKW=0;o.refineryKW=0
+ if(!o.flight&&o.repeatFlight&&!o.refuge&&launch(o,o.repeatFlight)){
+  record(o,'Kite • Automatic departure',manifests[o.repeatFlight][0]+' manifest dispatched.')
+ }
+ if(!enabled)return
+ if(o.machine&&(o.casting||o.metal)&&o.components<6){
+  if(!o.casting){o.metal--;o.casting=1}
+  const kw=Math.min(8,o.casting*8*30/dt)
+  o.fabricatorKW=kw*take(kw)
+  o.casting=Math.max(0,o.casting-dt*o.fabricatorKW/(8*30))
+  if(o.casting<1e-8){
+   o.casting=0;o.components++;o.built++
+   record(o,'Assembly ready','One 20 kg structural frame available at the workshop.')
+  }
+ }
+ if(o.refinery&&o.crack&&o.fuel<18&&o.raw>0){
+  // 9 kg water per 50 kWh produces a batch of 1 kg H₂ + 8 kg O₂.
+  const rate=9/(50*60)
+  const kw=Math.min(12,Math.min(18-o.fuel,o.raw)/(dt*rate))
+  o.refineryKW=kw*take(kw)
+  const ice=Math.min(o.raw,dt*rate*o.refineryKW)
+  o.raw-=ice;o.fuel+=ice;o.refined+=ice
+  if(o.fuel>18-1e-8)o.fuel=18
+  else if(Math.abs(o.fuel-9)<1e-8)o.fuel=9
+ }
+}

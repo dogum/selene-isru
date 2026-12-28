@@ -1,0 +1,97 @@
+# Selene • Automation
+
+A single-player lunar colony game. Release 0.9.1 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+
+## Running the game
+
+From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css and dist/inventory.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Motor pool and Field Guide · 0.9.1
+
+For a quick drive, choose **Open colony → Motor pool → Drive CLV-1**. The campaign unlocks the same menu after the crew lands. Press **J** or use **Map → Motor pool**. Park within 20 m of the Hab 01 cargo apron with no payload, EVA job or active expedition before changing vehicles. Switching puts the selected rover at its reserved berth. **Inspect rover** opens its full model. From either vehicle in **3D inventory**, choose **Motor pool** to go back.
+
+- **CLV-1** is an open, four-wheel scout. Drive up to 10 km/h, watch the independent suspension move over rough ground and press **C** twice to read the dashboard from the driver’s seat. **F** toggles the shared pair of forward work lamps.
+- **Lunar Cruiser** has six wheels and a pressurized cabin. Its higher speed is useful on longer trips. Both use the same field routes and 2.7 kg sample limit. The selected vehicle, lamp state and trip distance live in the shift. Loading an older save selects the Cruiser. Driving resumes in Chase view.
+- Open **?** for the Field Guide. Choose a topic in the left column or use the selector on a phone. Use the arrow keys within the topic list. **K** opens 30 inspectable systems during play. Your shift pauses while you read.
+
+## Open colony and the new controls
+
+Select **Open colony** alongside Start harvester, on the continue screen or in Help. It comes with a working life-support line, two crew, two bores, 10.2 kg of ice and two landed frames. Those supplies can demonstrate a first launch without a new quarry run. Continue an older shift to use the same features after the crew lands. The five optional milestones in Log (L) are independent of campaign certification.
+
+- Press **T** to open Dispatch. Close a panel to run the clock. Assign an ORBIT worker to unload Argo, recover a cell, perform a survey task, patrol disconnected cables and hoses, or carry ingots. Follow the worker in the field. Jobs reserve their cargo. A recall lets an in-progress delivery finish. Each 2.2 kWh worker has its own 1.6 kW berth with 90% charge efficiency. A shadow or low station reserve may hold charging. The two packs start full.
+- Under **Freight**, try Kepler Flats and Beacon Rise for simultaneous trips. The campaign requires one manual load delivered to the apron first. Each departure reserves 2.7 kg in the 16.2 kg store. A smaller return load frees space. Excess manual cargo stays in the Cruiser. Choose all hours or daylight departures, the 1.2 kg minimum or a full load. Tap Edit route and select a clear point on the same side of the map. Changes apply at the apron. A relay outage holds vehicles in place.
+- **Settlement** offers two sites for Annex 02. Install for three kits. Enter by walking up the ramp or use Enter in Dispatch. Watch the crew boards change when the second watch arrives. The transfer checks for sunlight, 7 kWh, 2.5 L water, 780 g oxygen, at least 90% integrity and working water and relay connections at both ends. Try adding western solar before running the extra crew, electrolysis and the cold press together.
+- For **Factory**, pick Alloy in Quarry (Q). A 42 second, 14 kW separation step produces two 20 kg ingots and 120 kg of tailings per 160 kg batch. Complete the return leg to unlock repeat. Assign a worker to Haul ingots or park at the mill and carry one to the workshop in the Cruiser. Start the frame press. Each 20 kg frame takes 30 seconds at 8 kW. The original kit printer uses landed hardware and makes a separate resource.
+- In **Spaceport**, build the skid and pad for one frame and two kits each. Turn on Refine. Run the cold press in Factory with Limit to one pallet to protect fuel stock. Each 9 kg of water takes 50 kWh at the skid, yielding 1 kg hydrogen and 8 kg oxygen. A full 12 kW cycle takes 250 play seconds. Each flight spends one sealed 1.2 kg pallet and 9 kg of propellant at departure. A round trip takes 68 seconds at 1×. Choose four kits, two emergency packs or two ingots. Repeat keeps that manifest active until canceled. A flight already in progress returns once. The outpost record counts all sealed pallets while the port shows stock still available.
+- **K** opens the interactive 3D inventory. Filter by system, drag to orbit, scroll or pinch to zoom, and follow the link to the next machine. **V** swaps between drone and suit. Page Up and Page Down change altitude. **C** switches between helmet and third person outdoors. Hold Shift to run or push the thumbstick through its outer zone. Space jumps. The interior keeps helmet view. On the Cruiser, C cycles chase, hood and cabin. F toggles work lamps. **0** returns the drone to base.
+
+ORBIT, Annex 02 and Kite are original gameplay designs with assumed performance. The worker controllers use energy budgeting and grid-based navigation. Plant time is compressed. Kite uses an idealized 520 m surface hop, 1.62 m/s² ballistic coast and powered end segments. The depot exchange happens off-map. These models are for gameplay and are not flight-qualified hardware data.
+
+## A first shift
+
+1. Start the harvester, build the conveyor, lay the oxygen pipe and select a power kit. Balanced is forgiving. Sprint is fast and inefficient. Take an optional spare cell to the plant on foot before completing the opening.
+2. The completed opening retains all buffer inventory. Place a battery and water station. Drag the preview on level ground or use Suggest. R rotates the preview. After storing 5.5 kWh, visit the airlock or authorize crew descent remotely.
+3. Watch Argo 02 touch down. The clock for the occupied base starts after landing. Build a survey relay. Open Grid to set load priority. Add solar on western ground or more storage before the long shadows. Two reserve packs offer emergency support. A blackout can send the crew back to Argo until conditions recover.
+4. Drive manually or select a course on Map. Within 12 metres of a beacon, align the radar with the tallest echo three times. Drill a surveyed field, collect at least 0.45 kg at the beacon and unload at the south apron.
+5. Automate the route and start the cold press. Survey the other fields while cargo comes in. The map tracks or reassigns the crawler. A new route begins after unloading. Use Grid to manage the workshop. Use Log for three extra walking jobs.
+6. Complete three shadows, at least one uninterrupted. Survey three sites, accept two automated deliveries and seal three 1.2 kg pallets. Restore 75% oxygen, 2 L water and 90% integrity. Transmit the record for permanent occupation. The station stays playable.
+
+The optional Shadow Run remains a separate timed challenge. An efficient scripted shift reaches certification after about 19 minutes of uninterrupted 1× gameplay plus control and decision time. A heavily overloaded test needed about 31 minutes. Dialogs and placement pause operations. Assisted driving, free movement and acceleration change real elapsed time.
+
+## Construction and repairs
+
+Choose Install for automatic hookups or Wire by hand to lower the module and route each line. Tap the ground in order from the port to the mast or habitat. Drag a new stake before release to refine it. The reel has room for up to five stakes. Press Z to undo one or Straight to remove all bends. Latch power and, for a purifier, seal its hose. Cancel discards the route draft and leaves the module in place. Build → Reclaim refunds the kits on removable units.
+
+N opens Lines. Inspect a unit to change one line, disconnect, undo the latest edit or reconnect remotely. For the seal check, disconnect a water hose and choose Walk to port. Finish any other EVA first. Walk toward the red marker and press E within 3.25 m. The first on-foot hose repair releases one spare kit. The station runs while you walk.
+
+Power comes from a common bus at the east mast. The water return terminates at Hab 01. Each radial line is independent. Plan length excludes drops and service slack, with 12 m of extra reel for power and 8 m for hoses. Stakes guide the line over the terrain. There is no automatic collision avoidance, voltage drop or hydraulic pressure calculation. Extra purifiers share the upstream ice processor and provide backup. Remote bores retain independent power. Older v2 saves restore with direct lines.
+
+## Beyond the Ridge
+
+After touchdown, commission a survey relay and park the Cruiser within 20 m of the south apron. Unload any ice and finish active suit work. Open Map → Explore for the optional Faraday expedition. The crawler and plant continue operating, so check Grid before setting off.
+
+- Take the direct course for a 65 Wh surface log worth three build kits, or visit Sun Gate to change packs before heading for the 200 Wh archive. Returning the archive permanently increases ice recovery by 25% at all three bores. Only one record can be filed per shift.
+- Press C twice from chase to sit in the driving station. F toggles the work lamps. The camera and lights also have buttons by the radar. Steering takes over a plotted course. The instrument cartridge starts at 320 Wh and loses 0.92 Wh per metre plus 0.75 Wh per metre of ascent. This is a game balance model for the instruments. The traction bus stays independent, so a depleted pack still allows a return to the rack.
+- Park within 13 m of the dish. Step down, walk to the marked console and align bearing and elevation for at least 90% combined signal. Choose a recording, return within 19 m of the apron, stop and file the report. The recorder retains data without instrument power. Map → Resume reopens the expedition brief. Recovery or cancellation before filing abandons the recording.
+- I toggles live frame times. The monitor samples real frame intervals separately from the game tick cap. A useful repeatable check starts at Sun Gate with the crawler assigned to Kepler. Wait for ridge shadow, enable the lamps, select the cabin, drive to Faraday and note the HUD timing before stopping.
+
+## Heavy Industry
+
+After landing, power the survey relay and press Q or click Quarry. Keep the Cruiser clear of the work zone west of base. Take control follows the machines. Drag to orbit, scroll to inspect or press V to walk nearby. Q returns to the control panel and 0 takes you home. Once commissioned, the cut remains available for the shift.
+
+Press E or click the highlighted command to start each operation. Two 80 kg passes fill the tipper. Haul it 14 m to the mill, tip, choose a product and return empty. During a stroke the same button holds or resumes work. After the first round trip, select Q → Automate. Exit the panel to resume time. Stop repeat lets the current operation finish. Change products for the next uncommitted batch. The cut closes after eight loads.
+
+| Product per 160 kg | Full round trip at 1× | Energy | Benefit |
+| --- | ---: | ---: | --- |
+| Thermal skirt | 52 s | 4.08 kWh | Saves 400 W continuously, up to three layers |
+| Footings | 56 s | 5.42 kWh | Two construction kits using landed hardware |
+
+These are uninterrupted times at full power without input delays. Life support, communications and existing workshop loads take priority. Balanced pauses in shadow. At or below 25% battery the cut waits for 10 kW of spare generation. The relay, material reservations, active stroke, repeat setting, energy and output persist with your shift. Earlier saves start without a quarry. To resume a saved job open Q and track the hauler.
+
+The arm uses inverse kinematics, the wheels sample ground height and the discharge follows lunar gravity. The haul lane and operating speeds are prescribed. Power represents plant energy over the accelerated shift. Soil, process yields and insulation savings are gameplay approximations. There is no soil deformation, granular contact solver or separate delivery leg from the mill to Hab 01.
+
+## Controls
+
+Drag to orbit or look. Right drag or Shift drag pans. Wheel or pinch changes range. V steps down or changes perspective. WASD, arrows or touch drive and walk. Space jumps on foot and brakes in either rover. Shift runs. C cycles chase, hood and cabin. F switches work lamps. R enters or exits the active rover when the crew is on the ground. E activates the current action. B builds, N inspects lines, G controls power, M opens the field map, L opens the log. H hides the HUD, P pauses, 0 returns to the base, 1–4 inspect. Help includes graphics presets, a live frame-time display and a separate 36-second flyby test with production paused. The sound button enables synthesized suit, machine, rover and landing effects.
+
+## State and model limits
+
+First Light uses sim.js. After the regular opening reaches its oxygen target, occupation.js takes over. The original timed mode stays isolated. One play second advances 60 one-second plant ticks at 1×. Each pair of crew consumes 1.17 g of oxygen and 3.25 mL of water per play second. Each 45 g load of recovered water can become 40 g oxygen and 5 g hydrogen exported from the model, or go to the purifier. Energy accumulates in kWh from actual dispatched kW. Storage and supply are capped. The three authored field grades and ridge light windows are gameplay scenarios. They are not lunar forecasts. The remote bores have their own power. Their recovered ice feeds a separate export line. Workshop parts assume an ample landed stock of frames. The crawlers take planned routes via the apron and share the survey relay. The Cruiser uses its own obstacle-aware route planner and local terrain following. Collision proxies, daylight, oxygen bank, crew shelter, signaling, mining and landing are simplified.
+
+Saves use browser localStorage under selene.occupation.v2 with campaign slots auto, manual and air plus free and freeManual for Open colony. The air slot is the first-breath checkpoint. No progress while closed, no cross-device sync. New builds must preserve saves and initialize additions for older snapshots. Cleared site data, private browsing or a different URL may lose access. The graphics test is device-specific. Headless Node test timing is not a frame rate.
+
+### Assets
+
+- The CLV-1 runtime model is derived from the CLV-1 Polar engineering study. Its four steering knuckles, spinning wire wheels, independent arms and seated driver share the original geometry. Speed follows the study’s level-ground target. Both vehicles use the game’s terrain sampler, controller and conservative route clearance. Soil dynamics, joint loads and battery range from the engineering study are outside this model. The two Motor pool photos were rendered with the game engine.
+
+- Rover and astronaut geometry adapted from the owner's Lunar-Cruiser-II-HERO.glb. The binary crew bundle contains quantized subset geometry, materials, occlusion, and suit joint hierarchy, not a live vehicle simulation.
+- Lunar terrain uses a procedural height field with precomputed slope lighting and rover tread depressions. Surface textures are from Poly Haven Moon 01 and Moon Rock 05 (CC0), https://polyhaven.com/a/moon_01 and https://polyhaven.com/a/moon_rock_05 .
+- Earth image adapted from the Apollo 17 crew photograph, NASA AS17-148-22727 https://commons.wikimedia.org/wiki/File:The_Earth_seen_from_Apollo_17.jpg . Planet scale and phase art-directed.
+- Three.js r169, MIT, and Space Grotesk, OFL. Notices in dist/three-license.txt and dist/font.txt.
+- The other assets are constructed at runtime. The .ao buffers are per-vertex occlusion for each corresponding hero facility, in mesh traversal order. Rebake when changing mesh topology or remove the corresponding lighting call.
+
+### Optional offline asset tools
+
+The included baked game files are sufficient to run the entire mission. Run these optional regeneration tools from the game directory. Use Python with numpy, scipy, Pillow and embreex. For the model bake, Node also needs @napi-rs/canvas. Run node baking/bake.mjs then python baking/bake.py for facility shading on Linux. Run python baking/terrain.py for ground.bin and soil.jpg. The optional python baking/pack.py /path/to/Lunar-Cruiser-II-HERO.glb expects the original external art asset. Its node indices are specific to that edition.
+
+Repacking the optional CLV-1 source requires the original study archive. Run `python baking/pack-clv.py /path/to/CLV-1_Engineering.zip` with NumPy and SciPy installed. The game loads the included `dist/clv.bin`.

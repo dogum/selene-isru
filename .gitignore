@@ -1,6 +1,8 @@
 # JavaScript / build output
 node_modules/
 dist/
+# First Light ships a self-contained, reviewed static build for Pages.
+!/game/dist/
 coverage/
 .vite/
 *.tsbuildinfo

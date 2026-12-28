@@ -1,0 +1,16 @@
+{
+  "name": "selene-first-light",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild main.js --bundle --format=iife --minify --outfile=dist/game.js",
+    "test": "node test.mjs && node occupation.test.mjs && node rover.test.mjs && node circuits.test.mjs && node ridge.test.mjs && node quarry.test.mjs && node hero.test.mjs && node annex.test.mjs && node robots.test.mjs && node inventory.test.mjs && node automation.test.mjs && node traverse.test.mjs && node clv.test.mjs && node equipment.test.mjs && node guide.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.169.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "version": "0.9.1"
+}

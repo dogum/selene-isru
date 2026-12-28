@@ -1,0 +1,28 @@
+const icons={
+ dispatch:'M12 3v4M8 3h8M4 7h16v13H4zM1 13h3m16 0h3M8 12v2m8-2v2m-7 3h6',
+ drone:'M2 6h6m8 0h6M5 6v5h14V6M9 11v5h6v-5M6 15l-1 4m13-4 1 4',
+ cut:'M2 7h12l3 9H5L2 7Zm15 2h3l2 5v2h-5M6 19a2 2 0 1 1 4 0 2 2 0 1 1-4 0m10 0a2 2 0 1 1 4 0 2 2 0 1 1-4 0M1 4h14',
+ lines:'M7 6H17a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10M3 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
+ drop:'M12 2C9 7 5 11 5 15a7 7 0 1 0 14 0c0-4-4-8-7-13ZM8 15c0 2 1 3 3 3',
+ drive:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM3 10l7 1M21 10l-7 1M12 14v7',
+ build:'M3 9l9-5 9 5-9 5zM3 14l9 5 9-5M12 14v5M3 9v5M21 9v5',
+ nav:'M3 4l6 2 6-3 6 2v15l-6-2-6 3-6-2zM9 6v15M15 3v15',
+ log:'M4 3h16v18H4zM8 8h8M8 12h8M8 16h4',
+ refresh:'M20 11a8 8 0 1 0-2 7M20 4v7h-7',
+
+ ice:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+ o2:'M14 15a6 6 0 1 1-12 0 6 6 0 1 1 12 0ZM22 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM8 4v1',
+ battery:'M3 6h16v12H3zM22 10v4M7 10v4m4-4v4m4-4v4',
+ pause:'M8 5v14m8-14v14',play:'M6 4l13 8-13 8Z',plus:'M5 12h14M12 5v14',minus:'M5 12h14',
+ help:'M21.6 12a9.6 9.6 0 1 1-19.2 0 9.6 9.6 0 0 1 19.2 0ZM9.3 8.8a2.8 2.8 0 1 1 4 2.65c-1 .61-1.3 1.09-1.3 2.1M12 17v.15',
+ mute:'M3 9h4l5-5v16l-5-5H3zM16 10l5 5m-5 0 5-5',sound:'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q6 7 0 14',
+ home:'M3 10l9-7 9 7v10h-7v-6h-4v6H3z',map:'M12 3 1 9l11 6 11-6zM2 13l10 5.5L22 13M2 17l10 5.5L22 17',
+ film:'M2 5h14v14H2zM16 10l6-4v12l-6-4z',jump:'M5 12l7-8 7 8M12 4v13M5 21h14',
+ frame:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M10 12h4',
+ helmet:'M4 17C-1 1 23-4 21 14l-1 3-4 3H8zM6 11c0-4 12-4 12 0s-2 5-6 5-6-1-6-5zM7 20v2h10v-2',
+ arrow:'M4 12h16m-6-6 6 6-6 6',back:'M20 12H4m6-6-6 6 6 6',
+ bolt:'M14 2 4 14h7l-1 8 10-12h-7z',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+ belt:'M5 13h14a4 4 0 0 1 0 8H5a4 4 0 0 1 0-8Zm0 4h.1M19 17h.1M5 9V4h5v5zM14 9V4h5v5z',
+ pipe:'M2 12h4m12 0h4M6 7v10m12-10v10M6 9h12M6 15h12',
+}
+export function icon(id){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(id==='pause'?3:1.7)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[id]+'"/></svg>'}

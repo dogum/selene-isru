@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import type { Plugin } from "vite";
+import { selenePages } from "./pages";
 
 function packageVersion(relativePath: string): string {
   return (JSON.parse(readFileSync(new URL(relativePath, import.meta.url), "utf8")) as { version: string }).version;
@@ -73,7 +74,7 @@ function preloadScene(): Plugin {
 // the canonical project slug.
 export default defineConfig(({ mode }) => ({
   base: process.env.PAGES_BASE ?? (mode === "production" ? "/selene-isru/" : "/"),
-  plugins: [react(), preloadScene()],
+  plugins: [react(), preloadScene(), selenePages()],
   define: {
     __SELENE_BUILD__: JSON.stringify(BUILD_INFO)
   },

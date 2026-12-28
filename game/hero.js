@@ -1,0 +1,133 @@
+// EVA. The expedition suit faces local -X. Its authored pivots let the
+// player use the full crew mesh without duplicating any geometry buffers.
+import * as T from 'three'
+import {clamp} from './assets.js'
+const {sin,cos,abs,hypot,PI,atan2,exp}=Math
+const angle=a=>atan2(sin(a),cos(a))
+
+// A bounded trail of ridged boot soles, oriented on the actual regolith.
+// Independent of shadow-map resolution and the vehicle's wheel tracks.
+function soles(scene,height){
+ const count=160,tmp=new T.Object3D(),bytes=new Uint8Array(32*64*4)
+ for(let i=0;i<2048;i++){
+  const u=(i%32-15.5)/15.5,v=((i>>5)-31.5)/31.5
+  const edge=clamp((1-u**4-v**4)*3)
+  bytes[i*4+3]=Math.round(edge*(cos(32*v+abs(u)*1.2)>0?99:34))
+ }
+ const map=new T.DataTexture(bytes,32,64)
+ map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.needsUpdate=true
+ const prints=new T.InstancedMesh(new T.PlaneGeometry(.204,.298),new T.MeshBasicMaterial({
+  map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2
+ }),count)
+ prints.name='EVA • boot impressions'
+ prints.count=0;prints.frustumCulled=false;scene.add(prints)
+ // A tiny contact patch keeps the operator grounded on steep slopes
+ // beyond the directional light's local shadow frustum.
+ const alpha=new Uint8Array(32*32*4)
+ for(let i=0;i<1024;i++){
+  const u=(i%32-15.5)/15.5,v=((i>>5)-15.5)/15.5
+  alpha[4*i+3]=Math.round(154*clamp(1-u*u-v*v)**2)
+ }
+ const shade=new T.DataTexture(alpha,32,32)
+ shade.magFilter=T.LinearFilter;shade.needsUpdate=true
+ const contact=new T.Mesh(new T.PlaneGeometry(.93,.76),new T.MeshBasicMaterial({
+  map:shade,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
+ }))
+ scene.add(contact);contact.visible=false
+ const up=new T.Vector3(0,0,1),normal=new T.Vector3()
+ let index=0
+ return {
+  stamp(x,z,yaw){
+   const dx=height(x-.12,z)-height(x+.12,z),dz=height(x,z-.12)-height(x,z+.12)
+   normal.set(dx,.24,dz).normalize()
+   tmp.position.set(x,height(x,z)+.012,z)
+   tmp.quaternion.setFromUnitVectors(up,normal)
+   tmp.rotateZ(yaw+PI/2);tmp.updateMatrix()
+   prints.setMatrixAt(index++%count,tmp.matrix)
+   prints.count=Math.min(count,index);prints.instanceMatrix.needsUpdate=true
+  },
+  shade(x,z,hip){
+   contact.visible=hip<.65
+   if(!contact.visible)return
+   const dx=height(x-.27,z)-height(x+.27,z),dz=height(x,z-.27)-height(x,z+.27)
+   normal.set(dx,.54,dz).normalize()
+   contact.position.set(x,height(x,z)+.011,z)
+   contact.quaternion.setFromUnitVectors(up,normal)
+   contact.material.opacity=(1-hip/.65)**2
+  },
+  hide(){contact.visible=false},
+  clear(){index=prints.count=0}
+ }
+}
+
+export function walker(w){
+ const {scene,height}=w,body=w.crew.suit?.clone()
+ // Camera and drive test rigs can omit the scene.
+ if(!scene||!body)return null
+ body.name='EVA • surface operator'
+ // The suit can fill half the frame. Collapsing its coloured seams at the
+ // machinery LOD welds black seals to the outer cloth in the light preset.
+ body.traverse(m=>{if(m.isMesh)m.userData.heroDetail=true})
+ const [,head,left,armL,right,armR]=body.children.filter(x=>x.isGroup)
+ const limbs=[[1,left,armL],[-1,right,armR]].map(([side,leg,arm])=>{
+  const shin=leg.children[0],foot=shin.children[0],fore=arm.children[0]
+  return {side,leg,shin,foot,arm,fore}
+ })
+ const prints=soles(scene,height)
+ let yaw=0,phase=0,blend=0,clock=0,shadow=0,flex=0,air=0
+ scene.add(body);body.visible=false
+ function show(on){
+  if(!on)prints.hide()
+  if(body.visible!==on){body.visible=on;w.renderer.shadowMap.needsUpdate=true}
+ }
+ function reset(az){
+  yaw=az-PI/2;phase=blend=flex=shadow=air=0
+ }
+ function pose(dt,x,z,dx,dz,az,pitch,hip,velocity,landed,visible){
+  show(visible)
+  const ground=height(x,z),dist=hypot(dx,dz),speed=dt?dist/dt:0
+  const airborne=hip>0||velocity>0
+  const target=dist>.0001?atan2(dz,-dx):yaw
+  yaw+=angle(target-yaw)*(1-exp(-dt*13))
+  clock+=dt
+  blend+=(clamp(speed/1.9)-blend)*(1-exp(-dt*13))
+  air+=(+airborne-air)*(1-exp(-dt*10))
+  flex=landed?.115:flex*exp(-dt*9)
+  const sprint=clamp((speed-2.7)/2),last=phase
+  if(!airborne)phase+=dist*(2.65-.64*sprint)
+  const walk=blend*(1-air),swing=sin(phase),stride=.365+sprint*.084
+  const lean=(.075+sprint*.095)*walk+flex*.88
+  const rise=(.106+.033*cos(2*phase))*walk+.151*(1-walk)-flex
+  const u=cos(yaw),v=sin(yaw)
+  body.position.set(x,ground+hip+rise,z)
+  body.rotation.set(.026*swing*walk,yaw,lean,'YXZ')
+  head.rotation.set(0,clamp(angle(az-PI/2-yaw),-.64,.64)*.54,clamp(-pitch*.45-lean,-.53,.56))
+  for(const {side,leg,shin,foot,arm,fore} of limbs){
+   // Two-link inverse kinematics. Heel strikes and toe-off are measured
+   // from distance travelled so acceleration never cycles a stationary foot.
+   const sweep=swing*side*walk
+   const lift=Math.max(0,-side*cos(phase))**2*(.235+.085*sprint)*walk
+   const forward=stride*sweep+air*(.11-.24*side)
+   const X=x+u*forward+v*leg.position.z,Z=z-v*forward+u*leg.position.z
+   const down=clamp(.88+rise-.157-(height(X,Z)-ground)*(1-air)-lift-air*(.16+.075*side),.37,.899)
+   const a=.46,b=.44,knee=Math.acos(clamp((forward**2+down**2-a*a-b*b)/(2*a*b),-1,1))
+   const thigh=atan2(forward,down)-atan2(b*sin(knee),a+b*cos(knee))
+   leg.rotation.set(-side*.038,0,thigh-lean)
+   shin.rotation.z=knee
+   foot.rotation.z=-thigh-knee+lift*.74+air*.22
+   arm.rotation.set(-side*(.176+.225*air),0,.12-(.48+.09*sprint)*sweep+air*(.12+side*.32))
+   fore.rotation.z=-.48-.36*walk-.41*air+.09*side+.03*cos(clock*1.74)
+   const strike=side===1?-.5:.5
+   if(landed||Math.floor((phase/PI-strike)/2)>Math.floor((last/PI-strike)/2)){
+    prints.stamp(X-u*.04,Z+v*.04,yaw)
+   }
+  }
+  if(visible)prints.shade(x,z,hip)
+  if(airborne||blend>.02||flex>.01)shadow=Math.min(shadow,w.soft?.3:.071)
+  if(visible&&(shadow-=dt)<=0){
+   w.renderer.shadowMap.needsUpdate=true
+   shadow=w.soft?.3:airborne||blend>.03||flex>.01?.071:.52
+  }
+ }
+ return {pose,show,reset,clear:prints.clear}
+}

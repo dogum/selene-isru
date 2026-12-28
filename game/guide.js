@@ -1,0 +1,161 @@
+import {icon} from './icons.js'
+
+// Keep every control mounted while reading. The simulator owns their handlers,
+// and switching chapters never recreates the benchmark or save buttons.
+function overview(s){
+ const mode=s.sandbox?'Open colony':s.hard?'Shadow Run':'First Light'
+ const percent=(x,y)=>Math.min(100,Math.round(100*x/y))+'%'
+ return `<div class="fg-orbit">
+  <div class="fg-kicker">Current shift</div>
+  <h2>${mode}</h2>
+  <div class="fg-stats">
+   <span>${icon('o2')}O₂ ${percent(s.oxygen,s.target)}</span>
+   <span>${icon('battery')}Battery ${percent(s.battery,s.cap)}</span>
+   <span>${icon('helmet')}${s.o?.crew||0} crew</span>
+  </div>
+ </div>
+ <p>${s.sandbox?'Your outpost is staffed. Open Dispatch with <kbd>T</kbd> to assign a worker or send a crawler to the ice fields.':s.hard?'Make 1,040 g of oxygen in 110 seconds. Choose First Light below for the full campaign.':s.o?'Use the Log <kbd>L</kbd> to check your next objective. You can keep building after the station earns its permanent certification.':'Start the harvester, then follow the gold prompts to make air for your first crew. Allow 20–30 minutes at 1× for the campaign.'} Close this guide to run the clock.</p>
+ <div class="fg-actions"><button data-do="saves">${icon('log')}Saves</button><button id="restart">${icon('refresh')}Restart</button></div>
+ <h3>Play your way</h3>
+ <p>First Light takes you from an empty habitat to a permanent base. Open colony starts with two crew, two bores, two frames and 10.2 kg of ice. Shadow Run is a 110-second oxygen challenge.</p>
+ <div class="fg-actions">
+  <button data-do="free">${s.sandbox?'Resume colony':'Open colony'}</button>
+  <button data-do="new">New shift</button>
+  <button id="hard">${s.hard?'First Light':'Shadow Run'}</button>
+ </div>
+ <p class="fg-note">Campaign and Open colony have separate saves in this browser. Save manually before restarting or changing scenarios.</p>`
+}
+
+const chapters=[
+ ['home','Shifts & saves',overview],
+ ['drone','Camera & controls',`
+  <p>Drag to look around. Use the wheel or pinch to zoom. Select a machine to inspect it.</p>
+  <h3>Survey drone</h3>
+  <p>Move with <kbd>WASD</kbd>. Use <kbd>Page Up</kbd> and <kbd>Page Down</kbd> for altitude. Right-drag or hold <kbd>Shift</kbd> and drag to pan. Press <kbd>0</kbd> to return to base.</p>
+  <h3>On foot</h3>
+  <p><kbd>V</kbd> switches between drone and suit. Walk with <kbd>WASD</kbd>, arrows or the thumbstick. Hold <kbd>Shift</kbd> to run or push the stick to its edge. Jump with <kbd>Space</kbd>. Tap <kbd>C</kbd> outdoors to switch between helmet and third person.</p>
+  <h3>Cruiser and CLV-1</h3>
+  <p>After the crew arrives, park at Hab 01 and open Motor pool <kbd>J</kbd> to swap the Lunar Cruiser and CLV-1. Press <kbd>R</kbd> to enter or exit. Steer with <kbd>WASD</kbd>, arrows or touch. <kbd>Space</kbd> brakes. <kbd>V</kbd> steps out.</p>
+  <p>Press <kbd>C</kbd> for Chase, Hood or the driving position (Cabin on the Cruiser, Driver on CLV-1). <kbd>F</kbd> toggles lamps.</p>
+  <p class="fg-note"><kbd>E</kbd> Main action &nbsp; <kbd>P</kbd> Pause &nbsp; <kbd>H</kbd> Hide controls &nbsp; <kbd>K</kbd> 3D inventory</p>`],
+ ['o2','First Light',`
+  <p>Fill Hab 01’s oxygen bank before the crew arrives. In First Light a late finish moves the landing to the next window. Shadow Run ends at 110 seconds.</p>
+  <h3>1 &nbsp; Extract the ice</h3>
+  <p>Start the harvester. Build the conveyor to carry ice to the oxygen plant. The wheel stops automatically when the hopper fills.</p>
+  <h3>2 &nbsp; Deliver the oxygen</h3>
+  <p>Lay the pipe to the habitat. Choose an extra solar array for more output in sunlight or a battery for immediate power.</p>
+  <h3>3 &nbsp; Cross the shadow</h3>
+  <p>Switch to Eco to save charge before the ridge shades your panels. Sprint uses more energy to fill the tank faster. When the pack runs out, production slows until sunrise. You can fetch a spare cell from the Cruiser and carry it to the plant on foot.</p>
+  <p class="fg-note">At 1×, a second advances the plant by one minute. A 45 g load of water gives 40 g of oxygen and 5 g of hydrogen.</p>`],
+ ['bolt','Landing & power',`
+  <p>When the oxygen bank fills, open Build <kbd>B</kbd>. Place a battery and a purifier. Drag the preview to level ground or use Suggest. Press <kbd>R</kbd> to rotate.</p>
+  <h3>Clear Argo 02</h3>
+  <p>Store 5.5 kWh, then visit the airlock or clear the crew to land remotely. Solar wings west of camp stay in the light longer. Add storage before the longer shadows arrive.</p>
+  <h3>Set priorities in Grid <kbd>G</kbd></h3>
+  <p><b>Shelter</b> builds up charge. <b>Balanced</b> holds industry in shadow. <b>Industry</b> keeps production running at full demand. Use Grid to run the workshop. During a blackout use a reserve pack or wait for sunlight.</p>
+  <h3>Permanent occupation</h3>
+  <p>Cross three shadows, one without interruption. Survey all three ice fields, receive two automated deliveries and seal three pallets. Reach 75% oxygen, 2 L water and 90% integrity before transmitting your record.</p>
+  <p class="fg-note">Open Log <kbd>L</kbd> for progress and three optional airlock sorties.</p>`],
+ ['lines','Service lines',`
+  <p>Install connects new equipment automatically. Choose <b>Wire by hand</b> to place the skid and route its lines yourself.</p>
+  <h3>Lay a route</h3>
+  <p>Tap the ground between marked ports to set up to five stakes. Drag before release to adjust a bend. <kbd>Z</kbd> undoes the last stake. Straight removes every bend. Latch the power cable, then seal the purifier’s water hose.</p>
+  <p>Cancel leaves the skid installed. Use Build → Reclaim to remove it and recover your kits.</p>
+  <h3>Check a seal</h3>
+  <p>Open Lines <kbd>N</kbd> to reroute, release or reconnect a line. Disconnect a water hose and select Walk to port. Find the red marker and press <kbd>E</kbd> within 3.25 m to reseat the coupling. Your first on-foot repair earns one spare kit.</p>
+  <p class="fg-note">Remote latch also restores service. Disconnected batteries keep their charge.</p>`],
+ ['ice','The ice fields',`
+  <p>Build the survey relay and open Map <kbd>M</kbd>. Pick a beacon. Select Drive or choose a course on the map. Steering takes over from autopilot.</p>
+  <h3>Prospect and drill</h3>
+  <p>Stop within 12 m of a beacon. Align the radar with the strongest echo three times. Place a bore on the surveyed site and wait for at least 0.45 kg of ice.</p>
+  <h3>Bring it home</h3>
+  <p>Load up to 2.7 kg in either rover. Unload at the south apron. Your first hand-delivered load unlocks crawler service in the campaign. Excess ice stays aboard if the store is full.</p>
+  <h3>Keep the line running</h3>
+  <p>Assign a crawler, start the cold press and explore the other fields while the first route runs. Open Dispatch <kbd>T</kbd> → Freight to fine-tune departures.</p>`],
+ ['nav','Beyond the Ridge',`
+  <p>Power the survey relay. Finish any suit work, unload the rover and park it within 20 m of the south apron. Select Map → Explore. Check Grid before leaving as the base keeps running.</p>
+  <h3>Choose a recording</h3>
+  <p>Drive straight to Faraday for a surface log worth three kits. For the deep archive, stop at Sun Gate first and swap the instrument pack. Filing the archive raises ice recovery at all bores by 25%.</p>
+  <h3>Lock onto the signal</h3>
+  <p>Park within 13 m of the dish. Step out and walk to the console. Tune bearing and elevation until the signal reaches 90%. Make your recording, return to Hab 01 and stop within 19 m of the apron to file it.</p>
+  <p class="fg-note">File one recording per shift. A depleted instrument pack keeps your data intact. The rover can still drive home.</p>`],
+ ['cut','Heavy industry',`
+  <p>After touchdown, power the survey relay and move the rover clear of the west cut. Open Quarry <kbd>Q</kbd> and choose Take control.</p>
+  <h3>Work the cut</h3>
+  <p>Press <kbd>E</kbd> or tap the highlighted action at each step. Scoop two 80 kg loads, haul to the mill and tip. Use the same control to pause or resume a stroke.</p>
+  <h3>Choose a product</h3>
+  <p><b>Footings</b> yield two construction kits. A <b>Thermal skirt</b> saves 400 W of habitat demand per layer, up to three. <b>Alloy</b> produces two 20 kg ingots for frame production.</p>
+  <h3>Repeat a run</h3>
+  <p>Return empty to unlock Quarry → Automate. Reopen the controls with <kbd>Q</kbd> during a run. The cut holds eight batches. Life support and the ice line take power first. Balanced pauses work in shadow.</p>`],
+ ['dispatch','Automation',`
+  <p>Open Dispatch <kbd>T</kbd> after the crew lands. Assign jobs, then close the panel so time advances.</p>
+  <h3>ORBIT workers</h3>
+  <p>Under Workers, send a robot on a sortie, unload Argo, patrol service lines or carry ingots. The second worker can take a different job. Each robot routes around structures and finishes its delivery before returning to charge.</p>
+  <p>Each berth draws 1.6 kW from the grid to refill a 2.2 kWh pack. Low reserves or shadow can hold charging.</p>
+  <h3>Freight routes</h3>
+  <p>Assign bores on opposite sides to run two crawlers at once. Try Kepler Flats and Beacon Rise. Choose daylight departures or all hours, then a minimum of 1.2 kg or a full load. Departures reserve 2.7 kg in the store.</p>
+  <p class="fg-note">Hold stops a crawler even on the road. Edit route adds a waypoint on the same side of the map for the next trip.</p>`],
+ ['build','Settlement & flight',`
+  <p>Open Dispatch <kbd>T</kbd> → Settlement. Build Annex 02 on either rim for three kits. Walk up the ramp or select Enter. Prepare for four crew with extra storage and western solar.</p>
+  <h3>Press frames</h3>
+  <p>Run Alloy in Quarry. Have an ORBIT worker take the ingots to the workshop or haul one in either rover. Start the frame press under Factory. One ingot makes one frame. Open colony includes two starter frames.</p>
+  <h3>Build the spaceport</h3>
+  <p>Spend two frames and four kits in total for the propellant skid and Kite pad. Turn on Refine. Each flight needs 9 kg of water for propellant and one sealed 1.2 kg ice pallet.</p>
+  <h3>Send a flight</h3>
+  <p>The cold press and skid share an ice store. Choose Limit to one pallet in Factory to protect fuel supplies. Select incoming cargo from North Depot or set a repeating manifest.</p>`],
+ ['frame','Graphics & credits',`
+  <p>Choose a graphics mode for this session. Auto adapts detail to the device.</p>
+  <div class="fg-actions" role="group" aria-label="Graphics mode"><button id="auto">Auto</button><button id="full">Full detail</button><button id="lean">Light</button></div>
+  <h3>Frame timing</h3>
+  <p>Press <kbd>I</kbd> to see live frame times. The graphics test visits six views at the current resolution. Production pauses during the test. Switching browser tabs cancels it.</p>
+  <div class="fg-actions"><button id="live">Toggle live frame times</button><button id="runbench">Run 36-second graphics test</button></div>
+  <h3>Credits</h3>
+  <p>Three.js · Space Grotesk · Lunar Cruiser II and CLV-1 engineering models · Earth from Apollo 17, NASA · Moon 01 and Moon Rock 05 textures, Poly Haven.</p>`]
+]
+
+export function guideMarkup(s){
+ const menu=chapters.map(([symbol,name],i)=>`
+  <button role="tab" id="fg-tab-${i}" aria-controls="fg-page-${i}" aria-selected="${!i}" tabindex="${i?-1:0}">${icon(symbol)}${name}</button>`).join('')
+ const topics=chapters.map(([,name])=>`<option>${name}</option>`).join('')
+ const pages=chapters.map(([,name,body],i)=>`
+  <section role="tabpanel" tabindex="0" id="fg-page-${i}" aria-labelledby="fg-tab-${i}" ${i?'hidden':''}>
+   ${i?`<div class="fg-kicker">Section ${String(i+1).padStart(2,'0')} / ${chapters.length}</div><h2>${name}</h2>${body}`:body(s)}
+  </section>`).join('')
+ return `<div class="fg-shell">
+   <div class="fg-top">
+    <strong>${icon('log')}Field guide</strong>
+    <button data-do="inventory">${icon('ice')}3D inventory<kbd>K</kbd></button>
+    <button id="resume" aria-label="Back to site" title="Back to site (Esc)" autofocus>${icon('back')}<span>Back to site</span></button>
+   </div>
+   <div class="fg-topics" role="tablist" aria-label="Guide topics" aria-orientation="vertical">${menu}</div>
+   <select aria-label="Guide topic">${topics}</select>
+   ${pages}
+  </div>`
+}
+
+export function bindGuide(root){
+ const tabs=[...root.querySelectorAll('[role=tab]')]
+ const pages=root.querySelectorAll('[role=tabpanel]')
+ const picker=root.querySelector('select')
+ function select(i){
+  picker.selectedIndex=i
+  tabs.forEach((tab,n)=>{
+   tab.setAttribute('aria-selected',String(n===i))
+   tab.tabIndex=n===i?0:-1
+   pages[n].hidden=n!==i
+  })
+  pages[i].scrollTop=0
+ }
+ picker.onchange=()=>select(picker.selectedIndex)
+ tabs.forEach((tab,i)=>{
+  tab.onclick=()=>select(i)
+  tab.onkeydown=e=>{
+   const n=tabs.length
+   const next={Home:0,End:n-1,ArrowUp:(i+n-1)%n,ArrowDown:(i+1)%n}[e.key]
+   if(!Number.isInteger(next))return
+   e.preventDefault()
+   select(next)
+   tabs[next].focus()
+  }
+ })
+}

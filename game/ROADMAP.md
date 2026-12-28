@@ -1,0 +1,77 @@
+# Selene development log
+
+First Light runs independently from the trade space simulator. The Pages build serves the game under game/. Saved shifts remain local to each browser origin.
+
+## Current release • 0.9.1 Motor pool
+
+- **Drive CLV-1.** Open colony or land the crew, then press J at Hab 01. The original polar study supplies the vehicle mesh, seated pilot, suspension and wire wheels. Four-wheel steering, moving arms, terrain contacts, headlights, chase, hood and driver views work with the existing missions. Top speed is 10 km/h. The same field controllers and route clearances serve both vehicles.
+- **Inspect the colony.** The wider Field Guide has eleven topics with keyboard navigation, a compact phone selector, live shift information and persistent inventory access. The 30-model inventory opens directly from Motor pool and links back on the two vehicles.
+- **Read the machinery.** Added a moving workshop press, visible inventory and liquid levels, a guarded drill that stops at capacity, new relay components, individually fed Kite engines with burn plumes, cryogenic plumbing, tank markings and pad lights.
+- **Continuity.** One deployed rover at a time. The v2 rover object stores the CLV choice only when needed. Checkpoints without a selector restore the original Cruiser. No change to production rates, time scales or campaign gates. Vehicle contact, drive power and soil interaction remain game approximations.
+- **Verification.** Built and ran all fifteen Node suites, including cross-vehicle saves and recovery. In a WebGL preview, resumed a prior four-person Open colony, drove CLV-1, cycled views, opened the Field Guide and inventory, then reloaded with ten hauls and a flight intact. Tested the new inventory and garage round trip. The 49-second, 24 fps headless film uses scripted cuts and in-engine scenes. Offline rendering says nothing about real-time device performance.
+
+## Previous release • 0.9 Automation through Spaceport
+
+One release carries four playable increments. First Light and the crew landing remain the campaign opening. Open colony starts with two crew, two bores and starter hardware. Its autosave and manual slot are separate from the existing v2 campaign and first-breath checkpoint. Use Log for five optional objectives in any order.
+
+- **0.6 Automation.** Dispatch (T) assigns two articulated ORBIT workers to the three EVA contracts, on-call line service, repeated unloads or ingot transfers. Follow each worker, change orders and watch its return for grid-powered charging. Two independent cargo crawlers can run together after a demonstrated manual haul or immediately in Open colony. Set a field waypoint, hold, day-only departures or full loads. Shared lanes and storage reservations are enforced. The map shows both routes and vehicles.
+- **0.7 Permanent Settlement.** Build Annex 02 on either of two surveyed foundations. Visit the galley, bunks and stations through a two-door lock. Admit Imani and Costa after reserve checks. The second watch occupies the workstations and doubles consumable demand. The annex adds 2 kW. V launches the survey drone and recalls the suit. C switches between helmet and third person outdoors. Run, leave boot prints and jump under lunar gravity. The Cruiser retains all three camera options and lights.
+- **0.8 Industrial Independence.** Select Alloy at the quarry, process a finite batch, and move the two ingots to the workshop via robot or Cruiser. An 8 kW frame press competes for power and stops at six stored frames. Finished frames and kits build flight hardware. Reopening a spent bench costs three kits. Existing quarry saves can reach the new chain.
+- **0.9 Spaceport.** Construct the propellant skid and pad. Split recovered water into stored fuel and oxidizer while reserving a pallet for export. Select inbound supplies, order a single Kite hop or repeat a manifest. Watch liftoff and return, then use the cargo. Added dispatch and flight audio. K opens a 29-entry 3D inventory with live status, related equipment, inspection and descriptions.
+
+### Release checks
+
+npm run build, npm test (12 suites) and git diff --check passed. Two 1,200 s simulations with four crew each sustained three clean shadows. Minimum battery was 5.97 kWh for settlement alone and 9.36 kWh for the industrial run with an extra western array. Tests cover freight reservations, held and reassigned loads, partial unloads, energy and mass, charge limits, delivery custody, flight saves, automatic departures, interior traversal and 20 extra Cruiser journeys. Repositioned the charging rack after testing showed it could block departure.
+
+In the WebGL preview, restored a prior 0.5 campaign separately from Open colony. Assigned ORBIT-01 to Argo, sent both crawlers, entered the west annex, admitted the second watch, switched suit cameras, jumped, drove with cabin and lights, and inspected the worker, portable cell and Kite in inventory. Constructed both flight installations, packed ice, refined fuel and flew a foundry manifest. Confirmed one exported pallet, 9 kg propellant spent and two ingots received. Ran the frame press and verified 5 of 5 goals in the log. Light graphics kept the full suit geometry. Preview ran slowly on software graphics. Desktop GPU, mobile performance, sound quality and every possible player layout remain unverified.
+
+### Remaining scope
+
+ORBIT and Kite are original game hardware. Worker autonomy uses route planning and discrete tasks. Fleet training records the destination plus a planned waypoint, rather than wheel-by-wheel steering. Dynamic vehicle and worker avoidance is limited. Only Annex 02 has a first-person interior. Crew transfer uses a countdown. North Depot is off-map. The fleet does short surface hops, with no orbital traffic, cryogenic boiloff or full metallurgy model. Keep a future expansion focused on richer repeat orders, additional walkable spaces, resource sinks and longer stability tests.
+
+## Previous release • 0.5 Heavy Industry
+
+After crew landing and relay hookup choose Quarry (Q) → Take control. Use E or the highlighted command to load twice, haul 160 kg, tip at the mill, select a product and return. Q → Automate repeats the demonstrated sequence. Hold pauses an operation. Change the next product or stop repeat from the panel. Walk near the machinery with V or orbit and zoom while tracking.
+
+A slewing excavator with linked hydraulic rods works a finite 1,280 kg bank. The six-wheel tipper follows terrain, raises a hinged bed and releases the gate. Falling grains, work sounds, moving shadows and the follow camera show transfers. Each batch supplies two construction kits or one of three thermal skirt layers saving 400 W each. A full cycle needs 52 s and 4.08 kWh for insulation or 56 s and 5.42 kWh for footings, excluding holds. Grid priorities, battery protection, link loss, safe pause, material reservations and the v2 save are integrated. The existing distress timer stays separate.
+
+Verified npm run build, npm test and git diff --check. Browser preview resumed a prior shift with freight running, completed the first manual skirt cycle and reduced demand from 5.6 to 5.2 kW. Switched to automatic footings. Fixed a repeat control issue by deriving completed trips from deliveries and berth state. Restored mid-tip at 36% and confirmed 320 kg processed and two kits made. Tests cover 648 articulated poses, six wheel contacts, two full bank runs, mass and energy accounting, relay failure, saves in every stage, partial power and Cruiser access to both expedition destinations.
+
+Limits include a fixed 14 m shuttle lane and sequenced controls, simplified bulk material, assumed landed hardware and immediate installation of finished products. The cloud preview measured roughly 1.5–2.1 fps during initial quarry testing. Gaming GPU and mobile performance still need measurement. Next priority is 0.6 Automation. Extend the demonstrated cycle to route recording, multiple vehicles and safe independent dispatch.
+
+## Previous release • 0.4 Beyond the Ridge
+
+After commissioning the survey relay, park the empty Cruiser at the south apron and open Map → Explore. Head straight for Faraday to collect a surface log worth three kits or swap the instrument pack at Sun Gate for enough energy to record the deep archive. Walk to the console, align the dish to at least 90% signal, then bring one record home and file it. The archive increases all bore yields by 25% for the rest of the shift. Freight keeps moving during the expedition.
+
+C cycles through the new instrumented cabin, F switches the work lamps and I shows real frame times. Regional rock and soil variations, partitioned terrain detail, the solar rack, segmented dish, live navigation display and new latch and lock sounds accompany the trip. The existing v2 save keeps expedition progress, course and lamp state.
+
+Browser preview resumed a 0.3 save with Kepler freight, swapped packs, drove through shadow, locked the dish at 100%, recorded with 53 Wh remaining and filed at Hab 01. Confirmed the +25% reward. Adjusted the exit position afterward and tested walking directly to both consoles in code. The build and full npm suite cover the earlier shifts and four expedition round trips, both rewards, slow and regular time steps, saves, cabin, geometry, lights and HUD bindings.
+
+Limits include simplified instrument energy and signal alignment. Traction stays available on an empty instrument pack. The cloud software renderer on Light measured about 1.3 fps near Faraday and 0.6 fps on approach to base. Hardware performance remains unmeasured. Profile the base approach on a gaming GPU before increasing machinery detail for 0.5 Heavy Industry.
+
+## Previous release • 0.3 Groundbreaking
+
+Construction shows jack travel, load-spreading shoes and frames lowering onto the terrain. Install connects automatically. Wire by hand opens a projected route between keyed sockets with five optional stakes, reel limits and Z to back up. Purifiers need both energy and water return. N opens Lines to inspect, disconnect, reroute, undo the last change per module or remotely latch a port. Release a water hose and walk to the red marker. Press E in reach to recover a kit once per shift. Listen for stake strikes, couplings and the water pump with sound enabled.
+
+The simulation now uses the connections for power, storage, crew clearance, filtration, surveys, crawler operations and certification. A disconnected skid holds its share of the bank. The loaded crawler holds its position until the relay returns. Old v2 buildings receive working lines without resetting energy or inventory. No new save namespace.
+
+Browser preview restored a real 0.2 shift with an EVA underway. Rerouted a hose through two stakes, disconnected, reloaded with filtration off, then walked up and reseated it for the kit. Placed new solar wings, exceeded the reel, undid the last stake and latched a 34.5 m run. Confirmed both steps of a new purifier build and 5/5 online. npm run build and npm test passed, including three complete scripted shifts, rover traverses, migration, 200 battery isolations, water recovery, loaded freight hold, and Three.js mesh creation and reset.
+
+Limits include radial branches, plan-view lengths and ideal lines. Rendered slack may cross equipment. Additional water stations provide redundancy on a shared process. The preview switched to Light graphics, so desktop GPU and mobile frame rates remain unmeasured. Next priority is 0.4 Beyond the Ridge. Preserve the routing and repair loop while extending field exploration.
+
+## Previous release • 0.2 First Occupation
+
+First Light now feeds a persistent crew, live power priority, two reserves, emergency shelter and a playable free-build area. Five placeable installations, animated crew landing and workshop, three remote fields, walking tasks, terrain-following Lunar Cruiser, an interactive radar, manually collected cargo, an automatic crawler, export and station certification all run together. The cinematic camera, orbit to boots and new freight follow views are rendered from the game. The opening's optional timed Shadow Run is preserved.
+
+Verified in the preview through battery and purifier placement, the descent film and crew lift, driving to Kepler, manual radar tuning, bore installation, cargo pickup, reload on the return journey, base unloading, dispatch, cold press, tracking Crawler 01 and accepting the lander EVA. Node covers all three completion paths, overdraw and recovery, camera and wheel checks, saves, all EVA rewards and rerouting. Preview used software graphics. A real GPU frame-rate measurement is outstanding. No claim of full desktop or mobile performance. Use the live frame times in Help when available.
+
+## Next playable milestone
+
+**1.0 First Lunar Colony.** Unify pacing and onboarding across both starts. Strengthen the opening invitation, accessible controls, long-run resource choices, camera polish and GPU/mobile performance. Build a satisfying colony achievement that keeps the player's base playable. Preserve the five optional objectives and the original First Light.
+
+## Continuity
+
+- Preserve the original 3D models and the realistic lunar, white, graphite and safety orange visual language. Keep the world front and center. The reference for automation is making a job the player just performed run independently. Keep the science credible and make the consequences easy to see.
+- Do not reimplement the static app in a new framework. All run-time assets are bundled. The .ao data matches mesh traversal. External hero asset is not required to build or run.
+- Run npm run build and npm test. Keep produced dist/game.js tracked. Existing tests require meaningful changes if an API changes. Keep the tested invariants and write new coverage. Test new interaction paths in the browser if available. Avoid relying on cloud software rendering for conclusions about gaming hardware.
+- Leave a short entry with what changed, how to play, tests run, remaining caveats and the next priority. Do not mark a future milestone complete based solely on design notes or models.

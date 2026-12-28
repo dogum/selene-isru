@@ -1,0 +1,1036 @@
+import {commandDesk} from './command.js'
+import {openColony} from './sandbox.js'
+import {inventory} from './inventory.js'
+import {bots,claimed,dock} from './robots.js'
+import {droidRig} from './droids.js'
+import {vehicle,room as freightRoom} from './fleet.js'
+import {spaceRig} from './outpost.js'
+import {annexRig,annexBodies} from './annex.js'
+import {trajectory,port as apron,yard,stocks} from './industry.js'
+import {fresh,trained,roundTrips,criticalKW,order,next,location,exclusion,stages} from './quarry.js'
+import {cutRig} from './cut-rig.js'
+import {ridge,terminal,near,startField,drain,swap,aimAt,strength,modes,capture,fileReport,yieldRate} from './ridge.js'
+import {frontier} from './frontier.js'
+import {running,online,channels,connected,socket,path,measure,setLine,undoLine,reseat,gaps} from './circuits.js'
+import {trips,progress,destination,takeTrip,deliver,heading} from './sorties.js'
+import * as T from 'three'
+import {makeInfrastructure} from './infrastructure'
+import {makeArrival} from './arrival'
+import {freightRig} from './freight'
+import {icon} from './icons'
+import {cartography,instrument} from './field'
+import {plans,count,distance,placeCheck,construct,reclaim,sunlight,begin,operate,readyToLand,land,touchdown,windowAt,camp,record,survey,load,unload,dispatch,certify,rescue,transit} from './occupation.js'
+import {put,read,remove} from './saves.js'
+const $=id=>document.getElementById(id)
+const txt=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v}
+const time=t=>Math.max(0,Math.floor(t/60)).toString().padStart(2,'0')+':'+Math.max(0,Math.floor(t%60)).toString().padStart(2,'0')
+const fixed=n=>n.toFixed(1)
+const btn=(id,label,primary=false,disabled=false)=>'<button data-do="'+id+'" '+(disabled?'disabled':'')+' class="'+(primary?'primary':'')+'">'+label+'</button>'
+const row=(...items)=>'<div class="row">'+items.join('')+'</div>'
+const hint=str=>'<div class="micro">'+str+'</div>'
+const tile=(title,detail,end='',ic='')=>'<div class="tile">'+(ic?'<i>'+icon(ic)+'</i>':'')+'<section><b>'+title+'</b><span class="muted">'+detail+'</span></section>'+end+'</div>'
+const metrics=(...items)=>'<div class="metrics">'+items.map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>'
+const policyDesc={balanced:'Pause packing, fabrication and nonessential loads in shade. Restart automatically at sunrise.',shelter:'Prioritize the reserve even in sunlight. Delay work until there is plenty of charge.',industry:'Keep the factory running in shadow. Watch the reserve or risk losing the habitat.'}
+const policies={balanced:'Balanced',shelter:'Shelter',industry:'Industry'}
+const reward={battery:'Storage on the bus',water:'Water loop connected',solar:'New solar wings tracking',relay:'Survey network online',well:'Bore turning'}
+const sym={solar:'sun',water:'drop',battery:'battery',relay:'nav',well:'ice'}
+const noAir='Connect the water station and store at least 5.5 kWh before clearance.'
+export function shift(world,cam,audio,api){
+ const modal=$('modal'),panel=$('panel')
+ const terrain=frontier(world.scene,world.height)
+ let s,o,infra,arrival,drone,plan=null,goal=-1,scan=null,chart=cartography(world.height)
+ let key='',wall=0,last=0,tickSave=0,failed=false,startModal=false,lastMap=-1,aim=null
+ let rig,drone2,droids,habitat,launchSlot,events={},heard=''
+ const followCut=()=>{
+  const p=location(o.quarry),f=(p.z+20)/14
+  return {x:p.x-2.2*(1-f),z:p.z-1+2*f}
+ }
+ const watching=()=>o.quarry&&cam.tracking(followCut)
+ let service=null,lastCycle=0,lastAlert=0,lastTrip=0
+ const write=(slot='auto',loud=false)=>{
+  if(!s?.started)return false
+  if(s.sandbox)slot=slot==='manual'?'freeManual':'free'
+  const ok=put(slot,s,cam,goal)
+  if(loud||!ok&&!failed)api.notify(ok?'Shift saved on this device':'Storage unavailable • Keep this tab open',4)
+  failed=!ok
+  return ok
+ }
+ const close=()=>{if(modal.open)modal.close();cam.locked=!!plan||film();scan=null}
+ const film=()=>o&&o.landing>=0&&o.landing<26
+ function show(section,title,body){
+  if(plan||film())return
+  scan=null;cam.locked=true
+  modal.className='desk'
+  panel.innerHTML=btn('close','×').replace('<button','<button aria-label="Close"').replace('class=""','class="closebtn"')+'<div class="eyebrow">'+section+'</div><h2>'+title+'</h2>'+body
+  if(!modal.open)modal.showModal()
+  modal.scrollTop=0
+ }
+ const models=inventory(world,modal,panel,close,motorPool),space=spaceRig(world)
+ const desk=commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,world,write,api,audio})
+ function clear(){
+  drone2?.(null,0);droids?.(null,0);habitat?.(null,0);space(null);events={}
+  $('motorButton').hidden=$('dispatchButton').hidden=true
+  key='';plan=null;service=null;$('loom').setAttribute('hidden','');document.body.classList.remove('wiring');scan=null;goal=-1;tickSave=0;startModal=false;aim=null
+  rig?.update(null);heard="";terrain(null,0);s=api.state();o=s.o;infra?.clear();arrival?.reset();drone?.(null,0)
+  document.body.classList.remove('placing','landing','occupied')
+  for(const k of ['waymark','caption','drive','ops','waterTile','weather','navhud'])$(k).hidden=true
+  world.renderer.shadowMap.needsUpdate=true;cam.locked=false
+  cam.resetRover();$('walk').hidden=false
+  if(!o)world.obstacles=()=>[]
+ }
+ function setScene(){
+  if(!infra)infra=makeInfrastructure(world.scene,world.height)
+  if(!arrival)arrival=makeArrival(world.scene,world.height,world.crew)
+  stocks(o);if(o.crew)bots(o)
+  if(!drone2)drone2=freightRig(world.scene,world.height,2)
+  if(!habitat)habitat=annexRig(world)
+  if(!drone)drone=freightRig(world.scene,world.height)
+  ;['entry','jump'].forEach(id=>$(id).hidden=id==='entry')
+  document.body.classList.add('occupied')
+  lastCycle=o.cycles;lastAlert=o.refuge;lastTrip=o.trips
+  world.obstacles=()=>[
+   ...annexBodies(o),...(o.refinery?[[yard.x,yard.z,3.6]]:[]),...(o.pad?[[apron.x,apron.z,5.7]]:[]),
+   ...(o.crew?[dock]:[]),...(o.quarry?exclusion:[]),...o.buildings.map(b=>[b.x,b.z,b.kind==='solar'?1.65:b.kind==='well'?2.6:plans[b.kind].r]),
+   ...o.sites.map(f=>[f.x,f.z,1]),...(o.crew?ridge.map(t=>[t.x,t.z,t.r]):[]),...(o.crew?[[30,-23,5.5],[-9,18,3.9]]:[])
+  ]
+  cam.locked=!!film()
+  $('entry').hidden=true
+ }
+ function restore(data){
+  if(!data)return
+  close();clear();api.replace(data.sim);s=data.sim;o=s.o;goal=data.goal??-1
+  if(o){setScene();habitat(o,s.t);space(o)}
+  cam.home(true);cam.restoreRover(data.rover)
+  if(data.mode==='drive'&&o?.crew)cam.drive()
+  if(data.mode==='suit')cam.suitAt(data.pos[0],data.pos[1])
+  if(film())document.body.classList.add('landing')
+  write();api.notify(data.saved?'Shift restored':'Open colony • T for Dispatch · K for Inventory')
+ }
+ function launch(){
+  clear()
+  const campaign=read('auto'),free=read('free')
+  launchSlot=free&&(!campaign||campaign.saved<free.saved)?'free':'auto'
+  let data=launchSlot==='free'?free:campaign
+  if(!data?.sim.started)return
+  const a=data.sim,b=a.o
+  startModal=true
+  show('SELENE &nbsp; / &nbsp; 0.9.1','Automation','<p>'+(a.sandbox?'Open colony · Your crews, machines and orders are waiting.':b?.certified?'Your permanent station is online.':b?.crew?'Reyes and Park are waiting at Hab 01.':b?'Argo 02 is waiting for landing clearance.':'Resume your oxygen production line.')+'</p>'+
+   metrics(['Mission',time(a.t)],['Hab O₂',Math.round(a.oxygen/a.target*100)+'%'],['Crew',b?.crew||0])+
+   '<p>Saved '+new Date(data.saved).toLocaleString()+'. No time passed while you were away.</p>'+row(btn('continue',a.sandbox?'Resume open colony':'Continue shift',true),a.sandbox?(campaign?btn('load.auto','Campaign'):btn('restart','First Light')):btn('free',free?'Resume open colony':'Open colony'),btn('saves','Saves'))+
+   '<p>Open colony has its own save. To try CLV-1, open Motor pool (J) with a rover parked at Hab 01.</p>')
+  $('panel').querySelector('[data-do=continue]').focus()
+ }
+ function openSave(){
+  const buttons=slot=>{
+   const d=read(slot),label=d?time(d.sim.t)+' · '+new Date(d.saved).toLocaleString():'Empty'
+   return tile(slot==='auto'?'Campaign · Auto':slot==='free'?'Open colony · Auto':slot==='freeManual'?'Open colony · Manual':slot==='air'?'First breath checkpoint':'Manual save',label,d?btn('load.'+slot,'Load'):'')
+  }
+  show('Local storage','Shift records','<p>The game saves every 10 seconds and after key actions. Saves stay in this browser on this device. Keep a manual save to try a different strategy.</p>'+buttons('auto')+buttons('air')+buttons('manual')+buttons('free')+buttons('freeManual')+row(btn('save','Save now',true,!s?.started),btn('new','New campaign'),btn('newFree','New open colony'),btn('guide','Field guide')))
+ }
+ function warm(){
+  if(!s.o){begin(s);o=s.o;document.body.classList.remove('clean')}
+  if(!o)return
+  api.speed(1);cam.focus(2);setScene();write('air');write();audio.event('win')
+  api.notify('First breath • Airlock ready',4)
+ }
+ function jobs(){
+  const e=progress(o)
+  show('Surface crew &nbsp; / &nbsp; optional work','Airlock sorties',
+   '<p>Accept a job and step outside Hab 01. Walk to the marker and press E to pick up the part. Carry it to its destination while your plant runs.</p>'+
+   trips.map((j,i)=>tile(j.name,j.note+' '+j.reward+'.',e.done.includes(i)?'<span class="good">Done</span>':claimed(o,i)?'<span class="good">ORBIT</span>':btn('sortie.'+i,'Accept',e.id<0,e.id>=0),'helmet')).join('')+
+   row(btn('desk','Delegate'),e.id>=0?btn('abort','Return part'):'',btn('close','Back to site')))
+ }
+ function waypoint(){
+  const e=o?.eva,tag=$('waymark')
+  tag.hidden=true
+  if(cam.mode!=='suit')return
+  if(!e||e.id<0){
+   if(o.field?.payload===null&&near(cam.rover,0)&&o.field.wh>=65){mark(terminal.x,terminal.z,'Array console');return}
+   const f=fault()
+   if(f&&f.b[f.k]){
+    const p=socket(f.b,f.k)
+    mark(p.x,p.z,lineName(f.k))
+   }
+   return
+  }
+  const [x,z,name]=destination(o);mark(x,z,name)
+ }
+ function mark(x,z,name){
+  const tag=$('waymark'),p=new T.Vector3(x,world.height(x,z)+1.25,z).project(world.camera)
+  if(p.z>1||p.z<0||Math.abs(p.x)>.84||Math.abs(p.y)>.59)return
+  tag.hidden=false;tag.style.left=((p.x+1)*50)+'%';tag.style.top=((1-p.y)*50)+'%'
+  tag.textContent=name+' · '+Math.ceil(Math.hypot(x-world.camera.position.x,z-world.camera.position.z))+' m'
+ }
+ const sectionsForLog={'desk.crew':'Workers','desk.fleet':'Freight','desk.settle':'Settlement','desk.mill':'Factory','desk.port':'Spaceport'}
+ function log(){
+  const milestones=o.crew?[
+   [o.bots.some(b=>b.done),'Delegate a completed job','desk.crew'],
+   [o.loads&&o.second?.loads,'Return cargo with both crawlers','desk.fleet'],
+   [o.crew===4,'Welcome the second watch','desk.settle'],
+   [o.built,'Press a local frame','desk.mill'],
+   [o.flights,'Bring Kite home with supplies','desk.port']
+  ]:[]
+  const complete=milestones.filter(m=>!!m[0]).length
+  const objectives=milestones.length?hint('Colony milestones   /   '+complete+' of 5')+
+   milestones.map(([done,text,id])=>tile(text,sectionsForLog[id],done?'<span class="good">Done</span>':btn(id,'Open'))).join(''):''
+  show('Hab 01 &nbsp; / &nbsp; '+time(s.t),'Mission log',metrics(['Crew',o.crew+(o.annex?'/4':'/2')],['Shadow cycles',o.cycles],['Kits',o.parts])+
+   (o.free?'<p>Choose your own goals. Each operation keeps running when you leave it to work on another part of the colony.</p>':'<p>Clear Argo 02, survey three deposits and send a crawler to haul field ice. Pack three cold pallets and complete three shadows. Keep the crew supplied through at least one whole shadow. The log also tracks optional airlock sorties.</p>')+
+   row(btn('save','Save now',true),btn('saves','Saves'),btn('guide','Field guide'))+(o.crew?row(btn('jobs','Airlock sorties · '+progress(o).done.length+' / 3'),btn('factory','Workshop')):'')+
+   objectives+hint('Station channel')+o.records.map(r=>tile(r.title,r.body,'<span class="clock">'+time(r.t)+'</span>')).join(''))
+ }
+ function grid(){
+  const w=windowAt(o.t),peak=15+s.deploy*9+running(o,'solar')*9
+  const extra=o.buildings.filter(b=>b.kind==='solar'&&online(b)).reduce((n,b)=>n+9*(sunlight(b.x)+.035),0)
+  const net=Math.max(.01,criticalKW(o)-(o.ridgeFeed?1.5:0)+Number(!!running(o,'relay'))*.5-(.675+.63*s.deploy+extra))
+  const next=w.left+o.t+.001
+  const duration=w.phase?w.left:windowAt(next).duration
+  const prediction=net*duration/60
+  const reserve=s.battery>=prediction
+  show('Station power &nbsp; / &nbsp; '+time(o.t),'Grid control',
+   metrics(['Generation',fixed(s.gen)+' kW'],['Bus load',fixed(s.draw)+' kW'],['Storage',fixed(s.battery)+' kWh'])+
+   '<canvas id="chart" width="950" height="126"></canvas>'+
+   '<p><span class="'+(reserve?'good':'warn')+'">'+(reserve?'Critical load covered.':'Reserve needs charging.')+'</span> '+fixed(s.battery)+' of '+fixed(s.cap)+' kWh stored. Allow about '+fixed(prediction)+' kWh for life support and radio '+(w.phase?'until sunrise.':'through the next shadow.')+' Factory loads draw extra.</p>'+
+   hint('Power priority')+row(...Object.keys(policies).map(k=>btn('policy.'+k,policies[k],o.policy===k)))+'<p>'+policyDesc[o.policy]+'</p>'+
+   tile('Habitat integrity · '+Math.round(o.stability)+'%',Math.round(s.oxygen*1000)+' g oxygen   /   '+o.water.toFixed(2)+' L drinking water',btn('reserve','Use pack · '+o.emergency,false,!o.emergency||!o.crew),'helmet')+
+   tile('Daylight peak · '+fixed(peak)+' kW','Western arrays retain partial sun during ridge shadow.',btn('build','Build'),'sun')+
+   row(btn('lines','Lines'),btn('factory','Workshop',false,!o.crew),btn('close','Return to site')))
+  const c=$('chart').getContext('2d')
+  c.fillStyle='#0d1520';c.fillRect(0,0,950,126)
+  for(let x=0;x<950;x++){
+   const sh=windowAt(Math.max(0,o.t-30+x*420/950)).shade
+   c.fillStyle=sh>.1?'#40597b66':'#d69e4526';c.fillRect(x,0,1,126)
+   let y=17+85*sh;c.fillStyle=sh>.1?'#88cfee':'#ffbd59';c.fillRect(x,y,1,4)
+  }
+  c.fillStyle='white';c.fillRect(68,6,3,114);c.font='18px monospace';c.fillText('NOW',78,74);c.fillText('+6 MIN',857,74)
+ }
+ const commands={smelt:'Separate alloy',dig:'Scoop 80 kg',haul:'Haul to mill',tip:'Tip load',mill:'Form footings',blanket:'Pack skirt',back:'Return empty'}
+ function quarry(){
+  if(!o.crew)return
+  const q=o.quarry||fresh(),linked=running(o,'relay'),ready=trained(q),done=!q.bank&&!q.atMill&&!q.job&&!q.bed
+  const blocked=!o.quarry&&exclusion.some(([x,z,r])=>Math.hypot(cam.rover.x-x,cam.rover.z-z)<r+4)
+  show('Heavy industry   /   West cut','Regolith works',
+   metrics(['Bank',q.bank+' kg'],['Processed',q.used+' kg'],['Bus energy',fixed(q.kWh)+' kWh'])+
+   '<p>'+(!linked?'Connect a survey relay to operate the cut.':blocked?'Move the rover away from the west cut.':done?'Current bench exhausted.':q.job?stages[q.job][0]+' · '+Math.floor(q.u*100)+'% · '+(q.hold||fixed(q.kw)+' kW'):ready?'Repeat '+(q.auto?'enabled':'available')+' · '+roundTrips(q)+' round trips complete. Exit controls to resume.':'Run two bucket passes, haul and tip. Choose a product at the bin. Return empty to unlock repeat.')+'</p>'+
+   tile('Thermal skirt · '+q.layers+' / 3','6 kW for 10 s. Reduce continuous habitat demand by 400 W per layer.',btn('product.blanket',q.recipe==='blanket'&&q.layers<3?'Selected':'Select',q.recipe==='blanket'&&q.layers<3,(!linked||blocked)&&!o.quarry||q.layers>=3||done))+
+   tile('Footings · '+q.pads*2+' kits made','10 kW for 14 s. Combine 160 kg with landed hardware for two kits.',btn('product.mill',q.recipe==='mill'||q.recipe==='blanket'&&q.layers===3?'Selected':'Select',q.recipe==='mill'||q.recipe==='blanket'&&q.layers===3,done||!o.quarry&&(!linked||blocked)))+
+   tile('Alloy · '+o.ingots+' ingots ready','14 kW for 42 s. Two 20 kg ingots and 120 kg tailings. Dispatch workers for transport.',btn('product.smelt',q.recipe==='smelt'?'Selected':'Select',q.recipe==='smelt',done||!o.quarry&&(!linked||blocked)))+
+   (done?tile('Open a fresh bench','Re-site the cutter on the next seam. Costs 3 kits for a new 1,280 kg face.',btn('recut','Extend',false,o.parts<3)):'')+
+   tile('Repeat cycle',ready?'Uses the selected product on the next batch. After three layers, switches to footings.':'Complete a manual round trip first.',btn('repeat',q.auto?'Stop repeat':'Automate',false,!ready||done))+
+   '<p>Habitat '+fixed(criticalKW(o))+' kW · '+policies[o.policy]+' priority. Below 25% charge, work needs 10 kW of spare solar.</p>'+
+   row(btn('watch',done?'Inspect':q.job||q.auto?'Track hauler':'Take control',true,!o.quarry&&(!linked||blocked)),btn('grid','Grid'),btn('cutexit','Back to base')))
+ }
+ function cutPrompt(task){
+  const q=o.quarry,j=next(q)
+  if(q.job)return task(q.hold||stages[q.job][0],Math.floor(q.u*100)+'%  ·  '+fixed(q.kw)+' kW   /   '+(q.auto?'Repeat':'Manual'),'holdcut',q.paused?'Resume':'Hold','quarry','Controls')
+  if(!j)return task('Cut exhausted','Bench exhausted · '+fixed(q.kWh)+' kWh drawn','cutexit','Back to base','quarry','Results')
+  if(q.bin)return task('160 kg at the mill','Choose a thermal skirt, footings or two alloy ingots.','process.'+j,commands[j],'quarry','Products')
+  return task('West cut   /   '+(q.auto?'Repeat':'Manual'),j==='dig'?'Fill the bed with two passes.':j==='back'?'Return to the excavator to continue.':j==='haul'?'Full bed. Drive the loaded tipper to the mill.':'Lift the bed and release the tailgate.','stroke.'+j,commands[j],'quarry','Controls')
+ }
+ function factory(){
+  show('Operations &nbsp; / &nbsp; cargo bay','Field workshop',
+   metrics(['Raw ice',fixed(o.raw)+' kg'],['Cold pallets',o.crates+' / 3'],['Build kits',o.parts])+
+   tile('Cold press · 9 kW','Freeze each 1.2 kg of field ice for the next rotation. Current pallet '+Math.floor(o.crate/1.2*100)+'% full.',btn('order',o.order?'Stop press':'Start press',!o.order),'ice')+
+   tile('Kit assembly · 7 kW','Assemble spare frames from landing stock. Current kit '+Math.floor(o.print*100)+'% complete. Stops at 20.',btn('print',o.printing?'Pause':'Assemble',!o.printing),'build')+
+   tile('Frame press & propellant','Route ingots to the factory, pack cargo or split water.',btn('desk.mill','Factory'),'build')+
+   tile('West cut','Regolith for kits, alloy or thermal protection.',btn('quarry','Quarry'),'cut')+
+   tile('Crawler 01 · '+o.trips+' trips',o.route<0?'Return one load by rover to teach the crawler.':o.sites[o.route].name+' / '+(o.noLink?'Waiting for relay':o.leg==='back'?'Returning loaded':'Outbound')+' / '+fixed(o.delivered)+' kg delivered.',btn('map','Routes'),'drive')+
+   '<p>'+policyDesc[o.policy]+'</p>'+row(btn('grid','Grid control'),btn('bench','View workshop'),btn('close','Done',true)))
+ }
+ const lineName=k=>k==='pipe'?'Water hose':'Power cable'
+ const tagName=i=>plans[o.buildings[i].kind].name+' '+String(i+1).padStart(2,'0')
+ const impact=b=>({battery:online(b)?'6 kWh on bus':fixed(b.held||0)+' kWh isolated',water:online(b)?'Purifier connected':'Filtration stopped',solar:online(b)?'9 kW peak':'No generation',relay:online(b)?'Survey uplink active':'Uplink offline'})[b.kind]
+ function lines(){
+  let html='',n=0,live=0,total=0
+  o.buildings.forEach((b,i)=>{
+   if(!channels(b).length)return
+   const status=online(b)
+   n++;live+=Number(status)
+   let detail=[]
+   for(const k of channels(b)){
+    const m=measure(b,k)
+    if(b[k])total+=m.length
+    detail.push(lineName(k)+' '+(!b[k]?'missing':connected(b,k)?fixed(m.length)+' m':'open'))
+   }
+   html+=tile(tagName(i),' <span class="'+(status?'good':'warn')+'">'+impact(b)+'</span> · '+detail.join(' · '),btn('inspect.'+i,'Inspect',!status),sym[b.kind])
+  })
+  show('Construction &nbsp; / &nbsp; surface network','Service lines',
+    metrics(['Online',live+' / '+n],['Installed',Math.round(total)+' m'],['Open ports',gaps(o).length])+
+    (html||'<p>Place a storage skid or water station to start a line.</p>')+
+    (!o.sealTest?'<p><b>Seal check · +1 kit</b> &nbsp; Disconnect a water hose, select Walk to port and reseat it on foot. The water tank covers the interruption.</p>':hint('Seal check passed &nbsp; / &nbsp; 1 kit recovered'))+
+    row(btn('build','Build'),btn('grid','Grid'),btn('close','Done')))
+ }
+ function inspect(i){
+  const b=o.buildings[i]
+  if(!b||!channels(b).length)return lines()
+  let html=''
+  for(const k of channels(b)){
+   const {length,budget}=measure(b,k),active=connected(b,k),id=i+'.'+k
+   html+=hint((k==='pipe'?'H₂O &nbsp; / &nbsp; Hab 01':'DC &nbsp; / &nbsp; East mast')+' &nbsp; • &nbsp; <span class="'+(active?'good':'warn')+'">'+(!b[k]?'Empty':active?'Latched':'Released')+'</span>')+
+    tile(lineName(k),b[k]?fixed(length)+' m of '+budget+' m · '+b[k].length+' stakes':'No line installed.',btn('lay.'+id,b[k]?'Reroute':'Lay line',!b[k]),k==='pipe'?'drop':'bolt')+
+    row(active?btn('cut.'+id,'Disconnect'):b[k]?btn('walkline.'+id,'Walk to port',true,o.eva?.id>=0):'',!active?btn('join.'+id,b[k]?'Remote latch':'Auto-connect'):'')
+  }
+  const reward=b.kind==='water'&&!o.sealTest?'Reseat a released hose on foot for one spare kit. ':''
+  show('Lines &nbsp; / &nbsp; '+impact(b),tagName(i),html+
+   '<p>'+reward+(o.eva?.id>=0?'Finish your sortie before walking to a port.':'A disconnected line stays on the ground. Reconnect remotely or walk up to its red marker.')+'</p>'+
+   row(btn('lines','All lines'),b.previous?btn('undo.'+i,'Undo change'):'',btn('close','Done')))
+ }
+ function commitLine(b,k,message,fx='latch'){
+  record(o,lineName(k)+' · '+plans[b.kind].name,message)
+  world.renderer.shadowMap.needsUpdate=true;audio.event(fx);write();key=''
+  if(service&&connected(service.b,service.k))service=null
+ }
+ function editLine(name,i,k){
+  const b=o.buildings[i]
+  if(!b||!channels(b).includes(k))return
+  if(name==='lay')return lay(i,k)
+  if(name==='walkline'){
+   if(o.eva?.id>=0||!b[k]||connected(b,k))return
+   close();service={b,i,k}
+   const {x,z}=socket(b,k),a=b.yaw+(k==='pipe'?Math.PI:0)
+   cam.suitAt(x+Math.sin(a)*5.6,z+Math.cos(a)*5.6,a,-.29)
+   api.play();api.speed(1);return
+  }
+  if(name==='seat'){
+   if(cam.mode!=='suit')return
+   const result=reseat(s,b,k,...cam.getPosition())
+   if(result){
+    const msg=result==='kit'?'Seal verified • +1 kit':'Connector seated • '+impact(b)
+    commitLine(b,k,msg);api.notify(msg,4)
+   }
+   return
+  }
+  const open=name==='cut'
+  if(setLine(s,b,k,b[k]||[],open)){
+   commitLine(b,k,open?'Port released. '+impact(b):impact(b),open?'vent':'latch')
+   inspect(i)
+  }
+ }
+ function lay(i,k,next=false){
+  const b=o.buildings[i],home=plan?.home||cam.mode
+  close()
+  const points=(b[k]||[]).map(p=>p.slice()),p=path(b,k,points)
+  const x=(p[0][0]+p.at(-1)[0])/2,z=(p[0][1]+p.at(-1)[1])/2
+  plan={kind:b.kind,b,i,k,points,home,next,origin:{x,z}}
+  cam.survey(x,z,Math.max(37,Math.hypot(x-p[0][0],z-p[0][1])*4.45+8))
+  cam.locked=true;document.body.classList.add('placing','wiring')
+  $('loom').removeAttribute('hidden')
+  routePreview()
+ }
+ function routePreview(){
+  const {b,k,points}=plan
+  Object.assign(plan,measure(b,k,points));key=''
+ }
+ function drawRoute(){
+  const {b,k,points,error}=plan
+  const xy=path(b,k,points).map(([x,z])=>{
+   const p=new T.Vector3(x,world.height(x,z)+.18,z).project(world.camera)
+   return [Math.round((1+p.x)*innerWidth/2),Math.round((1-p.y)*innerHeight/2)]
+  })
+  const str=xy.join(' '),color=error?'#ff7644':k==='pipe'?'#72ddff':'#ffc054'
+  const el=$('loom')
+  if(el.dataset.last===str+color+k)return
+  el.dataset.last=str+color+k
+  let svg='<polyline points="'+str+'" fill="none" stroke="#05090d" stroke-width="7"/><polyline points="'+str+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-dasharray="9 4"/>'
+  xy.forEach(([x,y],i)=>{
+   const end=i===0||i===xy.length-1
+   const name=i===0?'PORT':k==='pipe'?'HAB 01':'DC BUS'
+   svg+='<g transform="translate('+x+' '+y+')" fill="#0a101a"><circle r="'+(end?10:7)+'" stroke="'+color+'" stroke-width="3"/>'+(end?'<circle r="4" fill="'+color+'"/><rect x="-32" y="'+(i?-43:17)+'" width="64" height="21" rx="5"/><text y="'+(i?-29:31)+'" text-anchor="middle" fill="'+color+'">'+name+'</text>':'')+'</g>'
+  })
+  el.innerHTML=svg
+ }
+ function finishLine(){
+  const {b,i,k,next,points}=plan
+  if(!setLine(s,b,k,points))return
+  commitLine(b,k,fixed(plan.length)+' m laid · '+impact(b))
+  if(next&&k==='dc'&&b.kind==='water')return lay(i,'pipe',true)
+  cancel();api.play();api.notify(impact(b))
+ }
+ function fault(){
+  if(service&&(!o.buildings.includes(service.b)||connected(service.b,service.k)))service=null
+  const open=gaps(o)
+  if(cam.mode==='suit'){
+   const [x,z]=cam.getPosition()
+   open.sort((a,b)=>distance(socket(a.b,a.k),{x,z})-distance(socket(b.b,b.k),{x,z}))
+  }
+  if(service)service.i=o.buildings.indexOf(service.b)
+  return service||open[0]
+ }
+ function builds(){
+  let html=''
+  for(let k of ['battery','water','solar','relay','well']){
+   const b=plans[k],n=count(o,k),ok=k!=='well'||o.sites.some(f=>f.scanned&&!f.well)
+   const lock=!o.crew&&!['battery','water'].includes(k)
+   html+=tile(b.name+(n?' × '+n:''),lock?'Unlocks after touchdown.':!ok?'Survey a new field to drill.':b.hint,btn('add.'+k,b.cost+(b.cost===1?' kit':' kits'),!n&&ok&&!lock,lock||!ok||o.parts<b.cost),sym[k])
+  }
+  if(o.crew)html+=tile('Annex 02 and spaceport','Add crew quarters or build a cargo terminal.',btn('desk.settle','Annex')+btn('desk.port','Port'))
+  show('Construction &nbsp; / &nbsp; '+o.parts+' kits','Expand the station',html+'<p>Move the preview, rotate it, then install. Install connects automatically. Choose Wire by hand to stake a route yourself.</p>'+row(btn('lines','Lines'),btn('manage','Reclaim'),btn('factory','Make kits',false,!o.crew),btn('close','Done')))
+ }
+ function manage(){
+  let html=o.buildings.map((b,i)=>tile(plans[b.kind].name+' '+(i+1),b.kind==='well'?'Permanent ground anchor.':plans[b.kind].cost+' kits returned'+(b.kind==='battery'?(b.held?'. Stored charge on this skid will be lost.':'. Charge above the new limit is lost.'):'.'),b.kind==='well'?'':btn('remove.'+i,'Reclaim'))).join('')
+  show('Construction','Installed modules',html||'<p>No additional modules installed yet.</p>')
+  panel.innerHTML+=row(btn('build','Back to build'),btn('close','Done'))
+ }
+ function fieldBrief(){
+  const f=o.field,r=cam.rover,back=f?.payload!=null,atBase=distance(r,camp)<=20,ready=atBase&&!o.cargo&&Math.abs(r.speed)<.25&&!(o.eva?.id>=0)
+  let reason=o.eva?.id>=0?'Finish your EVA first.':o.cargo?'Unload your cargo first.':!atBase?'Pick up the instrument pack at Hab 01.':'Park the rover before departure.'
+  const route=(i,name,main=false)=>btn((f?'go.':'depart.')+i,name,main,!f&&!ready)
+  show('Optional expedition  /  NW sector','Beyond the Ridge',
+   f?.done?tile('Archive filed',modes[f.payload].reward,'','log')+row(btn('map','Map'),btn('close','Done')):
+   '<p>Faraday went silent with a season of ice maps still onboard. Drive out, step down and aim the antenna. Bring one recording home.</p>'+
+   metrics(['Field pack',Math.floor(f?.wh??320)+' Wh'],['Faraday',Math.round(distance(r,ridge[0]))+' m'],['Sun Gate',Math.round(distance(r,ridge[1]))+' m'])+
+   (back?tile('Recorder sealed',modes[f.payload].title+' · Return to the apron.',btn('go.-1','Drive home',true)):
+    (f||ready?'':'<p class="warn">'+reason+'</p>')+
+    tile('Direct   /   65 Wh','Surface log · +3 kits on return.',route(3,'Faraday'))+
+    tile('Via Sun Gate   /   200 Wh','Swap packs at the solar rack for the deep archive. +25% yield at every bore.',route(4,'Sun Gate',true))+
+    '<p>The instrument pack uses about 1 Wh per metre. Uphill travel costs more. Driving and lamps run on a separate bus. Steer to take over any course.</p>')+
+    row(!atBase&&!back?btn('go.-1','Drive home'):'',f?btn('abandon','Cancel expedition'):'',btn('map','Map'),btn('close','Back')))
+ }
+ function dishLock(){
+  const p=ridge[0]
+  return aimAt({...p,rise:world.height(2,-12)+6.8-world.height(p.x,p.z)-7.71})
+ }
+ function signal(){
+  const az=Number($('azimuth').value),el=Number($('elev').value),target=dishLock(),q=strength(target,az,el)
+  txt('azval',az+'°  '+(Math.abs(az-target[0])<3?'•':az<target[0]?'→':'←'))
+  txt('elval',el.toFixed(1)+'°  '+(Math.abs(el-target[1])<.5?'•':el<target[1]?'→':'←'))
+  txt('linkState',q>=90?'Locked · '+q+'%':'Signal · '+q+'%')
+  $('signalBar').style.width=q+'%'
+  for(let i=0;i<2;i++)$('read'+i).disabled=q<90||o.field.wh<modes[i].cost
+  return q
+ }
+ function consoleView(){
+  if(cam.mode!=='suit'||!near(cam.rover,0)||!o.field||o.field.payload!==null)return
+  const [x,z]=cam.getPosition()
+  if(distance({x,z},terminal)>3.8)return
+  const slider=(id,title,val,min,max,step)=>'<label class="dial">'+title+'<output id="'+val+'"></output><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+min+'"></label>'
+  show('Faraday  /  '+Math.floor(o.field.wh)+' Wh remaining','Acquire the relay',
+   '<p>Follow the arrows to peak both axes above 90% combined signal. There is room for one recording.</p>'+
+   '<b id="linkState"></b><div class="meter"><div id="signalBar"></div></div>'+
+   slider('azimuth','Bearing','azval',75,158,1)+slider('elev','Elevation','elval',-6,8,.1)+
+   modes.map((m,i)=>tile(m.title+' · '+m.cost+' Wh',m.reward,btn('capture.'+i,o.field.wh<m.cost?'Low charge':'Record',true,true).replace('<button','<button id="read'+i+'"'))).join('')+
+   row(btn('go.4','Drive to Sun Gate'),btn('close','Back')))
+  let last=0
+  $('azimuth').oninput=$('elev').oninput=()=>{
+   const q=signal()
+   if(q>=90&&last<90)audio.event('carrier')
+   else if(Math.floor(q/10)!==Math.floor(last/10))audio.event('select')
+   last=q
+  }
+  signal()
+ }
+ function fieldTask(task,r){
+  const f=o.field,pack=Math.floor(f.wh)+' Wh',returning=f.payload!==null
+  if(r.autopilot)return task('On course   /   '+target().name,(returning?'Recording secured':pack+' in instrument pack')+' · C camera · F lights','stop','Stop rover','expedition','Expedition')
+  if(returning){
+   if(distance(r,camp)<=19&&Math.abs(r.speed)<.25)return task('Recorder aboard',modes[f.payload].reward+'.','file','File report')
+   return task('Bring the recorder home',modes[f.payload].title+' sealed. Return to the south apron.','go.-1','Drive home','map','Map')
+  }
+  if(near(r,1)){
+   if(f.wh<320)return task('Sun Gate   /   '+pack,'Exchange the instrument pack for a full 320 Wh cartridge.','swap','Swap pack','go.3','Skip stop')
+   return task('Full charge   /   320 Wh','Enough for the deep archive. Drive to the dish.','go.3','Drive to Faraday','map','Map')
+  }
+  if(near(r,0)){
+   if(f.wh<65)return task('Pack low   /   '+pack,'Sun Gate has a spare cartridge.','go.4','Drive to Sun Gate','expedition','Brief')
+   if(cam.mode!=='suit')return task('Faraday Array   /   '+pack,'Walk to the console at the foot of the dish.'+(f.wh<200?' Deep archive needs 200 Wh.':''),'egress','Step down','go.4','Sun Gate')
+   const [x,z]=cam.getPosition(),d=distance({x,z},terminal)
+   if(d<=3.8)return task('At the console   /   '+pack,'Point the dish toward the east mast.','dish','Align dish','expedition','Brief')
+   return task('Faraday Array   /   '+pack,heading(world.camera,terminal.x,terminal.z)+' · '+Math.ceil(d)+' m · Walk to the marked console.','expedition','Brief','egress','Face console')
+  }
+  return task('Beyond the Ridge   /   '+pack,'Park within 13 m of the dish or swap packs at Sun Gate.','go.'+(goal===4||f.wh<65?4:3),'Set course','expedition','Brief')
+ }
+ function target(){return o.sites[goal]||ridge[goal-3]||camp}
+ function holdRover(){
+  if(!o?.crew)return 'The motor pool opens when the crew lands.'
+  if(o.eva?.id>=0)return 'Finish your EVA job first.'
+  if(o.field&&!o.field.done)return 'Finish the expedition first.'
+  if(o.cargo||o.hauling)return 'Unload the rover before switching.'
+  if(distance(cam.rover,camp)>20)return 'Return to within 20 m of the Hab 01 cargo apron.'
+  if(cam.rover.autopilot||Math.abs(cam.rover.speed)>.2)return 'Stop the rover before switching.'
+  return ''
+ }
+ function motorPool(){
+  const reason=holdRover(),clv=cam.rover.vehicle==='clv'
+  const card=(id,name,image,info,active)=>'<article><img src="'+image+'.jpg" alt=""><section><h3>'+name+'</h3><p>'+info+'</p>'+
+   btn('stage.'+id,active?'Deployed':'Drive '+(id==='clv'?'CLV-1':'Cruiser'),!active,active||!!reason)+'</section></article>'
+  show('Hab 01 &nbsp; / &nbsp; South apron','Motor pool',
+   '<div class="motor">'+card('heavy','Lunar Cruiser','heavy','Six wheels and an enclosed cabin. Reach distant bores at up to 31 km/h.',!clv)+
+   card('clv','CLV-1','light','Open cockpit and four-wheel steering. Survey close to the ground at up to 10 km/h.',clv)+'</div>'+
+   '<p class="poolNote">'+(reason||'Both rovers carry 2.7 kg. Switching puts you in the driver’s seat at Hab 01.')+'</p>'+
+   row(btn('map','Field map'),btn('inspectRide','Inspect rover'),btn('close','Back')))
+  modal.classList.add('garage')
+ }
+ function map(){
+  if(!o.crew){show('Navigation','Flight hold','<p>The field map opens after Argo 02 touches down. Prepare a water station and storage skid for the crew.</p>'+row(btn('build','Build',true),btn('close','Back')));return}
+  const has=running(o,'relay')
+  let html='<canvas id="surveyMap" width="850" height="522"></canvas>'+tile(cam.roverName,'Deployed vehicle',btn('motor','Motor pool'),'drive')
+  if(has||o.field)html+=tile('Beyond the Ridge',o.field?.done?'Report filed · '+(o.deepCore?'Bores +25%':'3 kits issued'):o.field?'Faraday Array · '+Math.floor(o.field.wh)+' Wh':'Optional expedition · Recover a lost ice survey.',btn('expedition',o.field?.done?'Report':o.field?'Resume':'Explore',!o.field?.done),'helmet')
+  html+=tile('Hab 01 · '+Math.round(distance(camp,cam.rover))+' m','Cargo apron and life support.',btn('go.-1','Return',!!o.cargo),'home')
+  if(has)for(let [i,f] of o.sites.entries()){
+   html+=tile(f.name+' · '+Math.round(distance(f,cam.rover))+' m',!f.scanned?'Unknown ice grade':f.grade+'% ice'+(f.well?' / '+fixed(f.stock)+' kg stored':' / Bore available'),
+    (f.well&&(o.manual||o.free)&&o.route<0?btn('route.'+i,'Assign'):f.well&&o.route===i?btn('follow','Track'):f.well&&o.route>=0?btn('reroute.'+i,o.next===i?'Queued':'Reassign',false,o.next===i):'')+btn('go.'+i,'Drive',goal===i),'nav')
+  }else html+=count(o,'relay')?'<p>Reconnect relay power to resume field operations.</p>'+row(btn('lines','Lines')):'<p>Build a relay to locate the three survey beacons.</p>'
+  show('Field navigation &nbsp; / &nbsp; '+fixed(cam.rover.km)+' km','South pole',html+'<p>Drive sets an assisted course. Take the wheel with WASD. Survey the return signal within 12 m of a beacon.</p>'+row(btn('desk.fleet','Freight'),btn('tow',o.field&&!o.field.done?'Recover rover & end expedition':'Recover rover'),btn('close','Close')))
+  chart($('surveyMap'),o,cam.rover,target(),true)
+ }
+ function scanField(i){
+  if(distance(o.sites[i],cam.rover)>12||!running(o,'relay')||o.sites[i].scanned)return
+  cam.rover.speed=0;cam.rover.autopilot=null
+  show('Ground radar &nbsp; / &nbsp; core sample',o.sites[i].name,'<p>Slide the amber band over the tallest echo. Lock three returns to estimate recoverable ice.</p><canvas id="signal" width="930" height="300"></canvas><div id="readout"><span id="depth"></span><span id="echo"></span></div><input type="range" id="tuner" min="0" max="100" value="50" aria-label="Tune ground radar">'+row(btn('lock','Lock return',true),btn('close','Leave')))
+  scan={i,level:0}
+  $('tuner').oninput=tune;tune();$('tuner').focus()
+  const adjust=e=>{const b=$('signal').getBoundingClientRect();$('tuner').value=100*(e.clientX-b.left)/b.width;tune()}
+  $('signal').onpointerdown=e=>{$('signal').setPointerCapture(e.pointerId);adjust(e)}
+  $('signal').onpointermove=e=>{if(e.buttons)adjust(e)}
+ }
+ function tune(){
+  let matched=instrument($('signal'),scan.i,scan.level,+$('tuner').value)
+  txt('depth','Pass '+(scan.level+1)+' / 3   ·   '+[.5,1.2,2.4][scan.level]+' m')
+  txt('echo',matched?'Signal locked':'Sweep band')
+  panel.querySelector('[data-do=lock]').disabled=!matched
+  return matched
+ }
+ function lock(){
+  if(!scan||!tune())return
+  audio.event('build')
+  if(++scan.level<3){tune();return}
+  let i=scan.i,f=o.sites[i];goal=i;survey(o,i);write()
+  show('Survey '+o.science+' of 3 &nbsp; / &nbsp; +2 kits',f.name,
+   metrics(['Water ice',f.grade+'%'],['Recovery',fixed(yieldRate(o,f)*60)+' kg/h'],['Range',Math.round(distance(f,camp))+' m'])+
+   '<p>'+['Shallow ice under a mantle of fine grains. The short return trip keeps the crawler close to home.','Bands of ice alternate with rubble. A strong deposit within a short drive of the apron.','A dense lens of almost pure frost in a dark pocket. More ice per hour, with a longer haul.'][i]+'</p>'+
+   row(btn('bore.'+i,'Place bore',true,o.parts<2),btn('map','Other sites'),btn('close','Return')))
+ }
+ function nav(i,auto=true){
+  close();goal=i;if(cam.mode!=='drive')cam.drive();api.speed(1);api.play()
+  const f=target()
+  cam.rover.autopilot=auto?{x:f.x,z:f.z,...(i>=3?{stand:2}:{})}:null
+  api.notify((auto?'Course set • ':'Manual • ')+f.name);write()
+ }
+ function place(kind,id){
+  close()
+  if(plan||!plans[kind]||o.parts<plans[kind].cost)return
+  if(kind==='well'){
+   if(!o.sites[id]?.scanned||o.sites[id]?.well)id=o.sites.findIndex(f=>f.scanned&&!f.well)
+   if(id<0)return
+   goal=id
+  }
+  let {x,z}=kind==='well'?o.sites[id]:{x:0,z:0}
+  const home=cam.mode
+  cam.survey(x,z);cam.locked=true
+  document.body.classList.add('placing')
+  plan={kind,x,z,yaw:0,home,origin:{x,z}}
+  suggest();key=''
+ }
+ function suggest(){
+  const {kind:k,origin:{x,z}}=plan
+  let pref={battery:[13,-10],water:[18,8],solar:[-24,-9],relay:[-19,10],well:[x+7,z]}[k]
+  if(!plan.tries&&!placeCheck(o,k,...pref,cam.rover,world.height)){plan.tries=1;return preview(...pref)}
+  for(let i=0;i<900;i++){
+   let a=(i+(plan.tries||0))*2.39996,r=k==='well'?6+(i%8):12+(i%20)
+   let p=Math.round(x+r*Math.cos(a)),q=Math.round(z+r*Math.sin(a))
+   if(!placeCheck(o,k,p,q,cam.rover,world.height)){plan.tries=(plan.tries||0)+i+2;return preview(p,q)}
+  }
+  preview(...pref)
+ }
+ function preview(x,z){
+  plan.x=Math.round(x*2)/2;plan.z=Math.round(z*2)/2
+  plan.error=placeCheck(o,plan.kind,plan.x,plan.z,cam.rover,world.height)
+  plan.jack=infra.ghost(plan.kind,plan.x,plan.z,plan.yaw,!plan.error)
+ }
+ function cancel(){
+  if(!plan)return
+  const prior=plan.home,k=plan.kind
+  plan=null;infra.ghost(null);cam.locked=false;key=''
+  document.body.classList.remove('placing','wiring');$('loom').setAttribute('hidden','')
+  if(prior==='drive'||k==='well')cam.drive()
+  else cam.home()
+ }
+ const ray=new T.Raycaster()
+ function point(e){
+  if(!plan)return
+  const ndc=new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
+  ray.setFromCamera(ndc,world.camera)
+  const {origin:a,direction:d}=ray.ray
+  if(d.y>-.05)return
+  let y=world.height(plan.origin.x,plan.origin.z),x,z
+  for(let i=0;i<4;i++){const k=(y-a.y)/d.y;x=a.x+d.x*k;z=a.z+d.z*k;y=world.height(x,z)}
+  if(plan.k){
+   const p=[Math.round(x*2)/2,Math.round(z*2)/2]
+   if(plan.drag||plan.points.length>=5)plan.points[plan.points.length-1]=p
+   else{plan.points.push(p);audio.event('pin')}
+   return routePreview()
+  }
+  preview(x,z)
+ }
+ $('stage').addEventListener('pointerdown',e=>{if(plan){point(e);plan.drag=true}})
+ $('stage').addEventListener('pointermove',e=>{if(plan&&plan.drag)point(e)})
+ window.addEventListener('pointerup',()=>{if(plan)plan.drag=false})
+ function install(auto=true){
+  if(!plan)return
+  if(plan.k)return finishLine()
+  const {kind:k,x,z,yaw}=plan
+  if(!construct(s,k,x,z,yaw,cam.rover,world.height,auto))return
+  infra.anchor(o.buildings.at(-1))
+  if(!auto){
+   infra.ghost(null);world.renderer.shadowMap.needsUpdate=true;audio.event('build');write()
+   if(k==='relay')goal=0
+   return lay(o.buildings.length-1,'dc',true)
+  }
+  cancel();world.renderer.shadowMap.needsUpdate=true;api.play();audio.event('build');write()
+  api.notify(reward[k]);if(k==='relay')goal=0
+ }
+ function changeRoute(i){
+  if(o.route<0||!o.sites[i]?.well||i===o.route)return
+  o.next=i
+  record(o,'Dispatch change','After unloading, Crawler 01 will switch to '+o.sites[i].name+'.')
+  map();write()
+ }
+ function clearance(){
+  if(!readyToLand(s))return
+  show('Flight control &nbsp; / &nbsp; window open','Clear Argo 02?',
+   metrics(['Crew','02'],['Stored',fixed(s.battery)+' kWh'],['Water',fixed(o.water)+' L'])+
+   '<p>“Hab 01, this is Reyes. We have your beacon. Park and I are ready for powered descent.”</p><p>Once the crew arrives, air and water consumption begin. The first shadow crosses camp in just over three minutes.</p>'+
+   row(btn('land','Clear to land',true),btn('close','Hold in orbit')))
+ }
+ function finishFilm(){
+  touchdown(s);api.play();document.body.classList.remove('landing');cam.locked=false;cam.home()
+  $('caption').hidden=true;world.renderer.shadowMap.needsUpdate=true
+  audio.event('win');write();api.notify('Reyes & Park • Hab 01 occupied',4)
+ }
+ function report(){
+  show('First Occupation &nbsp; / &nbsp; completed','We live here now.',
+   '<p>“We can see the crawler from the galley. Park just took the first two mugs of water off the purifier. You’ve got a home down here.”</p>'+
+   metrics(['Occupied',time(o.finished)],['Clean shadows',o.fullNights],['Hauls',o.trips])+hint('Extra duties complete · '+progress(o).done.length+' of 3')+
+   metrics(['Field ice',fixed(o.delivered+o.manual)+' kg'],['Driven',fixed(cam.rover.km)+' km'],['Pallets',o.crates])+
+   '<p>The colony stays live after the shift. Expand the grid, drill the remaining sites or keep sending pallets to the next rotation.</p>'+
+   row(btn('close','Keep playing',true),btn('log','Log'),btn('saves','Saves')))
+ }
+ function action(str){
+  let [name,arg,port]=str.split('.'),i=Number(arg)
+  if(film()&&name!=='skip'||plan&&!(plan.k?['install','cancel','unpin','direct']:['install','manualwire','cancel','rotate','suggest']).includes(name))return
+  if(!['close','cancel','lock'].includes(name))audio.event('select')
+  switch(name){
+   case 'close':close();return
+   case 'inspectRide':cam.locked=true;models.open(o,cam.rover.vehicle==='clv'?'clv':'cruiser');return
+   case 'inventory':cam.locked=true;models.open(o);return
+   case 'continue':restore(read(launchSlot));return
+   case 'newFree':
+    if(read('free')){show('Open colony','Reset open colony?','<p>Only the open colony autosave will be replaced. Your campaign and manual saves stay available.</p>'+row(btn('freshFree','Reset colony',true),btn('saves','Cancel')));return}
+   case 'free':
+    if(s.sandbox){close();return}
+    if(read('free')){if(s.started)write();restore(read('free'));return}
+   case 'freshFree':
+    if(s.started)write()
+    restore({sim:openColony(),mode:'orbit',goal:-1})
+    cam.track(()=>o.bots[0],.55,5.9,.26)
+    return
+   case 'save':write('manual',true);write();close();return
+   case 'saves':openSave();return
+   case 'load':restore(read(arg));return
+   case 'guide':close();api.help();return
+   case 'new':
+    show('Flight operations','Start a new shift?','<p>The autosave will be replaced. Your manual save stays available.</p>'+row(btn('restart','Start new',true),btn('saves','Saves'),btn('close','Cancel')));return
+   case 'restart':close();remove('auto');api.restart();return
+  }
+  if(!plan&&['install','manualwire','unpin','direct','rotate','suggest'].includes(name))return
+  if(!o||(!o.crew&&['drive','go','manual','tow','factory','jobs'].includes(name)))return
+  if(desk.action(s,name,arg,port)){key='';return}
+  switch(name){
+   case 'recut':{
+    const q=o.quarry
+    if(q&&!q.job&&!q.atMill&&!q.bank&&!q.bed&&o.parts>=3){
+     q.bank=1280;o.recut++;o.parts-=3;record(o,'New face','West cut extended. 1,280 kg exposed.');write();quarry()
+    }break
+   }
+   case 'quarry':quarry();break
+   case 'product':
+    if(!o.quarry)o.quarry=fresh()
+    o.quarry.recipe=arg;write();quarry();break
+   case 'repeat':
+    if(o.quarry&&trained(o.quarry)){o.quarry.auto=!o.quarry.auto;if(o.quarry.auto)o.quarry.paused=false;write();quarry()}break
+   case 'watch':
+    if(!o.quarry)o.quarry=fresh()
+    close();cam.track(followCut,.88,11.7,.406);api.play();write();break
+   case 'cutexit':close();cam.home();break
+   case 'holdcut':
+    if(o.quarry?.job){o.quarry.paused=!o.quarry.paused;if(!o.quarry.paused)api.play();write()}break
+   case 'process':
+    if(o.quarry?.bin&&!o.quarry.job)o.quarry.recipe=arg
+   case 'stroke':
+    if(o.quarry&&order(o.quarry,arg)){api.play();write()}break
+   case 'expedition':fieldBrief();break
+   case 'depart':
+    if(running(o,'relay')&&startField(o,cam.rover,camp)){
+     record(o,'Beyond the Ridge','Instrument pack loaded. Bring one recording back from Faraday.')
+     nav(i)
+    }
+    break
+   case 'swap':
+    if(swap(o,cam.rover)){audio.event('cartridge');api.notify('Instrument pack • 320 Wh');write()}
+    break
+   case 'egress':{
+    if(!near(cam.rover,0))break
+    if(cam.mode!=='suit')cam.dismountAt(terminal)
+    else {
+     const [x,z]=cam.getPosition()
+     cam.suitAt(x,z,Math.atan2(x-terminal.x,z-terminal.z),-.16)
+    }
+    write();break
+   }
+   case 'dish':consoleView();break
+   case 'capture':{
+    const [x,z]=cam.getPosition()
+    if(cam.mode==='suit'&&capture(o,cam.rover,{x,z},signal(),i)){
+     close();goal=-1;audio.event('win');api.notify('Recorder sealed • Return to Hab 01')
+     record(o,'Faraday Array',modes[i].title+' recovered.');world.renderer.shadowMap.needsUpdate=true;write()
+    }
+    break
+   }
+   case 'file':
+    if(fileReport(o,cam.rover,camp)){
+     const result=o.deepCore?'Drilling upgraded • +25% at every bore':'Workshop resupplied • +3 kits'
+     record(o,'Faraday report filed',result);api.notify(result,6);audio.event('win');write()
+    }
+    break
+   case 'abandon':
+    show('Faraday Array','Return the instrument pack?','<p>The recording will be lost. You can restart this expedition at Hab 01.</p>'+row(btn('cancelField','End expedition'),btn('expedition','Keep exploring',true)))
+    break
+   case 'cancelField':
+    if(o.field&&!o.field.done){delete o.field;cam.rover.autopilot=null;cam.rover.speed=0;goal=-1;close();write()}
+    break
+   case 'lights':cam.lights();audio.event('pin');write();break
+   case 'camera':cam.changeView();break
+   case 'decline':o.declined=true;write();break
+   case 'jobs':jobs();break
+   case 'sortie':
+    if(!claimed(o,i)&&takeTrip(o,i)){
+     close();api.speed(1);api.play();cam.suitAt(10.1,7.7,-.17)
+     record(o,trips[i].name,trips[i].note);write()
+    }
+    break
+   case 'resumeEVA':cam.suitAt(10.1,7.7,0);api.speed(1);break
+   case 'abort':
+    o.eva.id=-1;o.eva.carry=false;close();write();api.notify('Kit returned to its rack');break
+   case 'reach':{
+    let job=trips[progress(o).id]
+    if(!job||cam.mode!=='suit')break
+    const result=deliver(s,...cam.getPosition())
+    if(result==='picked'){api.notify('Secured • '+job.item);audio.event('build')}
+    if(result==='done'){
+     audio.event('win');api.notify(job.reward,5);record(o,job.name,job.reward)
+    }
+    write();break
+   }
+   case 'log':log();break
+   case 'grid':grid();break
+   case 'policy':if(policies[arg]){o.policy=arg;grid();write()}break
+   case 'reserve':if(rescue(s)){grid();write();audio.event('build')}break
+   case 'factory':factory();break
+   case 'print':o.printing=!o.printing;factory();write();break
+   case 'order':o.order=!o.order;factory();write();break
+   case 'press':o.order=true;api.play();api.notify('Cold press enabled • 9 kW');write();break
+   case 'bench':close();cam.suitAt(-9,23,0);break
+   case 'lines':lines();break
+   case 'inspect':inspect(i);break
+   case 'lay':case 'cut':case 'join':case 'seat':case 'walkline':editLine(name,i,port);break
+   case 'undo':{
+    const b=o.buildings[i],k=b.previous?.k
+    if(undoLine(s,b)){commitLine(b,k,'Previous connection restored.');inspect(i)}
+    break
+   }
+   case 'manualwire':install(false);break
+   case 'unpin':plan.points.pop();routePreview();break
+   case 'direct':plan.points=[];routePreview();break
+   case 'build':builds();break
+   case 'manage':manage();break
+   case 'remove':if(reclaim(s,i)){world.renderer.shadowMap.needsUpdate=true;write();manage()}break
+   case 'add':place(arg,goal);break
+   case 'bore':place('well',i);break
+   case 'install':install();break
+   case 'rotate':plan.yaw+=Math.PI/4;preview(plan.x,plan.z);break
+   case 'cancel':cancel();break
+   case 'suggest':suggest();break
+   case 'airlock':cam.suitAt(10.1,8.1,0);break
+   case 'clear':clearance();break
+   case 'land':
+    if(land(s)){
+     close();api.play();api.speed(1);cam.locked=true
+     document.body.classList.add('landing');write();audio.event('start')
+    }
+    break
+   case 'skip':if(film())finishFilm();break
+   case 'motor':if(o?.crew)motorPool();break
+   case 'stage':
+    if(!o?.crew||!['clv','heavy'].includes(arg)||holdRover()||(arg==='clv')===(cam.rover.vehicle==='clv'))return
+    close();cam.swapRover(arg);goal=-1;api.play();audio.event('latch');api.notify(cam.roverName+' • C for cameras · F for lights');write();break
+   case 'map':map();break
+   case 'drive':if(cam.mode==='drive')cam.leave();else{cam.drive();api.play()}break
+   case 'go':nav(i);break
+   case 'manual':nav(i,false);break
+   case 'stop':cam.rover.autopilot=null;cam.rover.speed=0;break
+   case 'tow':close();if(o.field&&!o.field.done){delete o.field;record(o,'Expedition ended','Recovery returned the pack without data.')}cam.resetRover(true);cam.drive();goal=-1;api.notify(cam.roverName+' recovered at Hab 01');write();break
+   case 'scan':scanField(i);break
+   case 'lock':lock();break
+   case 'pickup':if(!o.hauling&&distance(cam.rover,o.sites[i])<=17&&load(o,i)){goal=-1;audio.event('build');api.notify(fixed(o.cargo)+' kg collected • Make for Hab 01');write()}break
+   case 'drop':if(distance(cam.rover,camp)<=19&&unload(o)){audio.event('build');api.notify('Cargo deposited • Crawler unlocked');write()}break
+   case 'reroute':changeRoute(i);break
+   case 'route':if(dispatch(o,i)){close();cam.suitAt(4,28,.1);api.notify('Route active • Crawler 01 departing');write()}break
+   case 'follow':{
+    let p=transit(o);if(p){close();cam.track(()=>transit(o));api.notify('Crawler 01 • '+(o.leg==='back'?'Loaded':'Outbound'))}
+    break
+   }
+   case 'certify':if(certify(s)){write();report();audio.event('win')}break
+   case 'report':report();break
+   case 'warp':api.speed(4);api.play();api.notify('Operations accelerated • 4×');break
+  }
+  key=''
+ }
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-do]')
+  if(b&&!b.disabled)action(b.dataset.do)
+ })
+ $('drive').onclick=()=>action('drive')
+ function current(){
+  const {rover:r}=cam,aut=!!r.autopilot
+  const task=(title,text,id,label,alt='',altName='')=>({title,text,id,label,alt,altName})
+  if(plan?.k)return task(lineName(plan.k)+'   /   '+fixed(plan.length)+' of '+plan.budget+' m',plan.error||'Tap ground to add up to five stakes. Drag to adjust the newest.','install',plan.k==='dc'?'Latch power':'Seal hose','unpin','Undo stake')
+  if(plan)return task(plans[plan.kind].name+'   /   '+plans[plan.kind].cost+' kits',plan.error||('Drag to position. '+(plan.kind==='solar'?Math.round(3.5+100*sunlight(plan.x))+'% output in shadow.':plan.kind==='well'?'Self-powered.':'Install connects automatically.')),'install','Install','rotate','Rotate')
+  if(watching())return cutPrompt(task)
+  const prompt=desk.prompt(s,task)
+  if(prompt)return prompt
+  if(o.eva&&o.eva.id>=0){
+   const e=o.eva,job=trips[e.id]
+   if(cam.mode!=='suit')return task('EVA  /  '+job.name,'Resume at the airlock to finish this job.','resumeEVA','Resume on foot','abort','Cancel job')
+   const [x,z,name]=destination(o),[u,v]=cam.getPosition(),d=Math.hypot(x-u,z-v)
+   const text=d<=3.6?name+'   /   Within reach':heading(world.camera,x,z)+'   ·   '+Math.ceil(d)+' m to '+name
+   return task('EVA   /   '+job.name,text+'   ·   '+(e.carry?'Deliver the ':'Collect the ')+job.item+'.',d<=3.6?'reach':'jobs',d<=3.6?(e.carry?'Connect':'Pick up'):'Job details','abort','Cancel')
+  }
+  const f=fault()
+  if(f){
+   const {b,i,k}=f,port=socket(b,k),[x,z]=cam.getPosition(),d=Math.hypot(port.x-x,port.z-z)
+   const suffix='.'+i+'.'+k,title=tagName(i)+'   /   '+lineName(k)
+   if(!b[k])return task(title,'Port empty. Stake a route or let the crew connect it.','lay'+suffix,'Lay line','join'+suffix,'Auto-connect')
+   const foot=cam.mode==='suit',near=foot&&d<=3.25
+   if(foot&&!near&&service)return task(title,heading(world.camera,port.x,port.z)+' · '+Math.ceil(d)+' m · Walk within 3 m of the red marker.','inspect.'+i,'Inspect','join'+suffix,'Remote latch')
+   return task(title,(near?'Port in reach':foot?heading(world.camera,port.x,port.z)+' · '+Math.ceil(d)+' m':impact(b))+' · '+(k==='pipe'&&!o.sealTest?'Reseat by hand for +1 kit.':'Look for the red marker.'),near?'seat'+suffix:'walkline'+suffix,near?'Reseat':foot?'Approach port':'Walk to port','inspect.'+i,'Inspect')
+  }
+  if(!count(o,'battery')||!count(o,'water')){
+   const k=!count(o,'battery')?'battery':'water'
+   if(o.parts<2)return task('Kits needed','Reclaim a spare module to free two kits.','manage','Reclaim')
+   return k==='battery'?task('Inbound   /   Argo 02','Two crew in orbit. Install a storage skid to carry life support through shadow.','add.battery','Place battery','build','Build menu'):
+    task('Crew provisions','Set a water station near the habitat. The surface crew will need drinking water.','add.water','Place purifier','grid','Grid')
+  }
+  if(!o.crew){
+   const [x,z]=cam.getPosition(),near=cam.mode==='suit'&&Math.hypot(x-10.1,z-4.8)<4.5
+   if(!readyToLand(s))return task('Charging  /  '+fixed(s.battery)+' of 5.5 kWh',noAir,'grid','Check grid','warp','4× speed')
+   return near?task('Hab 01   /   Airlock','Air and water confirmed. Clear the crew for landing.','clear','Clear Argo 02'):
+    task('First breath','Inspect the hatch on foot or transmit clearance from here.','airlock','Walk to hatch','clear','Clear landing')
+  }
+  if(o.refuge||o.stability<75)return task('Emergency   /   '+Math.round(o.stability)+'% integrity',o.refuge?'Crew sheltering in Argo. Restore reserves to 35% to return.':'Life support interrupted. Select Shelter or use a reserve pack.','grid','Life support','build','Build')
+  if(!running(o,'relay'))return task('Connect the ridge','Deploy a survey relay to find ice beyond the landing site.',o.parts?'add.relay':'factory',o.parts?'Place relay':'Make kits','grid','Grid')
+  if(o.field&&!o.field.done)return fieldTask(task,r)
+  const nearby=o.sites.findIndex(f=>distance(f,r)<12&&!f.scanned)
+  if(nearby>=0&&!o.cargo)return task('Science   /   '+o.sites[nearby].name,'Acquire three radar echoes to determine local ice grade.','scan.'+nearby,'Scan deposit','map','Field map')
+  if(o.cargo&&distance(r,camp)<19&&freightRoom(o)<.01)return task('Store reserved','Start the cold press or make propellant to free space.','desk.mill','Factory')
+  if(o.cargo&&distance(r,camp)<19)return task('Loading apron','Unload '+fixed(o.cargo)+' kg into the cold store.','drop','Unload ice')
+  if(aut)return task('Auto-drive   /   '+target().name,'On course. Steer to take control. Press C to switch cameras.','stop','Stop rover','map','Map')
+  if(o.cargo)return task('First freight   /   '+fixed(o.cargo)+' kg','Drive to the south apron at Hab 01 to unload your field sample.','go.-1','Drive home','map','Field map')
+  const ready=o.sites.findIndex(f=>f.well&&distance(f,r)<17)
+  if(ready>=0&&(!o.manual||cam.mode==='drive')){
+   const f=o.sites[ready]
+   return f.stock<.45?task('Bore running  /  '+f.stock.toFixed(2)+' kg','Wait for 0.45 kg or collect a larger load. The rover holds 2.7 kg.','warp','4× speed','map','Field map'):
+   task('Cargo ready  /  '+fixed(f.stock)+' kg','Transfer up to 2.7 kg of field ice to the rover.','pickup.'+ready,'Load ice','map','Field map')
+  }
+  if(o.free||o.certified){
+   const active=o.bots.filter(b=>b.job).length
+   return task('Surface operations   /   '+active+' of 2 assigned',!active?'Delegate a job to an ORBIT worker or dispatch a crawler.':fixed(o.raw)+' kg ice · '+o.parts+' kits · '+o.components+(o.components===1?' frame':' frames'),'desk','Dispatch',o.certified?'report':'desk.fleet',o.certified?'Report':'Freight')
+  }
+  if(!o.manual){
+   let index=o.sites.findIndex(f=>f.well)
+   if(index>=0)return task('Your first haul','Collect ice at '+o.sites[index].name+' to teach a cargo crawler the route.','go.'+index,'Drive to bore','map','Map')
+   index=o.sites.findIndex(f=>f.scanned)
+   if(index>=0)return task('Field operations','Install a self-powered ice bore beside the beacon or survey another field.',o.parts>=2?'bore.'+index:'factory',o.parts>=2?'Place ice bore':'Make kits','map','Field map')
+   return task('Scout three sites','Take the rover beyond the ridge. Choose a beacon or follow the first course.','go.0','Drive to Kepler','map','Choose site')
+  }
+  if(o.route<0)return task('Hand off the route','Assign the first haul to Crawler 01 and watch it leave the apron.','route.'+(o.lastSource??o.sites.findIndex(f=>f.well)),'Automate haul','map','Routes')
+  if(!o.order&&o.crates<3)return task('Prepare the next rotation','Switch on the cold press. It seals 1.2 kg of field ice into each pallet.','press','Start press','factory','Workshop')
+  if(o.science===3&&!o.certified&&progress(o).done.length<3&&o.cycles<3&&!o.declined&&running(o,'solar')){
+   return task('While the crawler works','Take an optional EVA job to improve the station before the next shadow.','jobs','Airlock sorties','decline','Continue')
+  }
+  if(o.science<3){
+   const j=o.sites.findIndex(f=>!f.scanned)
+   return task('Survey   /   '+o.science+' of 3','Visit '+o.sites[j].name+'. Your crawler will keep hauling while you explore.','go.'+j,'Next deposit','map','Map')
+  }
+
+  if(!running(o,'solar')&&o.parts>=2&&o.cycles<3)return task('Power margin','Build on the western rise to keep partial sunlight in shadow.','add.solar','Place solar','grid','Grid')
+  if(o.stability<90||s.oxygen<.72||o.water<2)return task('Restore reserves','Hold 75% oxygen, 2 L water and 90% integrity to qualify.','grid','Life support','warp','4× speed')
+  if(o.trips<2||o.crates<3)return task('Export order   /   '+o.crates+' of 3','Crawler deliveries '+o.trips+' / 2. The press idles when the cold store runs dry.','factory','Workshop','warp','4× speed')
+  if(o.cycles<3||!o.fullNights)return task('Reliability trial','Complete three shadows, one with uninterrupted life support. '+(o.fullNights?'One clean crossing secured.':'Watch your reserves.'),'grid','Check forecast','warp','4× speed')
+  return task('Flight control','Three shadows complete. Transmit the station record to clear permanent occupation.','certify','Transmit record','log','Mission log')
+ }
+ function hud(){
+  if(!o||film())return
+  waypoint()
+  const crew=!!o.crew,walk=cam.mode==='suit',drive=cam.mode==='drive',w=windowAt(o.t),r=cam.rover
+  const stage=!crew?0:!running(o,'relay')?1:!o.manual?2:o.route<0?3:o.science<3?4:o.certified?6:5
+  const active=current()
+  $('motorButton').hidden=$('dispatchButton').hidden=$('cutButton').hidden=!crew
+  $('lineButton').classList.toggle('warn',gaps(o).length>0)
+  aim=active.id
+  for(let id of ['ops','waterTile'])$(id).hidden=false
+  $('entry').hidden=true;$('drive').hidden=!crew;$('walk').hidden=drive
+  $('drive').querySelector('span').textContent=drive?'Exit':'Drive'
+  $('drive').classList.toggle('active',drive)
+  $('walk').querySelector('span').textContent=walk?'Drone':'Walk';$('walk').classList.toggle('active',walk)
+  txt('tip',drive?'WASD steer · C camera · F lights':cam.inAnnex?'WASD walk · Drag to look':walk?'Shift run · Space jump · C camera':'WASD fly · Drag to look · T dispatch')
+  txt('ice',s.bin+s.buffer+s.cargo.length);txt('air',Math.round(100*s.oxygen/s.target)+'%')
+  txt('water',fixed(o.water)+' L');txt('charge',Math.round(100*s.battery/s.cap)+'%')
+  $('charge').style.color=s.battery<s.cap*.22?'var(--amber)':'white'
+  $('air').style.color=s.oxygen<.4?'var(--amber)':'white'
+  $('water').style.color=o.water<.7?'var(--amber)':'white'
+  const outside=o.eva?.id>=0&&!plan
+  txt('episode',outside?'EVA   /   '+(o.eva.done.length+1)+' of 3':plan?'Construction   /   '+o.parts+' kits':['02  /  First occupation','03  /  First shift','04  /  The ice fields','05  /  Automation','06  /  Survey','07  /  Self-sufficient','08  /  Permanent base'][stage])
+  txt('goal',outside?trips[o.eva.id].name:plan?.k?lineName(plan.k):plan?plans[plan.kind].name:['Prepare for landing','Establish a link','Beyond the ridge','Teach the crawler','Map the deposits','Keep the lights on','Habitat secure'][stage])
+  const jobs=[o.trips>=2,o.crates>=3,o.cycles>=3,o.fullNights>=1,o.stability>=90&&o.water>=2&&s.oxygen>=.72]
+  let p=[(Number(!!running(o,'battery'))+Number(!!running(o,'water'))+Math.min(1,s.battery/5.5))/3,0,(!o.science?0:o.cargo?.84:count(o,'well')?.62:.35),.5,o.science/3,jobs.filter(Boolean).length/5,1][stage]
+  txt('status',outside?trips[o.eva.id].reward:plan?.k?plan.points.length+' / 5 stakes · '+(plan.k==='pipe'?'Hab 01':'East mast'):plan?'Jack lift '+plan.jack+' cm · R rotates the frame.':!crew?'Clear the approach for two crew.':o.refuge?'Crew sheltering in Argo 02':o.crew===4?'4 aboard  ·  '+policies[o.policy]+'  ·  '+fixed(s.gen-s.draw)+' kW net':stage===5?o.crates+' pallets  ·  '+o.trips+' hauls  ·  '+o.fullNights+' clean shadows':o.crew+' aboard  ·  '+policies[o.policy]+'  ·  '+fixed(s.gen-s.draw)+' kW net')
+  if(outside)p=o.eva.carry?.5:0
+  if(plan?.k)p=plan.length/plan.budget
+  else if(plan)p=plan.error?0:1
+  $('level').style.width=Math.min(100,100*p)+'%'
+  txt('progress',plan?.k?fixed(plan.length)+' / '+plan.budget+' m':plan?(plan.error?'Move frame':'Level ready'):outside?(o.eva.carry?'Return leg':'Outbound'):!crew?'Grid '+Math.round(100*p)+'%':stage===4?o.science+' / 3 sites':stage===5?Math.min(3,o.cycles)+' / 3 shadows':Math.round(o.stability)+'% integrity')
+  if(!plan&&!outside&&(o.free||o.certified)){
+   txt('episode',(o.free?'Open colony':'Permanent base')+'   /   '+o.crew+' aboard')
+   txt('goal',o.flight?'Kite in flight':o.crew===4?'Second watch':'South Pole')
+   txt('status',o.trips+(o.trips===1?' haul':' hauls')+'  ·  '+o.flights+(o.flights===1?' flight':' flights')+'  ·  '+fixed(s.gen-s.draw)+' kW net')
+   txt('progress',Math.round(o.stability)+'% integrity');$('level').style.width=o.stability+'%'
+  }
+  if(!plan&&!outside&&o.field&&!o.field.done){
+   const e=o.field
+   txt('episode','Expedition   /   Faraday')
+   txt('goal',e.payload!==null?'Return to Hab 01':near(r,0)?'Recover the survey':goal===4?'Reach Sun Gate':'Find the array')
+   txt('status',e.payload!==null?modes[e.payload].title+' secured':'Log 65 Wh · Archive 200 Wh')
+   txt('progress',Math.floor(e.wh)+' / 320 Wh')
+   $('level').style.width=(e.wh/3.2)+'%'
+  }
+  if(!plan&&watching()){
+   const q=o.quarry
+   txt('episode','Heavy industry   /   '+q.loads+' of '+(8*(1+o.recut))+' loads')
+   txt('goal','West cut')
+   txt('status','Bucket '+q.bucket+'   ·   Bed '+q.bed+'   ·   Bin '+q.bin+' kg')
+   txt('progress',q.job?Math.floor(q.u*100)+'%':q.used+' kg processed')
+   $('level').style.width=(q.job?q.u*100:q.used/(12.8*(1+o.recut)))+'%'
+   txt('tip','E operate · Q controls · 0 base')
+  }
+  txt('clock',time(crew?o.t:s.t))
+  $('weather').hidden=!crew
+  txt('forecast',(w.phase?'Sunrise in ':'Shadow in ')+time(w.left)+'  ·  '+(w.phase?'On storage':windowAt(o.t+w.left+.001).duration+'s crossing'))
+  txt('prompt',active.title);txt('desc',active.text)
+  let id=[plan?.kind,!!plan?.error,active.id,active.label,active.alt].join('/')
+  if(key!==id){
+   key=id;$('actions').innerHTML=btn(active.id,active.label,true,!!plan?.error)+(active.alt?btn(active.alt,active.altName):'')+(plan?.k?btn('direct','Straight')+btn('cancel','Cancel'):plan?(plan.kind!=='well'?btn('manualwire','Wire by hand',false,!!plan.error):'')+btn('suggest','Suggest')+btn('cancel','Cancel'):'')
+  }
+  $('navhud').hidden=!drive
+  if(drive){
+   txt('driveCam',cam.viewName());$('driveLight').classList.toggle('active',r.lamps)
+   const f=target()
+   if(wall-lastMap>.1||lastMap<0){chart($('radar'),o,r,f);lastMap=wall}
+   txt('roverID',cam.roverName);txt('kph',Math.round(Math.abs(r.speed)*3.6)+' km/h  ·  '+r.km.toFixed(2)+' km')
+   txt('bearing',f.name+'   '+Math.round(distance(r,f))+' m')
+  }
+ }
+ function update(dt,now,paused){
+  wall=now;models.paint(now)
+  if(!s)s=api.state()
+  if(s.o!==o)o=s.o
+  if(!o)return
+  if(film()){
+   let t=o.landing
+   if(!paused)o.landing=Math.min(26,t+dt)
+   if(t<14&&o.landing>=14)audio.event('touchdown')
+   $('caption').hidden=false
+   txt('sub',paused?'Descent paused. Press P to resume.':t<5?'“Argo 02. We have the beacon.”':t<9.4?'“Coming down over the east rim.”':t<14?'“Five metres. Steady.”':t<16.5?'“Contact. Engine off.”':t<21.4?'“Lift is clear. Opening the hatch.”':'“Hab 01, we’re home.”')
+   if(o.landing>=26)finishFilm()
+  }
+  if(lastCycle!==o.cycles){lastCycle=o.cycles;api.notify('Sunrise '+o.cycles+' • '+(o.interrupted?'Check reserves':'Full life support'));write()}
+  if(lastAlert!==o.refuge){lastAlert=o.refuge;api.notify(o.refuge?'Crew sheltering • Restore life support':'Crew returned to Hab 01',5);audio.event(o.refuge?'warn':'win')}
+  if(lastTrip!==o.trips){lastTrip=o.trips;api.notify('Crawler 0'+(1+(o.received||0))+' • Freight received');audio.event('select');write()}
+  if(o.crew){
+   const next={jobs:bots(o).reduce((n,b)=>n+b.done,0),crew:o.crew,flights:o.flights,built:o.built,charging:o.bots.some(b=>b.kw>0)}
+   if(events.crew){
+    if(events.crew!==next.crew){audio.event('win');api.notify('Annex 02 • Second watch aboard');write()}
+    if(events.jobs!==next.jobs){audio.event('linkbot');api.notify(o.records[0]?.title||'ORBIT • Transfer complete');write()}
+    if(!events.charging&&next.charging)audio.event('linkbot')
+    if(events.flights!==next.flights){audio.event('touchdown');api.notify('Kite • '+o.records[0].body);write()}
+    if(events.built!==next.built){audio.event('latch');api.notify('Frame press • New frame ready')}
+   }
+   events=next
+  }
+  if(o.quarry){
+   const q=o.quarry,id=q.job+(q.job==='dig'&&q.u>.59||q.job==='tip'&&q.u>.28?'drop':'')
+   if(id!==heard){
+    if(watching()&&!paused)audio.event(id.endsWith('drop')?'gravel':id?'servo':'latch')
+    if(!id&&heard==='blanket')api.notify('Thermal skirt • Habitat now '+fixed(criticalKW(o))+' kW')
+    if(!id&&heard==='smelt')api.notify('Two alloy ingots ready • Dispatch a worker')
+    if(!id&&heard==='mill')api.notify('Footings ready • Two build kits added')
+    if(!id&&heard==='back'&&roundTrips(q)===1)api.notify('Repeat unlocked • Q to automate')
+    heard=id
+    if(!id)write()
+   }
+  }
+  drain(o,cam.rover,world.height)
+  o.moving=cam.rover.speed
+  if(o.crew&&Math.floor(o.t)%360===166&&last!==Math.floor(o.t)){last=Math.floor(o.t);api.notify('Shadow in 25 seconds • Check the grid',4);audio.event('warn')}
+ }
+ function paint(now){
+  if(!o)return
+  if(plan?.k)drawRoute()
+  if(infra.update(o.buildings,o.crew&&count(o,'relay')?o.sites:[],now,s.shade,o))world.renderer.shadowMap.needsUpdate=true
+  if(o.quarry&&!rig)rig=cutRig(world.scene,world.height)
+  rig?.update(o.quarry)
+  terrain(o,now);drone(o,now);drone2(vehicle(o,1),now);arrival.update(o.landing,now)
+  if(o.crew&&!droids)droids=droidRig(world.scene,world.height)
+  droids?.(o,now);habitat(o,now);space(o)
+  if(o.flight&&desk.watchingPad()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const t=o.flight.t,p=trajectory(t),c=world.camera
+   if(t<10||t>58){
+    const y=world.height(apron.x,apron.z)+3.4
+    c.position.set(apron.x+(t<10?8:-7),y+2.5,apron.z+13)
+    c.lookAt(apron.x+p.x,y+p.y,apron.z)
+   }
+  }
+  if(film())arrival.shot(world.camera,o.landing)
+ }
+ function keydown(k){
+  if(film()){if(k==='escape')finishFilm();return k!=='p'}
+  if(plan){
+   if(k==='escape')cancel()
+   if(k==='r'&&plan&&!plan.k)action('rotate')
+   if((k==='backspace'||k==='z')&&plan?.k)action('unpin')
+   if(k==='enter'&&plan&&!plan.error&&document.activeElement.tagName!=='BUTTON')install()
+   return true
+  }
+  if(k==='k'&&cam.mode!=='fly'&&!document.body.classList.contains('clean')){action('inventory');return true}
+  if(!o||document.body.classList.contains('clean'))return false
+  const a={j:o.crew?'motor':'',t:o.crew?'desk':'',q:o.crew?'quarry':'',f:cam.mode==='drive'?'lights':'',n:'lines',g:'grid',b:'build',l:'log',m:'map',e:aim,r:o.crew?'drive':''}[k]
+  if(a&&cam.mode!=='fly'){action(a);return true}
+  return false
+ }
+ function step(){
+  s=api.state()
+  if(!s.hard&&s.won&&!s.o)warm()
+  if(s.o){operate(s);if(!o)o=s.o}
+ }
+ function sync(now){
+  if(!s?.started)return
+  if(now-tickSave>10){tickSave=now;write()}
+ }
+ window.addEventListener('pagehide',()=>write())
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)write()})
+ modal.addEventListener('close',()=>{
+  if(modal.open)return
+  scan=null;modal.className='';cam.locked=!!plan||!!film()
+  if(startModal&&!s.started&&read(launchSlot))restore(read(launchSlot))
+  startModal=false
+ })
+ return {step,update,hud,paint,clear,launch,keydown,write,sync,action,film,get scanning(){return !!scan},get placing(){return !!plan},get locked(){return !!plan||!!film()}}
+}
