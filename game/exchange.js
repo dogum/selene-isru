@@ -22,13 +22,14 @@ function contracts(o,r){
  return cols(
   '<div class="ex-map"><canvas id="exchangeMap" width="760" height="464" aria-label="Terrain and route to North Depot"></canvas></div>'+
   row(b('look.north','View depot'),trip?'':b('go.5','Scout by rover'),b('map','Map'))+
-  (trip?card(manifests[trip.id][0]+' · '+(out?'Outbound':'Inbound'),out?'Take the sealed pallet to the marked receiving bay.':'Return to the Hab 01 apron. Unload to collect '+manifests[trip.id][1].toLowerCase()+'.',
+  (trip?card(manifests[trip.id][0]+' · '+(out?'Outbound':'Inbound'),out?trip.pod?'Pick up the Earth pod at the receiving bay.':'Take the sealed pallet to the marked receiving bay.':'Return to the Hab 01 apron. Unload to collect '+manifests[trip.id][1].toLowerCase()+'.',
    row(here?b('exchange',out?'Exchange cargo':'Unload cargo',true):b(out?'go.5':'go.-1',out?'Drive north':'Drive home',true),out?b('cancelRoad','Cancel haul'):'')):
    card('Export pallet · '+cargo+' ready',cap('Cold press',fixed(o.crate)+' / 1.2 kg',o.crate/1.2)+
    (!cargo?(o.raw<more?'Bring more ice from a bore.':press?'Close this panel to run the press. Allow '+Math.ceil(more/.018)+' s at full power.':'Seal 1.2 kg of field ice to trade for a supply bundle.'):'Each exchange costs one pallet. The rover needs no propellant.'),
    row(!cargo&&o.raw>=more?b('seal',press?'Watch press':'Seal one pallet',true):'',b('desk.fleet','Freight'),b('desk.mill','Factory')))),
   '<div class="ex-label">Receiving berth &nbsp; / &nbsp; '+d.hauls+(d.hauls===1?' haul':' hauls')+' · '+o.flights+(o.flights===1?' flight':' flights')+'</div>'+
-  '<p>Reserve one bundle. The lowest rack can receive one bundle in '+Math.ceil(d.eta)+' s.</p>'+
+  (o.supply?.active?'<p>Give an Earth pod to North to refill a rack. Each ice delivery frees a third cargo bay on a future flight.</p>':'<p>The lowest rack can receive one bundle in '+Math.ceil(d.eta)+' s.</p>')+
+  row(b('arrival','Earth resupply'),b('arrival.page.transit','Shipments'))+
   Object.entries(manifests).map(([id,[name,reward]])=>card(name+' <small>'+d.stock[id]+' / 3</small>',reward,row(
    b('road.'+id,'Rover',!road&&!!d.stock[id],!!road||!d.stock[id]),
    b('flight.'+id,'Kite',!air&&!!d.stock[id],!!air||!d.stock[id])))).join('')+

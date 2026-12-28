@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {podCase,tintPod} from './depot-rig.js'
 import {yard,port,flightPose} from './industry.js'
 export {makeAnnex} from './annex.js'
 const pearl=0xe3e1d4,steel=0x919599,coal=0x22242c,black=0x111621,gold=0xd99732,orange=0xe8691b,blue=0x19779b,light=0x9df7ff
@@ -293,7 +294,7 @@ export function makePad(){
 }
 export function spaceRig(world){
  const {scene,height}=world
- let pad,plant,ship,exhaust,led
+ let pad,plant,ship,exhaust,led,pod
  const base=height(port.x,port.z)+1.2
  return o=>{
   if(o?.refinery&&!plant){
@@ -334,6 +335,18 @@ export function spaceRig(world){
   const f=o.flight,t=f?.t||0,p=flightPose(t,height,f?.trim)
   ship.position.set(p.x,p.y,p.z)
   ship.rotation.set(0,Math.atan2(135,93),-p.tilt)
+  // The gantry releases the pod at t=40. Match its exact position and
+  // orientation in ship coordinates before the return burn begins.
+  if(f?.pod&&t>=40){
+   if(!pod){
+    pod=podCase()
+    const yaw=Math.atan2(135,93)
+    pod.rotation.y=-yaw
+    pod.position.set(-2.16*Math.cos(yaw),4.87-1.56,-2.16*Math.sin(yaw))
+    ship.add(pod)
+   }
+   tintPod(pod,f.id);pod.visible=true
+  }else if(pod)pod.visible=false
   exhaust.visible=!!f&&p.burn
   exhaust.scale.y=.94+.18*Math.sin(t*71)
  }

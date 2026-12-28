@@ -4,7 +4,9 @@
 import {north,roadHold,loadContract,manifests,exchange,parked} from './depot.js'
 import {depot} from './fleet.js'
 const home=depot(0)
-const target=c=>c.leg==='out'?{x:north.x,z:north.z,stand:2}:{...home}
+// Both aprons need room for the next turn. The final metres at Hab 01
+// approach the robot dock from the side on the refinery detour.
+const target=c=>c.leg==='out'?{x:north.x,z:north.z,stand:2}:{...home,stand:2}
 const matches=(a,b)=>a?.x===b.x&&a?.z===b.z
 const arrived=(c,r)=>parked(r,c.leg==='out'?north:home,c.leg==='out'?13:20)
 const loading=2.4
@@ -69,7 +71,7 @@ export function runRover(o,cam,dt,record){
  }
  r.speed=0
  const out=c.leg==='out',cargo=manifests[c.id][1]
- c.robotHold=out?'Exchanging pallet':'Unloading'
+ c.robotHold=out?c.pod?'Loading Earth pod':'Exchanging pallet':'Unloading'
  c.robotTime=(Number.isFinite(c.robotTime)?Math.max(0,c.robotTime):0)+dt
  if(c.robotTime<loading)return ''
  if(!exchange(o,r)){
@@ -79,7 +81,7 @@ export function runRover(o,cam,dt,record){
  if(out){
   c.robotTime=0;c.robotHold=''
   r.autopilot=target(c)
-  record(o,'Rover • North Depot','Pallet exchanged. '+cargo+' returning to Hab 01.')
+  record(o,'Rover • North Depot',(c.pod?'Earth pod collected. ':'Pallet exchanged. ')+cargo+' returning to Hab 01.')
   return 'North Depot • '+cargo+' on board'
  }
  record(o,'Rover • Surface delivery',cargo+' unloaded at Hab 01.')

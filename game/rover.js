@@ -25,13 +25,17 @@ function blocked(x,z,a,extra){
 // Two metre site grid. A bounded shortest path search runs only when a target
 // changes. Pull the route taut where the Cruiser's turning envelope is clear.
 function course(s,g,extra,pin=false){
+ // Reserve another half metre on a return to the Hab apron. Without this
+ // margin the Cruiser can brake beside the robot dock yet clip it when
+ // turning in place for the next dispatch. Keep physical collisions intact.
+ const margin=g.x===home.x&&g.z===home.z&&g.stand===2?.5:0
  const end=(x,z)=>hypot(x-g.x,z-g.z)<(pin?.2:4.85+(g.stand||0))
  function clear(a,b){
   const dx=b.x-a.x,dz=b.z-a.z,n=Math.ceil(hypot(dx,dz))
   for(let k=1;k<=n;k++){
    let x=a.x+dx*k/n,z=a.z+dz*k/n
    if(end(x,z))return true
-   if(hit(x,z,3.82,extra))return false
+   if(hit(x,z,3.82+margin,extra))return false
   }
   return true
  }
@@ -49,7 +53,7 @@ function course(s,g,extra,pin=false){
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
    if(!i&&!j)continue
    const x=a.x+i*2,z=a.z+j*2,k=Math.round(x)*512+Math.round(z),cost=a.cost+hypot(i,j)*2
-   if(max(abs(x),abs(z))>LIMIT||cost>=(seen.get(k)??Infinity)||hit(x,z,3.75,extra))continue
+   if(max(abs(x),abs(z))>LIMIT||cost>=(seen.get(k)??Infinity)||hit(x,z,3.75+margin,extra))continue
    seen.set(k,cost);open.push({x,z,cost,f:cost+1.12*hypot(x-g.x,z-g.z),prev:a})
   }
  }

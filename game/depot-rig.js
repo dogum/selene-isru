@@ -7,7 +7,8 @@ import {receiver} from './depot.js'
 
 export const depotObstacles=[
  [151,-145,3.52],[146,-145,2.1],[143,-145,2.1],[140,-145,2.1],
- [137,-145,2.3],[136,-147.5,2],[136,-142.5,1.7],[136,-140,1.15]
+ [137,-145,2.3],[136,-147.5,2],[136,-142.5,1.7],[136,-140,1.15],
+ [155,-124,6.2],[155,-116,4.2]
 ]
 const {x:x0,z:z0}=receiver
 const ivory=0xe3e2d8,slate=0x303944,carbon=0x10141c,metal=0x969ea7,rust=0xeb6517,
@@ -238,7 +239,7 @@ function build(ground,near){
 }
 
 // A single draw for all loaded boxes including the one on the hoist.
-function pallets(root){
+function caseShell(){
  const source=new T.Group(),{box:B,finish}=weld(source)
  B(0xeeeeee,[0,.363,0],[1.192,.587,1.066])
  B(slate,[0,.04,0],[1.28,.08,1.13])
@@ -251,8 +252,19 @@ function pallets(root){
   for(const end of [-1,1])B(carbon,[end*.577,.39,s*.503],[.119,.66,.084])
  }
  finish()
- const {geometry,material}=source.children[0]
- const crates=new T.InstancedMesh(geometry,material,11)
+ return source.children[0]
+}
+export function podCase(){
+ const mesh=caseShell()
+ mesh.name='Earth • cargo pod'
+ return mesh
+}
+export function tintPod(mesh,id){
+ mesh.material.color.setHex(accents[kinds.indexOf(id)])
+}
+function pallets(root){
+ const {geometry,material}=caseShell()
+ const crates=new T.InstancedMesh(geometry,material,12)
  crates.name='North • cargo'
  crates.castShadow=crates.receiveShadow=true
  // Capacity, positions and arm reach are bounded. Do not retain a bounding
@@ -303,7 +315,7 @@ function sorter(root){
   const f=o.flight,t=f?.t??0,road=o.depot?.road
   const stock=o.depot?.stock
   const operating=t>=28&&t<40,waiting=road?.leg==='out'?road.id:''
-  const key=[stock?.spares,stock?.stores,stock?.feed,waiting,f?.id,operating?t:t<28?0:40].join('/')
+  const key=[stock?.spares,stock?.stores,stock?.feed,waiting,f?.id,f?.pod?.uid,operating?t:t<28?0:40].join('/')
   if(previous===key)return
   previous=key
   count=0
@@ -314,13 +326,16 @@ function sorter(root){
   // Reserved road orders occupy OUT until physically collected. A flight
   // order stays on its source rack above unreserved inventory until t=34.
   if(waiting)crate(dispatch,floor,accents[kinds.indexOf(waiting)])
-  const batch=kinds.indexOf(f?.id),rack=lane(batch)
-  const base=floor+step*Math.min(2,stock?.[f?.id]??2)
+  // Earth pods arrive on the IN transfer stand. The gantry picks
+  // them up without moving a pallet or borrowing local rack inventory.
+  const batch=kinds.indexOf(f?.id),rack=f?.pod?intake:lane(batch)
+  const base=f?.pod?floor:floor+step*Math.min(2,stock?.[f?.id]??2)
   let x=intake,y=cruise
   if(operating){
    // Cubic easing at each stop. Lift before slewing over an occupied bin.
    const blend=(a,b,start,end)=>a+(b-a)*smooth(clamp((t-start)/(end-start)))
-   if(t<29.4){x=blend(intake,ship,28,29);y=blend(cruise,hatch,29,29.4)}
+   if(f.pod&&t<34){y=blend(cruise,floor,31.97,34)}
+   else if(t<29.4){x=blend(intake,ship,28,29);y=blend(cruise,hatch,29,29.4)}
    else if(t<31.97){
     x=blend(ship,intake,29.9,30.91)
     y=t<30?blend(hatch,cruise,29.4,29.9):blend(cruise,floor,30.91,31.97)
@@ -333,9 +348,11 @@ function sorter(root){
    }else{
     x=blend(ship,intake,38.94,40);y=blend(hatch,cruise,38.5,38.94)
    }
-   if(t<29.4)crate(ship,hatch,ice)
-   else if(t<31.97)crate(x,y,ice)
-   else crate(intake,floor,ice)
+   if(!f.pod){
+    if(t<29.4)crate(ship,hatch,ice)
+    else if(t<31.97)crate(x,y,ice)
+    else crate(intake,floor,ice)
+   }
   }
   if(batch>=0&&t<34)crate(rack,base,accents[batch])
   if(batch>=0&&t>=34&&t<40)crate(t<38.5?x:ship,t<38.5?y:hatch,accents[batch])
@@ -361,8 +378,27 @@ export function makeDepot(){
  return root
 }
 
-export function depotRig({scene,height,camera}){
- let detail,skyline
+export function depotRig({scene,height,camera,crew,clv}){
+ let detail,skyline,carrier
+ // Keep a single mesh outside the exhibit asset hierarchy. Follow whichever
+ // rover is actually deployed, including its suspension pitch and roll.
+ const anchor=new T.Vector3()
+ function payload(o){
+  const road=o?.depot?.road,vehicle=clv?.visible?clv:crew?.car
+  if(!o?.crew||!vehicle?.visible||road?.leg!=='back'||!road.pod){
+   if(carrier)carrier.visible=false
+   return
+  }
+  if(!carrier){carrier=podCase();scene.add(carrier)}
+  carrier.visible=true
+  const light=vehicle===clv
+  carrier.scale.setScalar(light?.72:1)
+  anchor.set(light?-1.695:-2.967,light?1.195:1.796,0)
+  carrier.position.copy(anchor.applyQuaternion(vehicle.quaternion)).add(vehicle.position)
+  carrier.quaternion.copy(vehicle.quaternion)
+  carrier.rotateY(Math.PI/2)
+  tintPod(carrier,road.id)
+ }
  const y=height(x0,z0)
  function install(near){
   const rig=build((x,z)=>height(x0+x,z0+z)-y,near)
@@ -371,6 +407,7 @@ export function depotRig({scene,height,camera}){
   return rig
  }
  return o=>{
+  payload(o)
   const enabled=!!o?.crew
   const near=enabled&&(!camera||Math.hypot(camera.position.x-x0+7,camera.position.y-y-4,camera.position.z-z0)<(detail?.root.visible?105:90))
   if(near){

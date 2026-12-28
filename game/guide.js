@@ -45,6 +45,15 @@ const chapters=[
   <p>After the crew arrives, park at Hab 01 and open Motor pool <kbd>J</kbd> to swap the Lunar Cruiser and CLV-1. Press <kbd>R</kbd> to enter or exit. Steer with <kbd>WASD</kbd>, arrows or touch. <kbd>Space</kbd> brakes. <kbd>V</kbd> steps out.</p>
   <p>Press <kbd>C</kbd> for Chase, Hood or the driving position (Cabin on the Cruiser, Driver on CLV-1). <kbd>F</kbd> toggles lamps.</p>
   <p class="fg-note"><kbd>E</kbd> Main action &nbsp; <kbd>P</kbd> Pause &nbsp; <kbd>H</kbd> Hide controls &nbsp; <kbd>K</kbd> 3D inventory</p>`],
+ ['supply','Resupply',`
+  <h3>Think one flight ahead</h3>
+  <p>After landing, press <kbd>9</kbd> or choose Resupply beside Night watch. Try two alloy ingots for the workshop. A request starts a schedule with 38 seconds to the first cutoff. Planning pauses the clock. Choose Track Tern for a 4× approach that returns to normal speed for landing.</p>
+  <h3>Time the request</h3>
+  <p>Allow 14 seconds for preparation after radio contact, 84 for flight and 12 for unloading. The transit clock compresses 84 hours into 84 seconds. Miss a launch and the next one leaves 180 seconds later. Reorder requests before cutoff. Late supplies still arrive.</p>
+  <p>Each mission carries 80 kg across two bays. Deliver a pallet of ice to North through a normal exchange and a third bay opens, up to 104 kg. Up to six pods may be en route or stored at once.</p>
+  <h3>Finish the delivery</h3>
+  <p>Use Shipments to change pickup or drive the rover yourself. Automatic routes wait for free vehicles and a working relay. Kite uses 9 kg of propellant. North stores the cargo until collection. The colony can use it only after unloading at home.</p>
+  <p>Check Standing orders for demand, local options and reserve targets. Count on a buffer for grid holds and traffic. Direct resupply replaces routine depot refills. Give a pod to North for the exchange rack, or restore routine refills once all jobs and rules are clear.</p>`],
  ['fleet','Fleet operations',`
   <h3>Take a shift on South arc</h3>
   <p>Open Fleet with <kbd>O</kbd> after crew landing. Select a machine and Take controls or Dispatch. Follow watches an existing job. From outside, walk close to a stopped vehicle and press <kbd>E</kbd>. Exit with <kbd>V</kbd> or return home with <kbd>0</kbd>.</p>
@@ -125,7 +134,7 @@ const chapters=[
   <h3>Press frames</h3>
   <p>Run Alloy in Quarry. Have an ORBIT worker take the ingots to the workshop or haul one in either rover. Start the frame press under Factory. One ingot makes one frame. Open colony includes two starter frames.</p>
   <h3>Build the spaceport</h3>
-  <p>Spend two frames and four kits in total for the propellant skid and Kite pad. Turn on Refine. Each flight needs 9 kg of water for propellant and one sealed 1.2 kg ice pallet.</p>
+  <p>Spend two frames and four kits in total for the propellant skid and Kite pad. Turn on Refine. Each flight needs 9 kg of propellant made from water. For a local exchange, also bring a sealed 1.2 kg ice pallet. Earth pickups use no pallet.</p>
   <h3>Send a flight</h3>
   <p>The cold press and skid share an ice store. Choose Limit to one pallet in Factory to protect fuel supplies. Select incoming cargo from North Depot or set a repeating manifest.</p>`],
  ['sun','Night watch',`
@@ -142,7 +151,7 @@ const chapters=[
   <h3>By road</h3>
   <p>Park at Hab 01, choose Rover on a manifest and follow the assisted route. Exchange cargo at the beacon, drive home and unload. The return slot is reserved until you unload. Recovery releases the reservation. Exported ice stays at the depot.</p>
   <h3>By air</h3>
-  <p>Build both flight units, refine 9 kg of propellant and leave a pallet available. Kite exchanges at the same berth. Each rack holds three bundles. The lowest rack gets one bundle every five minutes. Repeat flights wait if a rack runs dry.</p>`],
+  <p>Build both flight units, refine 9 kg of propellant and leave a pallet available. Kite exchanges at the same berth. Each rack holds three bundles. Routine refills add one bundle to the lowest rack every five minutes. When directing Earth freight, use Give to North to replenish a rack. Repeat flights wait if a rack runs dry.</p>`],
  ['lines','South works',`
   <p>In Economy <kbd>U</kbd>, open Logistics and build the warehouse. Its extra 16.2 kg makes room for six full crawler loads. Add a water main to melt ice into a 6 L reserve. Choose Supply to top up the connected purifier, or Fill only to keep the water in storage.</p>
   <h3>Alloy to servo</h3>

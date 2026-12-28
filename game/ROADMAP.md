@@ -35,7 +35,7 @@ Go outside and do a job by hand. Give a machine the same job. Walk back out at s
 | 1.5 Power Authority | Build solar farms, surface fission and substations. Trade transmission losses against storage and microgrid priorities. |
 | 1.6 Civil Engineering | Grade terrain, lay roads and landing pads, prepare foundations and build regolith radiation shielding. |
 | 1.7 Fleet Operations | Drive or dispatch tankers, articulated haulers, excavators and utility vehicles. Assemble autonomous convoys. |
-| 1.8 Lunar Commerce | Negotiate dynamic contracts. Make import and export decisions as local supply, demand and transport costs change. |
+| 1.8 Supply Windows | Anticipate shortages and plan Earth freight around time, cargo mass and available vehicles. Coordinate local production with resupply. |
 | 1.9 Industrial Districts | Connect independent production sites and settlements through regional freight. Diagnose regional shortages. |
 | 2.0 The Lunar Economy | Sustain the industrial network under player direction through repeated shadows, failures and changes in demand. |
 
@@ -62,7 +62,7 @@ Go outside and do a job by hand. Give a machine the same job. Walk back out at s
 | --- | --- |
 | 3.1 Heavy Lift | Large crew and cargo landers and landing operations. |
 | 3.2 Orbital Logistics | Orbital depots, refueling and surface-to-orbit supply chains. |
-| 3.3 Earth Connection | Launch windows, procurement, resupply and transport economics. |
+| 3.3 Earth Connection | Expand scheduled resupply to multiple launch sites, transfer windows and shared freight capacity. |
 | 3.4 Lunar Shipyard | Build and assemble spacecraft with lunar resources. |
 | 3.5 Regional Expansion | Geographically distinct lunar regions. |
 | 3.6 Competing Interests | Commercial operators, international partnerships and competing settlements. |
@@ -74,7 +74,17 @@ Go outside and do a job by hand. Give a machine the same job. Walk back out at s
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 1.7 Fleet Operations
+## Current release • 1.8 Supply Windows
+
+Earth supplies the settlement. The player decides how early to ask, what fits on this flight and which machine can bring it home. Open **Resupply (9)** after landing. Try **Standing orders → Alloy ingots → 4**. Watch the frame press use the stock, follow **Track Tern**, then check **Shipments**. Reassign the second pod to UT-01 if the rover cannot finish two trips before the deadline.
+
+- **Forecast.** Project real jobs, service needs and recent consumption through the next arrival. Compare shortages with local alternatives. Full-pod replenishment counts incoming cargo, even across reloads. Each request has a target time. Missing it leaves the material available on arrival.
+- **Earth freight.** A working relay, packing lead time, recurring cutoffs, mass, bays and six open delivery slots govern admission. Local ice deliveries can free a third bay. A missing acknowledgement, a late pack or a full rack defers a request. No money changes hands.
+- **Landing and collection.** Tern LF-01 adds an inventory model, articulated landing gear, thrust, ballistic dust, a cargo elevator, loading berth and an optional approach camera. Return by rover, UT-01 or Kite. Manual collection, diversion and depot sharing use the same numbered pods. Only a final handoff adds material to the receiving inventory.
+- **Verification.** Build and 45 game suites passed. Five integrated shifts exercised 214 save and restore cycles, relay loss, a missed departure, fuel exhaustion, a reroute and three uninterrupted rover trips around the refinery. Model checks covered 589 poses. A four-person browser shift survived a reload just before launch. Its 72 kg shipment reached Hab in two deliveries at 4:32 and 5:05 from request. A four-ingot floor then booked two pods as the press ran. Reassigning the second during descent reduced the estimated remaining time from 3:34 to 2:44. The rerouted UT-01 brought its alloy home 10 seconds early. The other pod arrived 47 seconds late. The next rover estimate reflected the measured 171-second trip.
+- **Limits.** Transfer duration and final approach are scripted on the running shift clock. Production estimates assume rated power and exclude uncommitted future supply. The route allowance uses the last three comparable trips with a nominal floor and a cap at twice nominal. Hardware frame rates and mobile performance remain unmeasured.
+
+## Previous release • 1.7 Fleet Operations
 
 Open a staffed save or Open colony. Press **O → Dispatch convoy → C** to ride in the tanker. **R** takes or returns the wheel. Drive with WASD, brake with Space and tap E at a bay. Try switching to the excavator while the tanker comes home.
 
@@ -183,7 +193,7 @@ Verified in the preview through battery and purifier placement, the descent film
 
 ## Next playable milestone
 
-**1.8 Lunar Commerce.** Let a colony negotiate contracts against changing demand, local stock and the actual cost of transport. Show why a shipment is worth taking, let the player choose how to deliver it, and settle exactly once across a reload. Keep existing freight useful even without a market order. Test a late delivery, stock depletion, a stalled convoy and recovery through shadow. Keep Phase II the competition target.
+**1.9 Industrial Districts.** Connect independent production sites through regional freight. Give each district a local store and work queue. Show which site needs a shipment first and how long it can wait. Let local hauls compete with Earth pickups for vehicles and test recovery from a missed transfer through shadow. Retain the Phase II competition target.
 
 ## Continuity
 

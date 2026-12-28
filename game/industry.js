@@ -1,3 +1,4 @@
+import {deliverPod} from './supply.js'
 import {padBusy} from './civil.js'
 import {shopFirst} from './works.js'
 // One play second = one process minute. Surface transport uses a separate
@@ -37,14 +38,29 @@ export function buildUnit(o,id,west=false){
  o[id]=true
  return true
 }
-export function launch(o,id){
+export function launchHold(o){
+ if(padBusy(o))return 'Grader on apron'
+ if(!o.pad||!o.refinery)return 'Build the pad and skid'
+ if(o.flight)return 'Kite in flight'
+ if(o.noLink||!running(o,'relay'))return 'Connect the relay'
+ if((o.fuel||0)<flightThreshold(o))return 'Store '+flightThreshold(o)+' kg of propellant'
+ return ''
+}
+export function launch(o,id,pod=null){
  stocks(o)
- if(padBusy(o)||!o.pad||!o.refinery||o.flight||o.noLink||!running(o,'relay')||o.fuel<flightThreshold(o)||available(o)<1||!Object.hasOwn(manifests,id))return false
+ if(launchHold(o)||!Object.hasOwn(manifests,id))return false
  const d=depotState(o)
- if(!d.stock[id])return false
- d.stock[id]--
- o.fuel-=9;o.spent+=9;o.exported++
- o.flight={id,t:0};return true
+ if(pod){
+  const slot=o.supply?.rack.indexOf(pod)??-1
+  if(slot<0||pod.id!==id||!o.supply.open.includes(pod.uid))return false
+  o.supply.rack.splice(slot,1)
+ }else{
+  if(available(o)<1||!d.stock[id])return false
+  d.stock[id]--;o.exported++
+ }
+ o.fuel-=9;o.spent+=9
+ o.flight=pod?{id,t:0,pod}:{id,t:0}
+ return true
 }
 // Short powered climb and braking burn. Ballistic midcourse at 1.62 m/s².
 // Return is the time reverse. Use the surveyed pad separation for horizontal burns.
@@ -71,12 +87,14 @@ export function industryStep(s,dt,take,enabled,record){
   }
  }
  if(o.flight){
-  if(o.flight.t<34&&o.flight.t+dt>=34)o.depot.received++
+  if(!o.flight.pod&&o.flight.t<34&&o.flight.t+dt>=34)o.depot.received++
   o.flight.t+=dt
   if(o.flight.t>=68-1e-7){
-   const id=o.flight.id,[,item]=manifests[id]
-   receive(o,id)
-   o.flight=null;o.flights++;record(o,'Kite • Cargo received',item+'. One 1.2 kg pallet exported.')
+   const {id,pod}=o.flight,[,item]=manifests[id]
+   if(pod)deliverPod(o,pod)
+   else receive(o,id)
+   o.flight=null;o.flights++
+   record(o,'Kite • Cargo received',item+(pod?' from Earth.':'. One 1.2 kg pallet exported.'))
   }
  }
  o.fabricatorKW=0;o.refineryKW=o.authority?.yard?(o.authority.yardKW||0):0

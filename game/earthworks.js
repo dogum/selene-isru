@@ -1,3 +1,4 @@
+import {goods} from './supply.js'
 import {bank,design,schedule,cancelLast,tools,alignments,routes,walk,label,cost,cubic,minutes,handMove,density,distance,capacity} from './civil.js'
 import {makeGrader} from './civil-rig.js'
 import {makeMarkers} from './civil-markers.js'
@@ -27,7 +28,7 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
  const h=world.height,markers=makeMarkers(world)
  const target=()=>c?.pose,site=()=>chosen
  h.route=()=>c?.route
- h.payload=()=>o?.depot?.road?.leg==='back'&&o.depot.road.id==='feed'?40:0
+ h.payload=()=>o?.depot?.road?.leg==='back'?o.depot.road.pod?goods[o.depot.road.id].kg:o.depot.road.id==='feed'?40:0:0
  function bind(next){
   if(next!==o){
    mode='cut';spec=defaults(mode);trial=chosen=null;blade=quick=false;confirm=false;focus=next?.civil?.done||0;plan=null

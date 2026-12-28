@@ -1,10 +1,20 @@
-# Selene • Fleet Operations
+# Selene • Supply Windows
 
-A single-player lunar colony game. Release 1.7.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 1.8.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
-From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css and dist/motors.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css and dist/supply.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Supply Windows · 1.8
+
+Start **Open colony** or resume after crew arrival. Press **9** or click **Resupply** beside the shadow clock. Leave **Rover** selected and request two alloy ingots. Switch to **UT-01** and request four kits. Select **Track Tern** to watch the 72 kg flight arrive. Tracking accelerates the whole colony until final approach. Planning pauses the clock.
+
+- **When to order.** Read the forecast for the next delivery. It projects running factory work at rated power, robot servicing, recent withdrawals and reserve needs. Check the local alternatives under **Standing orders**. Set a stock floor to request full pods automatically. Incoming and queued units count toward the floor. Switching a rule off leaves existing requests in place.
+- **What fits.** Earth accepts orders through the relay. Acknowledged orders take 14 s to pack. The first cutoff is 38 s after activation, then every 180 s. Select **First** to promote cargo. Late or oversized loads roll to another launch. Up to six requests can queue. Two pods totaling up to 80 kg fit. Deliver a sealed ice pallet to North after activation to supply local cooling. A three-pod launch uses one pallet of cooling capacity and can carry up to 104 kg. Two ingot pods leave room for emergency packs, but a kit pod would exceed that limit.
+- **Where it is.** The long leg compresses 84 scheduled hours into 84 shift seconds. Tern unloads for another 12 s. Six open deliveries can use the receiving system at once. **Shipments** lets you change a carrier before dispatch, hold stock, collect it yourself from a free rover at home or give it to the North exchange. No export is required to collect an Earth pod. Kite uses 9 kg of propellant. A scheduled pickup waits if its vehicle is busy or the relay fails.
+- **When it counts.** Hab inventory changes only on final unload. Choose a target of five minutes, eight minutes or next shadow. The log compares the target with actual arrival and separates launch wait, transit, depot delays and transport. Late cargo remains usable. Recent trip times inform the estimates. Charging, manual control, obstacles and future outages can make trips take longer. The logistics clock is a gameplay model, without orbital propagation or currency.
+- **Compatibility.** Existing v2 shifts start with routine depot refills. Your first order or positive floor switches to the new supply system. To switch back, turn off standing orders, clear the queue and finish outstanding deliveries. Once Tern departs, choose **Restore routine refills** in Request cargo. Existing ice exchanges and local production remain available throughout.
 
 ## Fleet Operations · 1.7
 
@@ -51,7 +61,7 @@ The terrain uses a one-metre grid with edits up to 2 m above or below the initia
 
 - The assisted course visits the receiving bay at 135 E, 133 N. Stop within 13 m of the bay, then within 20 m of the home apron. Either rover has one dedicated manifest slot. Field samples, an ingot, an active expedition or a crew EVA can block dispatch.
 - A bundle costs one sealed 1.2 kg ice pallet. Reserve four construction kits, two emergency packs or two 20 kg ingots. A surface booking holds one pallet until exchange. Cancel before exchange to release it. Towing after exchange returns the incoming cargo to its rack and leaves the ice at the depot.
-- Both routes draw from the same three racks, each with three slots. Every 300 simulation seconds a supply run adds one bundle to the least stocked rack, rotating ties. Resupply is abstracted. Automatic flights wait for stock and use the current manifest. Air and road bookings cannot spend the same pallet.
+- Both routes draw from the same three racks, each with three slots. With routine refills on, every 300 simulation seconds a supply run adds one bundle to the least stocked rack, rotating ties. After the first Earth order, use Give to North to replenish exchange stock. Automatic flights wait for stock and use the current manifest. Air and road bookings cannot spend the same pallet.
 - The surveyed landing pads are 164 m apart horizontally. Kite keeps its 68 s cycle and 9 kg burn allowance. A 28 s powered and ballistic transfer, 12 s crane turn and 28 s return use the actual pad elevations. The elapsed time and original manifest in a saved 1.0 flight carry over. A missing depot initializes once.
 
 ### Logistics Network · 1.2

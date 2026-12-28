@@ -1,3 +1,4 @@
+import {makeFreighter} from './supply-rig.js'
 import {makeMotorRig} from './motor-rigs.js'
 import {types as fleetTypes,loadText} from './motor-line.js'
 import {makeGrader} from './civil-rig.js'
@@ -196,8 +197,11 @@ export function register(world,o){
  row('mill',industry,'Regolith mill',()=>quarry(3),'160 kg batch',
   'Choose footings, insulation or alloy. Smelting yields two 20 kg ingots and 120 kg of tailings. Send a worker to collect the metal.',
   'worker',o?.quarry?(o.ingots||0)+' ingots waiting':'West cut')
+ row('tern',flight,'Tern LF-01',makeFreighter,'80 kg nominal · 104 kg extended',
+  'Tern carries Earth supplies to the North landing rack. Plan ahead for packing and transit, then collect with a rover, service truck or Kite. Local ice frees the third bay.',
+  'north',o?.supply?.flight?'Flight active':(o?.supply?.flown||0)+' flights',-.65)
  row('north',flight,'North Depot',makeDepot,'Receiving berth',
-  'Swap a sealed ice pallet for supplies. Reserve the same finite rack by rover or Kite. The least stocked rack receives one new bundle every five minutes.',
+  'Swap a sealed ice pallet for supplies. Reserve the same finite rack by rover or Kite. After you request Earth cargo, use Give to North to replenish exchange stock.',
   'hopper',o?.depot?o.depot.hauls+' road deliveries':'North ridge',-.34)
  row('works',industry,'South works',makeWorks,'32.4 kg total storage',
   'The warehouse doubles cold storage. Add a water main, a powered conveyor and a machining cell. Turn alloy into servo kits for the conveyor or the next ORBIT worker.',

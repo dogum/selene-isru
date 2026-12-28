@@ -134,7 +134,7 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   const moving=Object.values(m.units).filter(a=>a.mode==='auto'||a.mode==='park').length
   const links=button('enter',manual?'Return to cab':k==='kite'&&!p?'Launch & pilot':'Take controls',true)+button('auto',k==='grader'&&!o.civil?.jobs.length?'Survey work':k==='kite'&&!p?'Launch auto':k==='kite'?'Hand off':'Dispatch')+
     (p?button('watch','Follow'):'')
-  const extra=k==='utility'&&!available(o)&&!v.goods?button('pallet',o.sealOnce?'Packing pallet':'Seal one pallet',false,!!o.sealOnce):
+  const extra=k==='utility'&&!available(o)&&!v.goods&&!v.pod?button('pallet',o.sealOnce?'Packing pallet':'Seal one pallet',false,!!o.sealOnce):
     k==='hauler'&&m.soil<400?button('dig','Start excavator'):''
   const side='<div class="mu-roster"><small>Transport</small>'+Object.keys(types).map(row).join('')+'<small>Site machines</small>'+Object.keys(legacy).filter(i=>!i.startsWith('orbit')||Number(i.at(-1))<=o.bots?.length).map(row).join('')+'</div>'
   const address=v?targetName(v):head[2]

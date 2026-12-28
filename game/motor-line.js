@@ -2,7 +2,8 @@
 // inventory. Plant time is compressed, wheel speed and steering use SI seconds.
 import {motorSpecs,driveMotor,autoMotor} from './motor-drive.js'
 import {routes,bank,extractSoil} from './civil.js'
-import {depotState,available,receive} from './depot.js'
+import {depotState,available,receive,manifests} from './depot.js'
+import {deliverPod,goods} from './supply.js'
 import {depotObstacles} from './depot-rig.js'
 import {powerObstacles} from './authority.js'
 export const types={
@@ -29,6 +30,7 @@ export function motorState(o){
   soil:0,spares:0,pumped:0,dug:0,tipped:0,priority:0,charged:0,heater:0,charger:true,loader:true,convoy:false,running:0,clock:0,stamp:0}
 }
 export function loadText(v){
+ if(v.pod)return (v.goods==='pod'?goods[v.pod.id].kg+' kg':'Collect')+' · '+manifests[v.pod.id][0]
  if(v.kind==='utility')return v.goods==='pallet'?'Ice pallet':v.goods==='kits'?'4 kits':'Empty'
  return v.kind==='tanker'?Math.round(400*v.load)+' L':Math.round(cap(v.kind)*1.6*v.load)+' kg'
 }
@@ -40,7 +42,7 @@ export function motorOrder(o,k,cmd){
   m.convoy=true
   for(const [i,key] of ['tanker','hauler','utility','digger'].entries()){
    const unit=m.units[key]
-   if(key==='utility'&&!unit.goods&&!available(o))continue
+   if(key==='utility'&&!unit.goods&&!unit.pod&&!available(o))continue
    if(unit.mode==='idle'||unit.mode==='park'||unit.mode==='hold'){unit.delay=key==='digger'||unit.mode==='hold'?0:i*12;motorOrder(o,key,'dispatch')}
    if(key==='digger')unit.repeat=true
   }
@@ -69,7 +71,7 @@ export function motorOrder(o,k,cmd){
   return true
  }
  if(cmd==='manual'||cmd==='hold'||cmd==='dispatch'){
-  if(k==='utility'&&!v.goods&&v.leg!=='home'){v.leg='home';v.path=[]}
+  if(k==='utility'&&!v.pod&&!v.goods&&v.leg!=='home'){v.leg='home';v.path=[]}
   if(v.mode==='manual'&&cmd==='dispatch')m.handoffs=(m.handoffs||0)+1
   if(v.mode==='park')v.path=[]
   v.mode=cmd==='dispatch'?'auto':cmd;v.savedMode='';v.hold='';v.jammed=0
@@ -128,7 +130,7 @@ export function loadingHold(o,v){
  if(v.leg==='north'){
   if(v.kind==='tanker'&&m.water<400)return 'Reservoir transferred'
   if(v.kind==='hauler'&&m.soil<400)return 'Empty bin · send EX-01'
-  if(v.kind==='utility'&&!depotState(o).stock.spares)return 'Awaiting kit supply'
+  if(v.kind==='utility'&&!v.pod&&!depotState(o).stock.spares)return 'Awaiting kit supply'
  }
  if(v.leg==='home'&&v.kind==='utility'&&!v.goods&&available(o)<1)return 'Seal an ice pallet'
  return ''
@@ -153,9 +155,13 @@ function transfer(o,v,record){
    m.soil-=q;v.load=q/2000
   }
   if(k==='utility'){
-   if(v.goods!=='pallet')return false
-   const d=depotState(o)
-   d.stock.spares--;d.received++;v.goods='kits';v.load=1
+   if(v.pod){
+    v.goods='pod';v.load=goods[v.pod.id].kg/motorSpecs.utility.payload
+   }else{
+    if(v.goods!=='pallet')return false
+    const d=depotState(o)
+    d.stock.spares--;d.received++;v.goods='kits';v.load=1
+   }
   }
   v.leg='home'
  }else{
@@ -167,7 +173,16 @@ function transfer(o,v,record){
     const c=bank(o),n=Math.round(2000*v.load)
     c.offsite-=n;c.stock+=n;m.tipped+=n;label=(n/1000).toFixed(1)+' m³ delivered to Earthworks'
    }
-   if(k==='utility'){receive(o,'spares');m.spares+=4;v.goods='';label='Four kits delivered'}
+   if(k==='utility'){
+    if(v.pod){
+     label=manifests[v.pod.id][1]+' from Earth'
+     if(v.pod.id==='spares')m.spares+=4
+     deliverPod(o,v.pod);delete v.pod
+    }else{
+     receive(o,'spares');m.spares+=4;label='Four kits delivered'
+    }
+    v.goods=''
+   }
    v.load=0;v.leg=k==='utility'?'home':'north';finish=true
   }
  }
@@ -287,7 +302,11 @@ export function checkMotors(o){
    v.path.some(p=>!Number.isFinite(p.x+p.z)))bad()
  }
  const {hauler,digger,tanker,utility}=m.units
- if(utility.goods==='pallet'?utility.load!==.015||utility.leg!=='north':
+ if(utility.pod){
+  if(!Object.hasOwn(manifests,utility.pod.id)||!o.supply?.open.includes(utility.pod.uid))bad()
+  if(utility.leg==='north'?utility.goods||utility.load!==0:
+     utility.goods!=='pod'||utility.load!==goods[utility.pod.id].kg/motorSpecs.utility.payload)bad()
+ }else if(utility.goods==='pallet'?utility.load!==.015||utility.leg!=='north':
     utility.goods==='kits'?utility.load!==1||utility.leg!=='home':utility.load!==0||utility.goods)bad()
  if(![0,1].includes(tanker.load)||!['north','home'].includes(tanker.leg)||!['north','home'].includes(hauler.leg)||
     !['north','home'].includes(utility.leg)||!['pit','bin'].includes(digger.leg)||

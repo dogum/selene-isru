@@ -26,7 +26,7 @@ export const minutes=secs=>Math.floor(Math.ceil(secs)/60)+':'+String(Math.ceil(s
 // Permanent reservations include future facilities so old construction orders stay buildable.
 const fixed=[[0,0,4],[12,0,4.7],[-12,0,5.3],[-11,-12,4],[2,-12,4],[-9,18,4],[8,18,2],[11,18,2],
  [30,-23,7],[46,-27,4],[55,-30,4],[58,-10,8],[32,-54,8],[-31,-54,8],[-55,-20,7],[-55,-7,6],
- [-14,47,8],[93,65,6],[106,84,12],[138,60,8],[151,-145,8],[137,-144,6],[-142,-89,5],[-82,-55,4]]
+ [-14,47,8],[93,65,6],[106,84,12],[138,60,8],[151,-145,8],[137,-144,6],[155,-122,10],[-142,-89,5],[-82,-55,4]]
 export function obstructions(o){
  return [...fixed,...o.buildings.map(b=>[b.x,b.z,b.kind==='solar'?5.7:b.kind==='well'?4:2.6]),...o.sites.map(p=>[p.x,p.z,2])]
 }

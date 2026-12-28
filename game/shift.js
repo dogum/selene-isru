@@ -1,3 +1,7 @@
+import {supplyState} from './supply.js'
+import {supplyRig,shotSupply,berth} from './supply-rig.js'
+import {supplyMarkup,supplyCommand,resetBoard} from './supply-desk.js'
+import {routePods,statusLine,timeLeft} from './supply-routes.js'
 import {dispatchRover,releaseRover,runRover} from './rover-run.js'
 import {motorDesk} from './motor-desk.js'
 import {motorState} from './motor-line.js'
@@ -89,6 +93,43 @@ export function shift(world,cam,audio,api){
   if(!modal.open)modal.showModal()
   modal.scrollTop=0
  }
+ const tern=supplyRig(world),trackTern=()=>berth
+ let board=resetBoard(),notice=0,fastArrival=false
+ function resupply(cmd,arg){
+  if(!o?.crew)return
+  const p=supplyState(o)
+  if(!cmd){
+   board.page=p.rack.length||p.open.length&&!p.queue.length?'transit':'plan'
+   board.msg='';board.selected=0
+  }
+  if(cmd==='run'){close();api.play();return}
+  if(cmd==='watch'){
+   fastArrival=!!(p.queue.length&&!p.flight||p.flight&&p.flight.arrival-o.t>22)
+   inspectSite(trackTern,19,-.67,.34)
+   api.speed(fastArrival?4:1)
+   if(fastArrival)api.notify('Tern tracking · 4× until final approach')
+   return
+  }
+  const focus=document.activeElement?.dataset?.do
+  const scroll=modal.scrollTop
+  if(cmd){
+   const launched=supplyCommand(s,cam.rover,board,cmd,arg)
+   if(!['page','via','due','choose'].includes(cmd))write()
+   if(launched){
+    if(launched==='drive'||launched==='rover')goal=5
+    if(launched==='drive'){close();cam.drive();api.speed(1);api.play();write();return}
+    if(launched==='rover'){close();cam.track(()=>cam.rover,.64,13,.37);api.play();write();return}
+    if(launched==='utility'){motors.action(o,'select','utility');return}
+    if(launched==='kite'){action('see.pad');return}
+   }
+  }
+  show('Earth logistics &nbsp; / &nbsp; '+time(o.t)+' &nbsp; · &nbsp; Paused','Resupply',supplyMarkup(s,cam.rover,board,cam.mode==='drive'))
+  modal.classList.add('resupply')
+  if(cmd&&cmd!=='page'){
+   modal.scrollTop=scroll
+   if(focus)Array.from(panel.querySelectorAll('button')).find(b=>b.dataset.do===focus)?.focus({preventScroll:true})
+  }
+ }
  const northScene=depotRig(world),southScene=worksRig(world),ridgeScene=authorityRig(world)
  const lookNorth=()=>overlook,lookWorks=()=>works,lookBelt=()=>o.line?.load?beltPose(o,world.height):works
  const lookPress=()=>({x:-9,z:18,aim:1.6})
@@ -120,6 +161,7 @@ export function shift(world,cam,audio,api){
  const motors=motorDesk({world,cam,modal,api:{...api,civil:()=>action('civil')},show,close,write,audio})
  const desk=commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,world,write,api,audio})
  function clear(){
+  tern(null,0);board=resetBoard();notice=0;fastArrival=false
   motors.clear();civil.reset();leaveMenu();northScene(null,0);southScene(null,0);ridgeScene(null,0);power(null);ceremony=0
   drone2?.(null,0);droids?.(null,0);habitat?.(null,0);space(null);events={}
   $('civilButton').hidden=$('tradeButton').hidden=$('motorButton').hidden=$('dispatchButton').hidden=true
@@ -132,7 +174,7 @@ export function shift(world,cam,audio,api){
   if(!o)world.obstacles=()=>[]
  }
  function setScene(){
-  if(o.crew)motorState(o)
+  if(o.crew){motorState(o);notice=supplyState(o).signal}
   civil.bind(o)
   if(!infra)infra=makeInfrastructure(world.scene,world.height)
   if(!arrival)arrival=makeArrival(world.scene,world.height,world.crew)
@@ -159,7 +201,7 @@ export function shift(world,cam,audio,api){
   if(data.mode==='drive'&&o?.crew)cam.drive()
   if(data.mode==='suit')cam.suitAt(data.pos[0],data.pos[1])
   if(film())document.body.classList.add('landing')
-  write();api.notify(data.saved?'Shift restored':'Open colony • O for Fleet · Z for Earthworks')
+  write();api.notify(data.saved?'Shift restored':'Open colony • 9 for Resupply · O for Fleet')
  }
  function launch(){
   clear()
@@ -524,7 +566,7 @@ export function shift(world,cam,audio,api){
  function roverDesk(msg=''){
   const d=depotState(o),c=d.road
   show('Fleet operations &nbsp; / &nbsp; Rover freight',cam.roverName,
-   '<p>'+(c?manifests[c.id][1]+' · '+(c.leg==='out'?'Pallet bound for North':'Loaded at North')+' · '+(c.robot?c.robotHold||'Automatic':'Manual'):'Seal a 1.2 kg ice pallet. Your deployed rover can drive both legs and exchange cargo while you work elsewhere.')+'</p>'+
+   '<p>'+(c?manifests[c.id][1]+' · '+(c.leg==='out'?c.pod?'Collect Earth cargo':'Pallet bound for North':'Loaded at North')+' · '+(c.robot?c.robotHold||'Automatic':'Manual'):'Seal a 1.2 kg ice pallet. Your deployed rover can drive both legs and exchange cargo while you work elsewhere.')+'</p>'+
    (c?row(btn(c.robot?'roverstop':'roverauto',c.robot?'Take controls':'Resume haul',true),btn('ride','Ride along')):
    Object.entries(manifests).map(([id,[label,goods]])=>tile(label,goods+' · '+d.stock[id]+' in stock',btn('roverauto.'+id,'Dispatch',true))).join(''))+
    '<p>'+(msg||'Take over with WASD. The manifest stays aboard. Choose Resume haul to hand it back.')+'</p>'+
@@ -800,6 +842,7 @@ export function shift(world,cam,audio,api){
   if(name==='civil'){civil.action(o,arg,port);key='';return}
   if(desk.action(s,name,arg,port)){key='';return}
   switch(name){
+   case 'arrival':resupply(arg,port);break
    case 'economy':economy(arg);break
    case 'power':{
     const result=authorityAction(s,arg,port,positions())
@@ -835,7 +878,7 @@ export function shift(world,cam,audio,api){
     if(id&&exchange(o,cam.rover)){
      audio.event('dock')
      if(o.depot.road){
-      record(o,'North Depot','Pallet unloaded. Return the manifest to Hab 01.')
+      record(o,'North Depot',o.depot.road.pod?'Earth shipment collected. Return to Hab 01.':'Pallet unloaded. Return the manifest to Hab 01.')
       api.notify('Locked on board • '+manifests[id][1]);close();write()
      }else{
       record(o,'Surface delivery',manifests[id][1]+' received.')
@@ -1030,6 +1073,12 @@ export function shift(world,cam,audio,api){
     c.mode==='backup'?'Backup starts below 35% charge.':o.shadow?'Solar covers the habitat load.':'The stack will start at dusk if the habitat needs power.'
    return task('FC-01   /   '+(c.badge?'Colony standard earned':'Surface power'),tip,'night',c.badge&&!c.name?'Name colony':'Night watch','base','Home')
   }
+  if(cam.tracking(trackTern)){
+   const p=o.supply,f=p.flight,at=f?.arrival-o.t
+   const msg=f?(at>0?'Touchdown in '+timeLeft(at)+' · '+f.kg+' kg inbound':f.unloaded?'Cargo released · Tern departing':'Cargo release in '+timeLeft(at+12)):
+    p.queue.length?'Launch in '+timeLeft(p.gate-o.t)+' · '+p.queue.length+' queued':p.open.length?p.rack.length+' at North · '+(p.open.length-p.rack.length)+' assigned':'Receiving berth ready'
+   return task('Tern LF-01   /   North Depot',msg,'arrival','Resupply','base','Home')
+  }
   if(cam.tracking(lookNorth))return task('North Depot   /   Receiving berth','Pallets exchanged '+depotState(o).received+' · Road deliveries '+o.depot.hauls+' · Flights '+o.flights,'economy','Contracts','base','Home')
   if(cam.tracking(lookGrid))return task('East Ridge   /   '+gridView.name,fixed(o.authority?.homeKW||0)+' kW to home · '+fixed(o.authority?.yardKW||0)+' kW to the skid','economy.power','Power Authority','base','Home')
   if(cam.tracking(lookWorks)||cam.tracking(lookBelt)){
@@ -1076,14 +1125,15 @@ export function shift(world,cam,audio,api){
   if(o.field&&!o.field.done)return fieldTask(task,r)
   if(o.depot?.road?.robot){
    const c=o.depot.road
-   return task(cam.roverName+'   /   Auto freight',c.robotHold||(c.leg==='out'?'Delivering pallet to North Depot':'Returning to Hab 01 · '+manifests[c.id][1]),'roverstop','Take controls','roverdesk','Manifest')
+   return task(cam.roverName+'   /   Auto freight',c.robotHold||(c.leg==='out'?c.pod?'Collecting Earth cargo':'Delivering pallet to North Depot':'Returning to Hab 01 · '+manifests[c.id][1]),'roverstop','Take controls','roverdesk','Manifest')
   }
   if(o.depot?.road&&!aut){
-   const {leg,id}=o.depot.road,out=leg==='out',near=parked(r,out?north:camp,out?13:20)
+   const {leg,id,pod}=o.depot.road,out=leg==='out',near=parked(r,out?north:camp,out?13:20)
+   if(pod&&out)return task('North Depot   /   Earth cargo',near?'Collect '+manifests[id][1].toLowerCase()+'.':'Go to North Depot to collect your pod.',near?'exchange':'go.5',near?'Collect cargo':'Drive north','arrival','Resupply')
    return task('Surface haul   /   '+manifests[id][0],near?out?'Hand over the pallet and collect your return cargo.':manifests[id][1]+' ready to unload.':out?'Deliver the sealed pallet to North Depot.':'Bring your return load to the Hab 01 apron.',near?'exchange':out?'go.5':'go.-1',near?out?'Exchange cargo':'Unload cargo':out?'Drive north':'Drive home','economy','Contracts')
   }
   if(goal===5&&!aut&&parked(r,north,14))return task('North Depot   /   Rover bay','Load an ice pallet at Hab 01 to start a surface exchange.','go.-1','Drive home','economy','Contracts')
-  if(o.depot?.road&&aut)return task('Auto-drive   /   '+target().name,'On course with a sealed load. Steer to take control. Press C to switch cameras.','stop','Stop rover','economy','Contracts')
+  if(o.depot?.road&&aut)return task('Auto-drive   /   '+target().name,'On course. Steer to take control. Press C to switch cameras.','stop','Stop rover','economy','Contracts')
   const nearby=o.sites.findIndex(f=>distance(f,r)<12&&!f.scanned)
   if(nearby>=0&&!o.cargo)return task('Science   /   '+o.sites[nearby].name,'Acquire three radar echoes to determine local ice grade.','scan.'+nearby,'Scan deposit','map','Field map')
   if(o.cargo&&distance(r,camp)<19&&freightRoom(o)<.01)return task('Store reserved','Start the cold press or make propellant to free space.','desk.mill','Factory')
@@ -1164,8 +1214,8 @@ export function shift(world,cam,audio,api){
   if(!plan&&!outside&&o.depot?.road){
    const trip=o.depot.road,out=trip.leg==='out',d=distance(r,out?north:camp)
    txt('episode','North Depot   /   '+manifests[trip.id][0])
-   txt('goal',out?'Deliver ice':'Bring cargo home')
-   txt('status',out?'One sealed pallet on board':manifests[trip.id][1])
+   txt('goal',out?trip.pod?'Collect Earth cargo':'Deliver ice':'Bring cargo home')
+   txt('status',out&&!trip.pod?'One sealed pallet on board':manifests[trip.id][1])
    txt('progress',Math.ceil(d)+' m to '+(out?'depot':'apron'))
    $('level').style.width=Math.min(100,Math.max(0,100*(1-d/distance(camp,north))))+'%'
   }
@@ -1213,6 +1263,11 @@ export function shift(world,cam,audio,api){
   }else if(walk&&crew&&!cam.inAnnex)txt('tip','X '+(o.civil?.bag?'deposit soil':'scoop soil')+' · Space jump · C camera')
   txt('clock',time(crew?o.t:s.t))
   $('weather').hidden=!crew
+  $('supplyButton').hidden=!crew||!!plan
+  if(crew){
+   txt('supplyStatus',statusLine(o))
+   $('supplyButton').classList.toggle('pending',!!o.supply?.active)
+  }
   $('nightButton').hidden=active.id==='night'||active.alt==='night'
   $('nightButton').classList.toggle('earned',!!o.cell?.badge&&!o.cell.name)
   txt('forecast',(w.phase?'Sunrise in ':'Shadow in ')+time(w.left)+'  ·  '+(w.phase?(o.cell?.kw?'Stack '+fixed(o.cell.kw)+' kW':'On storage'):windowAt(o.t+w.left+.001).duration+'s crossing'))
@@ -1245,7 +1300,18 @@ export function shift(world,cam,audio,api){
    txt('sub',paused?'Descent paused. Press P to resume.':t<5?'“Argo 02. We have the beacon.”':t<9.4?'“Coming down over the east rim.”':t<14?'“Five metres. Steady.”':t<16.5?'“Contact. Engine off.”':t<21.4?'“Lift is clear. Opening the hatch.”':'“Hab 01, we’re home.”')
    if(o.landing>=26)finishFilm()
   }
-  if(!paused&&o.depot?.road?.robot){
+  if(o.supply?.active&&!paused){
+   const p=o.supply,f=p.flight
+   if(fastArrival&&(!cam.tracking(trackTern)||f&&f.arrival-o.t<=22||!f&&(!p.queue.length||p.gate-o.t>175))){
+    fastArrival=false;api.speed(1)
+   }
+   if(p.signal!==notice&&p.notice){
+    notice=p.signal
+    audio.event(p.notice.tone)
+    api.notify(p.notice.title+' • '+p.notice.body,5);write()
+   }
+  }
+  if(!paused&&o.depot?.road?.robot&&(!o.depot.road.pod||cam.mode==='drive')){
    const msg=runRover(o,cam,Math.min(dt,.36),record)
    goal=o.depot?.road?.leg==='out'?5:-1
    if(msg){write();api.notify(msg)}
@@ -1292,7 +1358,7 @@ export function shift(world,cam,audio,api){
  }
  function paint(now){
   if(!o)return
-  civil.paint(o,now);power(o,now);northScene(o,now);southScene(o,now);ridgeScene(o,now)
+  civil.paint(o,now);power(o,now);northScene(o,now);tern(o,now);southScene(o,now);ridgeScene(o,now)
   if(plan?.k)drawRoute()
   if(infra.update(o.buildings,o.crew&&count(o,'relay')?o.sites:[],now,s.shade,o))world.renderer.shadowMap.needsUpdate=true
   if(o.quarry&&!rig)rig=cutRig(world.scene,world.height)
@@ -1310,7 +1376,10 @@ export function shift(world,cam,audio,api){
    c.lookAt(p.x-(u>=23?2:0),p.y+1.9,p.z)
   }
   if(film())arrival.shot(world.camera,o.landing)
-  else motors.paint(o,now)
+  else {
+   motors.paint(o,now)
+   if(cam.tracking(trackTern)&&!reduced.matches&&!motors.active)shotSupply(world.camera,world.height,o)
+  }
  }
  function keydown(k){
   if(film()){if(k==='escape')finishFilm();return k!=='p'}
@@ -1321,6 +1390,7 @@ export function shift(world,cam,audio,api){
    if(k==='enter'&&plan&&!plan.error&&document.activeElement.tagName!=='BUTTON')install()
    return true
   }
+  if(k==='9'&&o?.crew){action('arrival');return true}
   if(o?.crew&&motors.keydown(o,k))return true
   if(k==='k'&&cam.mode!=='fly'&&!document.body.classList.contains('clean')){action('inventory');return true}
   if(!o||document.body.classList.contains('clean'))return false
@@ -1337,6 +1407,16 @@ export function shift(world,cam,audio,api){
    if(!o)o=s.o
    if(s.o.crew&&!s.o.motors)motorState(s.o)
    operate(s,world.height,motors.input())
+   if(s.o.supply?.active){
+    routePods(s.o,cam.rover,cam.mode==='drive')
+    // Match autonomous legs to the running logistics clock. At the wheel,
+    // the regular rover camera owns the drive clock and manual handoff.
+    if(s.o.depot?.road?.robot&&s.o.depot.road.pod&&cam.mode!=='drive'){
+     const msg=runRover(s.o,cam,1/60,record)
+     goal=s.o.depot.road?.leg==='out'?5:-1
+     if(msg){write();api.notify(msg)}
+    }
+   }
   }
  }
  function sync(now){

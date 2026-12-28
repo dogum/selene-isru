@@ -80,7 +80,7 @@ export function commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,worl
     tile('Propellant skid · 12 kW',cost+'. Split 9 kg of ice in 250 s at full power.',btn('unit.refinery','Install',!blocked,blocked)))+
    (!o.pad?tile('Kite landing pad',(prep?'Grader working':o.civil?.pad?'Prepared apron · 1 frame':cost)+'. Reusable cargo hopper and surface beacon.',btn('unit.pad','Build',!padHold,padHold)):
     tile('Kite · '+o.flights+(o.flights===1?' flight':' flights'),cargo?manifests[cargo.id][0]+' inbound in '+Math.ceil(68-cargo.t)+' s':'Short hop to North Depot · 164 m each way.',btn('see.pad',cargo?'Watch':'View')))+
-   hint((hold?hold+' · ':'')+'Manifest / 1 pallet + 9 kg propellant')+
+   hint((hold?hold+' · ':'')+(cargo?.pod?'Earth pickup / 9 kg propellant':'Manifest / 1 pallet + 9 kg propellant'))+
    (o.repeatFlight?tile('Auto dispatch · '+manifests[o.repeatFlight][0],'Next flight leaves when cargo, fuel and relay are ready.',btn('repeatFlight.off','Cancel')):'')+
    Object.entries(manifests).map(([id,[label,reward]])=>tile(label,reward+' · '+depotState(o).stock[id]+' in stock',(o.refinery&&o.pad?btn('repeatFlight.'+id,'Repeat',o.repeatFlight===id):'')+btn('flight.'+id,'Launch',!hold&&!!o.depot.stock[id],!!hold||!o.depot.stock[id]))).join('')+
    row(btn('civil.pad','Prepare apron'),btn('economy.north','North Depot'),btn('night','Night watch'),btn('desk.mill','Factory'),btn('desk.fleet','Freight'))+

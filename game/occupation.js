@@ -1,3 +1,5 @@
+import {supplyState,supplyStep} from './supply.js'
+import {sampleOutlook} from './outlook.js'
 import {kiteStep} from './kite-link.js'
 import {motorStep,heatDraw} from './motor-line.js'
 import {helm,harvesters} from './helm.js'
@@ -254,4 +256,5 @@ export function operate(s,h=()=>0,controls){
  s.gen=gen;s.draw=used;s.throttle=support
  s.battery=Math.max(0,Math.min(s.cap,s.battery+(gen-used)*dt/60))
  audit(s,dt)
+ supplyState(o);sampleOutlook(s,dt);supplyStep(o)
 }

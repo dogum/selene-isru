@@ -339,6 +339,27 @@ function utility(p,k,d){
  B(cargo,black,0,1.002,0,.772,.047,.666,.02)
  B(cargo,snow,0,1.028,0,.147,.023,.516)
  B(cargo,snow,0,1.028,0,.535,.023,.148)
+ // A bolted transfer cage seats the shorter Earth canister on the same
+ // deck as local kits. The bands match North's blue and silver lane codes.
+ const pod=group(lift,'Earth • service pod',0,.149)
+ B(pod,snow,0,.366,0,1.19,.607,1.061,.034)
+ B(pod,charcoal,0,.04,0,1.28,.08,1.13)
+ B(pod,steel,0,.664,0,1.25,.058,1.106)
+ for(const s of sides){
+  B(pod,charcoal,s*.46,.365,0,.072,.703,1.129)
+  B(pod,black,0,.405,s*.551,.592,.267,.042)
+  for(let j=0;j<6;j++)B(pod,snow,-.21+j*.053,.412,s*.58,.026,.146,.02)
+  B(pod,steel,.171,.418,s*.58,.157,.137,.022)
+  for(const end of sides)B(pod,black,end*.577,.39,s*.503,.119,.66,.084)
+ }
+ const bands=[amber,0x5fcded,0xc2ccdb].map(c=>{
+  const band=group(pod,'Manifest bands')
+  for(const s of sides){
+   B(band,c,0,.138,s*.547,1.11,.092,.031)
+   B(band,c,s*.31,.704,0,.095,.024,1.11)
+  }
+  return band
+ })
  const ice=group(lift,'Insulated ice case',0,.149)
  B(ice,snow,0,.382,0,1.371,.743,1.445,.063)
  for(const s of sides){
@@ -362,7 +383,12 @@ function utility(p,k,d){
  insignia(p,d,-.912,1.329,1.162,.657)
  return (t,l,v)=>{
   const frozen=v.goods==='pallet'||(l>0&&l<.1)
-  cargo.visible=l>0&&!frozen
+  pod.visible=v.goods==='pod'&&l>0
+  if(pod.visible){
+   const index=['spares','stores','feed'].indexOf(v.pod.id)
+   for(let i=0;i<bands.length;i++)bands[i].visible=i===index
+  }
+  cargo.visible=l>0&&!frozen&&!pod.visible
   ice.visible=frozen
   lift.position.x=-.993-.945*t;lift.position.y=1.089+.101*sin(t*PI)
   slide.position.x=-1.351-.945*t
