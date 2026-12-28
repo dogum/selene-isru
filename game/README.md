@@ -95,3 +95,7 @@ Saves use browser localStorage under selene.occupation.v2 with campaign slots au
 The included baked game files are sufficient to run the entire mission. Run these optional regeneration tools from the game directory. Use Python with numpy, scipy, Pillow and embreex. For the model bake, Node also needs @napi-rs/canvas. Run node baking/bake.mjs then python baking/bake.py for facility shading on Linux. Run python baking/terrain.py for ground.bin and soil.jpg. The optional python baking/pack.py /path/to/Lunar-Cruiser-II-HERO.glb expects the original external art asset. Its node indices are specific to that edition.
 
 Repacking the optional CLV-1 source requires the original study archive. Run `python baking/pack-clv.py /path/to/CLV-1_Engineering.zip` with NumPy and SciPy installed. The game loads the included `dist/clv.bin`.
+
+### Capture a film
+
+The optional [headless cinema tools](cinema/README.md) render a 49-second sequence with original stereo effects. The tools run separately from the playable build.
