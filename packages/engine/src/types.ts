@@ -214,6 +214,37 @@ export interface RidgeLight {
 }
 
 /** Ground outside the keep-out around an Apollo lander. */
+export type DoseCurveId = "galactic" | "solarStorm";
+
+/** A radiation dose behind regolith, by the mass over each square centimetre. */
+export interface DoseCurve {
+  kind: string;
+  id: DoseCurveId;
+  unit: string;
+  /** [g/cm^2] */
+  coverGPerCm2: readonly number[];
+  /** in `unit` */
+  dose: readonly number[];
+  description: string;
+  source: string;
+}
+
+/** Radiation a crew member takes at the outpost; see modules/dose.ts. */
+export interface DoseResult {
+  /** regolith over the habitat [g/cm^2] */
+  coverGPerCm2: number;
+  /** galactic cosmic rays on the open surface, solar minimum [mSv/yr] */
+  bareMSvPerYear: number;
+  /** the same behind the cover, all year [mSv/yr] */
+  coverMSvPerYear: number;
+  /** a crew member who also works outside [mSv/yr] */
+  crewMSvPerYear: number;
+  /** stay that reaches NASA's career limit [day] */
+  careerLimitDays: number;
+  /** marrow dose from the October 1989 storms behind the cover; an upper bound past 20 g/cm^2 [mGy-Eq] */
+  stormMGyEq: number;
+}
+
 export interface MareSite {
   kind: string;
   id: string;
@@ -674,6 +705,7 @@ export interface SimParams {
   tHabitatCoverM: number;
   /** [m] */
   dHabitatM: number;
+  hoursOutsidePerWeek: number;
   /** [1] */
   nPlantTrains: number;
   nPrepExcavators: number;
@@ -1301,6 +1333,7 @@ export interface SimResult {
   ridgePlant: RidgePlantResult | null;
   /** landing zones, ejecta berms, and habitat cover dug by the fleet; see modules/sitePrep.ts */
   sitePrep: SitePrepResult;
+  dose: DoseResult;
   materials: {
     flows: MaterialFlow[];
     balances: ProcessBalance[];

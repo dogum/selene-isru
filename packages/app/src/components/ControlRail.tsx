@@ -23,6 +23,7 @@ import { MARE_IDS, marePatch, marePosition, percentText } from "../lib/mareSites
 import { NAMED_SOILS, soilName } from "../lib/soil";
 import { LANDER_FUELS } from "../lib/landerFuel";
 import { useStore } from "../state/store";
+import { CoverDose } from "./CoverDose";
 import { ParamRow } from "./ParamRow";
 import { MEASURED_RIDGES, RIDGE_NAMES, ridgeEarthText, ridgeGroundText, ridgeLightText, ridgePosition } from "../lib/ridgeSites";
 import { hasPolarLight, minesSoil } from "../lib/sites";
@@ -810,6 +811,7 @@ function SitePrepControls({ timing: showTiming, fill: showFill, pad: showPad }: 
       {showFill && canHeap && tailingsKg > 0 && <p className="rail-mode-note">
         {formatQtyProse(tailingsKg, "kg")} of the fill is tailings the excavators already haul from the plant, so nobody digs it twice.
       </p>}
+      {showTiming && <CoverDose />}
       {showPad && pads > 0 && <p className="rail-mode-note">
         A reusable pad&apos;s inner disc is sintered with microwaves. {
           method === "sintered" ? "So is its outer ring: little is landed, but it takes the most energy."

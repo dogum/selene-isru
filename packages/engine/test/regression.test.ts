@@ -44,6 +44,7 @@ import {
   RIDGE_LIGHT,
   PHYSICAL_CONSTANTS,
 } from "../src/index";
+import { galacticDoseMSvPerDay } from "../src/modules/dose";
 import { simulateConstruction } from "../src/modules/construction";
 import { simulatePower } from "../src/modules/power";
 import { ridgeLightSpans, walkStore } from "../src/modules/light";
@@ -1559,6 +1560,36 @@ describe("v0.57 metal and tailings", () => {
     ]) {
       expect(simulate({ ...params, fillSource: "tailings" }).sitePrep).toEqual(simulate(params).sitePrep);
     }
+  });
+});
+
+describe("v0.58 dose behind the habitat's cover", () => {
+  test("a little stops solar storms, and only metres stop cosmic rays", () => {
+    const dose = (params: Partial<SimParams>) => simulate(params).dose;
+    const bare = dose({});
+    expectRel(bare.bareMSvPerYear, 306.6, 1e-12);
+    expect(bare.crewMSvPerYear).toBeCloseTo(bare.bareMSvPerYear, 9);
+    expect(bare.stormMGyEq).toBeGreaterThan(PHYSICAL_CONSTANTS.HMarrow30DayMGyEq.value);
+    const thin = dose({ tHabitatCoverM: 0.15 });
+    expect(thin.stormMGyEq).toBe(54);
+    // Fragments and neutrons made in the cover undo part of what the first centimetres win.
+    expect(dose({ tHabitatCoverM: 0.65 }).coverMSvPerYear).toBeGreaterThan(thin.coverMSvPerYear);
+    const deep = dose({ tHabitatCoverM: 2.5 });
+    expectRel(deep.coverMSvPerYear, 106.0325, 1e-9);
+    expectRel(deep.crewMSvPerYear, 106.0325 * (144 / 168) + 306.6 * (24 / 168), 1e-12);
+    expectRel(deep.careerLimitDays, (600 / deep.crewMSvPerYear) * 365, 1e-12);
+    // Past the measured end it keeps falling at the last rate, without a step.
+    expectRel(galacticDoseMSvPerDay(500) / galacticDoseMSvPerDay(400), 0.22 / 0.361, 1e-12);
+    expectRel(galacticDoseMSvPerDay(400.001), galacticDoseMSvPerDay(400), 1e-5);
+  });
+
+  test("time outside sets a floor no cover can lower, and nothing else moves", () => {
+    const covered = { tHabitatCoverM: 5 };
+    const inside = simulate({ ...covered, hoursOutsidePerWeek: 0 });
+    const outside = simulate({ ...covered, hoursOutsidePerWeek: 168 });
+    expect(inside.dose.crewMSvPerYear).toBe(inside.dose.coverMSvPerYear);
+    expectRel(outside.dose.crewMSvPerYear, outside.dose.bareMSvPerYear, 1e-12);
+    expect({ ...outside, dose: null, params: null }).toEqual({ ...inside, dose: null, params: null });
   });
 });
 

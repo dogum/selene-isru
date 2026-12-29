@@ -181,6 +181,9 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("ridge-metal-hauled-sorties", {"site": "ridge", "metalUsedKgPerYear": 30000, "refuelDemand": "lander", "deliveryLander": "refuelled", "landerPayloadKg": 12000, "nPlantTrains": 4}))
     scenarios.append(("ilmenite-metal-tailings", {"equatorialProcess": "ilmenite", "metalUsedKgPerYear": 200000, "targetKgPerDay": 100, "sitePrepTiming": "alongside", "fillSource": "tailings", "nLandingZones": 2, "tHabitatCoverM": 2.5}))
     scenarios.append(("polar-tailings-cover", {"site": "polar", "sitePrepTiming": "alongside", "fillSource": "tailings", "tHabitatCoverM": 2.5}))
+    # Dose behind a cover inside the measured curve, past its end, and with the crew never outside.
+    scenarios.append(("dose-half-metre", {"tHabitatCoverM": 0.5, "hoursOutsidePerWeek": 40}))
+    scenarios.append(("dose-deep-cover", {"site": "ridge", "tHabitatCoverM": 4.5, "hoursOutsidePerWeek": 0}))
     # Tankers to an orbiting depot: oxygen from soil, both components from ice, and the same tankers bringing cargo down.
     scenarios.append(("equatorial-depot", {"refuelDemand": "depot"}))
     scenarios.append(("polar-depot", {"site": "polar", "polarProduct": "propellant", "refuelDemand": "depot"}))

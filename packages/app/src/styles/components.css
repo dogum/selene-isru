@@ -424,6 +424,44 @@ body.selene-photo-mode .app {
   line-height: 1.4;
 }
 
+.cover-dose {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cover-dose-title {
+  color: var(--text-mid);
+  font: 500 var(--fs-10)/1 var(--font-mono);
+  letter-spacing: 0.05em;
+}
+
+.cover-dose svg {
+  width: 100%;
+  height: auto;
+}
+
+.cover-dose text {
+  fill: var(--text-low);
+  font: 400 10px var(--font-mono);
+}
+
+.cover-dose-grid {
+  stroke: var(--line);
+}
+
+.cover-dose-curve {
+  fill: none;
+  stroke: var(--cryo);
+  stroke-width: 2;
+}
+
+.cover-dose-point {
+  fill: var(--text-hi);
+  stroke: var(--bg-panel);
+  stroke-width: 2;
+}
+
 .rail-sizing {
   display: flex;
   flex-direction: column;

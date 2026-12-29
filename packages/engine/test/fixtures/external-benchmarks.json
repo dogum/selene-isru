@@ -1230,6 +1230,89 @@
       "sourceUrl": "https://ntrs.nasa.gov/citations/20160006401",
       "sourceLocator": "Table 1 (masses at Mars liftoff; loaded 15,681 kg LOX and 4,597 kg LCH4 in the first stage), Table 2 (ascent 5,274 m/s), and Sec. V.A (360 s, O/F 3.5)",
       "modelSimplification": "Both stages at 360 s. The small thrusters' 340 s share of the second stage is ignored, and loaded tanks also hold residuals and a fuel bias."
+    },
+    {
+      "id": "matthia-berger-2024-regolith-dose",
+      "kind": "comparison",
+      "quantity": "Cosmic ray effective dose behind a regolith dome on the Moon at solar minimum, by a second method from the same simulation",
+      "inputs": {
+        "coverGPerCm2": [
+          1,
+          10,
+          30,
+          60
+        ]
+      },
+      "expected": {
+        "mSvPerYear": [
+          288,
+          228,
+          212,
+          213
+        ],
+        "dobyndeGuoMSvPerYear": [
+          411,
+          349,
+          311,
+          322
+        ]
+      },
+      "source": "Matthia & Berger 2024, Space Weather 22, e2024SW004095",
+      "sourceUrl": "https://doi.org/10.1029/2024SW004095",
+      "sourceLocator": "Table 2, Dobynde and Guo (2024) row: this work's effective dose equivalent, and theirs behind the same mass of aluminium",
+      "modelSimplification": "The model carries the study's whole-body dose equivalent (Fig. 4), which its authors call a conservative stand-in for the effective dose."
+    },
+    {
+      "id": "horst-2022-thick-regolith",
+      "kind": "comparison",
+      "quantity": "Cosmic ray dose equivalent behind thick lunar regolith in free space, solar minimum, relative to none",
+      "inputs": {
+        "coverGPerCm2": [
+          59.4,
+          99,
+          119.988,
+          149.985,
+          199.98,
+          299.97,
+          399.96
+        ]
+      },
+      "expected": {
+        "relativeDose": [
+          0.5396,
+          0.5854,
+          0.5888,
+          0.5762,
+          0.5098,
+          0.3552,
+          0.2169
+        ]
+      },
+      "source": "Horst, Boscolo, Durante, Luoni, Schuy & Weber 2022, Thick shielding against galactic cosmic radiation, Space Weather (dataset, CC BY 4.0)",
+      "sourceUrl": "https://doi.org/10.17632/khrsvz9238.1",
+      "sourceLocator": "shielding_data.mat, X_Moon and H_Moon_min",
+      "modelSimplification": "Free space from every side; the model scales the curve to meet the lunar surface dose at 180 g/cm^2."
+    },
+    {
+      "id": "simonsen-1991-regolith-dose",
+      "kind": "comparison",
+      "quantity": "Yearly cosmic ray dose to the blood-forming organs in a regolith-covered lunar habitat at solar minimum",
+      "inputs": {
+        "coverGPerCm2": [
+          75,
+          112.5
+        ]
+      },
+      "expected": {
+        "mSvPerYear": [
+          120,
+          100
+        ]
+      },
+      "source": "Simonsen & Nealy 1991, Radiation Protection for Human Missions to the Moon and Mars, NASA TP-3079",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/19910008686",
+      "sourceLocator": "Table 5: 12 rem/yr under 50 cm and 10 rem/yr under 75 cm at 1.5 g/cm^3",
+      "modelSimplification": "An early transport code and quality factor, and an organ dose rather than the whole body's. The model gives about twice as much."
     }
   ]
 }

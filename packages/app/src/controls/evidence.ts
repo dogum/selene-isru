@@ -1381,9 +1381,18 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceUrl: "https://www.nasa.gov/sbir_sttr/",
     sourceSection: "NASA SBIR/STTR FY26-27 BAA Appendix 26B-I, softgoods habitats with raw regolith: 2-3 m over the habitat's surface",
     rangeRationale: "NASA's 2026 solicitation asks for 2-3 m; 5 m bounds it.",
-    validity: "A uniform layer over the whole dome, the least regolith that gives the depth everywhere. Raw regolith will not stand on a dome's steep flanks by itself: the solicitation asks for bags or straps to hold it, which are not modelled, and a free-standing heap would need several times more. No radiation dose is computed.",
+    validity: "A uniform layer over the whole dome, the least regolith that gives the depth everywhere. Raw regolith will not stand on a dome's steep flanks by itself: the solicitation asks for bags or straps to hold it, which are not modelled, and a free-standing heap would need several times more. The dose curve stops at 2.9 m and is carried on from there.",
     applicability: "Every site · site preparation",
     defaultUncertainty: 0.3
+  },
+  hoursOutsidePerWeek: {
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20220004017",
+    sourceSection: "NASA 2021 evidence report on spacewalk injuries: suits designed for up to 24 h a week per person",
+    rangeRationale: "0 is a crew that never leaves the cover; 168 is one that never enters it.",
+    validity: "Time outside counts as the open surface in a space suit, with no credit for a rover's cabin or nearby hills. It sets only the cosmic ray dose. Doses are at solar minimum, when cosmic rays are strongest, and leave out the reactor's own allowance.",
+    applicability: "Every site · regolith-covered habitat",
+    defaultUncertainty: 0.5
   },
   dHabitatM: {
     maturity: "DESIGN ASSUMPTION",

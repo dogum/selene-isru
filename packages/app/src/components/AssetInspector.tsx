@@ -190,7 +190,10 @@ function landingZoneMetrics(r: SimResult): Array<{ label: string; value: string 
 
 function habitatCoverMetrics(r: SimResult, p: SimParams): Array<{ label: string; value: string }> {
   if (r.sitePrep.habitatCoverKg === 0) return [];
-  return [{ label: "Raw regolith cover", value: `${formatQtyText(p.tHabitatCoverM, "m")} · ${formatQtyText(r.sitePrep.habitatCoverKg, "kg")}` }];
+  return [
+    { label: "Raw regolith cover", value: `${formatQtyText(p.tHabitatCoverM, "m")} · ${formatQtyText(r.sitePrep.habitatCoverKg, "kg")}` },
+    { label: "Crew's cosmic ray dose", value: `${formatQtyText(r.dose.crewMSvPerYear, "mSv/yr")}` }
+  ];
 }
 
 const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {

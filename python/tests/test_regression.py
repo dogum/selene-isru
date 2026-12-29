@@ -1253,3 +1253,18 @@ def test_metal_and_tailings_put_to_use() -> None:
     assert_rel(heaped["movedKg"], heaped["zoneCutKg"], 1e-9)
     ridge = {**works, "site": "polar", "polarLayout": "ridge"}
     assert simulate({**ridge, "fillSource": "tailings"})["sitePrep"]["tailingsFillKg"] == 0
+
+
+def test_dose_behind_the_habitat_cover() -> None:
+    """v0.58: a little regolith stops solar storms, and only metres stop cosmic rays."""
+    bare = simulate({})["dose"]
+    assert bare["bareMSvPerYear"] == pytest.approx(306.6, rel=1e-12)
+    assert bare["stormMGyEq"] > 250
+    thin = simulate({"tHabitatCoverM": 0.15})["dose"]
+    assert thin["stormMGyEq"] == 54
+    assert simulate({"tHabitatCoverM": 0.65})["dose"]["coverMSvPerYear"] > thin["coverMSvPerYear"]
+    deep = simulate({"tHabitatCoverM": 2.5})["dose"]
+    assert deep["coverMSvPerYear"] == pytest.approx(106.0325, rel=1e-9)
+    assert deep["crewMSvPerYear"] == pytest.approx(106.0325 * 144 / 168 + 306.6 * 24 / 168, rel=1e-12)
+    never_out = simulate({"tHabitatCoverM": 5, "hoursOutsidePerWeek": 0})["dose"]
+    assert never_out["crewMSvPerYear"] == never_out["coverMSvPerYear"]

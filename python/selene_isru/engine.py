@@ -11,6 +11,7 @@ from .modules.construction import simulate_construction
 from .modules.cryo import simulate_cryo
 from .modules.energy_ledger import energy_ledger
 from .modules.depot import depot_load
+from .modules.dose import simulate_dose
 from .modules.electrolysis import metal_yield, simulate_electrolysis
 from .modules.excavation import simulate_excavation
 from .modules.ilmenite import reduces_ilmenite, simulate_ilmenite
@@ -453,6 +454,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         "construction": construction,
         "ridgePlant": ridge_plant,
         "sitePrep": site_prep,
+        "dose": simulate_dose(params),
         "warnings": warnings,
     }
 
