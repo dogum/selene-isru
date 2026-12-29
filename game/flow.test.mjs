@@ -74,7 +74,7 @@ const count=(o,k)=>nodes(o).reduce((v,n)=>v+(n.id==='cut'&&k!=='metal'?0:stock(o
  assert.equal(b.storage.soil,800);assert.equal(c.storage.soil,800)
  for(let i=0;i<1200;i++){workshops(s,.1,()=>1,true);stepFlow(o,.1)}
  assert(d.storage.metal>=6)
- close(1600+40*(a.made||0),count(o,'soil')+count(o,'metal')*20+o.slag)
+ close(1600+40*(a.made||0),count(o,'soil')+count(o,'metal')*20+count(o,'slag')+count(o,'oxygen')-(o.oxygen||0))
  const saved=snapshot(s,cam,1)
  const copy=validate(saved).sim
  for(let i=0;i<600;i++){operate(s);operate(copy)}

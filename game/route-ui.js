@@ -2,6 +2,8 @@
 // rechecks both endpoints with the same live rules the preview used.
 import {nodes,ports,links,connect,editLink} from './flow.js'
 import {bindCircuit} from './circuits.js'
+import {itemName,product,recipes,studies} from './recipes.js'
+import {level,survey} from './elevation.js'
 import {catalogue} from './layout.js'
 
 export const lines={
@@ -11,8 +13,8 @@ export const lines={
 }
 export const lineOpen=(s,k)=>!!lines[k]&&(!s.story||s.story.chapter>=lines[k].chapter)
 export const lineTool=mode=>Object.keys(lines).find(k=>lines[k].mode===mode)
-const media={oxygen:'O₂',propellant:'Fuel',water:'Water',power:'Power',ice:'Ice',soil:'Soil',kits:'Kits',metal:'Metal',frames:'Frames',drives:'Drives',blanks:'Blanks'}
-const name=m=>media[m]||m
+const name=m=>m==='power'?'Power':itemName(m)
+const shortList=items=>items.slice(0,2).map(name).join(' / ')+(items.length>2?' +'+(items.length-2):'')
 const tag=p=>p.side==='in'?'IN':p.side==='out'?'OUT':'↔'
 const field=b=>b.kind==='well'||b.kind.startsWith('field')||b.field!=null
 
@@ -23,11 +25,11 @@ export function portPlates(layer,project){
  const active=[]
  let n=0
  const used=[]
- function draw(p,detail=false,selected=false){
+ function draw(p,detail=false,selected=false,goal=null){
   const [x,y,depth]=project(p.x,p.z,p.rise)
   if(depth<0||depth>=1||x<8||x>innerWidth-8||y<48||y>innerHeight-65||n>=80)return
   const key=p.mode==='power'?'ϟ':p.side==='in'?'IN':p.side==='out'?'OUT':'↔'
-  const str=key+(detail&&p.mode!=='power'?' · '+(p.items.length>2?(p.mode==='belt'?'Solids':'Fluids'):p.items.map(name).join(' / ')):'')
+  const str=goal?key+' · '+goal:key+(detail&&p.mode!=='power'?' · '+shortList(p.items):'')
   const half=6+str.length*3.14
   let dy=0
   for(let i=0;i<4;i++){
@@ -42,7 +44,7 @@ export function portPlates(layer,project){
   }
   const el=active[n++]
   el.hidden=false
-  const cls=p.mode+(selected?' hot':'')
+  const cls=p.mode+(selected?' hot':'')+(goal?' goal':'')
   if(el.className!==cls)el.className=cls
   if(el.textContent!==str)el.textContent=str
   el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y+dy)+'px) translate(-50%,-50%)'
@@ -52,15 +54,22 @@ export function portPlates(layer,project){
   if(pose&&!field(pose))for(const port of ports(pose))draw(port,true)
   if(aim){
    const loud=b=>b.id===aim.source||b.id===aim.hover||b.id===aim.suggested
-   for(const b of aim.list)if(loud(b))for(const p of b.taps)draw(p,true,true)
+   if(aim.suggested){
+    for(const b of aim.list)if(b.id===aim.source||b.id===aim.suggested){
+     const side=b.id===aim.source?'out':'in'
+     const p=b.taps.find(p=>p.side===side)||b.taps[0]
+     if(p)draw(p,true,true,b.name)
+    }
+   }
+   for(const b of aim.list)if(loud(b)&&(!aim.suggested||b.id!==aim.source&&b.id!==aim.suggested))for(const p of b.taps)draw(p,true,true)
    for(const b of aim.list)if(!loud(b))for(const p of b.taps)draw(p)
   }
   for(let i=n;i<active.length;i++)active[i].hidden=true
  }
 }
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
-const position=p=>[p.x,p.z]
-const at=([x,z])=>({x,z})
+const position=p=>p.rise==null?[p.x,p.z]:[p.x,p.z,p.rise]
+const at=([x,z,rise])=>({x,z,rise})
 const size=(b,k)=>b[k]||catalogue[b.kind]?.[k]||5
 
 // A machine is the hit target. A small, precise port wins over its chassis.
@@ -103,11 +112,21 @@ export function pairs(from,to,mode){
  }
  return result
 }
+// Prefer a live recipe match in either direction, including the lab's
+// selected experiment. Never filter by demand. A player can wire next
+// week's product before changing recipes, or recover a surplus by hand.
+function matching(option,byId){
+ const {a,b,item}=option,src=byId.get(a.node),dst=byId.get(b.node)
+ const recipe=n=>recipes[product(n.b||n)]
+ const output=recipe(src)?.outputs,input=recipe(dst)?.inputs
+ const lab=dst.kind==='lab'&&studies[dst.b?.study]
+ return (output?.[item]?2:0)+(input?.[item]?2:0)+(lab?.need?.[item]?3:0)
+}
 export function routeUI({world,cam,state,colony,project,notify,audio,feedback}){
- let mode,source,firstSide,suggested,order=0,tier=1,stakes=[],history=[],cached,focus=null
+ let mode,source,firstSide,suggested,order=0,tier=1,lift=0,stakes=[],history=[],cached,focus=null
  function reset(){
   mode=source=firstSide=suggested=focus=world.routeAim=cached=null
-  tier=1;order=0;stakes=[];history=[]
+  tier=1;lift=0;order=0;stakes=[];history=[]
  }
  function start(k,id,next){
   reset()
@@ -122,18 +141,25 @@ export function routeUI({world,cam,state,colony,project,notify,audio,feedback}){
   }
   return cached
  }
- function update(x,y,p){
+ function update(x,y,p,initial=false){
   const o=state().o,{list,byId}=choices(o),over=cam.mode==='overview'
   const from=byId.get(source)?.taps.length?byId.get(source):null,dest=byId.get(suggested)
   if(source&&!from){source=null;stakes=[]}
-  const picked=hit(list,p,project,x,y,over)
+  const guided=initial&&dest&&from&&over
+  const picked=guided?null:hit(list,p,project,x,y,over)
+  if(!picked&&p&&lift)p={...p,rise:level[mode]+lift}
   const b=picked?.b,port=picked?.port||b?.taps.find(p=>p.side!=='in')||b?.taps[0]
   let desc=from?from.name+' · Choose the other machine or click ground for a bend':'Choose a machine at either end'
   let action='Start',error='',item='',existing,pair,options=[],length=0
   let start=from?.taps.find(p=>p.side===(firstSide||'out'))||from?.taps[0],end=port||p,mark=port||b||p,note=b?.name||''
-  if(!from){
+  if(guided){
+   action='Choose end'
+   desc=from.name+' → '+dest.name+' · Click the inlet or add a bend'
+   mark=end=dest.taps.find(p=>p.side==='in')||dest.taps[0]
+   note='Click '+dest.name
+  }else if(!from){
    if(!port)error=b?'No '+mode+' port':'Aim at a machine'
-   else note+=(mode==='power'?' · Power tap':' · '+tag(port)+' '+port.items.map(name).join(' / '))
+   else note+=(mode==='power'?' · Power tap':' · '+tag(port)+' '+shortList(port.items))
   }else if(from.id===b?.id){
    action='Unpin';note=from.name+' · Choose another start';end=null
   }else if(!b){
@@ -150,6 +176,10 @@ export function routeUI({world,cam,state,colony,project,notify,audio,feedback}){
    const prefer=picked.port?[picked.port,...b.taps.filter(t=>t!==picked.port)]:b.taps
    const outFirst=from.taps.slice().sort((a,b)=>Number(b===start)-Number(a===start))
    options=pairs(outFirst,prefer,mode)
+   if(mode!=='power'&&options.length>1){
+    for(const option of options)option.priority=matching(option,byId)
+    options.sort((a,b)=>b.priority-a.priority)
+   }
    if(picked.port)options.sort((a,b)=>Number(b.a===picked.port||b.b===picked.port)-Number(a.a===picked.port||a.b===picked.port))
    pair=options.length?options[order%options.length]:null
    if(!pair)error=b.name+' · '+(port?'No matching material':'No '+mode+' port')
@@ -165,18 +195,34 @@ export function routeUI({world,cam,state,colony,project,notify,audio,feedback}){
      desc+=' · '+note
     }else{
      action='Connect'
-     error=connect(o,a.node,out.node,mode,item,tier,reverse?stakes.slice().reverse():stakes,true)
      note='✓ '+desc
     }
    }
   }
-  const via=existing?(existing.from===source?existing.points:existing.points.slice().reverse()):stakes
-  const path=[start,...via.map(at),end].filter(Boolean)
-  for(let i=1;i<path.length;i++)length+=dist(path[i-1],path[i])
-  const info=from&&end?' · '+length.toFixed(1)+' m':''
-  world.routeAim={list,mode,start,end,source,hover:b?.id,reverse:pair?.reverse,path,bad:!!error,existing:existing?.id,suggested}
-  focus={from,b,p,pair,existing,error,side:port?.side}
-  feedback({mark,note:(error||note)+info,desc,error,action,existing,from,options,tier,mode,
+  // Each stake stores its own signed offset. A height selected for a
+  // straight run adds two stakes so the sockets stay at their own height.
+  let via=stakes
+  if(from&&end&&lift&&!stakes.length&&(b||guided)){
+   via=[.25,.75].map(t=>[start.x+(end.x-start.x)*t,start.z+(end.z-start.z)*t,level[mode]+lift])
+  }
+  const reverse=!!pair?.reverse,points=reverse?via.slice().reverse():via
+  let path=[start,...via.map(at),end].filter(Boolean),peak=0
+  if(existing){
+   length=existing.length
+   const original=existing.deck||[position(pair.a),...existing.points,position(pair.b)]
+   path=(reverse?original.slice().reverse():original).map(at)
+  }else if(start&&end&&path.length>1){
+   const target=guided?dest.id:b?.id
+   if(pair)error=connect(o,pair.a.node,pair.b.node,mode,item,tier,points,true)
+   const raw=path.map(position)
+   const profile=survey(o,mode,reverse?target:source,reverse?source:target,reverse?raw.reverse():raw)
+   path=(reverse?profile.deck.reverse():profile.deck).map(at)
+   length=profile.length;peak=profile.peak
+  }
+  const info=from&&end?' · '+length.toFixed(1)+' m'+(peak>1.2?' · Bridge '+peak.toFixed(1)+' m':''):''
+  world.routeAim={list,mode,start,end,source,hover:b?.id,reverse,path,bad:!!error,existing:existing?.id,suggested}
+  focus={from,b,p,pair,existing,error,points,guided,side:port?.side}
+  feedback({mark,note:(error||note)+info,desc,error,action,existing,from,options,tier,mode,lift,
    material:item&&name(item),back:stakes.length?'Undo bend':from?'New start':history.length?'Undo line':''})
  }
  function command(key){
@@ -189,6 +235,11 @@ export function routeUI({world,cam,state,colony,project,notify,audio,feedback}){
    if(failure)return notify(failure)
    if(cmd==='remove')history=history.filter(id=>id!==link.id)
    changed(msg)
+  }
+  if(key==='lower'||key==='raise'){
+   lift=Math.min(18,Math.max(0,lift+(key==='raise'?1.5:-1.5)))
+   audio?.event('select')
+   return
   }
   if(key==='rotate'){if(focus.pair)order++;return}
   if(key==='snap'){
@@ -205,17 +256,18 @@ export function routeUI({world,cam,state,colony,project,notify,audio,feedback}){
   }
   if(key==='remove'&&existing)return edit(existing,'remove','Disconnected')
   if(key!=='place')return
+  if(focus.guided)return notify('Click the marked machine or place a bend')
   if(error)return notify(error)
   if(existing)return edit(existing,'toggle',existing.paused?'Flow resumed':'Line paused')
   if(!from){source=b.id;firstSide=focus.side;order=0;audio?.event('select');return}
   if(b?.id===source){source=suggested=null;stakes=[];return}
   if(!b){stakes.push(position(p));audio?.event('select');return}
-  const {a,b:out,item,reverse}=pair
-  const fail=connect(o,a.node,out.node,mode,item,tier,reverse?stakes.slice().reverse():stakes)
+  const {a,b:out,item}=pair
+  const fail=connect(o,a.node,out.node,mode,item,tier,focus.points)
   if(fail)return notify(fail)
   const added=links(o).find(l=>l.mode===mode&&l.from===a.node&&l.to===out.node&&(mode==='power'||l.item===item))
   if(added)history.push(added.id)
-  stakes=[];suggested=null
+  stakes=[];order=0;lift=0;suggested=null
   changed(name(item)+' connected · '+from.name+' pinned for another line')
  }
  return {start,reset,update,command}

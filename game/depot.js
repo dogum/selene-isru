@@ -9,6 +9,12 @@ export const manifests={
  stores:['Life support','Two emergency reserve packs',2],
  feed:['Foundry','Two 20 kg ingots',2]
 }
+// Tern-only manifests can be carried by any of the three vehicles. Keep
+// them out of Object.keys/entries, which enumerate local exchange racks.
+Object.defineProperties(manifests,{
+ electronics:{value:['Avionics','Four control modules',4]},
+ seals:{value:['Cryogenics','Eight cryogenic seals',8]}
+})
 export const available=o=>o.crates-(o.exported||0)-Number(o.depot?.road?.leg==='out'&&!o.depot.road.pod)
 export function depotState(o){
  if(!o.depot){
@@ -42,6 +48,13 @@ export function receive(o,id){
  if(id==='spares')o.parts+=n
  if(id==='stores')o.emergency+=n
  if(id==='feed')o.metal+=n
+ if(id==='electronics'||id==='seals'){
+  o[id]=(o[id]||0)+n
+  if(o.factory){
+   const imports=o.factory.imported??={}
+   imports[id]=(imports[id]||0)+n
+  }
+ }
 }
 export const parked=(r,p,radius)=>!r.autopilot&&Math.abs(r.speed)<.25&&Math.hypot(r.x-p.x,r.z-p.z)<radius
 const home={x:3,z:22}

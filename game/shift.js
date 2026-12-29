@@ -16,6 +16,11 @@ import {tabs,exchangePanel} from './exchange.js'
 import {north,overlook,available,depotState,loadContract,exchange,abandon,manifests,parked} from './depot.js'
 import {depotRig,depotObstacles} from './depot-rig.js'
 import {bindCircuit} from './circuits.js'
+import {initGeology,prospect} from './geology.js'
+import {geologyRig} from './geology-rig.js'
+import {stations} from './stations.js'
+import {production} from './production.js'
+import {factoryAction} from './factory.js'
 import {routeRig} from './route-rig.js'
 import {editLink,initFlow,links} from './flow.js'
 import {carryOrder} from './carry.js'
@@ -69,7 +74,7 @@ const sym={solar:'sun',water:'drop',battery:'battery',relay:'nav',well:'ice'}
 const noAir='Connect a water station and charge the landing reserve.'
 export function shift(world,cam,audio,api){
  const modal=$('modal'),panel=$('panel')
- const units=layoutRig(world),routes=routeRig(world)
+ const units=layoutRig(world),routes=routeRig(world),geology=geologyRig(world)
  const terrain=frontier(world.scene,world.height)
  let s,o,infra,arrival,drone,plan=null,goal=-1,scan=null,chart=cartography(world.height)
  let key='',wall=0,last=0,tickSave=0,failed=false,startModal=false,lastMap=-1,aim=null
@@ -213,7 +218,7 @@ export function shift(world,cam,audio,api){
  const desk=commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,world,write,api,audio})
  function clear(){
   $('inHand').hidden=true
-  world.buildInput?.clear();units.clear();routes.clear()
+  world.buildInput?.clear();units.clear();routes.clear();geology(null)
   regional(null,0);ui.index=0;ui.next=0;ui.message='';seen=seenDrop=0
   tern(null,0);board=resetBoard();notice=0;fastArrival=false
   motors.clear();civil.reset();leaveMenu();northScene(null,0);southScene(null,0);ridgeScene(null,0);power(null);ceremony=0
@@ -227,7 +232,7 @@ export function shift(world,cam,audio,api){
   if(!o)world.obstacles=()=>[]
  }
  function setScene(){
-  initLayout(o);initFlow(o);bindCircuit(s)
+  initLayout(o);initFlow(o);initGeology(o);bindCircuit(s)
   if(o.crew){motorState(o);notice=supplyState(o).signal;const p=region(o);seen=p.events;seenDrop=p.last?.id||0}
   civil.bind(o)
   if(!infra)infra=makeInfrastructure(world.scene,world.height)
@@ -269,7 +274,7 @@ export function shift(world,cam,audio,api){
   cam.restoreRover(data.rover)
   cam.restore(data,!!o?.crew)
   if(film())document.body.classList.add('landing')
-  write();api.notify(data.legacy&&o?.flow?.migrated?'Free-play copy · '+o.flow.migrated+' lines laid · Ice at Hab 01, kits at workshop. Original preserved.':data.legacy?(data.sim.sandbox?'Free-play copy • Original preserved':'Campaign copy • Original preserved'):data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
+  write();api.notify(data.legacy&&o?.factory?.preRoutes?'Free play · Goods kept in place, slag at West mill. Copied cell recipes. Original protected.':data.legacy&&o?.flow?.migrated?'Free-play copy · '+o.flow.migrated+' lines laid · Ice at Hab 01, kits at workshop. Original preserved.':data.legacy?(data.sim.sandbox?'Free-play copy • Original preserved':'Campaign copy • Original preserved'):data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
  }
  function launch(){
   clear()
@@ -289,9 +294,9 @@ export function shift(world,cam,audio,api){
    const d=read(slot),label=d?time(d.sim.t)+' · '+new Date(d.saved).toLocaleString():'Empty'
    return tile(slot==='auto'?'Campaign · Auto':slot==='free'?'Open colony · Auto':slot==='freeManual'?'Open colony · Manual':slot==='air'?'First breath checkpoint':'Manual save',label,d?btn('load.'+slot,'Load'):'')
   }
-  const originals=['layout-','prior-','surface-','archive-'].map(source=>['auto','manual','air','free','freeManual'].map((slot,i)=>{
+  const originals=['flow-','layout-','prior-','surface-','archive-'].map(source=>['auto','manual','air','free','freeManual'].map((slot,i)=>{
    const d=read(source+slot)
-   return d?tile(['Campaign','Campaign manual','First breath','Open colony','Open colony manual'][i],time(d.sim.t)+' · '+new Date(d.saved).toLocaleString(),btn('load.'+source+slot,source==='layout-'?'Load 2.4 copy':source==='prior-'?'Load 2.3 copy':source==='surface-'?'Load 2.2 copy':'Load earlier copy')):''
+   return d?tile(['Campaign','Campaign manual','First breath','Open colony','Open colony manual'][i],time(d.sim.t)+' · '+new Date(d.saved).toLocaleString(),btn('load.'+source+slot,source==='flow-'?'Load 2.5 copy':source==='layout-'?'Load 2.4 copy':source==='prior-'?'Load 2.3 copy':source==='surface-'?'Load 2.2 copy':'Load earlier copy')):''
   }).join('')).join('')
   show('Local storage','Shift records','<p>The game saves every 10 seconds and after key actions. Saves stay in this browser on this device. Keep a manual save to try a different strategy.</p>'+buttons('auto')+buttons('air')+buttons('manual')+buttons('free')+buttons('freeManual')+(originals?'<h3>Protected originals</h3><p>Load a copy into the active autosave. Established bases open in free play. Shifts before First Breath continue the introduction.</p>'+originals:'')+row(btn('save','Save now',true,!s?.started),btn('new','New campaign'),btn('newFree','New open colony'),s.started?btn('title','Save & exit to title'):btn('guide','Field guide')))
  }
@@ -855,7 +860,7 @@ export function shift(world,cam,audio,api){
  const briefs={
   grid:['Power & water',/^(west|east|hab|plant|built\d+$|stack|power)/],
   build:['Construction',/^(bench|built\d+$|hab|yard|port|annex)/],
-  map:['Field map',/^(field|crawler|rover|deposit|apron|UT-|WT-)/],
+  map:['Field map',/^(seam|field|crawler|rover|deposit|apron|UT-|WT-)/],
   desk:['Workers',/^(ORBIT|dock|person|argo)/],
   lines:['Service lines',/(pipe|dc|belt|bus)/],
   quarry:['Regolith works',/^(cut|mill|bank|tipper)/],
@@ -863,6 +868,7 @@ export function shift(world,cam,audio,api){
   night:['Night watch',/^(stack|annex|yard|thermal-|apron-)/],
   log:['Missions',/^$/]
  }
+ function rates(item){show('Production  /  last minute','Material flow',production(s,item),item?'rates.'+item:'rates')}
  function brief(name){
   if(!o||!briefs[name])return
   const [heading,filter]=briefs[name],ch=s.story.chapter,g=objective(s,cam,world)
@@ -889,6 +895,8 @@ export function shift(world,cam,audio,api){
  function action(str){
   let [name,arg,port]=str.split('.'),i=Number(arg)
   if(film()&&name!=='skip'||plan&&!['install','cancel','unpin','direct'].includes(name))return
+  if(o&&name==='prospect'){close();api.notify(prospect(s,arg,cam));write();return}
+  if(o&&['recipe','study','project','selectRecipe','qualify','partsOnly'].includes(name)){api.notify(factoryAction(s,str));write();return}
   if(o&&str.startsWith('carry:')&&!(s.story?.chapter<3)){
    api.notify(carryOrder(s,str,cam));write();return
   }
@@ -903,6 +911,7 @@ export function shift(world,cam,audio,api){
    write();return
   }
   if(!allowed(s,name))return
+  if(o&&name==='rates')return rates(arg)
   if(o){
    if(name==='build')return place('')
    if(name==='catalog')return s.story?.chapter<7?brief('build'):builds()
@@ -926,7 +935,10 @@ export function shift(world,cam,audio,api){
     write();return
    }
   }
-  if(name==='locate'){world.selectUnit?.(arg,true);return}
+  if(name==='locate'){
+   const instance=arg?.startsWith('unit')&&stations(s,cam,world).find(p=>p.instance===arg.slice(4))
+   world.selectUnit?.(instance?.id||arg,true);return
+  }
   if(o&&s.story?.chapter<7&&Object.hasOwn(briefs,name)&&arg===undefined)return brief(name)
   if(name==='motorOverview'&&motors.active){
    motors.action(o,'exit')
@@ -1437,7 +1449,7 @@ export function shift(world,cam,audio,api){
   motors.hud(o,wall,txt)
  }
  // Call renderers, never replay the order which originally opened a panel.
- const refreshers={build:builds,manage,lines,grid,log,jobs,quarry,factory,expedition:fieldBrief,
+ const refreshers={rates,build:builds,manage,lines,grid,log,jobs,quarry,factory,expedition:fieldBrief,
   motor:motorPool,roverdesk:()=>roverDesk(),saves:openSave,night:()=>night(),
   economy:()=>economy(tab,true),arrival:()=>resupply('refresh'),civil:()=>civil.redraw(),
   motors:()=>motors.redraw(),desk:section=>desk.redraw(section),inspect:i=>inspect(i),land:clearance}
@@ -1531,7 +1543,8 @@ export function shift(world,cam,audio,api){
   regional(o,now);if(cam.mode==='overview')for(const mark of regional.beacons())mark.visible=false
   civil.paint(o,now);power(o,now);northScene(o,now);tern(o,now);southScene(o,now);ridgeScene(o,now)
   if(plan?.k)drawRoute()
-  units.update(o,now);routes.update(o,now)
+  if(o?.factory?.notice){api.notify(o.factory.notice,6);delete o.factory.notice}
+  units.update(o,now);routes.update(o,now);geology(s)
   if(infra.update(o.buildings,o.crew&&count(o,'relay')?o.sites:[],now,s.shade,o))world.renderer.shadowMap.needsUpdate=true
   if(o.quarry&&!rig)rig=cutRig(world.scene,world.height)
   rig?.update(o.quarry)

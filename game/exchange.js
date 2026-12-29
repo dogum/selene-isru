@@ -1,3 +1,4 @@
+import {recipes as processes,billText} from './recipes.js'
 import {available,depotState,manifests,roadHold,north,parked} from './depot.js'
 import {capacityKg,room} from './fleet.js'
 import {flightThreshold} from './night.js'
@@ -88,20 +89,14 @@ function store(o,l,pos){
   '<p>Installations use surveyed foundations. Balanced holds production during shadow.</p>')
 }
 function shop(o,l){
- if(!l.cell)return card('Build an assembly cell','Install a warehouse, then the cell. Get ingots by trading at North Depot or smelting alloy at West cut.',row(b('economy.supply','Logistics',true),b('economy.north','Trade')))
+ if(!l.cell)return card('Build an assembly cell','Place a cell near the metal supply. Get ingots by trading at North Depot or smelting alloy at West cut.',row(b('economy.supply','Logistics',true),b('economy.north','Trade')))
  if(o.flow){
   const cells=workUnits(o,'assembly')
-  const orders=Object.entries(recipes).map(([id,[name,kw,t,feed,output]])=>'<button class="ex-recipe" data-do="line.product.'+id+'" aria-pressed="'+(l.product===id)+'"><b>'+output+'</b><span>'+feed+' · '+kw+' kW · '+t+' s</span></button>').join('')
-  return cols('<div class="ex-label">All cells · '+text(reason(o))+'</div>'+orders+
-   row(b('line.run',l.run?'Pause':'Start order',!l.run),b('line.repeat',l.repeat?'Repeat on':'Single run',l.repeat))+
-   card('Delivered to workshop',l.drives+' drives ready · '+o.parts+' kits available',row(b('desk.crew','Workers'),b('economy.supply','Logistics'))),
-   cells.map((unit,i)=>{
-    const a=unit.storage
-    return card('Assembly '+(i+1)+' · '+text(unit.why||'Starting'),
-     cap(recipes[workStage(unit,l)][0],fixed(unit.kw||0)+' kW',unit.progress||0)+
-     (a.metal||0)+' ingots · '+(a.blanks||0)+' blanks · '+(a.drives||0)+' drives · '+(a.kits||0)+' kits',
-     row(b('route.belt.'+unit.id,'Connect belt'),b('route.power.'+unit.id,'Wire')))
-   }).join(''))
+  return cols(card('Local recipes','Set each recipe at the cell. Deliver blanks to a lab to unlock new processes.',row(b('rates','Production / min',true))),
+   cells.map((unit,i)=>card('Assembly '+(i+1)+' · '+text(unit.why||'Starting'),
+     cap(text(processes[unit.recipe]?.title||'Mixed batch'),fixed(unit.kw||0)+' kW',unit.progress||0)+
+     text(billText(unit.storage)||'Empty'),
+     row(b('locate.unit'+unit.id,'Set recipe'),b('route.belt.'+unit.id,'Connect belt'),b('route.power.'+unit.id,'Wire')))).join(''))
  }
  const batch=l.batch
  return cols('<div class="ex-label">Work order &nbsp; / &nbsp; '+reason(o)+'</div>'+

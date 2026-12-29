@@ -6,7 +6,7 @@ import {patch} from './region-map.js'
 const groups={
  build:[['build','Modules'],['manage','Reclaim'],['civil','Earthworks',1],['quarry','Quarry',1],['factory','Workshop',1]],
  map:[['map','Districts'],['motors','Fleet',1],['motor','Motor pool',1],['expedition','Expedition',1]],
- grid:[['grid','Grid'],['lines','Lines'],['desk','Dispatch',1],['economy','Economy',1],['arrival','Resupply',1],['night','Night watch',1]],
+ grid:[['grid','Grid'],['rates','Production',1],['lines','Lines'],['desk','Dispatch',1],['economy','Economy',1],['arrival','Resupply',1],['night','Night watch',1]],
  log:[['log','Log'],['jobs','Sorties',1],['saves','Saves'],['guide','Guide'],['inventory','Inventory']]
 }
 const names={build:'Build',map:'Map',grid:'Colony',log:'Missions'}

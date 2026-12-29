@@ -1,3 +1,4 @@
+import {meter,captureGas} from './factory.js'
 // Side ports on the landed equipment. The original feed has priority.
 // Move a whole 45 g load across its boundary, never mirror a counter.
 // Surplus work uses the same actuators, cycle clocks and grid as life
@@ -46,7 +47,7 @@ function water(o,p,dt,take,spare){
   b.filter=(b.filter||0)+dt*b.rate/4.4
   if(b.filter>=1){
    b.filter--;a.ice-=ice;transfer(o,target,'water',ice)
-   b.made=(b.made||0)+1;o.filtered++
+   b.made=(b.made||0)+1;o.filtered++;meter(o,{ice},{water:ice})
   }
  }
  b.state=b.rate?'running':why==='Full'?'full':'waiting'
@@ -87,7 +88,7 @@ export function starterFlow(s,dt,take=()=>1){
  const native=tapBelt||split&&!plant.src.length
  if((tapMine||native&&room()>0)&&!s.dig&&!helm(o,'miner')&&powered(o,miner.id)&&s.bin<5){
   s.dig=take(5.5);s.work+=dt*s.dig/2.37
-  if(s.work>=1){s.work--;s.bin++;s.made++}
+  if(s.work>=1){s.work--;s.bin++;s.made++;meter(o,{},{ice})}
  }
  if(tapMine&&s.bin>0){s.bin--;transfer(o,miner.id,'ice',ice)}
  if(!s.belt&&s.cargo.length&&powered(o,belt.id)&&(native||belt.src.some(open))){
@@ -99,7 +100,7 @@ export function starterFlow(s,dt,take=()=>1){
  if(split&&!s.split&&s.buffer>1&&s.tank<.12){
   s.split=take(10.5)
   s.process=(s.process||0)+dt*s.split/3.18
-  if(s.process>=1){s.process--;s.buffer--;s.processed++;s.tank+=gas}
+  if(s.process>=1){s.process--;s.buffer--;s.processed++;s.tank+=gas;captureGas(o)}
  }
  if(s.tank>0&&(direct||returnLine)&&!s.flow){
   s.flow=take(.6)

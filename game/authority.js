@@ -132,7 +132,7 @@ export function gridPower(s,dt,localKW=0){
    b.rate=b.kw/max;b.why=b.kw?'Running':live?'Off':'No substation';b.state=b.kw?'running':'waiting'
    a[sol?'solarKW':'fissionKW']+=b.kw
   }
-  if(live&&o.crack&&!o.cell?.kw)for(const b of g.refinery||[])if(!b.off&&powered(o,b.id))
+  if(live&&o.crack&&!o.cell?.kw)for(const b of g.refinery||[])if(b.recipe!=='blend'&&!b.off&&powered(o,b.id))
    yardLoad+=Math.min(12,Math.min(b.storage.ice||0,roomFor(o,b.id,'propellant'))/(dt*rate))
  }
  const supply=a.solarKW+a.fissionKW

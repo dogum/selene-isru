@@ -15,9 +15,11 @@ import {fieldModule} from './district-rig.js'
 import {makeSubstation,makeSolarFarm,makeFission} from './authority-rig.js'
 import {cutRig} from './cut-rig.js'
 import {weld} from './frontier.js'
+import {makeLab,makeFuelTank,makeProofArticle,makeProofJet} from './factory-rig.js'
 import {channels,path} from './circuits.js'
 
 const hardware={
+ lab:makeLab,fuelTank:makeFuelTank,
  fieldSolar:()=>fieldModule('solar'),fieldDrill:()=>fieldModule('drill'),fieldTank:()=>fieldModule('tank'),fieldPlant:()=>fieldModule('plant'),
  miner:makeMiner,plant:makePlant,belt:w=>makeBelt(w),pipe:w=>makePipe(w),
  refinery:()=>makeRefinery(),pad:makePad,annex:()=>makeAnnex(),
@@ -239,6 +241,42 @@ export function layoutRig(world){
  const scanner=batch(layer,'Assembly',unit,new T.MeshBasicMaterial({color:0x8effec,transparent:true,opacity:.42,depthWrite:false}),false)
  const matrix=new T.Matrix4(),color=new T.Color(),obj=new T.Object3D()
  let preview,dirty=true,routed=false
+ // Separate batches let one pad ignite while its neighbours stay cold.
+ // Stock and the saved proof timer are the only inputs, including in pause.
+ let stands,jet,poseKey=''
+ function proofStands(items){
+  const pads=items.filter(b=>b.kind==='pad'&&(b.storage?.rocket>0||b.proof>0))
+  if(!pads.length&&!stands)return
+  if(!stands){
+   stands=makeProofArticle().children.map((m,i)=>batch(layer,i?'Proof telemetry':'Static test stand',m.geometry,m.material,!i))
+   const m=makeProofJet()
+   jet=batch(layer,'Static test exhaust',m.geometry,m.material,false)
+  }
+  const key=pads.map(b=>[b.id,b.x,b.z,b.yaw,height(b.x,b.z)].join(',')).join('|')
+  const changed=key!==poseKey
+  for(const b of pads){
+   const yaw=b.yaw||0,c=Math.cos(yaw),s=Math.sin(yaw)
+   const x=b.x+4.27*c+.85*s,z=b.z+.85*c-4.27*s,y=height(b.x,b.z)+1.552
+   if(changed){
+    matrix.makeRotationY(yaw).setPosition(x,y,z)
+    for(const stand of stands)stand.push(matrix)
+   }
+   if(!(b.proof>0))continue
+   const age=5-b.proof
+   const u=Math.min(1,(age-.23)/.36,(b.proof-.86)/.64)
+   if(u<=0)continue
+   const throttle=u*u*(3-2*u),spread=.41+.59*throttle
+   const burn=throttle*(.959+.037*Math.sin(age*41)+.024*Math.sin(age*79))
+   matrix.makeScale(spread,burn,spread).setPosition(x,y+.715,z)
+   jet.push(matrix)
+  }
+  jet.finish()
+  if(changed){
+   for(const stand of stands)stand.finish()
+   poseKey=key
+   if(renderer?.shadowMap)renderer.shadowMap.needsUpdate=true
+  }
+ }
  function get(kind){
   if(!library.has(kind))library.set(kind,template(kind))
   return library.get(kind)
@@ -332,6 +370,7 @@ export function layoutRig(world){
  }
  function update(o,t=o?.t||0){
   const items=o?allBuildings(o):[]
+  proofStands(items)
   const current=now(),close=[]
   const cabin=moved(o,'annex')
   if(cabin&&assembling.has(cabin.id)){

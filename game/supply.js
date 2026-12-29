@@ -5,7 +5,9 @@ import {receive,depotState} from './depot.js'
 export const goods={
  feed:{name:'Alloy ingots',unit:'ingots',kg:40,n:2,key:'metal',color:'#7cd5eb'},
  spares:{name:'Construction kits',unit:'kits',kg:32,n:4,key:'parts',color:'#ffb85c'},
- stores:{name:'Emergency packs',unit:'packs',kg:16,n:2,key:'emergency',color:'#80e1bd'}
+ stores:{name:'Emergency packs',unit:'packs',kg:16,n:2,key:'emergency',color:'#80e1bd'},
+ electronics:{name:'Control modules',unit:'controls',kg:4,n:4,key:'electronics',color:'#c5a4ff',earth:true},
+ seals:{name:'Cryogenic seals',unit:'seals',kg:4,n:8,key:'seals',color:'#fa9088',earth:true}
 }
 export const kinds=Object.keys(goods)
 export const modes={rover:'Rover',utility:'UT-01',kite:'Kite',hold:'Hold at North'}
@@ -31,8 +33,17 @@ function enable(o){
  }
  return p
 }
+// Reserve an entire pod at the Hab outlet, including packed and queued
+// shipments. Export to a warehouse to clear space for the next delivery.
+export function importHold(o,id){
+ const g=goods[id]
+ if(!g?.earth)return ''
+ const committed=o.supply?stockReady(o,id):(o[id]||0)
+ return committed+g.n>18?'Hab 01 rack full · belt '+g.unit+' to a store':''
+}
 export function request(o,id,via='rover',needIn=300,rule=false){
  if(!o?.crew||!Object.hasOwn(goods,id)||!Object.hasOwn(modes,via)||!Number.isFinite(needIn)||needIn<=0||needIn>1800)return false
+ if(importHold(o,id))return false
  const p=enable(o)
  if(p.queue.length>=6)return false
  const pod={uid:p.next++,id,via,due:o.t+needIn,placed:o.t,ready:o.noLink?null:o.t+prep,rule}
@@ -134,7 +145,9 @@ export function deliverPod(o,a){return closePod(o,a,false)}
 export function sharePod(o,uid){
  const p=o.supply,i=p.rack.findIndex(a=>a.uid===uid)
  if(i<0)return false
- const a=p.rack[i],d=depotState(o)
+ const a=p.rack[i]
+ if(goods[a.id].earth)return false
+ const d=depotState(o)
  // Keep room for reserved exchange loads that can be towed back.
  const reserved=Number(d.road?.id===a.id&&!d.road.pod)+Number(o.flight?.id===a.id&&!o.flight.pod&&o.flight.t<34)
  if(d.stock[a.id]+reserved>=3||!closePod(o,a,true))return false
@@ -193,6 +206,7 @@ export function supplyStep(o){
 export function checkSupply(o){
  const p=o.supply
  const bad=()=>{throw Error('Invalid resupply record')}
+ for(const id of ['electronics','seals'])if(o[id]!==undefined&&!valid(o[id]))bad()
  if(!p){if(carriers(o).length)bad();return}
  if(!Array.isArray(p.queue)||!Array.isArray(p.rack)||!Array.isArray(p.open)||!Array.isArray(p.history)||
     p.open.length>capacity||p.queue.length>6||p.history.length>12||

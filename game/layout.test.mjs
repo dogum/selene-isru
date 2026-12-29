@@ -9,6 +9,7 @@ import {initFlow,connect,links,roomFor,stepFlow,editLink,powered} from './flow.j
 import {capacityKg} from './fleet.js'
 import {terrainHeight} from './landscape.js'
 import {terrainWorks} from './groundworks.js'
+import {factoryAction} from './factory.js'
 import {industryStep,padOf,flightPose} from './industry.js'
 
 const cam={mode:'overview',getPosition:()=>[10,14],rover:{x:6,z:15}}
@@ -35,6 +36,8 @@ assert.equal(o.components,0)
 assert.match(inspect(s,row[0],cam,height).error,/refinery/)
 const triple=o.layout.items.filter(b=>b.kind==='refinery')
 const mass=o.raw
+// Stock for three powered Mk III feeders and return pipes.
+o.line??={drives:0,blanks:0};o.line.drives=3;primary(o,'bench').storage.wire=6;primary(o,'bench').storage.electronics=3
 const incoming=(o,item)=>links(o).filter(e=>e.item===item).reduce((m,e)=>m+e.packets.reduce((q,p)=>q+p.qty,0),0)
 for(const b of triple){
  if(!powered(o,b.id))assert.equal(connect(o,'hub',b.id,'power'),'')
@@ -150,7 +153,7 @@ console.log('Layout • three refineries',row.map(p=>[p.x,p.z]),'mass balance, s
  wire(rig('plant'),rig('pipe'),'oxygen','pipe')
  wire(rig('pipe'),'hub','oxygen','pipe')
  for(const k of ['thermal','refinery'])wire('hub',rig(k),'ice')
- o.line.run=o.line.repeat=true
+ for(const a of o.layout.items.filter(b=>b.kind==='assembly'))factoryAction(s,'recipe.'+a.id+'.split')
  for(let j=0;j<15000;j++)operate(s,flat)
  for(const k of ['drill','smelter','press','miner','plant','bench','thermal','refinery'])assert(rig(k).made>0,k+' did not work')
  assert.equal(incoming(o,'soil')+rig('drill').storage.soil+rig('smelter').storage.soil+80*rig('smelter').made,40*rig('drill').made)

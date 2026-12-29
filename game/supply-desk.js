@@ -1,4 +1,4 @@
-import {goods,kinds,modes,passage,unload,travelTime,initialWindow,planning,planWindow,inbound,carriers,support,request,assign,standDown,withdraw,promote,setFloor,sharePod,restock} from './supply.js'
+import {goods,kinds,importHold,modes,passage,unload,travelTime,initialWindow,planning,planWindow,inbound,carriers,support,request,assign,standDown,withdraw,promote,setFloor,sharePod,restock} from './supply.js'
 import {sendPod,transferHold} from './supply-transfer.js'
 import {budget,arrivals,nextDelivery,routeConflict,countDown,timeLeft,cargoPhase} from './supply-routes.js'
 import {icon} from './icons.js'
@@ -6,7 +6,7 @@ import {icon} from './icons.js'
 const button=(key,name,primary=false,disabled=false)=>'<button data-do="'+key+'"'+(primary?' class="primary"':'')+(disabled?' disabled':'')+'>'+name+'</button>'
 const b=(key,...args)=>button('arrival.'+key,...args)
 const pick=(action,choices,value)=>'<div class="rs-pick">'+Object.entries(choices).map(([key,name])=>'<button data-do="arrival.'+action+'.'+key+'" aria-pressed="'+(key===String(value))+'">'+name+'</button>').join('')+'</div>'
-const badge=id=>'<i class="rs-material" style="--tint:'+goods[id].color+'">'+icon(id==='spares'?'build':id==='stores'?'o2':'ice')+'</i>'
+const badge=id=>'<i class="rs-material" style="--tint:'+goods[id].color+'">'+icon(id==='spares'?'build':id==='stores'?'o2':id==='electronics'?'bolt':id==='seals'?'pipe':'ice')+'</i>'
 const desc=a=>goods[a.id].n+' '+goods[a.id].unit
 const ships=o=>inbound(o).length
 const label=a=>'#'+String(a.uid).padStart(2,'0')
@@ -52,9 +52,10 @@ function requestPage(s,r,ui,driving){
  return '<div class="rs-cols"><div><div class="rs-kicker">At the colony<span>Before delivery</span></div>'+
  kinds.map((id,i)=>{
   const g=goods[id],f=options[i].forecast[id],count=all.filter(a=>a.id===id).length
+  const blocked=importHold(o,id)
   const short=f.risk==='late'?f.seconds<1?'Needed now':'Short in '+timeLeft(f.seconds):f.risk==='tight'?'Low reserve':'Covered'
-  return '<div class="rs-item">'+badge(id)+'<div><strong>'+g.name+'</strong><span>'+f.onHand+' on hand'+(count?' · '+count*g.n+' ordered':'')+' · <em class="rs-'+f.risk+'">'+short+'</em></span><span>'+f.why+'</span>'+(p.queue.length&&ui.via!=='hold'?'<span class="rs-'+(options[i].home>urgency(ui.due,o)?'tight':'safe')+'">New request · '+(Number.isFinite(options[i].home)?'Hab in ~'+timeLeft(options[i].home):'On hold')+'</span>':'')+'</div>'+
-   b('add.'+id,'Request '+g.n+' · '+g.kg+' kg',f.shortfall>count*g.n,p.queue.length>=6)+'</div>'
+  return '<div class="rs-item">'+badge(id)+'<div><strong>'+g.name+'</strong><span>'+f.onHand+' on hand'+(count?' · '+count*g.n+' ordered':'')+' · <em class="rs-'+f.risk+'">'+short+'</em></span><span>'+(blocked||f.why)+'</span>'+(p.queue.length&&ui.via!=='hold'?'<span class="rs-'+(options[i].home>urgency(ui.due,o)?'tight':'safe')+'">New request · '+(Number.isFinite(options[i].home)?'Hab in ~'+timeLeft(options[i].home):'On hold')+'</span>':'')+'</div>'+
+   b('add.'+id,'Request '+g.n+' · '+g.kg+' kg',f.shortfall>count*g.n,p.queue.length>=6||!!blocked)+'</div>'
  }).join('')+
  '<div class="rs-kicker rs-space">Need at Hab 01</div>'+pick('due',{300:'In 5 min',480:'In 8 min',shadow:'Next shadow'},ui.due)+
  '<div class="rs-sub '+(late?'rs-tight':'')+'">'+(!Number.isFinite(best)?(o.noLink?'Requests wait until the relay is back.':'Free a slot by delivering a pod or giving it to North.'):ui.via==='hold'?'Dispatch a vehicle before your deadline.':(late?'Soonest new order is '+timeLeft(best-urgency(ui.due,o))+' late. ':'')+'Traffic, stops and charging can add time.')+'</div>'+
@@ -82,7 +83,8 @@ function shipments(s,r,ui,driving){
  '<p>'+(rack?'Released at North. A reserved vehicle will collect it when the route is free.':'Set a pickup before touchdown. Tern unloads the pod at North, then the assigned vehicle leaves from home.')+'</p>'+menu+
  '<div class="rs-sub">'+(hold?'Waiting · '+hold:via==='hold'?'No automatic collection.':via==='kite'?'Kite needs 9 kg of propellant.':'Automatic pickup · no export pallet needed.')+'</div>'+
  (rack?'<div class="rs-row rs-space">'+actions+b('drive.'+a.uid,'Drive myself',false,!!transferHold(o,r,a.uid,'drive'))+
- b('share.'+a.uid,'Give to North',false,o.depot.stock[a.id]>=3)+'</div><p>Driving requires a free rover at home. Giving a pod to North restocks the exchange rack instead of supplying Hab 01.</p>':''))+
+ (goods[a.id].earth?'':b('share.'+a.uid,'Give to North',false,o.depot.stock[a.id]>=3))+'</div><p>Driving requires a free rover at home. '+
+ (goods[a.id].earth?'These parts unload at Hab 01. Connect a belt to the assembly cell.':'Giving a pod to North restocks the exchange rack instead of supplying Hab 01.')+'</p>':''))+
  '</div></div>'
 }
 function forecasts(s,r,ui,route,driving){
@@ -91,7 +93,7 @@ function forecasts(s,r,ui,route,driving){
  kinds.map(id=>{
   const f=route.forecast[id],g=goods[id]
   return '<div class="rs-item">'+badge(id)+'<div><strong>'+f.onHand+' of '+f.need+' '+g.unit+'</strong><span class="rs-'+f.risk+'">'+f.why+'</span><span>'+f.fallback+'</span></div>'+
-  button(id==='feed'?'quarry':id==='spares'?'factory':'grid',id==='feed'?'Quarry':id==='spares'?'Workshop':'Grid')+'</div>'
+  button(id==='feed'?'quarry':id==='stores'?'grid':'factory',id==='feed'?'Quarry':id==='stores'?'Grid':'Workshop')+'</div>'
  }).join('')+
  '<p>Includes running orders, worker service, recent use and a reserve. Future deliveries and local output are excluded.</p></div>'+
  '<div>'+routePicker(o,r,ui.via,driving)+'<p>Pick a minimum stock. Earth tops up by full pods, counting orders already on the way.</p>'+
@@ -137,7 +139,7 @@ export function supplyCommand(s,r,ui,cmd,arg,driving=false){
  if(cmd==='via'&&Object.hasOwn(modes,arg)||cmd==='due'&&['300','480','shadow'].includes(arg))ui[cmd]=arg
  if(cmd==='add'){
   const a=request(o,arg,ui.via,urgency(ui.due,o))
-  msg(!a?'Queue full.':label(a)+' queued for '+modes[ui.via]+'.')
+  msg(!a?importHold(o,arg)||'Queue full.':label(a)+' queued for '+modes[ui.via]+'.')
  }
  if(cmd==='first'&&!promote(o,uid))msg(p.queue[0]?.uid===uid?'Already first.':'Manifest closed. Check Shipments.')
  if(cmd==='cancel'){

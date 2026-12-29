@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import {openColony} from './sandbox.js'
+import {initLayout,placeBuilding} from './layout.js'
+import {connect,initFlow,stepFlow,powered,stock} from './flow.js'
+import {availableStock} from './factory-cost.js'
 import {operate} from './occupation.js'
 import {snapshot,validate} from './saves.js'
 import {depotState,loadContract,exchange,north,resupply} from './depot.js'
@@ -335,3 +338,38 @@ function settle(o,uid){
  assert.equal(d.stock.feed,1)
 }
 console.log('Resupply · requests, relay delays, 104 kg capacity, slips, shelf space, standing orders, handover, reloading and single settlement passed')
+
+// Tern-only parts occupy real mass and a finite Hab rack. A scheduled
+// refill or an exchange reservation cannot duplicate a special order.
+{
+ const s=fresh(),o=s.o
+ initLayout(o);initFlow(o);o.layout.freeBuild=true;o.electronics=0;o.seals=0
+ const a=request(o,'electronics','hold'),b=request(o,'seals','hold')
+ assert.equal(planWindow(o).kg,8)
+ assert.match(markup(s),/Control modules/)
+ assert.match(markup(s,{...resetBoard(),page:'auto'}),/Research Cryogenics/)
+ until(s,134)
+ assert(!sharePod(o,a.uid))
+ assert.equal(o.electronics,0)
+ assert.equal(o.seals,0)
+ const saved=reload(s)
+ const x=saved.o
+ settle(x,a.uid);settle(x,b.uid)
+ assert.equal(x.electronics,4);assert.equal(x.seals,8)
+ assert.equal(x.factory.imported.electronics,4)
+ assert.equal(x.factory.imported.seals,8)
+ assert(request(x,'seals','hold'))
+ assert(!request(x,'seals','hold'))
+ assert.match(markup(saved),/rack full/)
+ assert(!loadContract(x,home,'electronics'))
+ assert.equal(x.depot.stock.electronics,undefined)
+ assert.equal(placeBuilding(saved,{kind:'warehouse',x:35,z:-12},camera,()=>0),'')
+ const store=x.layout.items.at(-1)
+ if(!powered(x,store.id))assert.equal(connect(x,store.id,'hub','power'),'')
+ assert.equal(connect(x,'hub',store.id,'belt','electronics'),'')
+ for(let j=0;j<1000;j++)stepFlow(x,.1)
+ assert.equal(stock(x,store.id,'electronics'),4)
+ assert.equal(availableStock(x,'electronics'),4)
+ assert.equal(x.electronics,0)
+ console.log('Tern controls and seals · mass, reserve, handover, replay, exchange isolation and belt to construction stock passed.')
+}

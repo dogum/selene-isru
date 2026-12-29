@@ -4,8 +4,9 @@
 import {nodes,ports,stock,roomFor,transfer} from './flow.js'
 import {dispatchPorter,finishPorter} from './robots.js'
 
-const loads={water:2,propellant:1.5,oxygen:.16,soil:20,ice:1.35,metal:1,frames:1,kits:1,blanks:1,drives:1}
-const names={metal:'ingot',frames:'frame',kits:'kit',blanks:'blank',drives:'drive'}
+import {discrete,itemName} from './recipes.js'
+const loads={...Object.fromEntries(discrete.map(k=>[k,1])),hydrogen:.15,iron:5,concentrate:5,slag:10,water:2,propellant:1.5,oxygen:.16,soil:20,ice:1.35,metal:1,frames:1,kits:1,blanks:1,drives:1}
+const names={...Object.fromEntries(discrete.map(k=>[k,itemName(k)])),metal:'ingot',frames:'frame',kits:'kit',blanks:'blank',drives:'drive'}
 const piece=item=>!!names[item]
 const size=(item,q)=>piece(item)?Math.floor(q):q
 const text=({item,amount})=>piece(item)?names[item]:+amount.toFixed(3)+(item==='water'?' L ':' kg ')+item

@@ -89,7 +89,7 @@ globalThis.innerWidth=1200
 globalThis.innerHeight=780
 globalThis.document={createElement:()=>new Node(),body:new Node(),addEventListener(){}}
 let pose,why,aim,ended=0
-const s={sandbox:true,o:{layout:{items:[]},buildings:[],sites:[],parts:40,components:6}}
+const s={sandbox:true,o:{layout:{items:[]},buildings:[{kind:'bench',id:'shop',starter:true,x:-9,z:18,yaw:0,storage:{}}],sites:[],parts:40,components:6}}
 const cam={ground:(x,y)=>({x:x/10,z:y/10}),mode:'overview',syncPointer(){},getPosition:()=>[0,0]}
 const modal={open:false},world={camera:new PerspectiveCamera(42,1,.01,1000),height}
 world.camera.position.y=80
@@ -131,7 +131,7 @@ bar.update()
 assert.equal(why,'')
 s.o.components=0
 key('e')
-assert.match(notices.at(-1),/frame/)
+assert.match(notices.at(-1),/frame/i)
 assert.equal(orders.length,0)
 s.o.components=6
 bar.tap(pointer(440,390,'touch'))
@@ -219,8 +219,20 @@ cam.mode='overview';cam.mouseLocked=false
 const build=(kind,id,x,z)=>({kind,id,x,z,yaw:0,storage:{}})
 s.o.layout.items=[build('miner','mine',44,24),build('plant','plant',77,24),build('belt','second',95,42)]
 s.o.flow={rev:1,next:1,links:[]}
+// This fixture exercises UI gestures, including tier switching, with
+// costs waived. Factory accounting has independent, paid route tests.
+s.o.layout.freeBuild=true
+let frame
+cam.setCenter=(...v)=>frame=v
 const lines=s.o.flow.links
 bar.route('belt','mine','plant')
+const [cx,cz,span]=frame
+for(const {x,z} of s.o.layout.items.slice(0,2)){
+ const px=600+(x-cx)*780/span,py=390+(z-cz)*780/span
+ assert(px>300&&px<1100&&py<560&&py>130,'the two machines clear the mission and construction strip')
+}
+assert.equal(world.routeAim.suggested,'plant')
+assert(world.routeAim.path.length>=2)
 assert.equal(lines.length,0)
 bar.tap(pointer(630,350))
 assert.equal(lines.length,0,'open ground drops a bend')
@@ -256,11 +268,48 @@ assert.equal(lines[0].to,'plant')
 assert.deepEqual(lines[0].points,[[55,37],[66,35]])
 bar.route('power')
 bar.tap(pointer(440,240))
+key(']')
+bar.tap(pointer(600,380))
+key('[')
+bar.tap(pointer(680,420))
 bar.tap(pointer(770,240))
 assert.equal(lines[1].mode,'power')
+assert.deepEqual(lines[1].points,[[60,38,1.595],[68,42]],'height applies per bend')
 bar.close()
 assert.equal(world.routeAim,null)
 s.story={chapter:2}
 bar.route('pipe','mine')
 assert(!bar.active,'no pipes before the chapter')
 console.log('Lines · live route preview, bends, split, tier, undo, pause, cut, reverse, cable and chapter gating passed')
+// Different copies keep their own recipes. The operator may still lay a
+// line for any other compatible part before changing either machine.
+{
+ const {routeUI}=await import('./route-ui.js')
+ const {itemName}=await import('./recipes.js')
+ const a={...build('assembly','one',35,24),recipe:'split'}
+ const b={...build('assembly','two',58,24),recipe:'drive'}
+ const l={...build('lab','three',79,24),study:'cryo'}
+ const store=build('warehouse','four',100,24)
+ const s={sandbox:true,o:{layout:{items:[a,b,l,store],freeBuild:true},buildings:[],flow:{links:[],next:1,rev:1}}}
+ let preview
+ const ui=routeUI({world:{},cam,state:()=>s,colony:{write(){}},project:(x,z)=>[x*12,z*12,.5],notify(){},feedback:p=>preview=p})
+ const hover=n=>ui.update(n.x*12,n.z*12,n)
+ ui.start('beltRun',a.id);hover(b)
+ assert.equal(preview.material,'Blank')
+ const count=preview.options.length,all=new Set()
+ for(let i=0;i<count;i++){
+  all.add(preview.material)
+  ui.command('rotate');hover(b)
+ }
+ assert.equal(preview.material,'Blank')
+ assert.deepEqual(all,new Set(preview.options.map(p=>itemName(p.item))))
+ ui.command('place')
+ assert.equal(s.o.flow.links.at(-1).item,'blanks')
+ ui.start('beltRun',store.id);hover(l)
+ assert(['Glass','Wire'].includes(preview.material))
+ l.study='mobility';hover(l)
+ assert(['Servo','Plate'].includes(preview.material))
+ ui.start('beltRun');hover(store)
+ assert(preview.note.length<100)
+}
+console.log('Line suggestions · two independent assembly recipes, lab demand and full R cycle passed')

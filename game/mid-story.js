@@ -8,6 +8,7 @@ import {exclusion,fresh,next,stages,trained} from './quarry.js'
 import {launchHold} from './industry.js'
 import {flightThreshold} from './night.js'
 import {links,powered} from './flow.js'
+import {availableStock} from './factory-cost.js'
 import {primary,byId} from './layout.js'
 import {regionCommand} from './region.js'
 
@@ -121,16 +122,16 @@ function power(s,n){
 }
 export function frame(s,cam){
  const o=s.o,q=o.quarry
- // Frames in a remote press still have to reach construction stock.
+ // Only unpowered stores still need a transfer to the workshop.
  const shop=primary(o,'bench')
- if(shop&&!o.components&&s.story?.chapter>=5){
+ if(shop&&!availableStock(o,'frames')&&s.story?.chapter>=5){
   const lane=links(o).find(l=>l.to===shop.id&&l.item==='frames'&&!l.paused)
   if(lane?.packets.length)return pace('frameIn','line'+lane.id,'Stock the workshop','Frame on its way to construction stock.','It’s ours when it reaches the shop.',.5)
   const press=o.layout.items.find(b=>b.kind==='press'&&b.storage.frames)
   if(press){
    if(lane?.from===press.id)return pace('takeFrame','line'+lane.id,'Stock the workshop',lane.why,'Check power and space at both ends.',0)
    return task('shipFrame','unit'+press.id,'Bring a frame to the workshop',
-    'Use a belt, walk it over or send ORBIT.','The construction crew takes frames from the workshop.','route.belt.'+press.id+'.'+shop.id)
+    'Use a belt, walk it over or send ORBIT.','Wire up the press or deliver into a connected store.','route.belt.'+press.id+'.'+shop.id)
   }
  }
  if(!o.machine&&(o.metal||o.casting))return local('press','bench','Press a lunar frame','Shape each 20 kg ingot into a structural frame.',
@@ -197,7 +198,7 @@ export function ingotsDelivered(o,lines=feedLines(o)){
 function madeHere(s,cam){
  const o=s.o,q=o.quarry,lines=feedLines(o),sent=ingotsDelivered(o,lines)
  const frames=o.built||0
- if(sent>=2&&frames>=2)return null
+ if(sent>=3&&frames>=3)return null
  const signal=relay(o)
  if(signal)return signal
  // The first handoff can be manual, by worker or already mechanised.
@@ -213,7 +214,7 @@ function madeHere(s,cam){
   if(!(frames||o.casting||o.components))return frame(s,cam)
   const shop=primary(o,'bench')
   if(q&&shop)return task('beltRoute','mill','Lay an alloy belt','Run a belt from West mill to the workshop.',
-   'Choose the workshop inlet. Let the belt carry the next two ingots.','route.belt.cut.'+shop.id)
+   'Choose the workshop inlet. Let the belt carry the next three ingots.','route.belt.cut.'+shop.id)
   return frame(s,cam)
  }
  if(q&&active.some(l=>l.from==='cut')&&!o.ingots&&!active.some(l=>l.packets.length)){
@@ -223,17 +224,28 @@ function madeHere(s,cam){
  const lane=active.find(l=>l.packets.length)||active[0]
  const dest=byId(o,lane.to),station=dest.starter?'bench':'unit'+dest.id
  const source=byId(o,lane.from),drill=primary(o,'drill')
- if(source?.kind==='smelter'&&drill&&sent<2&&!links(o).some(e=>e.to===source.id&&e.item==='soil'&&!e.paused))
+ if(source?.kind==='smelter'&&drill&&sent<3&&!links(o).some(e=>e.to===source.id&&e.item==='soil'&&!e.paused))
   return task('feedSmelter','unit'+drill.id,'Supply the smelter','Connect the regolith drill to the smelter.',
    'The smelter needs a steady flow of lunar soil.','route.belt.'+drill.id+'.'+source.id)
  if(!powered(o,lane.to))return task('wirePress',station,'Power the press','The belt needs a live receiver.',
   'Connect the inlet to the habitat grid or to a powered neighbour.','route.power.hub.'+lane.to)
- if(sent>=2)return pace('finishFrames',station,'Press two lunar frames',frames+' / 2 frames · '+(dest.starter?
+ // Use the first press cycle to set up the next line. Leave the inlet
+ // clear until the workshop has its frames, so a cutter cannot starve it.
+ if(sent&&dest.starter&&frames<3){
+  if(!o.printing&&o.parts<16)return local('replenish','bench','Replace the build kits',
+   'Keep the printer running while the press works. We need another production line.',
+   'The print head takes spare watts in daylight.','on:printing')
+  if(o.parts>=6&&!o.layout.items.some(b=>b.kind==='assembly'&&!b.off)){
+   const order=cellLine(s,cam)
+   if(order.id==='addsplit'||order.id==='setsplit')return order
+  }
+ }
+ if(sent>=3)return pace('finishFrames',station,'Press three lunar frames',frames+' / 3 frames · '+(dest.starter?
   o.fabricatorKW?'Press working':o.shadow?'Night reserve':o.metal||o.casting?'Press starting':'Waiting for metal':dest.why||'Press starting'),
-  'Both ingots arrived. The crew gets first call on power.',(2+frames)/4)
- const readout=Math.min(2,sent)+' / 2 ingots · '+Math.min(2,frames)+' / 2 frames'+(lane.why?' · '+lane.why:'')
- return pace('line'+Math.min(2,sent),'line'+lane.id,'Prove the frame line',readout,
-  'Follow the ingots. If they stop, check the source and the drive.',(Math.min(2,sent)+Math.min(2,frames))/4)
+  'Three ingots in. The crew gets first call on power.',(3+frames)/6)
+ const readout=Math.min(3,sent)+' / 3 ingots · '+Math.min(3,frames)+' / 3 frames'+(lane.why?' · '+lane.why:'')
+ return pace('line'+Math.min(3,sent),'line'+lane.id,'Prove the frame line',readout,
+  'Follow the ingots. If they stop, check the source and the drive.',(Math.min(3,sent)+Math.min(3,frames))/6)
 }
 
 export function unit(kind){
@@ -242,6 +254,97 @@ export function unit(kind){
   'One lunar frame and two kits '+(refinery?'to split ice into propellant.':'to build a pad wherever the ground is clear.'),
   refinery?'B for a refinery. Hydrogen burns. Oxygen lets it burn.':'B for a pad. Short hop to North Depot. We’ll try orbit later.',
   'add.'+kind)
+}
+// Route the next missing input. A player feeding it by hand, from a
+// different mine, or through a warehouse never has to adopt our layout.
+const station=b=>b.starter?'bench':'unit'+b.id
+function feed(o,source,dest,item){
+ const lanes=links(o).filter(l=>l.item===item&&l.to===dest.id)
+ if(lanes.some(l=>!l.paused))return
+ if(lanes.length)return task('restoreFeed','line'+lanes[0].id,'Restart the feed','The belt is on hold.',
+  'Unpause the line or use a different source.','edit.'+lanes[0].id+'.toggle')
+ const blanks=item==='blanks',lab=dest.kind==='lab'
+ return task('feed'+dest.id,station(source),lab?'Branch to the lab':blanks?'Feed the servo cell':'Supply the cutter',
+  lab?'Two blanks buy a new process. Split the output from the cutter.':blanks?'Belt the blanks from cutter to winder. Two blanks make one servo.':'Run a belt to the cutter. Each ingot makes two blanks.',
+  'Check the cargo before joining. R changes it to '+(blanks?'Blank.':'Ingot.'),'route.belt.'+source.id+'.'+dest.id)
+}
+function wire(o,b){
+ if(!powered(o,b.id))return task('restorePower',station(b),'Reconnect the line','This machine has no live power cable.',
+  'Power it from the habitat or a neighbour on the grid.','route.power.hub.'+b.id)
+}
+function setCell(b,recipe){
+ const split=recipe==='split'
+ return task('set'+recipe,station(b),split?'Cut blanks':'Wind servos',split?'Split each 20 kg ingot into two 10 kg blanks.':'The night shift needs a servo for the fuel cell.',
+  split?'Leave the cutter running for the next cell.':'Leave the first cell cutting blanks.','recipe.'+b.id+'.'+recipe)
+}
+export function cellLine(s,cam,research=false){
+ const o=s.o,units=o.layout?.items||[],cells=units.filter(b=>b.kind==='assembly')
+ // Follow working chains before spare machines, regardless of build order.
+ const belts=links(o).filter(l=>l.mode==='belt'&&!l.paused)
+ const receiving=new Set(belts.map(l=>l.to))
+ const choose=(list,score)=>list.reduce((best,b)=>!best||score(b)>score(best)?b:best,null)
+ const running=b=>(!b.off&&powered(o,b.id)?4:0)+(receiving.has(b.id)?1:0)
+ const lab=choose(units.filter(b=>b.kind==='lab'),b=>running(b)+(b.study?8:0))
+ const servo=choose(cells.filter(b=>b.recipe==='drive'),running)
+ const receiver=research?lab:servo
+ const supplying=new Set(belts.filter(l=>l.to===receiver?.id&&l.item==='blanks').map(l=>l.from))
+ const cutter=choose(cells.filter(b=>b.recipe==='split'),b=>running(b)+(supplying.has(b.id)?2:0))
+ const shop=units.find(b=>b.kind==='bench'&&b.starter)
+ if(research){
+  if(Object.values(o.factory?.research||{}).some(Boolean))return
+  if(!lab)return availableStock(o,'kits')<1?kits(o):task('addLab','bench','Open a research lab',
+   'Give the lab its own space near the cutter. Its first project takes two blanks.',
+   'We can use the slag or recover iron with hydrogen. Your call.','add.lab')
+  const outage=wire(o,lab)
+  if(outage)return outage
+  if(!lab.study)return task('chooseStudy',station(lab),'Study waste recovery',
+   'Two blanks unlock glass and ceramics. Or choose the hydrogen loop for iron.',
+   'The lab can take blanks by belt. Pick a project before delivery.','study.'+lab.id+'.salvage')
+ }
+ // Set the first cell to work before asking for the next. A paused
+ // machine of the right kind takes precedence over ordering a new one.
+ if(cutter?.off&&!(receiver?.storage?.blanks>=2))return setCell(cutter,'split')
+ // A different study can be selected at the lab. Its own card names
+ // the products to deliver. Never change the player's choice for them.
+ if(research&&!['salvage','alloy'].includes(lab.study))
+  return pace('project',station(lab),'Supply the lab',lab.why||'Deliver the listed goods to the lab.',
+   'Check the selected project on the lab card.',0)
+ const stocked=receiver?.storage?.blanks>=2
+ const missing=!cutter&&!stocked?'split':!receiver?'drive':''
+ if(missing){
+  const spare=cells.find(b=>b!==cutter&&b!==servo&&(b.off||!b.recipe))
+  if(spare)return setCell(spare,missing)
+  if(availableStock(o,'kits')<2)return kits(o)
+  return task('add'+missing,'bench',missing==='split'?'Make a cutter':'Make a servo winder',
+   missing==='split'?'Place an assembly cell near a source of ingots. We need blanks.':'Place a second assembly cell by the cutter. It will turn blanks into servos.',
+   'The cells can run different recipes side by side.','add.assembly')
+ }
+ for(const b of [receiver,!stocked&&cutter]){
+  if(!b)continue
+  const outage=wire(o,b)
+  if(outage)return outage
+  if(b.off&&b.kind==='assembly')return setCell(b,b.recipe)
+ }
+ if(!stocked&&cutter){
+  const source=units.find(b=>b.kind==='smelter'&&links(o).some(l=>l.from===b.id&&l.item==='metal'&&!l.paused))||shop
+  if(source&&!cutter.storage?.metal){
+   const metal=feed(o,source,cutter,'metal')
+   if(metal)return metal
+  }
+  const branch=feed(o,cutter,receiver,'blanks')
+  if(branch)return branch
+  const q=o.quarry
+  if(source===shop&&!o.metal&&!cutter.storage?.metal&&!cutter.storage?.blanks&&!o.ingots&&!links(o).some(l=>l.item==='metal'&&l.packets.length)){
+   if(!q||q.paused||!q.auto||q.recipe!=='smelt'||!q.bank&&!q.job&&!q.atMill&&!q.bed)return frame(s,cam)
+   if(!feedLines(o).some(l=>!l.paused))return task('beltRoute','mill','Restock the workshop','Belt metal from West mill to the workshop.',
+    'Choose the workshop inlet, then check the cutter.','route.belt.cut.'+shop.id)
+  }
+ }
+ const supply=power(s,3)
+ if(supply)return supply
+ return pace(research?'studyFeed':'windServo',station(receiver),research?'Supply the lab':'Finish a servo',
+  (receiver.storage?.blanks||0)+' / 2 blanks · '+(receiver.why||'Follow the belt from the cutter.'),
+  'Check the cutter and the ingot supply if the belt is empty.',(receiver.storage?.blanks||0)/2)
 }
 function kite(s,cam){
  const o=s.o
@@ -273,15 +376,24 @@ function kite(s,cam){
   return task('quickCharge',courier.name,'Dispatch at 80%','Shorten the recharge stop for the next ingot. The pad needs a second frame.',
    'It still checks the return range before leaving.',s=>tune(s.o,courier.id,'threshold',80)?'Depart when 80% charged':'Check the worker at the rack.')
  if(!o.refinery||!o.pad){
-  if(!o.components)return frame(s,cam)
-  if(o.parts<2)return kits(o)
+  if(!availableStock(o,'frames'))return frame(s,cam)
+  if(availableStock(o,'kits')<2)return kits(o)
   return unit(!o.refinery?'refinery':'pad')
  }
+ // Put the fuel run to work. A second line builds the actuator for the
+ // night shift. Early launches stay valid, Night Watch checks actual stock.
+ if(!o.factory?.made?.drives&&!availableStock(o,'drives'))return cellLine(s,cam)
  const hold=launchHold(o),stock=o.depot?.stock||{},cargo=['spares','feed','stores'].find(k=>stock[k])
  if(!hold&&available(o)&&cargo)return task('ignite','port','Launch Kite','Trade one pallet at North Depot for '+({spares:'four kits',feed:'two ingots',stores:'two reserve packs'})[cargo]+'.',
   'We built this from the ground up. Quite literally.','flight.'+cargo)
  if(o.refinery&&!o.refineryKW&&o.raw&&o.fuel<flightThreshold(o)){const supply=power(s,3);if(supply)return supply}
  const goal=flightThreshold(o)
+ // Offer the lab during the long fill, but never delay an available launch.
+ // Night Watch will check the paid project, including an early discovery.
+ if(o.fuel<goal){
+  const project=cellLine(s,cam,true)
+  if(project&&(!['pace','add.solar'].includes(project.cmd)||project.id==='studyFeed'))return project
+ }
  return pace('fuel','yard','Track the fuel run',f(o.fuel)+' / '+goal+' kg · '+(!o.raw?'Incoming field ice':o.shadow?'Grid on night reserve':!available(o)?'Packing cargo':'Refining propellant'),
   'The crawler fills the tank between runs. Follow it from above.',(o.fuel+Math.min(1.2,available(o)?1.2:o.crate))/(goal+1.2))
 }

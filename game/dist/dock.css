@@ -224,3 +224,11 @@ body:has(#modal[open]:not(:modal):is(.desk,.field-guide)) :is(#guideview,#views,
 
 #modal.desk.summary[open]:not(:modal) #panel{padding-top:var(--pad)}
 #modal.desk.summary #panel>.row{flex-wrap:wrap;gap:7px}
+#modal.desk .prod-row{display:grid;grid-template-columns:1.5fr repeat(3,1fr);align-items:center;text-align:right;gap:3px;padding:8px 5px;width:100%;border:0;border-bottom:1px solid #c3d6ef18;background:transparent;border-radius:0;font-size:13px;font-variant-numeric:tabular-nums;color:#c6d8e4}
+#modal.desk button.prod-row:hover,#modal.desk .prod-row[aria-pressed=true]{background:#67d4ee1f}
+#modal.desk .prod-row>:first-child{text-align:left;color:#fff}
+#modal.desk .prod-row>:nth-child(2){color:#69ddcb}
+#modal.desk .prod-row .draw{color:#ffbd66}
+.prod-tip button{width:100%;text-align:left;color:#ffbf63}
+.prod-trace{margin:10px 0;padding:12px;font-size:13px;line-height:1.45;border-left:2px solid #77d3ec;background:#77d3ec0a}
+#modal.desk .prod-trace button{display:inline-block;font:inherit;font-weight:600;min-height:25px;padding:3px 7px;border:1px solid #73bfdb55;color:#9de3fa;background:#73bfdb0c;border-radius:5px;margin:3px 0}

@@ -1,12 +1,24 @@
 # Selene • From Ice to Orbit
 
-A single-player lunar colony game. Release 2.5.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 2.6.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
 From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css, dist/interact.css, dist/story.css, dist/mouse.css, dist/edge-keys.css and dist/build-bar.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
 
-## Belts, pipes and power · 2.5
+## Recipes and research · 2.6
+
+Try **Build → Works**. Put a drill on a deposit, belt soil to a smelter and send ingots to a cell set to **Cut blanks**. Place a second cell on **Wind servos**. Run a branch from the first cell to a research lab and select a project. Spend two physical blanks to recover slag or unlock hydrogen reduction. Neither choice closes the other.
+
+- **Colony → Production** shows rates and stock. Pick an item to trace it back to its ingredients. Follow the amber warning to the machine. Check both outlets if a smelter stops.
+- **Map** shows eight distant seams. Survey one by relay or take a sample in person. Shared pockets run down even if you move the drill.
+- **Lines** lift over obstacles. Use **]** and **[** to adjust a bend by 1.5 m. The first twelve player-laid connections use starter reels. After those, use a blank per belt, a plate per pipe and a wire per cable. Mk II takes a servo. Mk III adds two wire and a control.
+- **Cryogenics** opens tank sections and gas blending. Pipe propellant into a 72 kg tank. Order controls and seals on Tern or make your own. A finished rocket can ride a belt to a pad for a static fire.
+- **2.5 saves** open as free-play copies. Original slots stay available. Stocks remain local. Slag stays at West mill. Each assembly cell inherits its old order. Existing lines receive clearance without charging for a retrofit.
+
+Run `npm run tree` for an audited one-rocket-per-ten-minutes production plan. See [PROCESS.md](PROCESS.md) for the engineering, recipes, throughput assumptions, tests and limits.
+
+## Belts, pipes and power
 
 **Try a production line.** Choose Open colony, press **V** for Overview if needed, then **B** and **F** for free construction. Place a harvester, a conveyor and a warehouse several machine lengths apart. Each needs power. Choose **Lines → Cable**, pick Hab 01, then each unwired machine. Choose **Lines → Belt**, click the harvester then the conveyor, press **U** to clear the pinned start and connect the conveyor to the warehouse. Pick ice with **R** if several goods match. Close Build with **B** and walk alongside the loads.
 
@@ -15,7 +27,7 @@ From the game directory, serve dist/ over HTTP with a WebGL 2 browser and Decomp
 - Each inlet can receive several lines. An outlet rotates through available branches. Compatible ports within 2.25 m pair automatically. An inlet beside a passing belt can tap its source within 3.5 m. Inspect the line for occupancy, goods, tier and deliveries. Both machines report a break. The wait percentage samples time since installation or conversion.
 - Walk up to a full output to carry a parcel. At a matching inlet put it down. To delegate, choose an ORBIT pickup on the source, then send the worker from the destination card. A rejected load stays with the worker. Machines must be empty for recycling.
 - The starter plant keeps its life-support feed. Its editable cables and spare ports let it participate in production. Grid connections need a continuous path to the Hab bus. Adjacent live equipment, placed utilities and campaign starter services can supply a cable automatically. Check the numbered lines on a machine card.
-- Chapter 3 asks for a personal return and repeated automated trips. Chapter 4 asks for repeated metal receipts and two frames. Deliver frames to the original workshop to spend them. Use **E** or the highlighted action at a gold marker, including the water hose.
+- Chapter 3 asks for a personal return and repeated automated trips. Chapter 4 asks for three ingot deliveries and three frames. Power the store or the completed output to spend those parts. Use **E** or the highlighted action at a gold marker, including the water hose.
 
 ## Construction
 
@@ -27,7 +39,7 @@ From the game directory, serve dist/ over HTTP with a WebGL 2 browser and Decomp
 
 **Limits.** The tutorial machinery and original services stay in place. You can make additional copies of the starter machine types. The quarry, vehicle pool, regional beacons and lander remain site-specific. Extra pads share one Kite and extra annexes do not add crew missions. Fuel-cell policy, grid reserves and South Works recipe selection still apply across units. Construction spends the central workshop stock. District equipment runs on its local ledger. See ROADMAP.md for routing and simulation limits. The clock runs during the brief visual assembly and production can start immediately.
 
-**Saves.** Occupied 2.4 and earlier shifts open as free-play copies. Shift records retain access to the original slots. The copy gets visible service lines, preserves building coordinates and reports the conversion. New saves use a separate v6 namespace. Earlier notes below describe their own releases where controls differ.
+**Saves.** Occupied 2.5 and earlier shifts open as free-play copies. Shift records retain access to the original slots. The copy gets visible service lines, preserves building coordinates and reports the conversion. New saves use a separate v6 namespace. Earlier notes below describe their own releases where controls differ.
 
 ## Boots controls · 2.3.1
 
@@ -65,7 +77,7 @@ Mouse capture lives in mouse.js. The HUD shortcuts in edge-keys.js invoke the li
 | --- | --- |
 | Build | Modules (B), Reclaim, Earthworks (Z), Quarry (Q), Workshop |
 | Map | Districts (M), Fleet (O), Motor pool (J), Expedition |
-| Colony | Grid (G), Lines (N), Dispatch (T), Economy (U), Resupply (9), Night watch (Y) |
+| Colony | Grid (G), Production, Lines (N), Dispatch (T), Economy (U), Resupply (9), Night watch (Y) |
 | Missions | Log (L), Sorties, Saves, Guide, 3D Inventory (K, full screen) |
 
 The shift runs through all four docks, placement and the gallery. Orders are checked again on confirmation. Controls can change when a job finishes or a cutoff passes. For playability you can issue remote orders from Overview, while local deliveries and hands-on service still check distance. Picking uses simplified volumes and routed line segments. In dense areas zoom in or select the name.

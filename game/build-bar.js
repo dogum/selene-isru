@@ -1,6 +1,10 @@
 import {Box3,Raycaster,Vector2,Vector3} from 'three'
 import {catalogue,available,allBuildings,inspect,suggestSite} from './layout.js'
 import {routeUI,lines,lineOpen,lineTool,portPlates} from './route-ui.js'
+import {nodes} from './flow.js'
+import {billText} from './recipes.js'
+import {buildingPrice,buildingBill,linePrice,availableStock} from './factory-cost.js'
+import {oreHint} from './geology.js'
 import {icon} from './icons.js'
 
 const groups={
@@ -8,8 +12,8 @@ const groups={
  Lines:Object.keys(lines),
  Life:['water','plant','annex','thermal'],
  Mining:['miner','well','drill','relay'],
- Works:['bench','smelter','press','refinery','assembly'],
- Logistics:['belt','pipe','warehouse','rack','tank','pad'],
+ Works:['bench','smelter','press','refinery','assembly','lab'],
+ Logistics:['belt','pipe','warehouse','rack','tank','fuelTank','pad'],
  Field:['fieldSolar','fieldDrill','fieldPlant','fieldTank']
 }
 const grouped=new Set(Object.values(groups).flat())
@@ -84,7 +88,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
    '<div id="build-items"></div>'+
    '<div id="build-tools">'+button('place','Place','E')+button('grade','Send grader','J')+
     button('rotate','Rotate','R')+button('snap','','X')+button('suggest','Suggest','Y')+
-    button('copy','Copy','Q')+button('remove','Remove','Del')+button('undo','Undo','U')+
+    button('lower','Lower','[')+button('raise','Raise',']')+button('copy','Copy','Q')+button('remove','Remove','Del')+button('undo','Undo','U')+
     '<span id="build-help"></span></div>'+
   '</div>'
  document.body.append(root)
@@ -96,10 +100,16 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
  const caster=new Raycaster(),ndc=new Vector2(),v=new Vector3(),bounds=new Box3()
  const plates=portPlates($('#build-ports'),project)
  const routing=routeUI({world,cam,state,colony,project,notify,audio,feedback({
-  mark,note,desc,error,action,existing,from,options,tier,mode,material,back
+  mark,note,desc,error,action,existing,from,options,tier,mode,material,back,lift
  }){
   text(line,desc)
-  text(stock,mode==='power'?'Cable':(existing?'Line':'New')+' · Tier '+(existing?.tier||tier))
+  const upgrade=existing&&mode!=='power'&&existing.tier<3
+  const fee=linePrice(state().o,mode,upgrade?existing.tier+1:tier,existing?.tier)
+  text(stock,existing?(upgrade?'Upgrade · '+fee:'Installed'):fee)
+  show(buttons.lower,!existing&&!!lift)
+  show(buttons.raise,!existing)
+  buttonLabel('raise',lift?'↑ +'+lift+' m':'↑ Auto')
+  buttons.raise.title='Raise the next bend or span by 1.5 m. Crossings rise automatically.'
   label(mark,note,!!error)
   buttons.place.classList.toggle('blocked',!!error)
   buttonLabel('place',action)
@@ -136,12 +146,13 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   sections=Object.keys(groupMap).filter(g=>groupMap[g].some(k=>allowed.includes(k)))
   if(!sections.includes(section))section=sections[0]
   choices=(groupMap[section]||[]).filter(k=>allowed.includes(k))
-  const key=[...allowed,section,kind,free(),!!(s.sandbox||s.o.free)].join('|')
+  const prices=choices.map(k=>lines[k]?lines[k].hint:buildingPrice(s,k))
+  const key=[...allowed,section,kind,free(),!!(s.sandbox||s.o.free),...prices].join('|')
   if(key===signature)return
   signature=key
   tabs.innerHTML=sections.map(g=>'<button data-section="'+g+'" aria-pressed="'+(section===g)+'">'+g+'</button>').join('')
   items.innerHTML=choices.map((k,i)=>{
-   const a=lines[k]||catalogue[k],cost=lines[k]?a.hint:free()?'Free':price(a)
+   const a=lines[k]||catalogue[k],cost=prices[i]
    return '<button data-kind="'+k+'" aria-pressed="'+(kind===k)+'" title="'+a.hint+'">'+
     '<kbd>'+(i+1)+'</kbd>'+icon(a.icon||'build')+'<span>'+a.name+'<small>'+cost+'</small></span></button>'
   }).join('')
@@ -149,6 +160,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   buttons.free.setAttribute('aria-pressed',free())
   buttonLabel('free',free()?'Free build on':'Free build off')
   show(buttons.free,s.sandbox||s.o.free)
+  for(const k of ['lower','raise'])show(buttons[k],!!lines[kind])
   for(const k of ['copy','remove','undo'])show(buttons[k],!lines[kind])
   buttonLabel('remove','Remove')
   buttonLabel('rotate','Rotate')
@@ -328,7 +340,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   if(action==='undo')return undo()
   if(action==='free'){order('free');update();return}
   if(action==='place')return send()
-  if(lines[kind]&&['rotate','snap','remove'].includes(action))return lineCommand(action)
+  if(lines[kind]&&['rotate','snap','remove','lower','raise'].includes(action))return lineCommand(action)
   if(action==='grade'){
    const p=kind&&!tool(kind)&&site()
    if(p&&check(p).rough&&!order('grade',p))pinned=p
@@ -382,11 +394,11 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
  function drawRow(s){
   const sites=rowSites(),a=catalogue[kind]
   let yes='',no='',n=0,firstError='',blocked=''
+  const bill=Object.entries(buildingBill(s,kind)).map(([k,q])=>[k,q,availableStock(s.o,k)])
   for(const p of sites){
    let error=check(p).error
    if(!free()&&!error){
-    if(a.cost*(n+1)>s.o.parts)error='Out of kits'
-    if(a.frames*(n+1)>s.o.components)error='Out of frames'
+    for(const [k,q,have] of bill)if(q*(n+1)>have+1e-8)error='Need '+billText({[k]:q*(n+1)-have})
    }
    if(p===sites[0])firstError=error
    const d=trace(p,a)
@@ -469,10 +481,10 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
    return true
   }
   if(k==='enter'&&e.target?.matches?.('#build-kit button:focus-visible')){e.target.click();e.preventDefault();return true}
-  let action=hotkeys[k]
+  let action=lines[kind]&&k==='['?'lower':lines[kind]&&k===']'?'raise':hotkeys[k]
   if(action==='grade'&&!checkableGrade()||action==='free'&&buttons.free.hidden)action=null
   if(k==='b')action='done'
-  let n='123456'.indexOf(k)
+  let n='123456789'.indexOf(k)
   const cycle=k===','||k==='.'
   if(!action&&n<0&&!cycle)return false
   e.preventDefault()
@@ -509,7 +521,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   const s=state(),o=s.o
   if(kind&&!tool(kind)&&!lineOpen(s,kind)&&!available(s,kind)){choose('');return}
   library()
-  text(stock,count(o.parts,'kit')+(s.sandbox||o.free||o.components||available(s,'press')?'  ·  '+count(o.components||0,'frame'):''))
+  text(stock,count(availableStock(o,'kits'),'kit')+(s.sandbox||o.free||o.components||available(s,'press')?'  ·  '+count(availableStock(o,'frames'),'frame'):''))
   const tip=!kind?', / .   Change group':over()?tool(kind)?'Click a building':'Shift + drag a row':cam.mouseLocked?'Looking · Tab to point':'Pointing · Tab to look'
   text(help,tip)
   buttonLabel('view',over()?'Boots':'Overview')
@@ -517,7 +529,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   if(lines[kind]){
    show(buttons.grade,false)
    const [x,y]=cursor||[innerWidth/2,innerHeight/2]
-   routing.update(x,y,point(x,y))
+   routing.update(x,y,point(x,y),!cursor)
    plates(null,world.routeAim)
    return
   }
@@ -543,7 +555,8 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
    label(b,b?held?reason:action+' · '+catalogue[b.kind].name:'',kind==='remove'||!!held)
    if(kind==='remove'&&b?.paid&&!held){
     const [kits,frames]=b.paid
-    text(line,'Remove '+catalogue[b.kind].name+' · '+(kits||frames?'Refund '+price({cost:kits,frames}):'Built free')+' · U to undo')
+    const refund=b.bill?billText(b.bill):kits||frames?price({cost:kits,frames}):''
+    text(line,'Remove '+catalogue[b.kind].name+' · '+(refund?'Refund '+refund:'Built free')+' · U to undo')
    }else text(line,action+' · Point at a building'+(kind==='remove'?' to recover the full cost. U to undo.':' to match its type and rotation.'))
    return
   }
@@ -560,15 +573,33 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
    return
   }
   placed=null
+  const ore=p&&['miner','drill'].includes(kind)?oreHint(o,p):''
+  const survey=ore?' · '+ore:''
+  text(stock,buildingPrice(s,kind))
   const coords=over()&&p&&innerWidth>820?p.x+' / '+p.z+' m · ':''
-  const info=a.name+' · '+(p?(Math.round(yaw*180/Math.PI)%360)+'° · ':'')+coords+(error||a.hint)
+  const info=a.name+' · '+(p?(Math.round(yaw*180/Math.PI)%360)+'° · ':'')+coords+(error||a.hint)+survey
   buttons.place.classList.toggle('blocked',!!error)
   show(buttons.grade,!!rough)
   text(line,info)
   preview(p,error)
-  label(p,error||'✓ Fits · '+a.name,!!error)
+  label(p,error||'✓ Fits · '+a.name+survey,!!error)
  }
- function route(mode,from,to){open(lineTool(mode),{from,to})}
+ function route(mode,from,to){
+  open(lineTool(mode),{from,to})
+  if(!active()||!from||!to)return
+  const list=nodes(state().o),a=list.find(n=>n.id===from),b=list.find(n=>n.id===to)
+  if(!a||!b)return
+  // Fit both sockets in the clear rectangle between the objective, HUD
+  // and the actual top of the strip. The survey camera uses vertical span.
+  const h=innerHeight,w=innerWidth
+  const left=Math.min(325,w*.26),right=w-Math.min(100,w*.11)
+  const top=Math.min(140,h*.23),bottom=Math.max(top+50,barTop-55)
+  const span=Math.max(33,(Math.abs(a.x-b.x)+17)*h/(right-left),(Math.abs(a.z-b.z)+15)*h/(bottom-top))
+  const x=(a.x+b.x)/2-(left+right-w)*span/(2*h)
+  const z=(a.z+b.z)/2-(top+bottom-h)*span/(2*h)
+  cam.setCenter?.(x,z,span)
+  update()
+ }
  const bar={open,route,close,clear:close,key,update,down,move,up,tap,cancel,
   get active(){return active()},get placing(){return active()&&!!kind}}
  world.buildInput=bar

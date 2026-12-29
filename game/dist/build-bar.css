@@ -100,3 +100,12 @@ body.clean #build-kit,#build-kit [hidden],#build-kit[hidden]{display:none!import
 #build-ports .pipe{color:#98ddff}
 #build-ports .hot{background:#163641;box-shadow:0 0 0 2px #09101cee,0 0 13px 2px #41f8ff70}
 #build-ports .power.hot{background:#41280b;box-shadow:0 0 0 2px #09101cee,0 0 13px 2px #ffbc4270}
+
+#build-ports .hot.goal {
+ color:#ffcf78;background:#281f12;border-color:#ffbf58;
+ box-shadow:0 0 0 2px #0a1019,0 0 13px #f9b14561;
+ font-size:11px;padding:5px 7px;z-index:1
+}
+#build-kit button[data-tool=raise], #build-kit button[data-tool=lower] {
+ color:var(--ice);border:1px solid #8ae0f94a;background:#70d4f010
+}

@@ -241,6 +241,8 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
   const active=enabled(),live=active&&!colony.motorActive&&outside()
   if(selected&&(!live||inMode!==cam.mode||modal.open))close()
   if(!active){
+   if(s.story&&!colony.atTitle&&(world.buildInput?.active||colony.placing)&&!colony.film()&&!activeSortie(s))
+    story.building(s,now)
    hint.hidden=incident.hidden=true
    return null
   }

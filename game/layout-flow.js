@@ -1,3 +1,5 @@
+import {queueRecipe,study,meter,tickMeter} from './factory.js'
+import {ore,extract} from './geology.js'
 import {powered,attached,roomFor} from './flow.js'
 import {online} from './circuits.js'
 const cache=new WeakMap()
@@ -24,6 +26,7 @@ export function refine(o,dt,take,enabled){
  const rate=9/(50*60),fed=o.authority?.yard
  let want=0
  for(const b of units){
+  if(b.recipe==='blend'){b.want=0;continue}
   const reason=b.off||!o.crack?'Off':!powered(o,b.id)?'No power':!roomFor(o,b.id,'propellant')?'Full':!b.storage.ice?'Needs ice':o.cell?.kw?'Fuel cell active':!enabled&&!fed?'Grid reserve':''
   b.want=reason?0:Math.min(12,Math.min(roomFor(o,b.id,'propellant'),b.storage.ice)/(dt*rate))
   want+=b.want
@@ -34,7 +37,7 @@ export function refine(o,dt,take,enabled){
  for(const b of units)if(b.want){
   const kw=share*b.want,ice=Math.min(b.storage.ice,dt*rate*kw)
   b.storage.ice-=ice;b.storage.propellant=(b.storage.propellant||0)+ice
-  b.made=(b.made||0)+ice;o.refined+=ice
+  b.made=(b.made||0)+ice;o.refined+=ice;meter(o,{ice},{propellant:ice})
   if(!fed)o.refineryKW+=kw
   status(b,kw/12,kw,fed?'Ridge reserve':'No power')
  }
@@ -82,39 +85,38 @@ export function workshops(s,dt,take,enabled){
  for(const b of l.items){
   if(b.starter||b.field!=null)continue
   const a=b.storage
+  if(b.proof>0){
+   b.proof=Math.max(0,b.proof-dt)
+   if(!b.proof){
+    const f=o.factory
+    f.installed.flightTest=(f.installed.flightTest||0)+1
+    f.notice='Cutoff · five seconds at full thrust. Pad clear.'
+    o.records.unshift({t:o.t,title:'Ground test '+f.installed.flightTest,body:f.notice})
+   }
+  }
   if(!powered(o,b.id)){status(b,0,0,'No power');continue}
   switch(b.kind){
-   case 'miner':
-    run(b,5.5,4,block||roomFor(o,b.id,'ice')<.045-1e-8&&'Full',()=>a.ice=(a.ice||0)+.045)
+   case 'miner':case 'drill':{
+    const deposit=ore(o,b),ice=b.kind==='miner',item=ice?'ice':'soil',kg=ice?.045:40
+    run(b,ice?5.5:6,(ice?4:6)/deposit.speed,block||deposit.why||roomFor(o,b.id,item)<kg-1e-8&&'Full',()=>{
+     if(!extract(o,b,kg))return false
+     a[item]=(a[item]||0)+kg;meter(o,{},{[item]:kg})
+    })
     break
+   }
    case 'belt':case 'pipe':{
     const fed=Object.values(a).some(q=>q>0)
     const going=attached(o,b.id).some(e=>e.from===b.id&&e.mode!=='power'&&!e.paused)
     status(b,!b.off&&fed&&going?1:0,0,b.off?'Off':!fed?'Needs input':!going?'No outlet':'Full')
     break
    }
-   case 'plant':
-    run(b,10.5,2.4,block||roomFor(o,b.id,'oxygen')<.04-1e-8&&'Full'||!(a.ice>=.045)&&'Needs ice',()=>{
-     a.ice-=.045;a.oxygen=(a.oxygen||0)+.04;b.vented=(b.vented||0)+.005
-    })
-    break
-   case 'bench':run(b,7,83,block||a.kits>=20&&'Full',()=>{a.kits=(a.kits||0)+1;o.fabricated++});break
-   case 'drill':run(b,6,6,block||a.soil>1560&&'Full',()=>a.soil=(a.soil||0)+40);break
-   case 'smelter':run(b,10,24,block||a.metal>=8&&'Full'||!(a.soil>=80)&&'Needs soil',()=>{a.soil-=80;o.slag+=60;a.metal=(a.metal||0)+1});break
-   case 'press':run(b,8,30,block||a.frames>=6&&'Full'||!a.metal&&'Needs metal',()=>{a.metal--;a.frames=(a.frames||0)+1;o.built++});break
-   case 'assembly':{
-    const drive=line.product==='drive',cut=line.product==='split'||!(a.blanks>=(drive?2:1))
-    const hold=!line.run?'Off':cut?a.blanks>=11?'Full':!a.metal&&'Needs metal':drive?a.drives>=8&&'Full':a.kits>=19&&'Full'
-    run(b,cut?5:drive?8:4,cut?12:drive?25:16,block||hold,()=>{
-     if(cut){a.metal--;a.blanks=(a.blanks||0)+2;line.cut++}
-     else if(drive){a.blanks-=2;a.drives=(a.drives||0)+1;line.assembled++}
-     else{a.blanks--;a.kits=(a.kits||0)+2;line.kits+=2}
-     if(!line.repeat&&(!cut||line.product==='split'))line.run=false
-    })
-    break
-   }
+   case 'plant':case 'smelter':case 'press':case 'assembly':queueRecipe(o,b,run,block);break
+   case 'refinery':if(b.recipe==='blend')queueRecipe(o,b,run,block||!o.crack&&'Off'||o.cell?.kw&&'Fuel cell active');break
+   case 'lab':study(o,b);break
+   case 'fuelTank':status(b,0,0,roomFor(o,b.id,'propellant')?'Storage':'Full');break
+   case 'bench':run(b,7,83,block||a.kits>=20&&'Full',()=>{a.kits=(a.kits||0)+1;o.fabricated++;meter(o,{},{kits:1})});break
    case 'tank':case 'thermal':
-    run(b,b.kind==='tank'?1.5:0,4,block||b.kind==='tank'&&line.mode==='off'&&'Off'||b.kind==='thermal'&&!(o.refineryKW||o.fabricatorKW)&&'Needs waste heat'||!(a.ice>=.045)&&'Needs ice'||a.water>5.955&&'Full',()=>{a.ice-=.045;a.water=(a.water||0)+.045})
+    run(b,b.kind==='tank'?1.5:0,4,block||b.kind==='tank'&&line.mode==='off'&&'Off'||b.kind==='thermal'&&!(o.refineryKW||o.fabricatorKW)&&'Needs waste heat'||!(a.ice>=.045)&&'Needs ice'||a.water>5.955&&'Full',()=>{a.ice-=.045;a.water=(a.water||0)+.045;meter(o,{ice:.045},{water:.045})})
     break
    case 'pad':status(b,Number(o.flight?.origin?.id===b.id),0,l.launch===b.id?'Departure pad':'Standby');break
    case 'warehouse':case 'rack':status(b,Number(roomFor(o,b.id,'ice')>0),0,'Full');break
@@ -128,6 +130,7 @@ export function workshops(s,dt,take,enabled){
   status(b,r,r*kw,'No power')
   if(b.kind==='assembly'){line.motor+=b.kw;line.kw+=b.kw;line.energy+=b.kw*dt/60}
   b.progress=(b.progress||0)+dt*r/period
-  if(b.progress>=1){b.progress--;emit();b.made=(b.made||0)+1}
+  if(b.progress>=1){b.progress--;if(emit()!==false)b.made=(b.made||0)+1}
  }
+ tickMeter(o,dt)
 }

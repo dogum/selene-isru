@@ -1,3 +1,4 @@
+import {fitNetwork} from './elevation.js'
 import {helm,wheel,retrace} from './helm.js'
 // GR-01 production control. A signed mm at a 1 m² vertex is one bank litre.
 // Soil is accounted for in place, in a distributed spoil bank or in the EVA bag.
@@ -271,7 +272,7 @@ function complete(o,c,j,record){
  if(type==='road'){
   const road={track,via,radius,custom,type}
   c.roads=c.roads.filter(r=>JSON.stringify(r.track)!==JSON.stringify(track))
-  c.roads.push(road);c.route=track
+  c.roads.push(road);c.route=track;fitNetwork(o)
  }
  if(type==='level')c.cert.push({x,z})
  if(type==='pad'){

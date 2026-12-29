@@ -162,8 +162,8 @@ function delivery(...items){
 // Each UT delivery must carry its own mass and close a single reservation.
 // A held loader and interrupted return preserve custody. A repeat order may
 // only resume the old kit route if an actual pallet is available.
-for(const id of ['spares','stores']){
- const s=delivery(id),o=s.o,v=o.motors.units.utility,g=goods[id],start=o[g.key]
+for(const id of ['spares','stores','electronics','seals']){
+ const s=delivery(id),o=s.o,v=o.motors.units.utility,g=goods[id],start=o[g.key]??=0
  motorOrder(o,'utility','repeat')
  assert.equal(sendPod(o,home,1,'utility'),'')
  motorOrder(o,'utility','loader')

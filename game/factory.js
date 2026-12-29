@@ -1,0 +1,197 @@
+import {recipes,studies,product,eligible,itemName,billText,qty,names,deliveries} from './recipes.js'
+import {roomFor,powered,nodes,attached} from './flow.js'
+
+const plus=(dest,bill)=>{for(const [k,q] of Object.entries(bill))dest[k]=(dest[k]||0)+q}
+export function meter(o,input,output){
+ if(!o.factory)return
+ plus(o.factory.made,output)
+ plus(o.factory.used,input)
+}
+export function tickMeter(o,dt){
+ const f=o.factory
+ if(!f)return
+ f.time+=dt
+ const l=f.samples
+ if(!l.length||f.time-l.at(-1).t>=1){
+  l.push({t:f.time,m:{...f.made},u:{...f.used}})
+  while(l.length>1&&f.time-l[1].t>=60)l.shift()
+ }
+}
+function shortage(a,bill){
+ return Object.keys(bill).find(k=>(a[k]||0)+1e-9<bill[k])
+}
+function spend(a,bill){
+ for(const [k,q] of Object.entries(bill))a[k]=Math.max(0,a[k]-q)
+}
+function process(b){
+ let id=product(b)
+ if(id==='autoDrive')id=b.storage.blanks>=2?'drive':'split'
+ if(id==='autoKits')id=b.storage.blanks>=1?'kits':'split'
+ return recipes[id]
+}
+export function queueRecipe(o,b,run,block){
+ const r=process(b),a=b.storage
+ if(!r)return
+ const short=shortage(a,r.inputs),full=Object.entries(r.outputs).find(([k,q])=>roomFor(o,b.id,k)+1e-9<q)
+ b.limiting=full?.[0]||short||''
+ run(b,r.kw,r.time,block||full&&'Full'||short&&'Needs '+short,()=>{
+  if(shortage(a,r.inputs))return false
+  const f=o.factory
+  for(const k of ['electronics','seals','rocket'])if(r!==recipes.strip&&r.outputs[k]&&!f.made[k]){
+   const title=k==='rocket'?'Flight article ready':'Made here · '+itemName(k)
+   const body=k==='rocket'?'Belt it to a pad for a ground test.':f.imported[k]?'That part came down on Tern last time. We’re making our own now.':'One less item on the Earth manifest.'
+   f.notice=title+' · '+body;o.records?.unshift({t:o.t,title,body})
+  }
+  spend(a,r.inputs);plus(a,r.outputs);meter(o,r.inputs,r.outputs)
+  if(r.outputs.frames)o.built++
+  if(r.outputs.propellant)o.refined+=r.outputs.propellant
+  if(o.line){
+   const l=o.line
+   l.cut+=r.outputs.blanks?1:0;l.assembled+=r.outputs.drives||0;l.kits+=r.outputs.kits||0
+  }
+ })
+}
+const canStudy=(o,t)=>Object.hasOwn(studies,t)&&!o.factory.research[t]&&studies[t].requires?.every(k=>o.factory.research[k])!==false
+export function study(o,b){
+ const f=o.factory,t=b.study,r=studies[t]
+ b.rate=b.kw=0;b.state='idle';b.why='Choose a project'
+ if(!r)return ''
+ if(!canStudy(o,t)){delete b.study;return ''}
+ const missing=shortage(b.storage,r.need)
+ if(missing){b.state='waiting';b.why='Needs '+missing;return ''}
+ if(!powered(o,b.id)){b.state='waiting';b.why='No power';return ''}
+ spend(b.storage,r.need);meter(o,r.need,{})
+ f.research[t]=true
+ f.notice=r.name+' ready · '+r.why
+ o.records?.unshift({t:o.t,title:r.name,body:r.why})
+ delete b.study;b.why=r.name+' ready';b.lastStudy=t
+ return r.name+' unlocked · '+r.why
+}
+export function factoryAction(s,str){
+ const [cmd,id,t]=str.split('.'),o=s.o,f=o.factory,b=o.layout.items.find(v=>v.id===id)
+ if(cmd==='partsOnly'){f.strict=!f.strict;return f.strict?'Use local parts only':'Use kits if short of parts'}
+ if(!b||b.starter)return 'Check the machine'
+ const r=recipes[t]
+ if(cmd==='recipe'&&Object.hasOwn(recipes,t)&&r.kind===b.kind&&eligible(o,r)){
+  if(b.recipe!==t){b.progress=0;b.stalls={};b.samples=0}
+  b.recipe=t;b.off=false
+  if(b.kind==='refinery')o.crack=true
+  return r.title+' · '+billText(r.inputs)
+ }
+ if(cmd==='study'&&b.kind==='lab'&&canStudy(o,t)){
+  b.study=t
+  return study(o,b)||studies[t].name+' · deliver '+billText(studies[t].need)
+ }
+ if(cmd==='qualify'&&Object.hasOwn(deliveries,t)&&(t==='expedition'?b.kind==='assembly':b.kind==='pad')&&powered(o,id)){
+  const bill=deliveries[t]
+  if(t==='expedition'&&f.installed.expedition)return 'Crawler 02 already upgraded'
+  if(shortage(b.storage,bill))return 'Deliver '+billText(bill)+' here'
+  if(b.proof>0||b.kind==='pad'&&o.flight?.origin?.id===id)return 'Pad occupied'
+  if(t==='flightTest')b.proof=5
+  spend(b.storage,bill);meter(o,bill,{})
+  if(t==='flightTest')return 'Ignition · five-second ground test'
+  f.installed[t]=(f.installed[t]||0)+1
+  return t==='expedition'?'Crawler 02 refitted · 3.36 m/s':'Ground test passed · '+billText(bill)
+ }
+ return 'Check project requirements'
+}
+const action=(label,cmd)=>({label,cmd})
+export function factoryCards(s,list){
+ const o=s.o,by=new Map(list.map(p=>[p.instance,p])),f=o.factory
+ if(!f)return
+ for(const b of o.layout.items){
+  const p=by.get(b.id)
+  if(!p||b.starter)continue
+  const a=[],add=(label,cmd)=>a.push(action(label,cmd)),id=b.id
+  if(b.kind==='lab'){
+   const project=studies[b.study]
+   if(project&&/^Needs /.test(b.why)&&powered(o,id)&&!attached(o,id).some(e=>e.paused)){
+    p.status=project.name+' · '+b.why
+    p.reason=project.why+' Deliver '+billText(project.need)+' here.'
+   }else if(!p.alert)p.status=project?project.name+' · '+b.why:Object.keys(f.research).length===Object.keys(studies).length?'Research complete':'Choose research'
+   if(!p.alert)p.reason=project?project.why+' Deliver '+billText(project.need)+'.':Object.keys(f.research).length===Object.keys(studies).length?'All projects complete.':f.research.salvage?'Choose a process and supply this lab.':'Recover slag for glass and ceramics, or use hydrogen to extract iron.'
+   p.details='Here · '+(billText(b.storage)||'Empty')+' · '+(Object.keys(f.research).map(k=>studies[k].name).join(', ')||'No processes unlocked')
+   for(const [key,r] of Object.entries(studies))if(canStudy(o,key)&&key!==b.study)add(r.name+' · '+billText(r.need),'study.'+id+'.'+key)
+  }
+  if(b.kind==='fuelTank')p.details=(billText(b.storage)||'Empty')+' · 72 kg fuel capacity'
+  if(['assembly','smelter','plant','refinery'].includes(b.kind)){
+   const r=process(b)
+   p.details=[billText(r.inputs)+' → '+billText(r.outputs)+' / '+r.time+' s · '+r.kw+' kW',p.details].filter(Boolean).join(' · ')
+   p.reason=r.title+' · '+(b.why==='Full'?itemName(b.limiting)+' full. Add an outlet.':p.reason)
+   for(const [key,v] of Object.entries(recipes))if(v.kind===b.kind&&eligible(o,v)&&(b.off||key!==product(b)))add(v.title,'recipe.'+id+'.'+key)
+   if(b.storage.chassis&&!f.installed.expedition)add('Refit Crawler 02','qualify.'+id+'.expedition')
+  }
+  if(b.kind==='pad'&&(b.proof>0||b.storage.rocket)){
+   p.status=b.proof>0?'Static fire · '+Math.ceil(b.proof)+' s':'Rocket on the stand'
+   p.reason=b.proof>0?'Pad closed for hot fire.':'Ground test consumes one fueled rocket. Orbital flight is still ahead.'
+  }
+  if(b.kind==='pad'&&!(b.proof>0))for(const [key,bill] of Object.entries(deliveries))if(key!=='expedition'&&!shortage(b.storage,bill))add('Test '+billText(bill),'qualify.'+id+'.'+key)
+  if(!s.story||s.story.chapter>=4){
+   if(a.length||['warehouse','press','bench','fuelTank','lab'].includes(b.kind))add('Production / min','rates')
+   const first=p.actions.findIndex(v=>!v.cmd.startsWith('carry:')&&!/^edit\.|^route\.power/.test(v.cmd)&&!(p.alert&&v.cmd.startsWith('route.')))
+   if(!p.alert&&!o.handCargo&&!o.porterOrder&&(!b.study||!a.length))p.actions.unshift(...a)
+   else p.actions.splice(first<0?p.actions.length:first,0,...a)
+  }
+ }
+ calmFeeders(o,by)
+}
+// Empty transport is a symptom. Follow each open inlet to the first
+// producer and put the supply constraint there, keeping real faults visible.
+function calmFeeders(o,by){
+ const graph=new Map(nodes(o).map(n=>[n.id,n]))
+ for(const b of o.layout.items){
+  if(!['belt','pipe'].includes(b.kind)||b.why!=='Needs input')continue
+  const p=by.get(b.id)
+  if(!p||p.status?.startsWith('Missing')||!powered(o,b.id)||attached(o,b.id).some(e=>e.paused))continue
+  const seen=new Set([b.id]),queue=[b.id]
+  let src
+  while(queue.length&&!src){
+   const id=queue.shift()
+   for(const e of attached(o,id)){
+    if(e.to!==id||e.paused||e.mode==='power'||seen.has(e.from))continue
+    seen.add(e.from)
+    const n=graph.get(e.from)
+    if(n.kind==='belt'||n.kind==='pipe')queue.push(n.id)
+    else {src=n;break}
+   }
+  }
+  if(!src)continue
+  const q=by.get(src.id)
+  const name=q?.name||src.name
+  Object.assign(p,{alert:false,state:'idle',status:'Ready · '+name,reason:'Keeping up with '+name+'.'})
+  delete p.incidentKey
+  if(!q)continue
+  p.actions.unshift(action('Find '+name,'focus:'+q.id))
+  const share=(b.stalls?.['Needs input']||0)/(b.samples||1)
+  if(share>.25&&b.samples>=20&&!q.alert&&src.b.state==='running'&&attached(o,b.id).some(e=>e.from===b.id&&e.mode!=='power')){
+   q.status='Supply limit · '+Math.round(100*share)+'% gap'
+   q.reason=p.name+' spends '+Math.round(100*share)+'% of its time empty. Add a second source or redirect a line.'
+   q.alert=true;q.incidentKey='supply'
+  }
+ }
+}
+
+// The landing plant protects crew oxygen. It vents only after the
+// separator's receiver is full. Industrial plants stop on either full outlet.
+export function captureGas(o){
+ if(!o?.flow)return
+ const p=o.layout.items.find(b=>b.starter&&b.kind==='plant')
+ if(!p)return
+ const held=Math.min(.005,roomFor(o,p.id,'hydrogen'))
+ p.storage.hydrogen=(p.storage.hydrogen||0)+held
+ if(held<.005)p.vented=(p.vented||0)+.005-held
+ meter(o,{ice:.045},{oxygen:.04,hydrogen:held})
+}
+export function checkFactory(o){
+ const f=o.factory
+ if(!f)return
+ const valid=(a,dict=names)=>a&&typeof a==='object'&&Object.entries(a).every(([k,v])=>Object.hasOwn(dict,k)&&Number.isFinite(v)&&v>=0)
+ if(f.version!==1||!Number.isSafeInteger(f.reels)||f.reels<0||!Number.isFinite(f.time)||!valid(f.used)||!valid(f.made)||!valid(f.installed,deliveries)||!Array.isArray(f.samples)||f.samples.length>65||
+  f.samples.some(x=>!Number.isFinite(x.t)||!valid(x.u)||!valid(x.m))||
+  Object.entries(f.research).some(([k,v])=>!Object.hasOwn(studies,k)||v!==true))throw Error('Invalid production ledger')
+ for(const b of o.layout.items){
+  if(b.proof!=null&&(!Number.isFinite(b.proof)||b.proof<0||b.proof>5||b.kind!=='pad'))throw Error('Invalid stand')
+  if(b.study&&(!Object.hasOwn(studies,b.study)||b.kind!=='lab'))throw Error('Invalid project')
+  if(b.recipe&&!(b.kind==='assembly'&&['autoDrive','autoKits'].includes(b.recipe))&&recipes[b.recipe]?.kind!==b.kind)throw Error('Invalid recipe')
+ }
+}

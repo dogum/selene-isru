@@ -1,3 +1,4 @@
+import {pumpBore} from './geology.js'
 import {helm,wheel,clamp,retrace} from './helm.js'
 import {obstructions,transfer} from './civil.js'
 import {machineDisks,blockedBy,surveyRoute} from './motor-drive.js'
@@ -107,8 +108,12 @@ function survey(o,v,n){
  delete v.roadBlock
  return ''
 }
+// The locally made long-wheelbase chassis raises automatic cruise speed
+// by half on Crawler 02. Same 2.7 kg bins, loading limits and lane rules.
+// A second retrofit never stacks. Manual driving keeps the original helm.
+export const crawlerSpeed=(o,second)=>second&&o.factory?.installed?.expedition?3.36:2.24
 export function logistics(o,dt,record){
- for(let f of o.sites)if(f.well)f.stock=Math.min(6,f.stock+dt*yieldRate(o,f)*(f.bores||1))
+ for(let f of o.sites)if(f.well)pumpBore(o,f,dt*yieldRate(o,f)*(f.bores||1))
  if(o.route<0&&!o.second)return
  const list=fleet(o)
  for(const n of o.turn?[1,0]:[0,1]){
@@ -118,6 +123,7 @@ export function logistics(o,dt,record){
   v.wait=''
   if(o.noLink)v.wait='Relay offline'
   else if(v.hold)v.wait='Operator hold'
+  else if(start&&f.boreLeft===0&&!f.stock)v.wait='Bore exhausted · change route'
   else if(start&&v.day&&o.shadow)v.wait='Waiting for sunlight'
   else if(start&&other.freight>0&&f.x*o.sites[other.route].x>0)v.wait='Shared lane occupied'
   else if(start&&o.raw+(other.freight?other.pending||2.7:0)+2.7>capacityKg(o)+1e-7)v.wait=o.flow?'Cold store full · belt ice to a warehouse':'Store full · run press or fuel'
@@ -128,7 +134,7 @@ export function logistics(o,dt,record){
    v.wait=survey(o,v,n)
    if(v.wait)continue
   }
-  const current=vehicle(o,n),p=transit(current),du=2.24*dt/p.length
+  const current=vehicle(o,n),p=transit(current),speed=crawlerSpeed(o,n),du=speed*dt/p.length
   if(k){
    const car=v.detour??={x:p.x,z:p.z,yaw:p.yaw-Math.PI/2,travel:0,speed:0,reversed:v.leg==='back'}
    delete car.rejoin;delete v.roadBlock
@@ -143,7 +149,7 @@ export function logistics(o,dt,record){
    k.tap=false
    if(k.blocked)v.wait=blockedBy(car,{x:car.x+Math.cos(car.yaw)*4,z:car.z-Math.sin(car.yaw)*4},3.9,machineDisks(o))
    if(!latch){
-    if(v.leg==='out'&&f.stock<(v.full?2.7:1.2)&&Math.hypot(car.x-dock.x,car.z-dock.z)<=5)v.wait='Filling bore buffer'
+    if(v.leg==='out'&&f.boreLeft!==0&&f.stock<(v.full?2.7:1.2)&&Math.hypot(car.x-dock.x,car.z-dock.z)<=5)v.wait='Filling bore buffer'
     continue
    }
    if(Math.hypot(car.x-dock.x,car.z-dock.z)>5){v.wait='Approach the berth';continue}
@@ -158,20 +164,23 @@ export function logistics(o,dt,record){
     car.rejoin={rev:o.layout?.rev,path:transfer(o,car,foot),yaw:foot.yaw+(v.leg==='back'?Math.PI:0)}
    }
    if(!car.rejoin.path){car.speed=0;v.wait='Drive back to the lane';continue}
-   if(retrace(car,car.rejoin,2.24*dt,dt))delete v.detour
+   if(retrace(car,car.rejoin,speed*dt,dt))delete v.detour
    continue
   }
   if(v.leg==='out'){
    if(!k){v.freight=Math.min(1,v.freight+du);if(v.freight<1)continue}
-   if(f.stock<(v.full?2.7:1.2)){v.wait='Filling bore buffer';continue}
+   if(f.boreLeft!==0&&f.stock<(v.full?2.7:1.2)){v.wait='Filling bore buffer';continue}
    v.pending=Math.min(2.7,f.stock);f.stock-=v.pending;v.leg='back'
   }else{
    if(k)v.freight=0
    else {v.freight=Math.max(0,v.freight-du);if(v.freight>0)continue}
-   o.turn=1-n;o.trips++;v.loads=(v.loads||0)+1;o.raw+=v.pending;o.delivered+=v.pending
-   o.received=n;v.pending=0;v.leg='out'
+   if(v.pending>0){
+    o.turn=1-n;o.trips++;v.loads=(v.loads||0)+1;o.raw+=v.pending;o.delivered+=v.pending
+    o.received=n
+    if(o.trips<=3)record(o,'Freight received','Crawler 0'+(n+1)+' delivered a load from '+f.name+'.')
+   }
+   v.pending=0;v.leg='out'
    if(v.next!=null){v.route=v.next;v.next=null}
-   if(o.trips<=3)record(o,'Freight received','Crawler 0'+(n+1)+' delivered a load from '+f.name+'.')
   }
   // The cab switches ends when the payload changes. The chassis does not.
   if(k){v.detour.yaw+=Math.PI;v.detour.reversed=!v.detour.reversed}

@@ -1,3 +1,4 @@
+import {seams,ore} from './geology.js'
 import {thermalStatus} from './lunar-economy.js'
 import {districtForecast} from './region.js'
 // Paint the existing field chart and keep controls under the same pointer
@@ -63,6 +64,27 @@ function detail(o,d){
   '<p>'+(d.ticket?'Filter service · '+Math.floor(100*d.work)+'%':cmd==='repair'?hint:d.issue==='power'?'Check local charge. The plant restarts in sunlight.':cmd==='watch'?'Automatic trips collect 80 L. Select an active policy to switch it off.':hint)+'</p>'
  return '<div class="rm-top"><div><small>FIELD '+String(d.index+1).padStart(2,'0')+' &nbsp; / &nbsp; '+(o.sites[d.index].scanned?d.grade+'% ICE':'RADAR')+'</small><h3>'+safe(d.name)+'</h3></div>'+act(d,'watch','Watch')+'<button data-do="go.'+d.index+'">Drive</button></div>'+
   '<div class="rm-flag '+(d.issue?'warn':'')+'">'+safe(issue)+'</div>'+show+'<div class="rm-controls">'+buttons+'</div>'
+}
+function survey(o,g,X,Y,scale){
+ if(!o.crew)return ''
+ const buttons=[]
+ g.save()
+ g.font='bold 21px sans-serif';g.textAlign='center';g.textBaseline='middle'
+ for(const p of seams(o)){
+  const {speed,remaining}=ore(o,p)
+  const known=o.geology?.scans.includes(p.i),ping=o.geology?.ping?.i===p.i
+  const x=X(p),y=Y(p),color=!remaining?'#b7bdc8':p.kind==='miner'?'#81e1ff':'#ffd18b'
+  g.setLineDash(known?[]:[5,5]);g.lineWidth=2;g.strokeStyle=color;g.fillStyle=color+'16'
+  g.beginPath();g.arc(x,y,p.radius*scale,0,2*Math.PI);g.fill();g.stroke()
+  g.fillStyle='#0b131d';g.beginPath();g.arc(x,y,15,0,2*Math.PI);g.fill()
+  g.fillStyle=color;g.fillText(p.name.slice(-1),x,y+1)
+  const label=!remaining?'dry':ping?o.noLink?'offline':Math.ceil(o.geology.ping.left)+' s':known?speed+'×':'?'
+  buttons.push('<button data-do="prospect.goto'+p.i+'">'+p.name+' · '+label+'</button>')
+ }
+ g.restore()
+ return '<div class="rm-line"><strong>Survey stakes</strong><span>'+(o.geology?.scans.length||0)+' / 8 sampled</span></div>'+
+  '<div class="rm-fine">Find a stake. Sample by hand or scan with the relay to reach the rich layer.</div>'+
+  '<div class="rm-controls">'+buttons.join('')+'</div>'
 }
 function hub(o,d){
  const p=o.region,tip=districtForecast(o)[0]
@@ -134,6 +156,7 @@ export function drawMap(o,ui,chart,rover,goal,paused,clock,window){
  chart(c,o,rover,goal,true,true)
  const g=c.getContext('2d'),w=c.width,h=c.height,s=Math.min(w/360,h/mapSpan)
  const X=a=>w/2+a.x*s,Y=a=>h/2+(a.z-10)*s
+ const assays=survey(o,g,X,Y,s)
  for(const v of Object.values(o.motors.units)){
   if(!v.trip&&!v.pod)continue
   const dest=v.leg==='district'?v.trip:v.leg==='north'?{x:135,z:-126}:p.hub
@@ -147,7 +170,7 @@ export function drawMap(o,ui,chart,rover,goal,paused,clock,window){
   const pt=o.sites[a.index],x=X(pt)*100/w,y=Y(pt)*100/h
   return '<button class="rm-pin '+(a.issue?'warn':'')+'" aria-pressed="'+(a===d)+'" data-do="field.'+a.index+'.select" style="left:'+x+'%;top:'+y+'%;transform:translate('+(x>69?'-93%':x<30?'-12%':'-50%')+','+(y>75?'-118%':'17%')+')"><b>'+safe(a.name)+'</b><span>'+safe(fieldLabel(o,a))+'</span></button>'
  }).join(''))
- patch($('rmSite'),detail(o,d));patch($('rmHub'),hub(o,d));patch($('rmRun'),reserve(o,d,window))
+ patch($('rmSite'),detail(o,d));patch($('rmHub'),hub(o,d)+assays);patch($('rmRun'),reserve(o,d,window))
  $('rmFeedback').textContent=ui.message||(!o.noLink?'':'Relay offline · reconnect in Lines')
  $('rmClock').textContent=(paused?'Paused':'Live')+' · '+clock+'   /   '+(window.phase?'Sunrise':'Shadow')+' in '+timeLeft(window.left)
 }

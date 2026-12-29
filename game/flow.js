@@ -3,15 +3,22 @@
 // three named stores so existing orders cannot spend goods in transit.
 import {catalogue,allBuildings,initLayout} from './layout.js'
 import {online,refreshCircuit} from './circuits.js'
-const whole=new Set(['metal','frames','kits','drives','blanks'])
-const liquid=new Set(['water','oxygen','propellant'])
-const solids=['ice','metal','frames','kits','drives','blanks','soil']
+import {studies,fluids,solidItems,discrete,recipePorts,researchInputs} from './recipes.js'
+import {network} from './works.js'
+import {chargeLine,repay} from './factory-cost.js'
+import {fitLine,fitNetwork} from './elevation.js'
+const whole=new Set(discrete)
+const liquid=new Set(fluids)
+const solids=solidItems
+const shop=['metal','frames','kits','drives','blanks',...solids.filter(k=>!['ice','soil','metal','frames','kits','drives','blanks','slag','iron','concentrate'].includes(k))]
 const io={
- hub:[['ice','water','oxygen','propellant'],['ice','water','oxygen','propellant']],
- cut:[[],['metal']],miner:[[],['ice']],belt:[solids,solids],
- pipe:[ [...liquid],[...liquid] ],bench:[['metal','frames','kits','drives','blanks'],['kits','frames','metal','drives','blanks']],
- warehouse:[solids,solids],rack:[solids,solids],pad:[['propellant'],[]],
- assembly:[['metal','blanks'],['blanks','kits','drives']],thermal:[['ice'],['water']]
+ hub:[['ice','water','oxygen','propellant'],['ice','water','oxygen','propellant','electronics','seals']],
+ cut:[[],['metal','slag','oxygen']],miner:[[],['ice']],belt:[solids,solids],
+ pipe:[ [...liquid],[...liquid] ],bench:[shop,shop],
+ warehouse:[solids,solids],rack:[solids,solids],pad:[['propellant','rocket','stage','engine'],[]],
+ assembly:recipePorts('assembly'),thermal:[['ice'],['water']],lab:[researchInputs,[]],
+ plant:recipePorts('plant'),smelter:recipePorts('smelter'),refinery:recipePorts('refinery'),
+ fuelTank:[fluids,fluids]
 }
 const cache=new WeakMap(),empty=[]
 export const links=o=>o?.flow?.links||empty
@@ -54,9 +61,9 @@ export function ports(n){
 }
 function store(o,n,k){
  if(n.kind==='hub')return [o,({ice:'raw',propellant:'fuel'})[k]||k]
- if(n.kind==='cut')return [o,'ingots']
+ if(n.kind==='cut')return [o,({metal:'ingots',oxygen:'cutOxygen'})[k]||k]
  if(n.kind==='bench'&&n.b.starter){
-  if(!io.bench[0].includes(k))return [n.b.storage,k]
+  if(!['metal','frames','kits','blanks','drives'].includes(k))return [n.b.storage,k]
   if(k==='drives'||k==='blanks')return [o.line||n.b.storage,k]
   return [o,({kits:'parts',frames:'components'})[k]||k]
  }
@@ -64,22 +71,26 @@ function store(o,n,k){
 }
 export function stock(o,id,k){
  const n=graph(o).by.get(id)
- if(!n||n.kind==='cut'&&k!=='metal'||n.kind==='hub'&&!io.hub[0].includes(k))return 0
+ if(!n||n.kind==='cut'&&!io.cut[1].includes(k)||n.kind==='hub'&&!io.hub[1].includes(k))return 0
  const [a,key]=store(o,n,k)
  return a[key]||0
 }
-const cap={metal:8,soil:1600,frames:6,kits:20,propellant:18,oxygen:.16,water:6,blanks:12,drives:8,ice:5.4}
+const cap={...Object.fromEntries(discrete.map(k=>[k,12])),concentrate:100,iron:80,slag:800,hydrogen:10,metal:8,soil:1600,frames:6,kits:20,propellant:18,oxygen:.16,water:6,blanks:12,drives:8,ice:5.4}
 export function roomFor(o,id,k){
  const n=graph(o).by.get(id)
- if(!n||n.kind==='cut'&&k!=='metal'||n.kind==='hub'&&!io.hub[0].includes(k))return 0
+ if(!n||n.kind==='cut'&&!io.cut[1].includes(k)||n.kind==='hub'&&!io.hub[1].includes(k))return 0
  const max=n.kind==='hub'?(k==='ice'?16.2-[o,o.second].reduce((t,v)=>t+(v?.freight?v.pending||2.7:0),0):k==='water'?o.waterCap:k==='oxygen'?.2:18):
- n.kind==='warehouse'?k==='ice'?16.2:k==='soil'?3200:40:
+ n.kind==='fuelTank'?(k==='propellant'?72:k==='hydrogen'?24:192):
+ n.kind==='warehouse'?k==='ice'?16.2:k==='soil'||k==='slag'?3200:80:
+ n.kind==='lab'?48:n.kind==='smelter'&&k==='oxygen'?480:n.kind==='pipe'?256:
+ n.kind==='refinery'&&k==='oxygen'?18:n.kind==='belt'&&k==='slag'?320:
+ n.kind==='rack'&&whole.has(k)?32:
  n.kind==='miner'?.225:n.kind==='plant'&&k==='ice'?.45:n.kind==='refinery'&&k==='ice'?3.6:cap[k]||0
  return Math.max(0,max-stock(o,id,k))
 }
 export function transfer(o,id,k,q){
  const n=graph(o).by.get(id)
- if(!n||!Number.isFinite(q)||n.kind==='cut'&&k!=='metal'||n.kind==='hub'&&!io.hub[0].includes(k))return 0
+ if(!n||!Number.isFinite(q)||n.kind==='cut'&&!io.cut[1].includes(k)||n.kind==='hub'&&!io.hub[1].includes(k))return 0
  const [a,key]=store(o,n,k),v=a[key]||0
  let d=q>0?Math.min(q,roomFor(o,id,k)):Math.max(-v,q)
  if(whole.has(k))d=Math.trunc(d)
@@ -99,13 +110,16 @@ export function connect(o,from,to,mode,item='',tier=1,points=[],dry=false,syncin
  if(!src||!dst)return 'Match an outlet with an inlet'
  item||=src.items.find(k=>dst.items.includes(k))
  if(!src.items.includes(item)||!dst.items.includes(item))return 'These ports carry different goods'
- if(![1,2,3].includes(tier)||!Array.isArray(points)||points.length>32||points.some(p=>!Array.isArray(p)||p.length!==2||!p.every(v=>Number.isFinite(v)&&Math.abs(v)<=512)))return 'Invalid route'
+ if(![1,2,3].includes(tier)||!Array.isArray(points)||points.length>32||points.some(p=>!Array.isArray(p)||![2,3].includes(p.length)||!p.every((v,i)=>Number.isFinite(v)&&Math.abs(v)<=(i===2?64:512))))return 'Invalid route'
  if(attached(o,from).some(e=>e.mode===mode&&e.item===item&&(e.to===to||mode==='power'&&e.from===to)))return 'Already linked'
- if(dry)return ''
+ if(dry)return chargeLine(o,{mode},tier,0,true)
  const f=o.flow,e={id:'L'+f.next++,from,to,mode,item,tier,points:points.map(p=>[...p]),paused:false,packets:[],length:0,rate:0,why:'Ready',sent:0,delivered:0}
  const path=pathOf(o,e)
  for(let i=1;i<path.length;i++)e.length+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1])
  e.length=Math.max(.2,e.length)
+ fitLine(o,e)
+ const fee=syncing?'':chargeLine(o,e,tier)
+ if(fee){f.next--;return fee}
  f.links.push(e);f.rev++
  if(f.breaks)f.breaks=f.breaks.filter(d=>!(d.from===from&&d.to===to&&d.item===item))
  if(mode==='power'&&!syncing){
@@ -140,8 +154,13 @@ export function editLink(o,id,cmd){
  const unit=e.dc?graph(o).by.get(e.from==='hub'?e.to:e.from)?.b:null
  const was=unit&&online(unit)
  if(cmd==='toggle')e.paused=!e.paused
- else if(cmd==='upgrade'&&e.tier<3&&e.mode!=='power')e.tier++
+ else if(cmd==='upgrade'&&e.tier<3&&e.mode!=='power'){
+  const err=chargeLine(o,e,e.tier+1,e.tier)
+  if(err)return err
+  e.tier++
+ }
  else if(cmd==='remove'){
+  if(e.receipt&&!e.remount){repay(o,e.receipt);delete e.receipt}
   refund(o,e);f.links.splice(f.links.indexOf(e),1)
   if(e.mode!=='power'&&e.sent>0){
    const cuts=f.breaks??=[]
@@ -175,8 +194,19 @@ export function syncCable(o,b){
  }
 }
 export function initFlow(o,legacy=false){
- if(!o||o.flow)return
+ if(!o)return
+ const upgrade=!o.factory
+ if(upgrade){
+  const l=network(o),store=o.layout?.items.find(b=>b.starter&&b.kind==='bench')?.storage
+  for(const k of ['blanks','drives'])if(store?.[k]){l[k]+=store[k];delete store[k]}
+ }
+ o.factory??={version:1,reels:12,made:{},research:{},used:{},samples:[],time:0,installed:{},imported:{}}
+ if(o.flow){
+  if(upgrade){convertCells(o);o.factory.preRoutes=true;fitNetwork(o)}
+  return
+ }
  initLayout(o)
+ o.factory.installing=true
  const f=o.flow={rev:1,next:1,links:[],tick:0,turn:0}
  const l=nodes(o),bench=graph(o).starter.bench?.id
  for(const n of l)if(n.b){
@@ -206,7 +236,16 @@ export function initFlow(o,legacy=false){
    o.line.belt=false
   }
   f.migrated=f.links.length
+  convertCells(o)
  }
+ delete o.factory.installing
+}
+function convertCells(o){
+ for(const b of o.layout.items)if(b.kind==='assembly'){
+  b.recipe=o.line?.product==='split'?'split':o.line?.product==='kits'?'autoKits':'autoDrive'
+  b.off=!o.line?.run
+ }
+ o.factory.converted=true
 }
 function commission(o,b,legacy){
  const g=graph(o),id=b.id,bench=g.starter.bench?.id
@@ -216,7 +255,7 @@ function commission(o,b,legacy){
   case 'refinery':into(id,'ice','hub');into('hub','propellant');break
   case 'cell':case 'pad':into(id,'propellant','hub');break
   case 'tank':case 'thermal':into(id,'ice','hub');into('hub','water');break
-  case 'assembly':into(id,'metal',bench);for(const k of ['drives','kits'])into(bench,k);break
+  case 'assembly':if(!legacy)break;into(id,'metal',bench);for(const k of ['drives','kits'])into(bench,k);break
   case 'bench':into(bench,'kits');break
   case 'press':into(bench,'frames');if(legacy&&!of('smelter').length)into(id,'metal',bench);break
  }
@@ -232,6 +271,13 @@ function commission(o,b,legacy){
  }
 }
 export function attachBuilding(s,b){
+ const o=s.o
+ if(!o.flow)return
+ o.factory.installing=true
+ try{couple(s,b)}finally{delete o.factory.installing}
+ fitNetwork(o)
+}
+function couple(s,b){
  const o=s.o
  if(!o.flow)return
  o.flow.rev++
@@ -272,7 +318,7 @@ export function attachBuilding(s,b){
     const t=((p.x-x)*dx+(p.z-z)*dz)/(dx*dx+dz*dz||1)
     if(t<=0||t>=1)continue
     const u=x+dx*t,v=z+dz*t,d=Math.hypot(p.x-u,p.z-v)
-    if(d<dist){dist=d;tap=[e.from,b.id,'belt',e.item,e.tier,[...path.slice(1,j),[u,v]]]}
+    if(d<dist){dist=d;tap=[e.from,b.id,'belt',e.item,1,[...path.slice(1,j),[u,v]]]}
    }
   }
   if(tap)connect(o,...tap)
@@ -281,17 +327,18 @@ export function attachBuilding(s,b){
 export function removeLinks(o,b){
  if(!o.flow)return
  b.savedLines=attached(o,b.id).slice()
- for(const e of b.savedLines)editLink(o,e.id,'remove')
+ for(const e of b.savedLines){e.remount=true;editLink(o,e.id,'remove');delete e.remount}
  if(o.flow.breaks)o.flow.breaks=o.flow.breaks.filter(e=>e.from!==b.id&&e.to!==b.id)
  o.flow.rev++
 }
 export function removalHold(o,b){
  if(!o.flow)return ''
  if(attached(o,b.id).some(e=>e.from===b.id&&e.packets.length))return 'Drain the outgoing line first'
+ if(b.proof>0)return 'Wait for the static fire to finish'
  if(Object.values(b.storage).some(v=>v>1e-8))return 'Empty the machine before recycling'
  return ''
 }
-export const batchSize=item=>whole.has(item)?1:item==='soil'?40:item==='ice'?.045:item==='oxygen'?.015:.06
+export const batchSize=item=>whole.has(item)?1:item==='soil'?40:item==='slag'?10:item==='oxygen'?2:item==='concentrate'||item==='iron'?2:item==='ice'?.045:item==='hydrogen'?.04:.12
 export const lanespeed=e=>(e.mode==='pipe'?5.6:2.8)*(1<<(e.tier-1))
 export const slots=e=>Math.max(1,Math.floor(e.length/1.1))
 // Fixed 100 ms exchanges, independent of rendering. One dispatch per
@@ -319,6 +366,9 @@ export function stepFlow(o,dt,take=()=>1){
   if(mode==='power'){e.why=g.live.has(from)?'Connected':'No power';e.rate=Number(e.why==='Connected');continue}
   const a=g.by.get(from),b=g.by.get(to)
   if(!g.live.has(from)&&from!=='cut'||!g.live.has(to)&&to!=='cut'){e.why='No power';continue}
+  // Stop feeding a lab as soon as its project is paid. In-flight parcels
+  // still land, so switching studies can never make a parcel disappear.
+  if(b.kind==='lab'&&!q.length&&stock(o,to,item)>=(studies[b.b.study]?.need[item]||0)){e.why='Project supplied';continue}
   if(a.kind==='tank'&&o.line?.mode==='fill'){e.why='Filling tank';continue}
   if(a.b?.off&&['belt','pipe'].includes(a.kind)||b.b?.off&&['belt','pipe'].includes(b.kind)){e.why='Switched off';continue}
   if(item==='propellant'&&from==='hub'&&(b.kind==='pad'||b.kind==='cell')){e.why='Connected';continue}
@@ -366,6 +416,8 @@ export function stepFlow(o,dt,take=()=>1){
    const l=out[(start+j)%out.length]
    if(l.from!==from||l.item!==item||!l.rate||l.why==='Full'||l.packets.length>=slots(l)||l.packets.length&&l.packets.at(-1).u<1/slots(l)-1e-9)continue
    if(stock(o,from,item)<1e-10)break
+   const dest=g.by.get(l.to)
+   if(dest.kind==='lab'&&stock(o,l.to,item)+l.packets.length>=(studies[dest.b.study]?.need[item]||0))continue
    const qty=-transfer(o,from,item,-batchSize(item))
    if(qty){l.sent+=qty;l.packets.push({u:0,qty});l.why='Moving';(f.cursor??={})[key]=l.id}
    break
@@ -391,7 +443,8 @@ export function validateFlow(o){
   const a=g.by.get(e.from),b=g.by.get(e.to)
   if(!a||!b||a===b||!/^L\d+$/.test(e.id)||seen.has(e.id)||+e.id.slice(1)>=f.next||![1,2,3].includes(e.tier)||
     !ports(a).some(p=>p.mode===e.mode&&p.side!=='in'&&p.items.includes(e.item))||!ports(b).some(p=>p.mode===e.mode&&p.side!=='out'&&p.items.includes(e.item))||
-    !(e.length>0&&Number.isFinite(e.length))||!Array.isArray(e.points)||e.points.length>32||e.points.some(v=>!Array.isArray(v)||v.length!==2||!v.every(x=>Number.isFinite(x)&&Math.abs(x)<=512))||
+    e.deck!==undefined&&(!Array.isArray(e.deck)||e.deck.length<2||e.deck.some(v=>!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite)))||
+    !(e.length>0&&Number.isFinite(e.length))||!Array.isArray(e.points)||e.points.length>32||e.points.some(v=>!Array.isArray(v)||![2,3].includes(v.length)||!v.every((x,i)=>Number.isFinite(x)&&Math.abs(x)<=(i===2?64:512)))||
     !Array.isArray(e.packets)||e.packets.some(p=>!(p.u>=0&&p.u<=1&&p.qty>0&&Number.isFinite(p.qty))||whole.has(e.item)&&!Number.isInteger(p.qty)))throw Error('Invalid line')
   seen.add(e.id)
  }

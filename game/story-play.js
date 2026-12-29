@@ -42,7 +42,7 @@ export function storyteller({state,world,cam,colony,notify,audio,pace,close,sele
    if(n===3&&cam.mode==='drive')cam.home()
    beat.querySelector('small').textContent='0'+n+'   /   '+ch.title+'   ✓'
    beat.querySelector('strong').textContent=n===6?s.o.cell.name:finales[n-1]
-   beat.querySelector('span').textContent=n===6?finales[n-1]:['','Crew channel   /   Reyes','Crawler 01   /   Radio control unlocked','Workshop   /   Flight hardware unlocked','North Depot   /   Manifest received','','Flight programme   /   Orbit ahead'][n-1]
+   beat.querySelector('span').textContent=n===6?finales[n-1]:['','Crew channel   /   Reyes','Crawler 01   /   Radio control unlocked','Workshop   /   Kite and lab unlocked','North Depot   /   Manifest received','','Flight programme   /   Orbit ahead'][n-1]
    beat.hidden=false;messageEnd=performance.now()+5300
    beat.getAnimations().forEach(a=>{a.currentTime=0})
    audio.event('win')
@@ -91,6 +91,24 @@ export function storyteller({state,world,cam,colony,notify,audio,pace,close,sele
   if(message&&typeof message==='string')notify(message)
   query();colony.write();buttons=''
  }
+ // Placement owns the action strip and pointer, never the campaign goal.
+ // Keep reading the live objective even when hit testing is suspended.
+ let buildQuery=-Infinity
+ function building(s,t){
+  if(s!==shift||!g||t-buildQuery>125){query();buildQuery=t}
+  if(!g||!s.story)return
+  if(performance.now()>messageEnd)beat.hidden=true
+  heading(chapters[s.story.chapter-1])
+ }
+ function heading(ch){
+  txt($('episode'),'0'+ch.no+'   /   '+ch.title)
+  txt($('goal'),g.label)
+  txt($('status'),g.why)
+  const pct=Number.isFinite(g.progress)?Math.max(0,Math.min(1,g.progress)):null
+  $('level').parentElement.hidden=pct===null
+  $('level').style.width=((pct||0)*100)+'%'
+  txt($('progress'),ch.no===1?'Moon to orbit':ch.no===8?'Free play':ch.no<3?'Surface crew':ch.no===3?'Field operations':'Radio control')
+ }
  function paint(s,items){
   if(!s.story||!g||colony.atTitle)return
   const ch=chapters[s.story.chapter-1],t=performance.now()
@@ -104,6 +122,7 @@ export function storyteller({state,world,cam,colony,notify,audio,pace,close,sele
    if(!allowed(s,'drive'))$('drive').hidden=true
    if(ch.no<7)$('waymark').hidden=true
   }
+  heading(ch)
   if(colony.placing||colony.film()||colony.motorActive){buttons='';return}
   const p=items.find(a=>a.objective)
   if(!p)return
@@ -116,13 +135,6 @@ export function storyteller({state,world,cam,colony,notify,audio,pace,close,sele
   const dist=Math.ceil(Math.hypot(p.x-x,p.z-z))
   const request=token(g),action=p.actions[0].label,fast=request===speeding
   const walking=!near&&cam.hiking,guard=g.cmd==='pace'&&paceGuard(s)
-  txt($('episode'),'0'+ch.no+'   /   '+ch.title)
-  txt($('goal'),g.label)
-  txt($('status'),g.why)
-  const pct=Number.isFinite(g.progress)?Math.max(0,Math.min(1,g.progress)):null
-  $('level').parentElement.hidden=pct===null
-  $('level').style.width=((pct||0)*100)+'%'
-  txt($('progress'),ch.no===1?'Moon to orbit':ch.no===8?'Free play':ch.no<3?'Surface crew':ch.no===3?'Field operations':'Radio control')
   txt($('prompt'),(walking?'Approaching   /   ':'')+p.name+(!near?'   ·   '+dist+' m':fast?'   /   4×':''))
   const stuck=t-changed>15500
   const voice=s.o?.crew?(ch.no%2?'Reyes':'Park'):'Flight'
@@ -158,7 +170,7 @@ export function storyteller({state,world,cam,colony,notify,audio,pace,close,sele
    $('actions').replaceChildren(...controls)
   }
  }
- return {run,paint,query,reset,items:()=>fieldItems(state(),cam,world,query()),
+ return {run,paint,building,query,reset,items:()=>fieldItems(state(),cam,world,query()),
   card(p){name.hidden=!p.objective||g?.cmd!=='nameColony'},
   get fast(){return !!speeding},
   cancelSpeed(){speeding='';buttons=''},

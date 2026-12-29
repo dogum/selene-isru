@@ -84,6 +84,8 @@ function serviceJobs(o){
 
 export function fallback(s,id){
  const o=s.o,l=o.line
+ if(id==='electronics')return o.factory?.research?.circuits?'Assembly · 3 wire, 2 ceramics and 1 glass make 2 controls':'Research Local controls to print these at an assembly cell'
+ if(id==='seals')return o.factory?.research?.cryo?'Assembly · 1 plate and 1 ceramic make 2 seals':'Research Cryogenics to fire seals at an assembly cell'
  if(id==='spares'){
   if(l?.cell&&l.blanks&&o.parts<19)return 'Assembly · 1 blank makes 2 kits in '+recipes.kits[2]+' s'
   if(o.parts>=20)return 'Workshop stocked · printer stops at 20'
@@ -112,7 +114,7 @@ export function outlook(s,id,etaSeconds){
  const jobs=id==='feed'?alloyJobs(o):id==='spares'?serviceJobs(o):[]
  const scheduled=jobs.filter(j=>j.t<=eta)
  const burn=Math.max(scheduled.length,Math.floor(eta*pace+1e-7))
- const reserve=id==='spares'?2:id==='feed'?1:Math.max(1,Math.ceil(nonnegative(o.crew)/2))
+ const reserve=id==='electronics'?2:id==='seals'?4:id==='spares'?2:id==='feed'?1:Math.max(1,Math.ceil(nonnegative(o.crew)/2))
  const need=burn+reserve,projected=Math.max(0,onHand-burn),shortfall=Math.max(0,need-onHand)
  // Time of the first unfillable request. The automatic ORBIT service policy
  // preserves two kits. A player can always service manually down to zero.
@@ -135,6 +137,8 @@ export function outlook(s,id,etaSeconds){
   why=late&&blocked&&seconds===blocked.t?blocked.auto?'Auto service needs 2 kits in reserve':'ORBIT service needs kits':
    late?'Build kits running short at this pace':
    shortfall?'Keep 2 kits for repairs':scheduled.length?'ORBIT service covered':'Repair buffer covered'
+ }else if(goods[id].earth){
+  why=late?'At this pace the Hab rack will run dry':shortfall?'Keep '+reserve+' '+goods[id].unit+' for flight hardware':'Flight hardware reserve covered'
  }else{
   why=!onHand?o.shadow?'No backup pack in shadow':'No backup pack for next shadow':
    late?'Repeated rescues drain reserves':shortfall?'Keep 1 pack per crew pair':'Emergency reserve covered'

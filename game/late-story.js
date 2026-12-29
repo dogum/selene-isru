@@ -9,7 +9,8 @@ import {stock} from './districts.js'
 import {design,schedule} from './civil.js'
 import {planning,request,assign} from './supply.js'
 import {available} from './depot.js'
-import {frame,relay,unit} from './mid-story.js'
+import {availableStock} from './factory-cost.js'
+import {frame,relay,unit,cellLine} from './mid-story.js'
 
 const job=(id,target,label,why,hint,action,progress)=>({
  id,target,label,why,hint,...(typeof action==='string'?{cmd:action}:{run:action}),progress
@@ -89,7 +90,7 @@ function freight(o){
 function ridge(s,cam){
  const o=s.o,a=o.authority
  if(!a?.hub)return parts(o,2)||job('substation','hab','Give the grid a second feed','A substation banks 8 kWh from a separate generator.','Choose space for a substation and a generator. Two kits for the first part.','add.tower')
- if(!a.solar&&!a.fission)return parts(o,3)||(!o.components&&frame(s,cam))||job('ridgeSolar','powerhub','Keep power coming after dusk','Supply the substation with solar or a reactor.','Three kits and a frame buy ridge solar. A reactor works through the night.','add.farm')
+ if(!a.solar&&!a.fission)return parts(o,3)||(!availableStock(o,'frames')&&frame(s,cam))||job('ridgeSolar','powerhub','Keep power coming after dusk','Supply the substation with solar or a reactor.','Three kits and a frame buy ridge solar. A reactor works through the night.','add.farm')
  if(!a.home)return job('eastHome','powerhub','Connect the habitat','Close the feeder from the ridge to the valley.','Try the home breaker.','site:grid:switch:home')
  if(!(a.solarOn||a.fissionOn))return job('eastOn','powerhub','Start the generator','East Ridge has no live supply.','The substation is on. The generator isn’t.','site:grid:switch:'+(a.solar?'solar':'fission'))
 }
@@ -98,13 +99,16 @@ function nightGoal(s,cam){
  const o=s.o,p=o.region,w=p?.watch,f=s.story.flags
  const restore=utilities(o)
  if(restore)return restore
- if(!o.refinery)return parts(o,2)||(!o.components&&frame(s,cam))||unit('refinery')
+ if(!o.refinery)return parts(o,2)||(!availableStock(o,'frames')&&frame(s,cam))||unit('refinery')
  if(s.cap<7)return parts(o,2)||job('transferReserve','hab','Store the landing reserve','A crew transfer needs 7 kWh on the home bus.','The panels carried us through night one. Now we need room to store that power.','add.battery')
  if(!o.annex)return parts(o,3)||job('annex','hab','Sleep four crew','An annex adds two bunks for three kits.','No more sleeping in shifts. Well, fewer shifts.','add.annex')
- if(!o.cell)return parts(o,2)||(!o.components&&frame(s,cam))||job('stack','yard','Power the night shift','A fuel cell draws from Kite’s tanks. One frame and two kits.','It makes drinking water too. Neat trick.','add.cell')
+ if(!o.cell&&!availableStock(o,'drives'))return cellLine(s,cam)
+ if(!o.cell)return (!availableStock(o,'frames')&&frame(s,cam))||job('stack','yard','Power the night shift','A fuel cell draws from Kite’s tanks. One frame and a servo.','It makes drinking water too. Neat trick.','add.cell')
  if(o.cell.mode==='off'||o.cell.mode==='backup'&&o.cell.history.length&&!o.cell.badge)return job('arm','stack','Arm night backup','Burn stored propellant only when the ridge blocks the sun.','Leave the fuel cell on night duty.','site:cell:night')
  if(!o.crack&&o.fuel<9)return job('topUp','yard','Refill the tanks','Make enough propellant to cover a full shadow.','Run the electrolyser while the lights are on.','site:on:crack')
  if(!o.printing&&o.parts<8)return parts(o,8)
+ const project=cellLine(s,cam,true)
+ if(project)return project
  const sky=windowAt(o.t)
  if(o.crew<4&&!o.rotation&&!clearance(s)&&sky.left>33)return job('rotation','annex','Land the second watch','Imani and Costa are ready. Two more people double the air and water load.','Get them down before dusk. We’ll keep the kettle on.',order(approve,'Second watch inbound'))
  const fieldWork=fieldOrder(o,1)

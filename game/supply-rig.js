@@ -11,7 +11,7 @@ const {x:X,z:Z}=berth
 const {sin,cos,PI,min,max,abs}=Math,H=PI/2,sides=[-1,1],V=T.Vector3
 const white=0xeae9dd,tile=0xb8c1c3,metal=0x87919a,carbon=0x161d26,slate=0x39434e,
  orange=0xf37818,amber=0xffb52f,ink=0x090f15,cold=0x9fe9ff,signal=0x65f1d3,brass=0xb27d38
-const palettes={spares:0xffb85c,stores:0x80e1bd,feed:0x7cd5eb}
+const palettes={spares:0xffb85c,stores:0x80e1bd,feed:0x7cd5eb,electronics:0xc5a4ff,seals:0xfa9088}
 const clamp=n=>min(1,max(0,n))
 const ease=(x,a,b)=>{const r=clamp((x-a)/(b-a));return r*r*(3-2*r)}
 const group=(name,parent,x=0,y=0,z=0)=>{
@@ -355,9 +355,9 @@ function podFactory(){
  B(ink,[0,.045,.592],[.64,.415,.092])
  finish()
  // Distinct hardware lets the operator identify each pod without relying on hue.
- // Keep all three interchangeable faceplates in a single draw per case.
+ // Keep all interchangeable faceplates in a single draw per case.
  const faces={}
- for(const id of pods){
+ for(const id of Object.keys(palettes)){
   const plate=group(id),k=craft(plate),paint=palettes[id]
   k.B(paint,[0,.044,.652],[.588,.351,.034])
   for(const s of sides)k.B(paint,[s*.487,.049,0],[.047,.237,.907])
@@ -368,6 +368,19 @@ function podFactory(){
     k.B(slate,[s*.205,.048,.73],[.085,.119,.024])
     k.B(tile,[s*.205,.058,.746],[.05,.047,.014])
     k.B(slate,[s*.153,-.193,.601],[.108,.043,.087])
+   }
+  }else if(id==='electronics'){
+   k.B(slate,[0,.04,.687],[.51,.284,.045])
+   k.B(ink,[0,.04,.724],[.19,.184,.04])
+   for(const j of sides)for(let t=-2;t<=2;t++){
+    k.B(brass,[j*.142,.04+t*.036,.718],[.09,.015,.019])
+    k.B(tile,[j*.21,.04+t*.036,.718],[.019,.018,.019])
+   }
+  }else if(id==='seals'){
+   for(const j of sides){
+    k.C(ink,j*.143,.042,.694,.123,.052,'z',.123,20)
+    k.C(brass,j*.143,.042,.728,.096,.028,'z',.096,20)
+    k.C(slate,j*.143,.042,.745,.069,.018,'z',.069,20)
    }
   }else if(id==='stores'){
    for(const s of sides){

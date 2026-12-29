@@ -1,3 +1,4 @@
+import {meter} from './factory.js'
 // Plant minutes per play second = 1. One kg of H2 + eight of O2 produces
 // 16 kWh net on the bus, after pumps and conditioning. Same tanks as Kite.
 // Flight and fuel cell interlocks only reserve inventory, never create it.
@@ -101,7 +102,7 @@ export function cellPower(s,dt,solar,load){
  const potable=running(o,'water')?Math.min(available,Math.max(0,o.waterCap-o.water)):0
  const bulk=Math.min(available-potable,room(o))
  o.water+=potable;c.water+=potable+(kg-available)
- o.raw+=bulk;c.returned+=bulk;c.purge+=available-potable-bulk
+ meter(o,{propellant:kg},{ice:bulk,water:potable+kg-available});o.raw+=bulk;c.returned+=bulk;c.purge+=available-potable-bulk
  return c.kw
 }
 function problem(o){

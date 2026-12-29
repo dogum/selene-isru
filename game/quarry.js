@@ -1,3 +1,5 @@
+import {oYield} from './recipes.js'
+import {meter} from './factory.js'
 import {helm} from './helm.js'
 // West cut. Mass in kg, power in kW. One second at 1x is one plant minute.
 // A batch is reserved as soon as a stroke begins. Interrupted work never
@@ -61,12 +63,14 @@ export function work(o,dt,take,enabled,record){
  q.u+=dt*q.kw/(seconds*kw)
  if(q.u<1-1e-9)return
  switch(q.job){
-  case 'dig':q.bed+=q.bucket;q.bucket=0;break
+  case 'dig':meter(o,{},{soil:q.bucket});q.bed+=q.bucket;q.bucket=0;break
   case 'haul':q.atMill=true;break
   case 'tip':q.bin+=q.bed;q.bed=0;q.loads++;break
   case 'smelt':
-   o.ingots=(o.ingots||0)+2;o.slag=(o.slag||0)+120
-   record(o,'Two ingots at West cut','40 kg of alloy and 120 kg of tailings. Dispatch a worker to haul the metal.')
+   const gas=o.flow?160*oYield:0
+   o.ingots=(o.ingots||0)+2;o.slag=(o.slag||0)+120-gas
+   if(o.flow){o.cutOxygen=(o.cutOxygen||0)+gas;meter(o,{soil:160},{metal:2,oxygen:gas,slag:120-gas})}
+   record(o,'Two ingots at West cut','40 kg of alloy. Recover oxygen and tailings at the mill. Dispatch a worker to haul the metal.')
    break
   case 'mill':
    q.pads++;o.parts+=2

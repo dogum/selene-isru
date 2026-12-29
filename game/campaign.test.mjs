@@ -12,6 +12,7 @@ import {terrainWorks} from './groundworks.js'
 import {initial,tick,STEP} from './sim.js'
 import {ingotsDelivered} from './mid-story.js'
 import {atMarker,campaign,progressStory,storyTick,issue,fieldItems,nearTarget,token,highlighted,paceGuard} from './campaign.js'
+import {factoryAction} from './factory.js'
 import {allowed,visible,permitted} from './unlocks.js'
 import {plans,begin,operate,land,touchdown,load,unload,distance,camp} from './occupation.js'
 import {allBuildings} from './layout.js'
@@ -96,6 +97,7 @@ const adapter={
   const [k,arg]=cmd.split('.'),i=Number(arg),o=s.o
   assert(allowed(s,k),cmd+' is locked')
   switch(k){
+   case 'recipe':case 'study':return factoryAction(s,cmd)
    case 'route':return layBelt(s,cmd,variant)
    case 'add':case 'bore':{
     const kind=k==='bore'?'well':arg
@@ -143,8 +145,14 @@ for(let n=0;n<7500;n++){
     assert(s.o.trips>=2,'Dispatch alone is not a working route')
     if(cam.mode==='drive')cam.home()
    }
+   if(ch===6){
+    assert(s.o.factory.made.drives>=1,'No servo made for the fuel cell')
+    for(const recipe of ['split','drive'])
+     assert(save.sim.o.layout.items.some(b=>b.kind==='assembly'&&b.recipe===recipe&&!b.off),'Missing '+recipe+' cell in save')
+   }
+   if(ch===7)assert(save.sim.o.factory.research[variant?'alloy':'salvage'])
    if(ch===5){
-    assert(ingotsDelivered(s.o)>=2&&s.o.built>=2,'First frame alone is not a working line')
+    assert(ingotsDelivered(s.o)>=3&&s.o.built>=3,'First frame alone is not a working line')
     assert.equal(ingotsDelivered(save.sim.o),ingotsDelivered(s.o))
    }
   }
@@ -153,6 +161,9 @@ for(let n=0;n<7500;n++){
   assert.equal(allowed(s,'quarry'),ch>=4)
   assert.equal(allowed(s,'arrival'),ch>=7)
   assert.equal(allowed(s,'map'),ch>=3)
+  assert.equal(allowed(s,'rates'),ch>=4)
+  assert.equal(visible(s,'seam0'),ch>=4)
+  assert.equal(permitted(s,'prospect.7',g,cam,{}),ch>=4)
   assert.equal(visible(s,'port'),ch>=5)
   assert.equal(visible(s,'annex'),ch>=6)
   const tabs=dockTabs('grid',!!s.o?.crew,s).map(a=>a.id)
@@ -206,7 +217,9 @@ for(let n=0;n<7500;n++){
  }
  const solar=variant&&g.id==='reserve'
  if(solar)assert(p.actions.some(a=>a.cmd==='add.solar'))
- const result=solar?adapter.native('add.solar'):ch===1||atMarker(g,p,cam)?highlighted(s,g,act,locate,p,cam):act(p.actions[0].cmd)
+ const alternate=variant&&g.id==='chooseStudy'?g.cmd.replace('.salvage','.alloy'):''
+ if(alternate)assert(p.actions.some(a=>a.cmd===alternate),'Missing alternative research order on lab')
+ const result=alternate?adapter.native(alternate):solar?adapter.native('add.solar'):ch===1||atMarker(g,p,cam)?highlighted(s,g,act,locate,p,cam):act(p.actions[0].cmd)
  if(g.id==='cut')assert.equal(issue(s,cam,world,key,adapter),'Assignment changed.')
  if(g.id==='carry'&&local){
   assert(s.story.flags.carry&&!s.builtB&&!s.builtP)
@@ -227,9 +240,9 @@ assert(firstShadow>=75.9&&firstShadow<76.1,'First night lasted '+firstShadow)
 assert.equal(locks,3)
 assert(locations>100)
 assert(walks>=5&&s.story.ends.length===7)
-for(const id of ['cut','feed','pipe','belt','bore','load','deposit','delegate','run1','smelt','press','alloyOrder','beltRoute','ignite','dedication','road','ternOrder'])assert(seen.has(id),id)
+for(const id of ['cut','feed','pipe','belt','bore','load','deposit','delegate','run1','smelt','press','alloyOrder','beltRoute','addsplit','adddrive','setdrive','chooseStudy','ignite','dedication','road','ternOrder'])assert(seen.has(id),id)
 assert(o.manual>=.45&&o.route>=0&&o.trips>=2&&cam.rover.km>.18)
-assert(o.quarry.used>=160&&o.slag>=120&&o.built>=2)
+assert(o.quarry.used>=160&&o.slag>=120&&o.built>=3)
 assert(o.spent>=9&&o.flights&&o.crew===4&&o.cell.badge&&o.cell.name==='Meridian')
 assert(s.story.flags.darkFactory&&o.region.watch.wins>0)
 assert(o.authority.generated>0&&(o.authority.delivered>0||variant&&o.authority.bank>0),'No active second feed')
@@ -249,7 +262,7 @@ console.log('Longest intervals between objectives',drags.sort((a,b)=>b[2]-a[2]).
 return allBuildings(o)
 }
 const first=journey(0),second=journey(1)
-for(const kind of ['water','relay','refinery','pad','cell','annex','farm']){
+for(const kind of ['water','relay','refinery','pad','cell','annex','farm','assembly','lab']){
  const a=first.find(b=>b.kind===kind),b=second.find(b=>b.kind===kind)
  assert(a&&b&&Math.hypot(a.x-b.x,a.z-b.z)>3,'Both pilots used the same '+kind+' site')
 }

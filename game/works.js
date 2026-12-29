@@ -40,7 +40,7 @@ export function lineAction(o,k,v,points){
  const l=network(o)
  // A stale card cannot buy a ghost conveyor or spend a servo on a
  // retired drive. The route tool owns all physical connections.
- if(o.flow&&['roll','boost','priority','stock'].includes(k))return false
+ if(o.flow&&['run','product','repeat','roll','boost','priority','stock'].includes(k))return false
  if(k==='add'){
   if(worksHold(o,v,points))return false
   o.parts-=installs[v][1];o.components-=installs[v][2];l[v]=true

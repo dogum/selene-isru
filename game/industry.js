@@ -1,3 +1,5 @@
+import {kiteLoad} from './recipes.js'
+import {meter} from './factory.js'
 import {refine} from './layout-flow.js'
 import {deliverPod} from './supply.js'
 import {padBusy} from './civil.js'
@@ -44,6 +46,7 @@ export function launchHold(o){
  if(padBusy(o))return 'Grader on apron'
  if(!o.pad||!o.refinery)return 'Build the pad and skid'
  if(o.flight)return 'Kite in flight'
+ if(padOf(o).proof>0)return 'Static fire in progress'
  if(o.noLink||!running(o,'relay'))return 'Connect the relay'
  const pad=padOf(o),fuel=o.flow?pad.storage?.propellant||0:0
  const connected=feed(o,'pad',pad.id)
@@ -65,9 +68,9 @@ export function launch(o,id,pod=null){
   if(available(o)<1||!d.stock[id])return false
   d.stock[id]--;o.exported++
  }
- const site=padOf(o),local=o.flow?Math.min(9,site.storage?.propellant||0):0
+ const site=padOf(o),local=o.flow?Math.min(kiteLoad.propellant,site.storage?.propellant||0):0
  if(local)site.storage.propellant-=local
- o.fuel=Math.max(0,o.fuel-(9-local));o.spent+=9
+ o.fuel=Math.max(0,o.fuel-(kiteLoad.propellant-local));o.spent+=kiteLoad.propellant;meter(o,kiteLoad,{})
  const {x,z,id:pad}=site
  o.flight=pod?{id,t:0,pod}:{id,t:0}
  if(pad)o.flight.origin={x,z,id:pad}
@@ -116,12 +119,12 @@ export function industryStep(s,dt,take,enabled,record){
  if(o.layout&&o.refinery&&!enabled)refine(o,dt,take,false)
  if(!enabled)return
  if(o.machine&&starterOn(o,'bench')&&(o.casting||o.metal&&(!shopFirst(o)||o.metal>1))&&o.components<6){
-  if(!o.casting){o.metal--;o.casting=1;if(o.line)o.line.turn=true}
+  if(!o.casting){o.metal--;meter(o,{metal:1},{});o.casting=1;if(o.line)o.line.turn=true}
   const kw=Math.min(8,o.casting*8*30/dt)
   o.fabricatorKW=kw*take(kw)
   o.casting=Math.max(0,o.casting-dt*o.fabricatorKW/(8*30))
   if(o.casting<1e-8){
-   o.casting=0;o.components++;o.built++
+   o.casting=0;o.components++;o.built++;meter(o,{},{frames:1})
    record(o,'Assembly ready','One 20 kg structural frame available at the workshop.')
   }
  }

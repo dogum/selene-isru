@@ -111,7 +111,7 @@ export function paceGuard(s){
 const actionLabel=(s,g)=>g.cmd==='pace'?
  (g.id==='touchdown'?'Watch Tern':paceGuard(s)||'Track at 4×'):
  g.id==='airTrade'?'Fly pallet on Kite':g.cmd?.startsWith('bore.')?'Position a bore':
- g.cmd?.startsWith('add.')?'Plan '+({battery:'storage',water:'water station',relay:'relay',solar:'solar wings',refinery:'refinery',pad:'Kite pad',annex:'crew bunks',cell:'fuel cell',tower:'substation',farm:'ridge solar'}[g.cmd.slice(4)]||g.cmd.slice(4)):
+ g.cmd?.startsWith('add.')?'Plan '+({battery:'storage',water:'water station',relay:'relay',solar:'solar wings',assembly:'assembly cell',lab:'research lab',refinery:'refinery',pad:'Kite pad',annex:'crew bunks',cell:'fuel cell',tower:'substation',farm:'ridge solar'}[g.cmd.slice(4)]||g.cmd.slice(4)):
  g.cmd?.startsWith('manual.')?'Take the wheel':g.cmd==='freePlay'?'Keep building':g.label
 
 export const chapters=[
@@ -124,7 +124,7 @@ export const finales=[
  'First breath. That air came from the Moon.',
  'Sunrise. The coffee’s hot. So are the batteries.',
  'Two loads without a driver. You have the radio now.',
- 'Two lunar frames. A whole production line. Keep it running.',
+ 'Three lunar frames. A whole production line. Keep it running.',
  'Kite is away. That was our ice in the tanks.',
  'Three crossings, four crew. Now we’ve got a home.',
  'The Moon is shipping freight. Next stop, orbit.'
@@ -157,8 +157,9 @@ export function fieldItems(s,cam,world,g=objective(s,cam,world)){
    p.objective=g.label
    p.reason=g.why
    const label=nearTarget(g,p,cam)?actionLabel(s,g):'Walk to '+p.name
-   const alternative=g.id==='reserve'?[{cmd:'add.solar',label:'Plan western solar'}]:[]
-   p.actions=[{cmd:token(g),label},...alternative,...p.actions.filter(a=>a.cmd!==g.cmd&&a.label!==label)]
+   const alternative=g.id==='reserve'?[{cmd:'add.solar',label:'Plan western solar'}]:
+    g.id==='chooseStudy'?[{cmd:g.cmd.replace('.salvage','.alloy'),label:'Study hydrogen loop'}]:[]
+   p.actions=[{cmd:token(g),label},...alternative,...p.actions.filter(a=>a.cmd!==g.cmd&&a.label!==label&&!alternative.some(x=>x.cmd===a.cmd))]
   }else if(marker?.parent===p.id){
    // The tank and its coupling often occupy the same sightline. Let
    // either card operate the hose, preserving its own range check.

@@ -1,5 +1,6 @@
 // Authoritative geometry and build transactions. Positions are metres in
 // world space. Instance IDs survive sorting, demolition and save migration.
+import {shortage,pay,repay,buildingBill} from './factory-cost.js'
 import {initFlow,attachBuilding,removeLinks,removalHold} from './flow.js'
 import {fieldCheck,fieldHold,fieldLink} from './field-build.js'
 import {online,wire} from './circuits.js'
@@ -32,8 +33,10 @@ export const catalogue={
  tower:spec('Substation','bolt',8,4,5,2,0,6,'8 kWh buffer for generation.', ['power'],['power']),
  farm:spec('Solar farm','sun',7,17,6.8,3,1,6,'16 kW array. Feeds the substation.',[],['power']),
  reactor:spec('Surface fission','bolt',11,7,7,5,3,6,'Sealed 12 kW supply. Ramps over 40 s.',[],['power']),
- warehouse:spec('Warehouse','ice',4,4,5.4,3,0,7,'Adds 16.2 kg of cold storage.',['ice'],['ice']),
- assembly:spec('Assembly cell','build',3.7,3.6,4.1,2,1,7,'Processes alloy for South Works.',['metal','power'],['blanks','kits','drives']),
+ lab:spec('Research lab','build',5.8,4.5,4.6,1,0,5,'Choose a project and deliver its test materials.',['power'],[]),
+ fuelTank:spec('Cryogenic tank','drop',5.6,4.5,5.6,2,1,5,'72 kg of propellant, with separate gas and water buffers.'),
+ warehouse:spec('Warehouse','ice',4,4,5.4,3,0,4,'Adds 16.2 kg of cold storage.',['ice'],['ice']),
+ assembly:spec('Assembly cell','build',3.7,3.6,4.1,2,0,4,'Set a local recipe and feed the inlet.',['metal','power'],['blanks','kits','drives']),
  tank:spec('Water main','drop',3.6,3.7,4,2,0,7,'Buffers drinking water from cold storage.',['ice'],['water']),
  rack:spec('Storage rack','ice',2.5,2.25,5.7,1,0,7,'Adds 5.4 kg of ice storage.',['ice'],['ice']),
  fieldSolar:spec('Field solar','sun',7.2,2.6,5,1,0,6,'19 kW with 9 kWh for a surveyed district.',[],['power']),
@@ -95,7 +98,7 @@ function blocked(s,p,cam,height){
  if(k.startsWith('field')){const error=fieldCheck(o,p);if(error)return error}
  if(k==='well'&&field(o,p)<0)return 'Within 16 m of a scanned field'
  if((k==='farm'||k==='reactor')&&!o.authority?.hub)return 'Build a substation first'
- if((k==='tank'||k==='assembly')&&!o.line?.store)return 'Build a warehouse first'
+ if(k==='tank'&&!o.line?.store)return 'Build a warehouse first'
  if(k==='cell'&&!o.refinery)return 'Build a refinery first'
  for(const b of allBuildings(o))if(overlaps(p,b))return 'Clear the '+catalogue[b.kind].name
  for(const [x,z,w,d,name] of landmarks)if(overlaps(p,{x,z,w,d}))return 'Clear '+name
@@ -121,6 +124,7 @@ export function inspect(s,p,cam,height){
  const error=blocked(s,p,cam,height)
  if(error)return {error,rough:error==='Rough ground'&&!!s.o.crew&&Math.max(Math.abs(p.x),Math.abs(p.z))<=159}
  const c=catalogue[p.kind]
+ if(s.o.layout)return {error:shortage(s.o,buildingBill(s,p.kind)),rough:false}
  return {error:!free(s)&&(s.o.parts<c.cost||(s.o.components||0)<c.frames)?'Need '+c.cost+' kits'+(c.frames?' and '+c.frames+' frame'+(c.frames===1?'':'s'):''):'',rough:false}
 }
 export function suggestSite(s,p,cam,height){
@@ -171,8 +175,9 @@ function remember(o,change,batch){
 export function endGroup(o){const last=history.get(o)?.at(-1);if(last)last.open=false}
 function insert(s,b,index){
  const o=s.o,list=utility.has(b.kind)?o.buildings:o.layout.items
+ if(!b.bill)b.bill={kits:b.paid[0],frames:b.paid[1]}
+ b.receipt=pay(o,b.bill)
  list.splice(index??list.length,0,b)
- o.parts-=b.paid[0];o.components=(o.components||0)-b.paid[1]
  link(s,b,1);attachBuilding(s,b)
 }
 export function placeBuilding(s,p,cam,height,batch=false){
@@ -182,7 +187,9 @@ export function placeBuilding(s,p,cam,height,batch=false){
  const {error}=inspect(s,p,cam,height)
  if(error)return error
  const {kind,x,z,yaw=0}=p,c=catalogue[kind]
- const b=enrich(o,{kind,x,z,yaw,r:Math.max(c.w,c.d)/2,paid:free(s)?[0,0]:[c.cost,c.frames]},true)
+ const bill=buildingBill(s,kind)
+ const b=enrich(o,{kind,x,z,yaw,r:Math.max(c.w,c.d)/2,bill,paid:[bill.kits||0,bill.frames||0]},true)
+ if(kind==='assembly'){b.off=true;b.recipe='split'}
  if(kind==='annex')b.y=(height?.(x,z)||0)+1
  if(kind==='well')b.site=field(o,p)
  if(utility.has(kind))wire(b,true)
@@ -202,7 +209,7 @@ function hold(o,b,removing=[b]){
  if(last&&k==='annex'&&(o.crew>2||o.rotation))return 'Crew aboard'
  if(last&&k==='refinery'&&(o.cell||o.flight))return 'Refinery reserved by fuel cell or Kite'
  if(last&&k==='tower'&&(o.authority.solar||o.authority.fission))return 'Remove generators first'
- if(last&&k==='warehouse'&&(o.line.tank||o.line.cell||o.line.belt))return 'Disconnect South Works first'
+ if(last&&k==='warehouse'&&(o.line.tank||!o.flow&&o.line.cell||o.line.belt))return 'Disconnect South Works first'
  if(last&&k==='assembly'&&o.line?.batch)return 'Finish the batch first'
  if(k==='cell'&&last&&o.cell?.trial)return 'Finish Night Watch first'
  if((k==='warehouse'||k==='rack')&&o.raw+(o.pending||0)+(o.second?.pending||0)>16.2+o.layout.items.reduce((n,a)=>n+(removing.includes(a)?0:a.kind==='warehouse'?16.2:a.kind==='rack'?5.4:0),0)+1e-6)return 'Use the stored ice first'
@@ -213,7 +220,10 @@ function detach(s,b){
  if(b.kind==='cell'&&primary(o,'cell')===b)b.controller=o.cell
  removeLinks(o,b)
  list.splice(index,1)
- o.parts+=b.paid[0];o.components=(o.components||0)+b.paid[1]
+ o.layout.rev++ // Never refund to the outgoing node.
+ for(const line of b.savedLines||[])if(line.receipt)repay(o,line.receipt)
+ if(b.receipt)repay(o,b.receipt)
+ else{o.parts+=b.paid[0];o.components=(o.components||0)+b.paid[1]}
  link(s,b,-1)
  return index
 }
@@ -228,14 +238,29 @@ export function undo(s,cam,height){
  const o=s.o,past=history.get(o),group=past?.at(-1)
  if(!group)return 'Nothing to undo'
  const ops=group.ops,remove=ops.filter(a=>a.add).map(a=>a.b)
- let kits=o.parts,frames=o.components||0
+ const required={}
  for(const {b,add} of ops){
   const error=add?hold(o,b,remove):blocked(s,b,cam,height)
   if(error)return error
   if(add&&byId(o,b.id)!==b)return 'That building has changed'
-  kits+=b.paid[0]*(add?1:-1);frames+=b.paid[1]*(add?1:-1)
+  if(!add)for(const [k,q] of Object.entries(b.bill||{kits:b.paid[0],frames:b.paid[1]}))required[k]=(required[k]||0)+q
  }
- if(kits<0||frames<0)return 'Recover the refunded materials first'
+ let reels=0
+ const remount=[]
+ for(const {b,add} of ops)if(!add)for(const e of b.savedLines||[])if(e.receipt){
+  const bill={}
+  let spools=0
+  for(const [,k,q] of e.receipt){
+   if(k==='reels'){spools+=q;reels+=q;continue}
+   bill[k]=(bill[k]||0)+q;required[k]=(required[k]||0)+q
+  }
+  remount.push({e,bill,spools})
+ }
+ if(shortage(o,required)||reels>o.factory.reels)return 'Recover the refunded materials first'
+ for(const {e,bill,spools} of remount){
+  e.receipt=pay(o,bill)
+  if(spools){o.factory.reels-=spools;e.receipt.push(['','reels',spools])}
+ }
  for(const {b,add,index} of ops.reverse())if(add)detach(s,b);else insert(s,b,index)
  past.pop()
  return ''

@@ -2,7 +2,7 @@
 // intent. Only the existing plant clock can debit energy, soil, ice or parts.
 import {drivers,helm,clamp,harvesters} from './helm.js'
 import {bank,capacity,walk,obstructions} from './civil.js'
-import {fleet,direct,vehicle,crawlerDock,transit} from './fleet.js'
+import {fleet,direct,vehicle,crawlerDock,transit,crawlerSpeed} from './fleet.js'
 import {fresh,location,next,stages} from './quarry.js'
 import {running} from './circuits.js'
 
@@ -94,7 +94,7 @@ function crawler(o,id){
  const remaining=Math.round(walk(p,target))
  const brake=(v.detour?.speed||0)**2/(2*1.22)>remaining-3.9
  return {id,x:p.x,z:p.z,yaw,
-  speed:v.wait&&!v.detour?0:v.detour?.speed??(helm(o,id)?0:2.24),
+  speed:v.wait&&!v.detour?0:v.detour?.speed??(helm(o,id)?0:crawlerSpeed(o,n)),
   load:(v.pending||0)/2.7,tool:0,target,progress:drop?1-v.freight:v.freight,charge:null,
   action:v.wait||(v.detour?.rejoin?'Returning to route':site),
   payload:(v.pending||0).toFixed(2)+' kg ice',

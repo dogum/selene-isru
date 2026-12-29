@@ -1,5 +1,7 @@
 // The same physical record drives picking, labels, alarms and cards. Queries
 // read only: migration and commissioning belong to the shift, never the HUD.
+import {geologyCards} from './geology.js'
+import {factoryCards} from './factory.js'
 import {attached,ports,nodes,links,powered,pathOf,slots} from './flow.js'
 import {carryActions} from './carry.js'
 import {channels,connected,online,measure,path,socket,setLine,reseat,running} from './circuits.js'
@@ -446,12 +448,12 @@ export function stations(s,cam,world){
  if(line?.store){
   const details=f(o.raw,2)+' / '+f(capacityKg(o))+' kg ice · '+f(line.water,2)+' L'
   const info='Field ice supplies the cold press and refinery.'
-  add('works','South works','build',works,[3.5,4,4.1],o.raw>=capacityKg(o)?full:idle,o.raw>=capacityKg(o)?'Full':'Storage',info,details,
+  add('works',o.flow?'Warehouse':'South works','build',works,[3.5,4,4.1],o.raw>=capacityKg(o)?full:idle,o.raw>=capacityKg(o)?'Full':'Storage',info,details,
    [o.order?off:press,getOre,line.cell&&focus('Assembly cell','assembly'),action('Economy','economy')])
-  if(line.tank)add('waterMain','Water main','pipe',at(-10.39,47),[3.6,3.7,4],line.pump||line.supply?run:idle,
+  if(line.tank&&!o.flow)add('waterMain','Water main','pipe',at(-10.39,47),[3.6,3.7,4],line.pump||line.supply?run:idle,
    line.mode==='off'?'Off':line.supply?'Feeding Hab':line.pump?'Melting ice':'Standby',
    'Uses spare ice for drinking water when the purifier is connected.',details,[tool('Auto feed','water:auto'),tool('Fill only','water:fill'),tool('Off','water:off'),restoreWater])
-  if(line.cell){
+  if(line.cell&&!o.flow){
    const why=reason(o)
    add('assembly','Assembly cell','build',at(-17.6,47),[4,4,4.1],line.motor?run:!line.run?idle:hold,why,
     'Cut ingots into blanks, then assemble drives or fasteners.',line.blanks+' blanks · '+line.drives+' drives · '+f(line.motor)+' kW',
@@ -680,7 +682,7 @@ function instanceCards(s,list,cam){
    if(p)tools(p,b)
    continue
   }
-  const original=k==='pad'?padOf(o).id===b.id:!assigned.has(k)
+  const original=o.flow&&k==='assembly'?false:k==='pad'?padOf(o).id===b.id:!assigned.has(k)
   assigned.add(k)
   let p=original&&index.get(legacyIDs[k])
   const [w,d,h]=rotated([c.w,c.d,c.h],b.yaw)
@@ -696,14 +698,26 @@ function instanceCards(s,list,cam){
    else if(k==='annex'||k==='tank'){p.status='Water reserve';p.details=f(o.water,2)+' / '+f(o.waterCap,1)+' L shared'}
    list.push(p)
   }else if(b.mobile)Object.assign(p,{x:b.x,z:b.z,w,d,h})
-  if(machines.has(k)||k==='refinery'||!original&&['farm','reactor','assembly'].includes(k)){
+  if(o.flow&&['tower','cell','farm','reactor','warehouse','tank','refinery'].includes(k)){
+   // Group-level switches are available at any member. The first-built
+   // machine never owns the switch or displays the whole group's output.
+   const group=index.get(legacyIDs[k])
+   const shared=group?.actions.filter(a=>/^(site:|focus:)/.test(a.cmd)&&a.cmd!=='focus:assembly')||[]
+   if(['farm','reactor','tower','cell'].includes(k))p.actions=shared.map(a=>a.cmd.includes(':switch:')?{...a,label:a.label+' · grid'}:a)
+   if(k==='warehouse')p.actions=[action('Economy','economy')]
+   if(k==='refinery')p.actions=[act(o.crack?'Stop all refineries':'Start refinery line',(o.crack?'off':'on')+':crack')]
+   if(k==='tower'){p.details=group?.details||'';p.status=group?.status||p.status}
+   if(k==='tank')p.actions.unshift(action(b.off?'Start unit':'Stop unit','powerunit.'+b.id))
+   p.name=c.name
+  }
+  if(machines.has(k)||k==='refinery'||(o.flow||!original)&&['farm','reactor','assembly'].includes(k)){
    if(b.state){p.state=b.state;p.status=b.why==='Running'?'Running · '+f(b.kw||0,1)+' kW':b.why}
    if(k==='refinery'){
     p.name=c.name
     p.details=f(b.made||0,3)+' kg split here · '+f(o.raw,2)+' kg ice · '+f(o.fuel,2)+' / 18 kg fuel'
     p.actions=p.actions.map(a=>a.cmd==='site:off:crack'?action('Stop all refineries',a.cmd):a)
-    if(!original&&!o.raw)p.actions.unshift(focus('Locate workshop','bench'))
-    if(!o.crack&&!original)p.actions.unshift(act('Start refinery line','on:crack'))
+    if(!o.flow&&!original&&!o.raw)p.actions.unshift(focus('Locate workshop','bench'))
+    if(!o.flow&&!o.crack&&!original)p.actions.unshift(act('Start refinery line','on:crack'))
    }else if(machines.has(k)){
     const stock=Object.entries(b.storage).map(([key,value])=>f(value,3)+' '+key).join(' · ')
     p.details=[Math.floor((b.progress||0)*100)+'% cycle',stock,b.made?b.made+' cycles':''].filter(Boolean).join(' · ')
@@ -712,7 +726,7 @@ function instanceCards(s,list,cam){
   }
   tools(p,b)
  }
- if(o.flow)networkCards(s,list,cam)
+ if(o.flow){networkCards(s,list,cam);factoryCards(s,list,cam);geologyCards(s,list)}
  return list
 }
 
@@ -802,7 +816,7 @@ function networkCards(s,list,cam){
  for(const e of links(o)){
   const a=targets.get(e.from),b=targets.get(e.to)
   if(!a||!b)continue
-  const path=pathOf(o,e),m=Math.floor((path.length-1)/2)
+  const path=e.deck||pathOf(o,e),m=Math.floor((path.length-1)/2)
   const x=(path[m][0]+path[m+1][0])/2,z=(path[m][1]+path[m+1][1])/2
   const cable=e.mode==='power',name=cable?'Cable':e.mode==='belt'?'Belt':'Pipe'
   const why=e.paused?'Disconnected':e.why,off=why==='No power'||e.paused
@@ -814,7 +828,7 @@ function networkCards(s,list,cam){
    state:off?broken:why==='Full'?full:why?.startsWith('Waiting')?hold:run,status,alert:off||why==='Full',
    reason:a.name+(cable?' ↔ ':' → ')+b.name+' · '+e.item,
    details:f(e.length,1)+' m'+(cable?'':' · Mk '+e.tier+' · '+f(e.sent-e.delivered,3)+' on line · '+f(e.delivered,3)+' delivered'),
-   actions,path,parent:a.id,rise:1})
+   actions,path,parent:a.id,rise:((path[m][2]??1)+(path[m+1][2]??1))/2})
  }
  for(const p of list)if(p.actions[0]?.cmd.startsWith('copy.')&&[power,broken,hold,full].includes(p.state))
   p.actions.unshift(action('Inspect fault','details'))

@@ -52,7 +52,7 @@ Follow [the design rules](DESIGN.md). Work in this order. Each step changes what
 | 3 | The campaign · 2.3 | Know the orbital goal in minute one. Follow one visible next job, learn each tool when needed and keep playing after the first flight. |
 | 4 | Build anything anywhere · 2.4 | Place two of the same machine from the ground or overhead, move one and reload. Each keeps its own stock and connections. Explain any rejected footprint. |
 | 5 | Belts, pipes and power · 2.5 | Lay a route between chosen ports. Walk beside a load, spot a blockage and see flow resume after a repair. |
-| 6 | Recipes and research | Trace a ship component back to its ore. Choose a process improvement to relieve a bottleneck, then see where the next one forms. |
+| 6 | Recipes and research · 2.6 | Trace a ship component back to its ore. Choose a process improvement to relieve a bottleneck, then see where the next one forms. |
 | 7 | Rockets | Design a ship, have the factory build it and fly it. Learn from a failed attempt, retry quickly and use the return from orbit to dig deeper. |
 | 8 | The long night | See darkness coming, choose what keeps running and recover at dawn. Make that choice from the actual state of the base. |
 | 9 | Feel and performance | Walk, drive and change scale in a busy colony without losing control or losing sight of the job. Measure frame times on named hardware and protect the quiet. |
@@ -95,7 +95,19 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 2.5 Belts, pipes and power
+## Current release • 2.6 Recipes and research
+
+**Phase III · 6 of 10.** Keep the player one component short of the next machine. See [PROCESS.md](PROCESS.md) for the engineering, balance choices, and production plan.
+
+- **Physical lines.** Signed heights, overpasses around structures and roads, separate moving loads, shared terminals and recipe-aware endpoint choices. Both ends of the campaign belt stay in view. Keep the objective during construction. Empty through-stations point upstream.
+- **Factory.** Thirty processes handle 26 goods. Cells, smelters and gas processors have local settings. Electrolysis retains hydrogen, and both metal routes account for oxygen and remaining solids. Slag feeds glass and ceramics. Six projects consume actual lab deliveries. Earn faster belts, local controls, seals, chassis, stages and a rocket on a static stand. Tern carries imports against the mass limit.
+- **Layout.** Connected stores and finished output racks can fund construction. A new vessel adds 72 kg of fuel storage. Surface reserves persist by location. Eight surveyable pockets per seed offer deeper deposits. Production in the Colony dock traces shortages to equipment.
+- **Campaign.** Three ingots delivered by line, three frames, two independent assembly recipes, a servo and a research delivery. Two campaign layouts reach Orbit with different study paths. The opening shadow, kit printing and refueling remain the main pauses between jobs.
+- **Checks.** The tree audit covers independent uses, paid input, technology reachability and extraction balances. A working line delivers a rocket without imports on a pre-researched full-power bus, then chokes on oxygen. Crossing loads, pricing, refunds, depletion, save migration, dense scenes, Tern and shift continuity have regression tests.
+- **Continuity.** Browser namespace v7 protects original saves. Each cell inherits the old order, cargo stays local, and existing routes receive a free survey. Old colonies continue in free play.
+- **Limits.** Automatic service links, kit recovery and the starter emergency ice head remain concessions. Grid and reserve policy still operate by group. Part counts and plant timing are gameplay choices. A stand firing is the endpoint here. Player-designed flight and orbital physics are next.
+
+## 2.5 Belts, pipes and power
 
 **Phase III · 5 of 10.** Place the same machines in two different layouts and compare the first delivery. A 51 m gap now leaves the ice in the harvester. Wire both ends and lay a belt to make the trip. Pause it with cargo aboard, reconnect it from either machine and follow the load into storage.
 

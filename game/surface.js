@@ -34,11 +34,11 @@ export function surfacePick(camera,items,height,px,py,width,screenHeight,boots=f
  let best=Infinity,found=null
  for(const p of items){
   const base=baseHeight(p,height),range=camera.position.distanceTo(anchor(p,height,a))
-  if(boots&&range>39)continue
+  if(boots&&range>39&&!p.path)continue
   const slack=clamp(range*pitch*(touch?8:3),.025,touch?.68:.32)
   box.min.set(p.x-p.w/2-slack,base-.06,p.z-p.d/2-slack)
   box.max.set(p.x+p.w/2+slack,base+p.h+slack,p.z+p.d/2+slack)
-  if(ray.intersectBox(box,point)){
+  if((!boots||range<=39)&&ray.intersectBox(box,point)){
    const root=roots?.[p.id]
    const hit=root?visibleHit(cast,root)?.point:point
    const score=hit?ray.origin.distanceTo(hit):Infinity
@@ -46,13 +46,13 @@ export function surfacePick(camera,items,height,px,py,width,screenHeight,boots=f
   }
   if(!p.path)continue
   for(let i=1;i<p.path.length;i++){
-   const [x,z]=p.path[i-1],[u,v]=p.path[i]
-   a.set(x,height(x,z)+(p.rise??.12),z);b.set(u,height(u,v)+(p.rise??.12),v)
+   const [x,z,h=p.rise??.12]=p.path[i-1],[u,v,k=p.rise??.12]=p.path[i]
+   a.set(x,height(x,z)+h,z);b.set(u,height(u,v)+k,v)
    const d=ray.distanceSqToSegment(a,b,point,near)
    // Crossing service runs can lie within one pixel. Bias the hit toward
    // the closest centreline while still respecting obstructions.
    const along=ray.origin.distanceTo(point)+Math.sqrt(d)*2
-   if(d>(.14+slack)**2||along>=best||boots&&!clearSight(camera,near,height))continue
+   if(d>(.14+slack)**2||along>=best||boots&&(along>39||!clearSight(camera,near,height)))continue
    found=p;best=along
   }
  }

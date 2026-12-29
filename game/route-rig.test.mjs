@@ -18,15 +18,18 @@ function finite(){
 }
 {
  const path=profile([{x:0,z:0,rise:1},{x:20,z:0},{x:20,z:5,rise:1}],'belt',height)
- assert.equal(path.length,25)
- const p=sample(path,.9)
+ const a=Math.hypot(20,.29),b=Math.hypot(5,.29)
+ assert(Math.abs(path.length-a-b)<1e-6)
+ const p=sample(path,(a+.5*b)/path.length)
+ assert(Math.abs(p.y-height(20,2.5)-.855)<1e-6,'the ramp is continuous across terrain samples')
  assert(Math.abs(p.x-20)<1e-6&&Math.abs(p.z-2.5)<1e-6,'cargo follows each bend')
  const p1=sample(path,1)
  assert(Math.abs(p1.y-height(20,5)-1)<1e-6)
  assert.equal(sample(profile([{x:0,z:0},{x:0,z:0}],'pipe',height),.1),null)
 }
 const node=(kind,x,z)=>({kind,x,z,id:kind,yaw:0,storage:{}})
-const o={layout:{items:[node('drill',0,0),node('smelter',51,0),node('plant',5,25)]},buildings:[],flow:{rev:1,next:1,links:[]}}
+// Rendering fixture uses free build for the tier 2 preview.
+const o={layout:{freeBuild:true,items:[node('drill',0,0),node('smelter',51,0),node('plant',5,25)]},buildings:[],flow:{rev:1,next:1,links:[]}}
 const drill=ports(nodes(o).find(n=>n.kind==='drill'))
 const smelter=ports(nodes(o).find(n=>n.kind==='smelter'))
 assert.equal(pairs(smelter,drill,'belt')[0].reverse,true)
@@ -59,6 +62,14 @@ for(const kind of Object.keys(catalogue)){
  assert.equal(all('Route preview').visible,!skip,kind)
 }
 rig.ghost(null)
+{
+ const old=belt.item
+ for(const item of ['wire','seals','drives','section','engine','stage','rocket','panels','glass','ceramic','electronics']){
+  belt.item=item;rig.update(o);finite()
+  if(item==='wire')assert(all('Cylindrical freight').count>=3)
+ }
+ belt.item=old;rig.update(o)
+}
 world.routeAim={mode:'belt',path:[drill[0],{x:10,z:10},smelter[0]],start:drill[0],end:smelter[0],source:'drill'}
 rig.update(o)
 assert(all('Route preview').count>10)

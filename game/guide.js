@@ -166,7 +166,7 @@ const chapters=[
  ['sun','Night watch',`
   <p>After landing, press <kbd>Y</kbd> or open Grid and choose Night watch. Either start can earn a colony standard. Flight and the five log objectives are optional.</p>
   <h3>Set up the east yard</h3>
-  <p>Install the propellant skid and FC-01 for a total of two frames and four kits. Select Refine. Build a crew annex and admit the second watch before the shadow.</p>
+  <p>Install a propellant skid and FC-01. The campaign uses a servo and a frame for FC-01. Select Refine. Build a crew annex and admit the second watch before the shadow.</p>
   <h3>Allocate your fuel</h3>
   <p>Shadow supplies the habitat and radio when sunlight falls short. Backup starts at 35% battery and stops at 55%. The stack delivers up to 6 kW. The refinery pauses during discharge. A full 9 kg batch costs 50 kWh to split and returns 16 kWh. Water fills the connected habitat, then the field store. Overflow is vented.</p>
   <p>Habitat holds 4.5 kg back from each launch. Kite keeps 9 kg away from the stack. Shared lets either system drain the tanks.</p>
@@ -178,11 +178,16 @@ const chapters=[
   <p>Park at Hab 01, choose Rover on a manifest and follow the assisted route. Exchange cargo at the beacon, drive home and unload. The return slot is reserved until you unload. Recovery releases the reservation. Exported ice stays at the depot.</p>
   <h3>By air</h3>
   <p>Build both flight units, refine 9 kg of propellant and leave a pallet available. Kite exchanges at the same berth. Each rack holds three bundles. Routine refills add one bundle to the lowest rack every five minutes. When directing Earth freight, use Give to North to replenish a rack. Repeat flights wait if a rack runs dry.</p>`],
- ['lines','South works',`
-  <p>Open Build <kbd>B</kbd> and place a warehouse. Its extra 16.2 kg makes room for six full crawler loads. Add a water main to melt ice into a 6 L reserve. Choose Supply to top up the connected purifier, or Fill only to keep the water in storage.</p>
+ ['lines','Factory lines',`
+  <p>Open Build <kbd>B</kbd> and place a warehouse. Its extra 16.2 kg makes room for six full crawler loads. Add a water main to melt ice into a 6 L reserve. Run a pipe to Hab 01. Pause the line to keep water in storage.</p>
   <h3>Alloy to servo</h3>
-  <p>Bring back Foundry cargo or smelt alloy in the quarry. A conveyor can take billets that workers have not claimed. Set Assembly to one servo, start the order and close the panel. The cell cuts two 10 kg blanks before winding one drive. Fit it to the conveyor or expand your workforce.</p>
-  <p>Frames and the assembly cell compete for ingots. Select Cell for the next available ingot. Balanced stops industry in shadow. Watch supply levels and the relay when a machine waits.</p>`],
+  <p>Crossings lift automatically. Use <kbd>]</kbd> to raise a bend or <kbd>[</kbd> to lower it. Give each assembly cell its own job. Set one to Cut blanks and belt it an ingot. Set the next to Wind servos and feed it both blanks. Check the arrows and use <kbd>R</kbd> to choose cargo before connecting.</p>
+  <p>The press and cutter compete for ingots. Split the mill output or add a second line. A research lab can take the same blanks. Waste recovery unlocks a use for slag, while the hydrogen loop recovers iron. Both consume two blanks.</p>
+  <h3>Make it here</h3>
+  <p>Colony → Production shows the last minute. Pick a product, then an ingredient to trace it upstream. An amber number means you used more than you made. Follow the warning to a machine. An empty conveyor can mean the harvester needs help.</p>
+  <p>Finish Waste recovery, then Cryogenics. Slag becomes glass or ceramic. Make wire from blanks, seals from plates and ceramic, and controls from glass, wire and ceramic after Local controls. Tern can cover shortages. Bolt two stages to the controls and add 9 kg of fuel. Belt the rocket to a pad for a ground test.</p>
+  <p>The lab takes only the materials it needs. After 12 starter reels a belt costs a blank, a pipe costs a plate and a cable costs a wire. For faster transport, fit a servo, then two wire and a control. Use local hardware for buildings by keeping it in a connected store.</p>
+  <p>Use Map to find the deeper deposits. Sample within 8 m or survey by relay. Two drills on the same patch share its reserve.</p>`],
  ['bolt','East Ridge',`
   <p>Open Build <kbd>B</kbd>. Place a substation and choose ridge solar or surface fission. Switch the electrolysis tie to the ridge and enable Refine in Spaceport. The substation divides output between Hab 01, fuel production and an 8 kWh battery.</p>
   <h3>Split shift</h3>
@@ -227,21 +232,26 @@ const lessons={
  4:['cut',()=>`
   <h3>Make alloy at West cut</h3>
   <p>Load two 80 kg buckets, haul the soil to the mill, tip and smelt it. Each batch yields two 20 kg ingots. Bring the tipper back empty to put the cut on repeat.</p>
-  <p>Prefer your own line? Connect a regolith drill to a smelter, then the smelter to a frame press. Wire each machine. Deliver two ingots by belt and press two frames. Bring the finished frames to the original workshop by hand, by ORBIT or on a second belt to spend them on construction.</p>
+  <p>Prefer your own line? Connect a regolith drill to a smelter, then the smelter to a frame press. Wire each machine. Deliver three ingots by belt and press three frames. Builders can draw from the press or a store on the power network. Survey farther out for richer deposits when the local face thins.</p>
   <h3>Press the first frame</h3>
   <p>Send an ORBIT worker for the first ingot. Start the workshop press. Each frame needs one ingot and 30 seconds at full power. The crew gets power first in shadow.</p>
   <h3>Run the line</h3>
-  <p>Choose Belt for solids or Pipe for fluids. Pick a machine at either end, click empty ground to bend the line, then select the other end. Use <kbd>R</kbd> to choose between matching products. Connect again to another machine to share the flow.</p>
-  <p>Choose Lay an alloy belt on West mill. Connect the outlet to the workshop inlet. Once two ingots have arrived by belt and two frames are finished, your factory is ready. If a load stops, check the belt card and the power at both ends.</p>`],
+  <p>Choose Belt for solids or Pipe for fluids. Select a machine, click ground for a bend, then choose the other machine. <kbd>R</kbd> cycles cargo. Crossings lift automatically. Use <kbd>]</kbd> to raise a span and <kbd>[</kbd> to lower it. Each bend keeps its own height.</p>
+  <p>Choose Lay an alloy belt on West mill. Connect the outlet to the workshop inlet. Once three ingots have arrived by belt and three frames are finished, your factory is ready. While the press runs, start the printer and set an assembly cell to Cut blanks. Leave room for another cell beside it. Check Production / min on a machine card for bottlenecks.</p>`],
  5:['build',()=>`
   <h3>Build for flight</h3>
   <p>Choose a refinery and a Kite pad from the build bar. Each takes a frame and two kits. Leave the foundations clear of vehicles.</p>
+  <h3>Build a servo while you refuel</h3>
+  <p>Give one assembly cell the Cut blanks recipe. Feed it ingots from the workshop or a smelter. Set a second cell to Wind servos. Belt the two blanks to that cell and leave it powered. Keep the first servo for the night shift.</p>
+  <p>While the tanks fill, branch the cutter belt to a lab. Choose Waste recovery for glass and ceramics or Hydrogen loop for iron. Either study consumes two blanks when they arrive.</p>
   <h3>Separate cargo and fuel</h3>
   <p>Seal one 1.2 kg pallet for North Depot. Leave 9 kg of water for the refinery. Electrolysis turns that into 1 kg hydrogen and 8 kg oxygen.</p>
   <p>At the pad, launch Kite with the pallet. Supplies arrive on the return flight. Keep the relay powered.</p>`],
  6:['sun',()=>`
   <h3>Make room for the night shift</h3>
   <p>Make room for four with a crew annex. Give the night watch a fuel cell and store 7 kWh for the transfer. Admit the second pair in daylight. Run a factory through darkness on stored power. A working field still counts.</p>
+  <h3>Choose a process</h3>
+  <p>Fit a servo and a frame to make the fuel cell. Finish a project at the lab. If the winder takes every blank, pause its belt until two blanks reach the lab.</p>
   <h3>Give this place a name</h3>
   <p>Keep four people, water and the relay online from dusk to dawn without a rescue pack. Deliver 3 kWh from the stack or keep the battery above 80%. Name the colony at the habitat.</p>
   <h3>Supply the lining</h3>
@@ -270,7 +280,7 @@ function topicsFor(s,title){
  }
  if(n>=2)pages.push(chapters.find(([,name])=>name==='Service lines'))
  if(n>=7){
-  const extra=['Resupply','Fleet operations','Earthworks','Beyond the Ridge','Automation','North Depot','South works','East Ridge']
+  const extra=['Resupply','Fleet operations','Earthworks','Beyond the Ridge','Automation','North Depot','Factory lines','East Ridge']
   pages.push(...chapters.filter(([,name])=>extra.includes(name)))
  }
  return [...pages,graphics]

@@ -66,7 +66,8 @@ console.log('Equipment rays, open ground, tall terrain, touch, hose bends, tanke
 // centred on the tank while the astronaut stands by its low hose socket.
 import {interaction} from './interact.js'
 import {socket,setLine} from './circuits.js'
-import {initLayout} from './layout.js'
+import {factoryAction} from './factory.js'
+import {initLayout,placeBuilding} from './layout.js'
 import {initFlow} from './flow.js'
 
 class Node{
@@ -75,6 +76,8 @@ class Node{
  }
  querySelector(id){return this[id]??=new Node()}
  append(){} before(){} setAttribute(){} addEventListener(){}
+ removeAttribute(){} closest(){return this}
+ getBoundingClientRect(){return {left:0,top:0,right:0,bottom:0,width:0,height:0}}
  matches(){return false}
  replaceChildren(...a){this.children=a}
 }
@@ -107,9 +110,67 @@ for(const key of ['e','Enter']){
  assert.equal(items.find(p=>p.id==='built2').actions[0].label,text)
  assert.equal(hud['use-hint'].querySelector('span').textContent,text)
  assert.equal(hud.actions.children[0].textContent,text)
+ world.buildInput={active:true}
+ hud.goal.textContent='Map the deposits'
+ assert.equal(control.update(performance.now()+200),null)
+ assert.equal(hud.goal.textContent,text)
+ world.buildInput.active=false
+ control.update(performance.now()+400)
  if(key==='e')assert(control.key('e'))
  else hud.actions.children[0].onclick()
  assert(!b.pipeOpen,key+' must repair the hose')
  assert.equal(feet.mode,'suit')
 }
 console.log('Chapter 2 overlapping tank and hose · E and the highlighted action both latch in Boots')
+{
+ // The legacy shift HUD is repainted before interaction every frame.
+ // A live job must win even when the belt tool owns the pointer.
+ const s=openColony()
+ delete s.sandbox;delete s.o.free
+ initLayout(s.o);initFlow(s.o)
+ s.story={chapter:4,flags:{},ends:[10,20,30]}
+ const world={camera,height:flat,renderer:{shadowMap:{}},buildInput:{active:true}}
+ const control=interaction({cam:{...cam,syncPointer(){}},world,colony:{film:()=>false,write(){}},audio:{event(){}},modal:{},notify(){},state:()=>s})
+ for(const now of [0,50,200]){
+  hud.goal.textContent='Map the deposits'
+  assert.equal(control.update(now),null)
+  assert.equal(hud.goal.textContent,'Lay an alloy belt')
+  assert.match(hud.status.textContent,/West mill.*workshop/)
+ }
+}
+console.log('Chapter 4 objective survives the build bar')
+{
+ // Select the fifth process, then the second research path. Both must
+ // survive the card's live recheck and dispatch against the correct ID.
+ const s=openColony(),o=s.o
+ const world={camera,height:flat,renderer:{shadowMap:{}}}
+ const colony={film:()=>false,write(){},action:cmd=>factoryAction(s,cmd)}
+ const control=interaction({cam:{...cam,syncPointer(){}},world,colony,audio:{event(){}},modal:{},notify(){},state:()=>s})
+ const place=(kind,x)=>{
+  assert.equal(placeBuilding(s,{kind,x,z:35,yaw:0},cam,flat),'')
+  return o.layout.items.at(-1)
+ }
+ Object.assign(hud.unit,{offsetWidth:292,offsetHeight:410})
+ const cutter=place('assembly',-32),other=place('assembly',-18),lab=place('lab',-6)
+ camera.position.set(0,120,0)
+ camera.lookAt(0,0,0)
+ camera.updateMatrixWorld()
+ control.update(performance.now())
+ function click(b,cmd){
+  assert(world.selectUnit('unit'+b.id))
+  const buttons=hud.orders.children
+  const target=buttons.find(a=>a.dataset.cmd===cmd)
+  assert(target,cmd+' is missing')
+  if(cmd.endsWith('.wire'))assert(buttons.indexOf(target)>=4)
+  hud.orders.onclick({target})
+ }
+ click(cutter,'recipe.'+cutter.id+'.split')
+ click(other,'recipe.'+other.id+'.wire')
+ assert.equal(cutter.recipe,'split')
+ assert.equal(other.recipe,'wire')
+ assert(!other.off&&!cutter.off)
+ click(lab,'study.'+lab.id+'.alloy')
+ assert.equal(lab.study,'alloy')
+ assert(!o.factory.research.alloy,'Choosing a project without goods grants no unlock')
+}
+console.log('Two cell cards, fifth recipe and alternate research order dispatched on site')

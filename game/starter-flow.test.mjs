@@ -24,8 +24,8 @@ const tick=(s,n,take=()=>1)=>{
 }
 const mass=s=>{
  const o=s.o
- let kg=(s.bin+s.cargo.length+s.buffer)*.045+s.tank+s.processed*.005
- for(const n of nodes(o))for(const k of ['ice','oxygen','water'])kg+=(n.kind==='hub'?stock(o,n.id,k):n.b?.storage[k]||0)
+ let kg=(s.bin+s.cargo.length+s.buffer)*.045+s.tank
+ for(const n of nodes(o))for(const k of ['ice','oxygen','water','hydrogen'])kg+=(n.kind==='hub'?stock(o,n.id,k):n.b?.storage[k]||0)
  for(const e of links(o))kg+=e.packets.reduce((v,p)=>v+p.qty,0)
  return kg
 }
@@ -55,7 +55,7 @@ const mass=s=>{
  join(o,'belt','water','ice')
  const line=join(o,'water','hub','water')
  const before=mass(s),water=o.water
- tick(s,1800)
+ tick(s,2400) // Two lifted belt runs, the filter and the pipe to Hab 01.
  assert(line.delivered>0&&o.water>water)
  near(mass(s),before)
  assert.equal(editLink(o,line.id,'remove'),'')

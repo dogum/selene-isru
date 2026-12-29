@@ -8,6 +8,7 @@ const release={
 export const sections=Object.keys(release)
 export const allowed=(s,id)=>{
  if(!s?.story||s.story.chapter>=7)return true
+ if(id==='rates')return s.story.chapter>=4
  if(id==='desk'&&!s.o?.crew)return false
  return s.story.chapter>=(release[id]||1)
 }
@@ -16,12 +17,13 @@ const groups=[
  ['bench','worker','dock','argo','water','solar','battery','relay'],
  ['rover','cruiser','clv','well','beacon','crawler'],
  ['cut','tipper','bank','mill','works','assembly','waterMain','alloyBelt','excavator','truck'],
- ['yard','port','kite','refinery','pad','north','depot'],
+ ['yard','port','kite','lab','refinery','pad','north','depot'],
  ['stack','cell','annex','tanker','utility','farm','fission','UT-01','WT-01','northPump','homePump']
 ]
 export function visible(s,id){
  const n=s?.story?.chapter
  if(!n||n>=7)return true
+ if(/^seam[0-7]$/.test(id))return n>=4
  if(/^lineL[0-9]+$/.test(id))return n>=2
  if(/^u[0-9]+(-line)?$/.test(id))return !!s.o?.layout?.items?.some(b=>b.id===id)||n>=6
  if(/^(built|bus|unit)/.test(id))return n>=2
@@ -38,6 +40,9 @@ export function permitted(s,cmd,g,cam,p){
  if(cmd.startsWith('first:'))return false
  if(cmd.startsWith('focus:'))return visible(s,cmd.slice(6))
  if(n===1)return false
+ if(/^prospect\.[0-7]$/.test(cmd)||/^(recipe|study|selectRecipe|project)\./.test(cmd)||cmd==='rates')return n>=4
+ if(cmd==='partsOnly')return n>=4
+ if(cmd.startsWith('qualify.'))return n>=5
  if(cmd==='details')return true
  if(cmd.startsWith('route.'))return n>=({power:2,belt:3,pipe:4}[cmd.split('.')[1]]||7)
  if(cmd.startsWith('edit.'))return n>=2
@@ -57,6 +62,7 @@ export function permitted(s,cmd,g,cam,p){
  }
  const [key,id]=cmd.split('.')
  if(['copy','remove','powerunit','launchat'].includes(key))return !!id&&id===p.instance&&n>=(key==='launchat'?5:2)
+ if(key==='add'&&['miner','drill','assembly','lab'].includes(id))return n>=(id==='lab'?5:4)
  if(key==='add')return n>=2&&['battery','solar','water','relay'].includes(id)
  if(!allowed(s,key))return false
  if(['build','lines','map','grid','log','desk','quarry','factory','night','inventory','guide'].includes(key))return true

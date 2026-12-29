@@ -97,6 +97,7 @@ console.log('South works · costs, reservations, ice limits, flow, energy, custo
 // Follow a real billet through a bend, stop it and run a powered cell.
 import {initFlow,connect,editLink,stepFlow} from './flow.js'
 import {placeBuilding,primary} from './layout.js'
+import {factoryAction} from './factory.js'
 import {cutBelt,shopFirst} from './works.js'
 import {beltPose} from './works-rig.js'
 import {stations} from './stations.js'
@@ -130,7 +131,8 @@ import {stations} from './stations.js'
  assert(html.includes('edit.'+e.id+'.toggle')&&html.includes('look.belt.'+e.id))
  assert(html.includes('route.belt.'+a.id))
  assert.doesNotMatch(html,/line\.(add\.belt|roll|boost|priority|stock)|undefined|NaN/)
- assert.equal(editLink(o,e.id,'upgrade'),'')
+ assert.match(editLink(o,e.id,'upgrade'),/Servo/)
+ l.drives++;assert.equal(editLink(o,e.id,'upgrade'),'');assert.equal(l.drives,0)
  assert.equal(editLink(o,e.id,'toggle'),'')
  for(let j=0;j<20;j++)stepFlow(o,.1)
  assert(xyz().x>before.x)
@@ -144,10 +146,13 @@ import {stations} from './stations.js'
  assert.equal(connect(o,a.id,'hub','power'),'')
  assert.equal(connect(o,shop.id,a.id,'belt','metal'),'')
  assert.equal(connect(o,a.id,shop.id,'belt','drives'),'')
- assert(lineAction(o,'run'))
+ assert(!lineAction(o,'run'))
+ factoryAction(s,'recipe.'+a.id+'.split')
  l.priority='shop'
  assert(!shopFirst(o))
- run(s,152)
+ run(s,85)
+ assert.equal(a.storage.blanks,2)
+ factoryAction(s,'recipe.'+a.id+'.drive');run(s,67)
  assert.equal(l.assembled,1)
  assert.equal(l.drives,1)
  assert.equal(o.metal,0)

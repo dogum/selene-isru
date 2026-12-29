@@ -1,3 +1,6 @@
+import {crewDemand} from './recipes.js'
+import {meter,captureGas} from './factory.js'
+import {initGeology,geologyStep} from './geology.js'
 import {extraPower,workshops,groups} from './layout-flow.js'
 import {thermalRelief} from './lunar-economy.js'
 import {regionStep,announce} from './region.js'
@@ -42,6 +45,8 @@ export function begin(s){
  stability:100,refuge:0,blackouts:0,emergency:2,solar:0,consumed:0,produced:0,drunk:0,filtered:0,cut:0,
  print:0,fabricated:0,printing:false,certified:false,records:[],science:0,dayPower:0,pending:0,oxygenUsed:0,
  service:0,crate:0,crates:0,order:false,docked:0,ready:false,highest:0,fullNights:0}
+ // Seed once per new colony. Replays may supply a specific terrain seed.
+ initGeology(s.o,s.seed??Math.floor(Math.random()*4294967296))
  record(s.o,'First breath','Air reserve filled in '+Math.floor(s.finish)+' seconds.')
 }
 export function record(o,title,body){
@@ -216,8 +221,9 @@ export function operate(s,h=()=>0,controls){
  function take(request){if(!request)return 0;let actual=Math.max(0,Math.min(pool-used,request));used+=actual;return actual/request}
  const support=take(critical)
  o.noLink=!running(o,'relay')||take(.5)<.995
+ geologyStep(s,dt,record)
  logistics(o,dt,record)
- const airNeed=.00117*dt*o.crew/2,waterNeed=.00325*dt*o.crew/2
+ const airNeed=crewDemand.oxygen*dt*o.crew/2,waterNeed=crewDemand.water*dt*o.crew/2
  let localAir=0,localWater=0
  if(o.flow&&o.crew>2)for(const b of groups(o).annex||[]){
   if(!powered(o,b.id))continue
@@ -228,7 +234,7 @@ export function operate(s,h=()=>0,controls){
  }
  const airDraw=Math.min(s.oxygen,airNeed-localAir),waterDraw=Math.min(o.water,waterNeed-localWater)
  const usedAir=airDraw+localAir,usedH2O=waterDraw+localWater
- s.oxygen-=airDraw;o.consumed+=usedAir;o.water-=waterDraw;o.drunk+=usedH2O
+ s.oxygen-=airDraw;o.consumed+=usedAir;o.water-=waterDraw;o.drunk+=usedH2O;meter(o,{oxygen:usedAir,water:usedH2O},{})
  const distress=support<.999||usedAir<airNeed*.99||usedH2O<waterNeed*.99
  o.stability=Math.max(0,Math.min(100,o.stability+dt*(distress?-1.45:.48)))
  if(distress){o.cut+=dt;if(phase)o.interrupted=true}
@@ -258,18 +264,18 @@ export function operate(s,h=()=>0,controls){
  const rate=take((split?10.5:0)+(filter?3:0)+(feed&&s.cargo.length?1:0)+(s.bin<5&&cutIce?5.5:0)+(pipeOn&&s.tank>0&&runAir?.6:0))
  s.dig=cutIce&&s.bin<5?rate:0;s.belt=feed&&s.cargo.length?rate:0;s.split=split?rate:0;s.flow=pipeOn&&s.tank>0&&runAir?rate:0
  s.work+=s.dig*dt/2.37
- if(s.work>=1){s.bin++;s.work--;s.made++}
+ if(s.work>=1){s.bin++;s.work--;s.made++;meter(o,{},{ice:.045})}
  for(let q of s.cargo)q.x+=s.belt*dt
  if(s.cargo[0]?.x>=5.7){s.cargo.shift();s.buffer++}
  if(split){
   s.process=(s.process||0)+dt*s.split/3.18
-  if(s.process>=1){s.process--;s.buffer--;s.tank+=.04;s.processed++}
+  if(s.process>=1){s.process--;s.buffer--;s.tank+=.04;s.processed++;captureGas(o)}
  }
  o.filterRate=filter?rate:0
  if(filter){
   o.service+=dt*rate/4.4
   if(o.service>=1){
-   o.service--;s.buffer--;o.filtered++;o.water=Math.min(o.waterCap,o.water+.045)
+   o.service--;s.buffer--;o.filtered++;meter(o,{ice:.045},{water:.045});o.water=Math.min(o.waterCap,o.water+.045)
   }
  }
  const gas=Math.min(s.tank,dt*.025*s.flow,Math.max(0,s.target-s.oxygen))
@@ -277,11 +283,11 @@ export function operate(s,h=()=>0,controls){
  const discretionary=(!phase||o.policy==='industry')&&(!protectedMode||s.battery>s.cap*.85)
  o.printRate=starterOn(o,'bench')&&discretionary&&o.printing&&o.parts<20?take(7):0
  o.print+=o.printRate*dt/83
- if(o.print>=1){o.print--;o.parts++;o.fabricated++;if(o.parts>=20)o.printing=false}
+ if(o.print>=1){o.print--;o.parts++;o.fabricated++;meter(o,{},{kits:1});if(o.parts>=20)o.printing=false}
  // Refrigerated export pallets. No invisible replenishment of field ice.
  o.packRate=starterOn(o,'bench')&&discretionary&&o.order&&(!o.single||!available(o))&&o.raw>.00001?take(9):0
  const ice=Math.min(o.raw,o.packRate*dt*.018)
- o.raw-=ice;o.crate+=ice
+ o.raw-=ice;o.crate+=ice;meter(o,{ice},{})
  if(o.crate>=1.2-1e-9){if(o.sealOnce){delete o.sealOnce;o.order=false}o.crates++;o.crate=Math.max(0,o.crate-1.2);record(o,'Pallet '+o.crates+' sealed','1.2 kg of field ice preserved for the next crew.')}
  // Industrial drives yield to the crew, relay, workshop and ice press.
  runCut(o,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=10),record)

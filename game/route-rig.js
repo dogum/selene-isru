@@ -5,9 +5,9 @@ import * as T from 'three'
 import {nodes,ports,links,pathOf,slots,lanespeed} from './flow.js'
 
 const paint={power:0xffb747,pipe:0x76cdff,belt:0x7afbd0}
-const mineral={ice:0xd3f6ff,soil:0xa18777,metal:0xe3d6bb,frames:0xfdb048,kits:0xff9729,blanks:0xc5c4ce,drives:0xe27429,oxygen:0x9ce9ff,water:0x29beef,propellant:0xc7a2ff}
+const mineral={ice:0xd3f6ff,soil:0xa18777,metal:0xe3d6bb,frames:0xfdb048,kits:0xff9729,blanks:0xc5c4ce,drives:0xe27429,oxygen:0x9ce9ff,water:0x29beef,propellant:0xc7a2ff,slag:0x8e817c,hydrogen:0xb8a1f5,panels:0x39538e,electronics:0x50c0a9,glass:0x91b7c7,iron:0xb7b9c3,wire:0xe28142,section:0xc5cbd5,engine:0xf6e6d7,seals:0xdca66d,plates:0xb8d1e5,chassis:0xffad38,ceramic:0xe6dfd6,concentrate:0x4c4b56,stage:0xcacfd4,rocket:0xfcf8ee}
 const iron=0x535960,rubber=0x262932,trim=0xc7c9c9,safety=0xe68c20
-const level={power:.095,belt:.71,pipe:.36}
+import {level} from './elevation.js'
 const box=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,8,1,false).rotateX(Math.PI/2)
 const rock=new T.DodecahedronGeometry(.5,0)
 const tmp=new T.Object3D(),color=new T.Color()
@@ -47,9 +47,9 @@ function pool(parent,name,geom,mat,shadow=false){
  return put
 }
 const tap=(list,mode,dir,item)=>list?.find(p=>p.mode===mode&&(p.side===dir||p.side==='both'||mode==='power')&&(mode==='power'||p.items.includes(item)))||list?.find(p=>p.mode===mode)
-const ground=([x,z])=>({x,z})
+const ground=([x,z,rise])=>({x,z,rise})
 
-// Resample on the terrain once. Plan length drives the same interpolation as
+// Resample on the terrain once. Ramp length drives the same interpolation as
 // the simulation. A zero-length butt joint still owns valid physical ports.
 export function profile(path,mode,height){
  const sections=[]
@@ -58,13 +58,14 @@ export function profile(path,mode,height){
  for(const b of path.slice(1)){
   const n=Math.min(640,Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/2.4)))
   const dx=(b.x-a.x)/n,dz=(b.z-a.z)/n,step=Math.hypot(dx,dz)
+  const first=a.rise??level[mode],last=b.rise??level[mode],travel=Math.hypot(step,(last-first)/n)
   let x=a.x,z=a.z
   for(let i=1;i<=n;i++){
-   const end=height(x+dx,z+dz)+(i===n&&b.rise!=null?b.rise:level[mode])
+   const end=height(x+dx,z+dz)+first+(last-first)*i/n
    const dy=end-y
    if(step>.001){
-    sections.push({x,y,z,dx,dy,dz,step,at:length,yaw:Math.atan2(dx,dz),pitch:-Math.atan2(dy,step),span:Math.hypot(step,dy)})
-    length+=step
+    sections.push({x,y,z,dx,dy,dz,step,travel,at:length,yaw:Math.atan2(dx,dz),pitch:-Math.atan2(dy,step),span:Math.hypot(step,dy)})
+    length+=travel
    }
    x+=dx;z+=dz;y=end
   }
@@ -81,7 +82,7 @@ export function sample({sections,length},u,out={}){
   if(sections[mid].at>target)hi=mid
   else lo=mid
  }
- const a=sections[lo],t=(target-a.at)/a.step
+ const a=sections[lo],t=(target-a.at)/a.travel
  out.x=a.x+t*a.dx;out.y=a.y+t*a.dy;out.z=a.z+t*a.dz
  out.yaw=a.yaw;out.pitch=a.pitch
  return out
@@ -96,6 +97,7 @@ export function routeRig(world){
  const solid=pool(root,'Decks and ports',box,steel,true),round=pool(root,'Lines and couplings',tube,steel)
  const marks=pool(root,'Flow direction',box,enamel),signal=pool(root,'Route indicators',box,enamel)
  const cargo=pool(root,'Freight',box,steel),ore=pool(root,'Ore',rock,mineralMat)
+ const reels=pool(root,'Cylindrical freight',tube,steel)
  const guide=pool(root,'Route preview',box,new T.MeshBasicMaterial({toneMapped:false,transparent:true,opacity:.82,depthTest:false,depthWrite:false}))
  let cached=null,pose=null
  const spot={}
@@ -109,6 +111,17 @@ export function routeRig(world){
    const {x,y,z,dx,dy,dz,span,yaw,pitch,step}=a
    const xx=x+.5*dx,yy=y+.5*dy,zz=z+.5*dz
    const nx=dz/step,nz=-dx/step
+   const rise=y-height(x,z),raised=rise>1.17
+   // A continuous pair of stringers spans the obstruction, with short
+   // landing piers at grade. No posts through the road or moving freight.
+   if(raised){
+    if(mode==='belt'){
+     for(const d of [-.38,.38])solid(iron,xx+nx*d,yy-.23,zz+nz*d,.11,.15,span+.045,yaw,pitch)
+     marks(safety,x,y+.082,z,.97,.047,.08,yaw,pitch)
+    }else{
+     solid(iron,xx,yy-.17,zz,.16,.1,span+.03,yaw,pitch)
+    }
+   }
    if(mode==='belt'){
     solid(rubber,xx,yy-.106,zz,.87,.21,span+.035,yaw,pitch)
     for(const d of [-.441,.441]){
@@ -122,8 +135,10 @@ export function routeRig(world){
       solid(0x4a5059,x+dx*t,y+dy*t+.009,z+dz*t,.8,.02,.036,yaw,pitch)
      }
      solid(safety,x,y-.17,z,.94,.108,.21,yaw)
-     solid(iron,x,y-.41,z,.18,.46,.18,yaw)
-     solid(rubber,x,y-.668,z,.69,.103,.31,yaw)
+     if(!raised&&rise>.24){
+      solid(iron,x,y-rise*.5-.088,z,.18,rise-.18,.18,yaw)
+      solid(rubber,x,y-rise+.052,z,.69,.103,.31,yaw)
+     }
     }
     arrows(marks,0xc5e7e9,xx,yy+.045,zz,yaw,.86)
    }else{
@@ -131,7 +146,7 @@ export function routeRig(world){
     round(wire?0xe1811a:trim,xx,yy,zz,r,r,span+.055,yaw,pitch)
     round(wire?rubber:0x20507b,x,y,z,r*1.27,r*1.27,.24,yaw,pitch)
     if(!wire){
-     solid(iron,x,y-.23,z,.29,.243,.19,yaw)
+     if(!raised&&rise>.15)solid(iron,x,y-rise*.5,z,.29,rise,.19,yaw)
      arrows(marks,0x19648e,xx,yy+r+.02,zz,yaw,.59)
     }
     if(!light)for(const d of [-.088,.088])round(wire?safety:0x65c8f0,x+d*dx/step,y+d*dy/step,z+d*dz/step,r*1.3,r*1.3,.036,yaw,pitch)
@@ -164,7 +179,8 @@ export function routeRig(world){
   for(const l of list){
    const a=tap(taps.get(l.from),l.mode,'out',l.item),b=tap(taps.get(l.to),l.mode,'in',l.item)
    if(!a||!b)continue
-   const path=pathOf(o,l).map(ground)
+   const path=(l.deck||pathOf(o,l)).map(ground)
+   if(path.length<2)continue
    path[0].rise=a.rise;path.at(-1).rise=b.rise
    const shape=profile(path,l.mode,height)
    tracks.set(l.id,shape)
@@ -179,10 +195,26 @@ export function routeRig(world){
   const c=mineral[l.item]||trim
   if(l.mode==='pipe'){signal(c,x,y+.198,z,.105,.059,.48,yaw,pitch);return}
   const near=(camera.position.x-x)**2+(camera.position.y-y)**2+(camera.position.z-z)**2<42**2
-  if(l.item==='soil'||l.item==='ice'){
+  if(l.item==='soil'||l.item==='ice'||l.item==='slag'||l.item==='concentrate'){
    ore(c,x,y+.196,z,.52,.392,.59,yaw,pitch)
    if(near)for(const d of [-.164,.164])ore(c,x+d*Math.cos(yaw),y+.131,z-d*Math.sin(yaw),.291,.251,.41,yaw+.73,pitch)
-  }else if(l.item==='frames'&&near){
+  }else if(near&&['wire','seals','drives','section','engine','stage','rocket'].includes(l.item)){
+   const spool=l.item==='wire'||l.item==='seals',motor=l.item==='engine'||l.item==='drives'
+   // Carry on a low cradle. Offset the retaining collars along the actual
+   // slope so both bands stay concentric through grade changes.
+   cargo(iron,x,y+.046,z,.47,.067,.67,yaw,pitch)
+   const dy=-Math.sin(pitch),dx=Math.sin(yaw)*Math.cos(pitch),dz=Math.cos(yaw)*Math.cos(pitch)
+   const rad=spool?.174:motor?.129:.18
+   reels(c,x,y+.26,z,rad,rad,spool?.39:.54,yaw,pitch)
+   for(const u of [-1,1]){
+    const d=(spool?.20:.23)*u,r=spool?.207:motor&&u===1?.192:rad+.013
+    reels(motor?rubber:iron,x+dx*d,y+.26+dy*d,z+dz*d,r,r,motor?.107:.031,yaw,pitch)
+   }
+   if(!spool)reels(safety,x,y+.26,z,rad+.008,rad+.008,.05,yaw,pitch)
+  }else if(near&&['plates','panels','glass','ceramic','electronics'].includes(l.item)){
+   for(let i=0;i<3;i++)cargo(c,x,y+.057+.063*i,z,.5,.054,.64,yaw,pitch)
+   for(const u of [-1,1])cargo(iron,x+.157*u*Math.cos(yaw),y+.132,z-.157*u*Math.sin(yaw),.023,.22,.65,yaw,pitch)
+  }else if((l.item==='frames'||l.item==='chassis')&&near){
    for(const i of [-1,1]){
     cargo(c,x+i*.24*Math.cos(yaw),y+.075,z-i*.24*Math.sin(yaw),.085,.11,.64,yaw,pitch)
     cargo(c,x+i*.28*Math.sin(yaw),y+.075,z+i*.28*Math.cos(yaw),.46,.11,.08,yaw,pitch)
@@ -216,7 +248,7 @@ export function routeRig(world){
    const track=cached.tracks.get(l.id)
    if(!track?.length)continue
    const p=sample(track,.5,spot)
-   const bad=l.paused||l.why&&!['Moving','Ready','Connected'].includes(l.why)
+   const bad=l.paused||['Disconnected','No power','Full','Switched off'].includes(l.why)
    const c=bad?0xff7355:l.packets?.length||l.rate>0?0x77ffe1:0xa5aeb5
    signal(c,p.x,p.y+.17,p.z,bad?.39:.23,.065,.12,p.yaw)
    if(l.paused)signal(c,p.x,p.y+.17,p.z,.095,.08,.39,p.yaw)
@@ -230,12 +262,12 @@ export function routeRig(world){
    }
   }
   preview(world.routeAim)
-  cargo.end();ore.end();signal.end();guide.end()
+  cargo.end();reels.end();ore.end();signal.end();guide.end()
   return n
  }
  function clear(){
   cached=pose=null
-  for(const pool of [solid,round,marks,signal,cargo,ore,guide])pool.end()
+  for(const pool of [solid,round,marks,signal,cargo,reels,ore,guide])pool.end()
  }
  return {update,clear,ghost:p=>{pose=p}}
 }
