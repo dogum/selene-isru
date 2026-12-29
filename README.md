@@ -232,7 +232,7 @@ stays out. Later notes correct earlier ones.
 ## How far to trust it
 
 - **Two implementations.** The TypeScript engine the app runs and an independent
-  Python mirror agree on every number to 1 part in 10⁹, across 274 test cases.
+  Python mirror agree on every number to 1 part in 10⁹, across 275 test cases.
   CI regenerates them on every push.
 - **Conservation.** Mass and energy ledgers must close.
 - **Outside checks.** Results are compared with published NASA and industry

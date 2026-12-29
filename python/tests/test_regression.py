@@ -1268,3 +1268,9 @@ def test_dose_behind_the_habitat_cover() -> None:
     assert deep["crewMSvPerYear"] == pytest.approx(106.0325 * 144 / 168 + 306.6 * 24 / 168, rel=1e-12)
     never_out = simulate({"tHabitatCoverM": 5, "hoursOutsidePerWeek": 0})["dose"]
     assert never_out["crewMSvPerYear"] == never_out["coverMSvPerYear"]
+
+
+def test_metal_pays_back_between_sorties() -> None:
+    """v0.57: metal that outearns the spares clears the spend before the next sortie."""
+    campaign = simulate({"refuelDemand": "lander", "metalUsedKgPerYear": 200000, "fMetalSubstitution": 1})["campaign"]
+    assert campaign["paybackDays"] == pytest.approx(191.39, rel=1e-4)

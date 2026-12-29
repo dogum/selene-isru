@@ -288,8 +288,9 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
         ? Math.max(deploymentDays, dayAtOutput(startDays, owedKg / (savedPerDay + metalLeoPerDay - resupplyLeoPerDay)))
         : null;
   } else {
-    // Saved launch mass arrives a sortie at a time, while spares accrue
-    // daily, so payback falls on the first sortie that clears the spend.
+    // Saved launch mass arrives a sortie at a time, while spares and metal
+    // accrue daily, so payback falls on the first sortie that clears the spend,
+    // unless metal gets there first.
     const usedPerSortieKg = usedKgPerDay * sortieIntervalDays;
     const usedBy = (sorties: number): number => usedBySortie(sorties, sortieIntervalDays, startDays, usedKgPerDay, flows.refuel);
     cumulativeUsedKg = deployable ? usedBy(sortiesBy(campaignEndDay - firstProductDay, sortieIntervalDays)) : 0;
@@ -330,6 +331,17 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
       paying = Math.max(landed, steadyFrom + Math.max(1, Math.ceil((infraLeoKg - earnedKg) / netPerSortieKg - 1e-9)));
     }
     paybackDays = paying === null ? null : firstProductDay + paying * sortieIntervalDays;
+    if (paying !== null && paybackDays !== null && metalLeoPerDay > resupplyLeoPerDay) {
+      // Metal that outearns the spares lifts the ledger between sorties too, so it can clear the spend before that one.
+      const owedKg = infraLeoKg - creditPerProductKg * usedBy(paying - 1);
+      const hauledFrom = haulPlan === null ? 0 : haulPlan.supplyFromOutputDays;
+      let outputDays = metalLeoPerDay > expendableLeoPerDay ? owedKg / (metalLeoPerDay - expendableLeoPerDay) : Infinity;
+      if (haulPlan !== null && outputDays > hauledFrom) {
+        outputDays = (owedKg + haulSaving * suppliesHauledKgPerDay * hauledFrom) / (metalLeoPerDay - resupplyLeoPerDay);
+      }
+      const since = Math.max(deploymentDays, firstProductDay + (paying - 1) * sortieIntervalDays);
+      paybackDays = Math.min(paybackDays, Math.max(since, dayAtOutput(startDays, Math.max(0, outputDays))));
+    }
   }
 
   const warnings: Warning[] = [];
@@ -537,7 +549,8 @@ function ledgerAt(
  * The ledger at `tDays`, counting landings and sorties at exactly `tDays`.
  * Uses the same terms as `simulateCampaign`, so at `campaignEndDay` it
  * reproduces the totals and at `paybackDays` saved reaches spent: exactly
- * without a demand, at the sortie that clears it with one.
+ * without a demand, at the sortie that clears it with one (or before it, where
+ * metal outearns the spares).
  */
 export function campaignAt(params: SimParams, source: CampaignSource, tDays: number): CampaignPoint {
   return ledgerAt(params, source, tDays, landersBy(params, source.logistics, tDays));

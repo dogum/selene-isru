@@ -178,6 +178,7 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("equatorial-refuel-crew-sortie", {"refuelDemand": "lander"}))
     # Metal used on site, capped by what the plant makes, and tailings heaped as fill.
     scenarios.append(("equatorial-metal", {"metalUsedKgPerYear": 20000}))
+    scenarios.append(("equatorial-metal-between-sorties", {"refuelDemand": "lander", "metalUsedKgPerYear": 200000, "fMetalSubstitution": 1}))
     scenarios.append(("ridge-metal-hauled-sorties", {"site": "ridge", "metalUsedKgPerYear": 30000, "refuelDemand": "lander", "deliveryLander": "refuelled", "landerPayloadKg": 12000, "nPlantTrains": 4}))
     scenarios.append(("ilmenite-metal-tailings", {"equatorialProcess": "ilmenite", "metalUsedKgPerYear": 200000, "targetKgPerDay": 100, "sitePrepTiming": "alongside", "fillSource": "tailings", "nLandingZones": 2, "tHabitatCoverM": 2.5}))
     scenarios.append(("polar-tailings-cover", {"site": "polar", "sitePrepTiming": "alongside", "fillSource": "tailings", "tHabitatCoverM": 2.5}))
