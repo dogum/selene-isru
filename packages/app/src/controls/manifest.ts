@@ -258,6 +258,7 @@ export type RailVisibilityParams = Pick<
   | "minePower"
   | "craterSupply"
   | "storageType"
+  | "fissionMassBasis"
   | "deliveryLander"
   | "soilType"
 >;
@@ -292,6 +293,22 @@ const CONVERTER_ONLY: Record<SimParams["fissionConverter"], Set<keyof SimParams>
 /** Whether a fission input belongs to the converter this case runs; the other converters' inputs are inert. */
 export function readsFissionConverter(key: keyof SimParams, params: Pick<SimParams, "fissionConverter">): boolean {
   return Object.entries(CONVERTER_ONLY).every(([converter, keys]) => converter === params.fissionConverter || !keys.has(key));
+}
+
+/** Mass inputs that only the megawatt-class basis reads; NASA's near-term units come as whole designs. */
+const MEGAWATT_ONLY = new Set<keyof SimParams>([
+  "kReactorKgPerKwt", "bFissionScale", "kConversionKgPerKwe", "kConversionStirlingKgPerKwe", "bStirlingScale", "mStringBraytonKg", "mStringStirlingKg",
+  "kRadiatorPanelKgPerM2", "kHeatTransportKgPerKwt"
+]);
+const NEAR_TERM_BRAYTON = new Set<keyof SimParams>(["mNearBraytonKg", "bNearBrayton"]);
+const NEAR_TERM_STIRLING = new Set<keyof SimParams>(["mNearStirlingKg", "bNearStirling"]);
+
+/** Whether a reactor mass input belongs to the masses this case uses. */
+export function readsFissionMasses(key: keyof SimParams, params: Pick<SimParams, "fissionMassBasis" | "fissionConverter">): boolean {
+  const near = params.fissionMassBasis === "nearTerm" && params.fissionConverter !== "thermoelectric";
+  if (NEAR_TERM_BRAYTON.has(key)) return near && params.fissionConverter === "brayton";
+  if (NEAR_TERM_STIRLING.has(key)) return near && params.fissionConverter === "stirling";
+  return !near || !MEGAWATT_ONLY.has(key);
 }
 
 /** Shield and earthwork inputs each siting reads; the others hide them. */
@@ -447,7 +464,7 @@ export function railParamsForGroup(
   }
   if (group.id === "power") {
     const converter = all.filter(
-      (def) => readsFissionConverter(def.key, params) && readsFissionSiting(def.key, params) && readsCableForm(def.key, params) && readsPolarLayout(def.key, params) && readsStorageType(def.key, params) &&
+      (def) => readsFissionConverter(def.key, params) && readsFissionSiting(def.key, params) && readsCableForm(def.key, params) && readsPolarLayout(def.key, params) && readsStorageType(def.key, params) && readsFissionMasses(def.key, params) &&
         // How far the landings are matters only while landings throw dust.
         (def.key !== "dArrayLandingKm" || (params.nDustLandingsPerYear > 0 && params.nLandingPads < 1))
     );
@@ -513,7 +530,7 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
   "extraction-sub": ["polarProduct"],
   layout: ["polarLayout", "minePower", "craterSupply"],
   cryo: ["storageStream", "cryoControlMode"],
-  power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings", "storageType"],
+  power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings", "fissionMassBasis", "storageType"],
   sabatier: ["enableSabatier"],
   campaign: ["deploymentManifest", "deliveryLander"],
   "site-prep": ["sitePrepTiming", "padMethod"],
@@ -529,7 +546,7 @@ export function railModeParamsForGroup(
   params: Pick<SimParams, "site" | "enableSabatier" | "polarProduct" | "equatorialProcess" | "polarLayout">
 ): Array<keyof SimParams> {
   // The illumination profile belongs to polar light; the converter and siting to every site.
-  if (group.id === "power" && !hasPolarLight(params.site)) return ["fissionConverter", "fissionSiting", "cableForm", "powerStrings", "storageType"];
+  if (group.id === "power" && !hasPolarLight(params.site)) return ["fissionConverter", "fissionSiting", "cableForm", "powerStrings", "fissionMassBasis", "storageType"];
   // Each site has its own list of places; the crater is one place.
   if (group.id === "mission") return params.site === "ridge" ? ["ridgeLocation"] : params.site === "equatorial" ? ["mareLocation"] : [];
   // The feed choice belongs to the ilmenite plant.

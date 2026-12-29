@@ -13,6 +13,8 @@ export type MinePower = "beam" | "cable" | "reactor";
 export type CraterSupply = "beam" | "cable";
 /** what carries a solar plant through the dark */
 export type StorageType = "fuelCell" | "battery";
+/** whose reactor masses a fission plant uses */
+export type FissionMassBasis = "megawatt" | "nearTerm";
 export type RefuelDemand = "none" | "lander";
 export type EquatorialProcess = "mre" | "ilmenite";
 export type IlmeniteFeed = "soil" | "basalt";
@@ -489,6 +491,17 @@ export interface SimParams {
   DoD: number;
   etaDischarge: number;
   storageType: StorageType;
+  fissionMassBasis: FissionMassBasis;
+  /** reactors sharing the load [count] */
+  nReactors: number;
+  /** [count] */
+  nReactorsSpare: number;
+  /** [kg] at 40 kWe */
+  mNearBraytonKg: number;
+  bNearBrayton: number;
+  /** [kg] at 40 kWe */
+  mNearStirlingKg: number;
+  bNearStirling: number;
   /** [Wh/kg] */
   SEreactants: number;
   /** [kg/kW] */
@@ -1136,6 +1149,14 @@ export interface SimResult {
     reactorEarthworkKg: number;
     /** mass each power conversion string carries whatever its power, times the strings, part of nuclearMassKg [kg] */
     stringFixedKg: number;
+    /** fission reactors landed, spares included [count] */
+    reactorsInstalled: number;
+    /** power each running reactor delivers to the plant [kW] */
+    reactorUnitKwe: number;
+    /** share of the plant's load fission still carries with one reactor down [1] */
+    outputWithReactorDown: number;
+    /** Stirling converters needed if none is larger than the biggest NASA has built; 0 for the other converters [count] */
+    stirlingUnits: number;
     /** the cable's line-to-line voltage (RMS for AC): the lightest for its power, capped by VCableMaxV [V] */
     cableVoltageV: number;
     /** line-of-sight horizon between the reactor's core and the outpost over a smooth Moon [km] */

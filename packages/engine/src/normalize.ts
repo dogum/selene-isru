@@ -147,6 +147,16 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
       continue;
     }
 
+    if (key === "fissionMassBasis") {
+      if (raw === "megawatt" || raw === "nearTerm") {
+        assign("fissionMassBasis", raw);
+      } else {
+        assign("fissionMassBasis", DEFAULTS.fissionMassBasis);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
     if (key === "minePower") {
       if (raw === "beam" || raw === "cable" || raw === "reactor") {
         assign("minePower", raw);

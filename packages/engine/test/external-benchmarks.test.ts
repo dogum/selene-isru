@@ -393,6 +393,47 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(plant).toBeLessThan(range.lowHours!);
   });
 
+  test("near-term reactor masses follow NASA's ten systems, and splitting one costs what NASA finds (v0.54)", () => {
+    const item = benchmark("mason-2025-system-masses");
+    expect(item.kind).toBe("calibration");
+    const i = item.inputs as Record<string, number>;
+    const nasa = item.expected as unknown as { powerKwe: number[]; braytonT: number[]; stirlingT: number[]; stirlingSplits: Array<[number, number, number]> };
+    const at = (fissionConverter: "brayton" | "stirling", fissionMassBasis: SimParams["fissionMassBasis"] = "nearTerm"): SimParams => ({
+      ...DEFAULTS,
+      fissionMassBasis,
+      fissionConverter,
+      cableForm: "ac",
+      VCableMaxV: 2 * i.cableVoltsAc! * Math.sqrt(2 / 3),
+      dSeparationKm: i.separationKm!,
+      Tsource: fissionConverter === "brayton" ? i.braytonHotK! : i.stirlingHotK!,
+      Tsink: fissionConverter === "brayton" ? i.braytonColdK! : i.stirlingColdK!
+    });
+    const dryKg = (tonnes: number) => (1000 * tonnes) / i.growthAllowance!;
+    nasa.powerKwe.forEach((kwe, k) => {
+      for (const [converter, table] of [["brayton", nasa.braytonT], ["stirling", nasa.stirlingT]] as const) {
+        expect(Math.abs(nuclearMassAtKwe(at(converter), kwe) / dryKg(table[k]!) - 1), `${converter} ${kwe}`).toBeLessThan(0.055);
+        // Megawatt-class masses run far too light at 40 kWe and up.
+        if (kwe >= 40) expect(nuclearMassAtKwe(at(converter, "megawatt"), kwe) / dryKg(table[k]!)).toBeLessThan(0.7);
+      }
+    });
+    // Not fitted: several small Stirling systems against one, by mass alone.
+    for (const [count, totalKwe, ratio] of nasa.stirlingSplits) {
+      const split = (count * nuclearMassAtKwe(at("stirling"), totalKwe / count)) / nuclearMassAtKwe(at("stirling"), totalKwe);
+      expect(Math.abs(split / ratio - 1), `${count} for ${totalKwe} kWe`).toBeLessThan(0.065);
+    }
+  });
+
+  test("doses from several reactors add, at NASA's distances for one, three, and six (v0.54)", () => {
+    const item = benchmark("colozza-2020-reactor-distance");
+    const { reactors } = item.inputs as unknown as { reactors: number[] };
+    const { distanceKm } = item.expected as unknown as { distanceKm: number[] };
+    const shield = (nReactors: number, dSeparationKm: number) => fissionShieldKg({ ...DEFAULTS, nReactors, dSeparationKm }, 200);
+    reactors.forEach((count, k) => {
+      expect(Math.abs(shield(count, distanceKm[k]!) / shield(1, distanceKm[0]!) - 1)).toBeLessThan(0.01);
+      if (count > 1) expect(shield(count, distanceKm[0]!)).toBeGreaterThan(1.3 * shield(1, distanceKm[0]!));
+    });
+  });
+
   test("a fixed mass per power string, from NASA's power-string trade (v0.31)", () => {
     const item = benchmark("mason-2025-power-strings");
     expect(item.kind).toBe("calibration");

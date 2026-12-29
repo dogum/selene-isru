@@ -856,3 +856,42 @@ def test_crater_cable_against_one_of_nasas_three() -> None:
         assert kw * 1000 / link["sentW"] == pytest.approx(expected[f"efficiency{kw}kW"], rel=0.04)
         cable = cable_mass_kg({**line, "dSeparationKm": length, "fCableLossPerKm": loss}, kw / 0.9)
         assert 0.75 < cable / (expected[f"cablesKg{kw}kW"] / inputs["cables"]) < 1.5
+
+
+def test_near_term_reactor_masses_follow_nasas_ten_systems_v054() -> None:
+    row = item("mason-2025-system-masses")
+    i = row["inputs"]
+    nasa = row["expected"]
+
+    def mass(converter: str, kwe: float) -> float:
+        return nuclear_mass_at_kwe(
+            {
+                **DEFAULTS,
+                "fissionMassBasis": "nearTerm",
+                "fissionConverter": converter,
+                "cableForm": "ac",
+                "VCableMaxV": 2 * i["cableVoltsAc"] * math.sqrt(2 / 3),
+                "dSeparationKm": i["separationKm"],
+                "Tsource": i[f"{converter}HotK"],
+                "Tsink": i[f"{converter}ColdK"],
+            },
+            kwe,
+        )
+
+    for k, kwe in enumerate(nasa["powerKwe"]):
+        for converter in ("brayton", "stirling"):
+            assert mass(converter, kwe) == pytest.approx(1000 * nasa[f"{converter}T"][k] / i["growthAllowance"], rel=0.055)
+    # Not fitted: several small Stirling systems against one, by mass alone.
+    for count, total_kwe, ratio in nasa["stirlingSplits"]:
+        assert count * mass("stirling", total_kwe / count) / mass("stirling", total_kwe) == pytest.approx(ratio, rel=0.065)
+
+
+def test_doses_from_several_reactors_add_at_nasas_distances_v054() -> None:
+    row = item("colozza-2020-reactor-distance")
+    distances = row["expected"]["distanceKm"]
+
+    def shield(count: int, separation_km: float) -> float:
+        return fission_shield_kg({**DEFAULTS, "nReactors": count, "dSeparationKm": separation_km}, 200)
+
+    for count, distance in zip(row["inputs"]["reactors"], distances, strict=True):
+        assert shield(count, distance) == pytest.approx(shield(1, distances[0]), rel=0.01)

@@ -30,6 +30,20 @@ export const PHYSICAL_CONSTANTS = {
     "description": "Heat capacity ratio of the helium-xenon Brayton working fluid (monatomic ideal gas)",
     "source": "Monatomic ideal gas, 5/3; Mason 2006, NASA/TM-2006-214120: HeXe working fluid"
   },
+  "PStirlingUnitMaxKwe": {
+    "value": 25,
+    "unit": "kW",
+    "kind": "physical",
+    "description": "Largest free-piston Stirling converter NASA has built",
+    "source": "Mason 2001, NASA/TM-2001-210593: the Space Power Demonstrator Engine, 25 kW from two opposed 12.5 kW converters (1984); Wilson 2023, NETS 2023 (NTRS 20230006825), converter history chart"
+  },
+  "PNearTermMaxKwe": {
+    "value": 100,
+    "unit": "kW",
+    "kind": "physical",
+    "description": "Largest near-term fission system NASA sized",
+    "source": "Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Table V: 10 to 100 kWe"
+  },
   "TStirlingMaxK": {
     "value": 1050,
     "unit": "K",
@@ -2647,6 +2661,74 @@ export const PARAM_META = {
     "description": "Power conversion strings: how many, and how much of the plant's power each carries",
     "source": "model switch; Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, Sec. III: four strings at 25% (baseline), two at 50%, four at 50%, or two at 100%; Mason 2001, NASA/TM-2001-210593: three engines, two needed for full power; Mason 2006, NASA/TM-2006-214120, Table 1: one Brayton unit"
   },
+  "fissionMassBasis": {
+    "value": "megawatt",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Whose reactor masses to use: megawatt-class studies, or NASA's near-term 10-100 kWe designs",
+    "source": "model switch; Mason 2001, NASA/TM-2001-210593: megawatt-class marginal masses; Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Table V: 10 to 100 kWe systems"
+  },
+  "nReactors": {
+    "value": 1,
+    "min": 1,
+    "max": 40,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Reactors that share the plant's load, each with its own shield, converters, and cable; rounded down to a whole number",
+    "source": "design choice; Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Sec. VII and Fig. 9: one large system against two or four smaller ones"
+  },
+  "nReactorsSpare": {
+    "value": 0,
+    "min": 0,
+    "max": 4,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Extra reactors landed and kept off, each able to take over from one that fails; rounded down to a whole number",
+    "source": "design choice; Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Sec. VII: several systems offer reliability through redundancy"
+  },
+  "mNearBraytonKg": {
+    "value": 4210,
+    "min": 1000,
+    "max": 10000,
+    "unit": "kg",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Near-term 40 kWe Brayton reactor unit, without its shield and cable",
+    "source": "fit to Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Table V: 3.4, 4.6, 7.5, 11.0, 12.5 t at 10, 20, 40, 80, 100 kWe, less 20% growth allowance, the shield, and the 1 km cable"
+  },
+  "bNearBrayton": {
+    "value": 0.72,
+    "min": 0.4,
+    "max": 1,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Exponent of near-term Brayton reactor unit mass with its power",
+    "source": "fit to Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Table V; reproduces the five system masses within 5%"
+  },
+  "mNearStirlingKg": {
+    "value": 3820,
+    "min": 1000,
+    "max": 10000,
+    "unit": "kg",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Near-term 40 kWe Stirling reactor unit, without its shield and cable",
+    "source": "fit to Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Table V: 2.7, 4.1, 6.8, 10.7, 12.6 t at 10, 20, 40, 80, 100 kWe, less 20% growth allowance, the shield, and the 1 km cable"
+  },
+  "bNearStirling": {
+    "value": 0.865,
+    "min": 0.4,
+    "max": 1,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Exponent of near-term Stirling reactor unit mass with its power",
+    "source": "fit to Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Table V; reproduces the five system masses within 5%"
+  },
   "fCarnotStirling": {
     "value": 0.595,
     "min": 0.3,
@@ -4395,6 +4477,13 @@ export const DEFAULTS = {
   "fissionSiting": "surface",
   "cableForm": "ac",
   "powerStrings": "4x25",
+  "fissionMassBasis": "megawatt",
+  "nReactors": 1,
+  "nReactorsSpare": 0,
+  "mNearBraytonKg": 4210,
+  "bNearBrayton": 0.72,
+  "mNearStirlingKg": 3820,
+  "bNearStirling": 0.865,
   "fCarnotStirling": 0.595,
   "dfCarnotStirling": 0.75,
   "kConversionStirlingKgPerKwe": 12.88,

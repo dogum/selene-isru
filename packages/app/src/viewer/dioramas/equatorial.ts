@@ -9,7 +9,7 @@ import {
   gridGlowIntensity,
   padTileFraction,
   powerLineOpacity,
-  radiatorWingScale,
+  reactorRadiatorScale,
   habitatCoverThickness,
   landingBermHeight,
   landingPadCount,
@@ -52,6 +52,7 @@ import { EquatorialEquipmentAsset } from "../assets/EquatorialEquipmentAsset";
 import { disposeModel, loadCrewModel, SurfaceCrew, type CrewPlan } from "./surfaceCrew";
 import { IlmeniteProcess } from "./ilmeniteProcess";
 import { MreProcess } from "./mreProcess";
+import { ReactorRow, type ReactorSpot } from "./reactorRow";
 import type { ProcessSite, SoilProcess } from "./soilProcess";
 
 const TRENCH_CENTER = new THREE.Vector3(-45, 0, 0);
@@ -81,6 +82,8 @@ export interface SoilSiteLayout {
   crew: CrewPlan;
   /** the lander on the pad */
   lander: "crewLander" | "cargoLander";
+  /** where a plant with several reactors puts the others */
+  reactors: readonly ReactorSpot[];
   /** level benches for equipment the site adds, at their own height or that of `level` */
   benches?: ReadonlyArray<{ position: THREE.Vector3; radius: number; level?: THREE.Vector3 }>;
 }
@@ -98,6 +101,11 @@ export function onMeasuredGround(layout: SoilSiteLayout, terrain: MeasuredTerrai
 export const EQUATORIAL_LAYOUT: SoilSiteLayout = {
   zones: [new THREE.Vector3(8, 0, -46), new THREE.Vector3(54, 0, -30)],
   lander: "cargoLander",
+  reactors: [
+    { x: -53, z: -24, turn: 0, tray: [[-46.6, -23], [-43, -22.4], [-38.8, -22]] },
+    { x: -47, z: -43, turn: 0.5, tray: [[-41.4, -39.6], [-37, -34], [-33, -28]] },
+    { x: -25, z: -46, turn: -0.2, tray: [[-26.4, -41.6], [-28, -35], [-29, -28]] }
+  ],
   crew: {
     walk: [[19.5, 22.5], [23, 24.6], [25.2, 27.6], [21.5, 29], [17.4, 26]],
     posts: [[24.4, 22.4, 0.2], [20.4, 25.6, 0.9], [16, 23, -1.2]],
@@ -131,6 +139,7 @@ export class EquatorialDiorama implements Diorama {
   private hardware: THREE.InstancedMesh;
   private reactorBerm: Berm;
   private reactorRise: Berm;
+  private reactorRow: ReactorRow;
   private siteWorks: SiteWorks;
   private dust: DustBurst;
   protected readonly crew: SurfaceCrew;
@@ -377,6 +386,8 @@ export class EquatorialDiorama implements Diorama {
     });
     this.reactorRise.mesh.visible = false;
     this.group.add(this.reactorRise.mesh);
+    this.reactorRow = new ReactorRow(layout.reactors, this.sampleTriangles, detail, SCENE_COLORS.melt, equipmentReady);
+    this.group.add(this.reactorRow.group);
     this.siteWorks = new SiteWorks({
       zones: [PAD_POS, ...layout.zones],
       zoneRadius: 8.2, existingPad: 0, padOrder: [1, 2, 0], toward: REACTOR_POS,
@@ -453,6 +464,7 @@ export class EquatorialDiorama implements Diorama {
     const rise = reactorRiseHeight(params, result);
     this.reactorRise.mesh.visible = rise > 0;
     if (rise > 0) this.reactorRise.setHeight(rise);
+    this.reactorRow.setPlan(result);
     this.siteWorks.apply({
       zones: landingZoneCount(result),
       bermHeight: landingBermHeight(params),
@@ -473,7 +485,7 @@ export class EquatorialDiorama implements Diorama {
         solar.visible = arch === "solar";
       }
     }
-    this.currentRadiatorScale = radiatorWingScale(result.power.radiatorM2);
+    this.currentRadiatorScale = reactorRadiatorScale(result);
     const panelInstances = solarPanelCount(result.power.solarArrayM2, this.panelCap);
     this.currentPanelRacks = panelRackCount(panelInstances, this.panelCap);
 
@@ -722,7 +734,7 @@ export class EquatorialDiorama implements Diorama {
   async loadCrew(): Promise<void> {
     const pad = this.landingAsset.node("Landing_Lander");
     const lander = this.detailLevel === 0 || pad === null ? null : loadCrewModel(this.landerModel);
-    await Promise.all([this.crew.load(this.detailLevel), lander?.then((model) => {
+    await Promise.all([this.crew.load(this.detailLevel), this.reactorRow.load(), lander?.then((model) => {
       if (model === null || pad === null) return;
       if (this.disposed) return disposeModel(model);
       // It takes the plain lander's place on the same node, which flies it and shows it.
@@ -736,6 +748,7 @@ export class EquatorialDiorama implements Diorama {
   dispose(): void {
     this.disposed = true;
     this.crew.dispose();
+    this.reactorRow.dispose();
     if (this.lander !== null) disposeModel(this.lander);
     this.process.dispose();
     for (const asset of this.equipment) {

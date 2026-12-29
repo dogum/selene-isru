@@ -28,6 +28,7 @@ import {
 import { siteLayoutSummary } from "../site-design/editor";
 import {
   type SiteMode,
+  cutsRimBenches,
   scenePlan,
   sitePoses,
   soilScene,
@@ -687,7 +688,8 @@ export class Viewer {
     } else if (
       (desiredSite !== this.activeSite || place !== this.activePlace ||
         ((this.diorama instanceof PolarDiorama || this.diorama instanceof EquatorialDiorama) &&
-          this.diorama.scene !== this.scenePlan())) && !this.transitioning
+          this.diorama.scene !== this.scenePlan()) ||
+        (this.diorama instanceof PolarDiorama && this.diorama.rimBenches !== cutsRimBenches(params))) && !this.transitioning
     ) {
       this.siteTransition(desiredSite);
     } else {
@@ -978,7 +980,7 @@ export class Viewer {
         this.refreshSelectionOutline();
         this.markAssetReady(site);
         this.wake();
-      }, this.scenePlan() as PolarScene);
+      }, this.scenePlan() as PolarScene, this.lastParams !== null && cutsRimBenches(this.lastParams));
       this.expectedAssetCount = polar.modelCount;
       this.assetLoadStatus.textContent = `LOADING ${SITE_NAMES[site].toUpperCase()} ASSETS · 0/${polar.modelCount}`;
       this.diorama = polar;
