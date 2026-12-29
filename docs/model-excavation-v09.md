@@ -15,6 +15,9 @@ MRE and polar result moves; the ilmenite route does not.
 > traction, wear, or traverse model. TypeScript/Python parity proves the two
 > implementations agree, not that the answer is right.
 
+> **Superseded in part by [v0.49](model-ice-grade-v049.md):** `overburdenRatio` is now a
+> depth of cover over a depth of ice, with the same 20 cm over 30 cm default.
+
 ## Why
 
 Before v0.9, MRE and the polar plant:

@@ -481,6 +481,7 @@ export function simulate(
       excavatorTripsPerDay: excavation.excavatorTripsPerDay,
       excavatorKgPerDay: excavation.excavatorKgPerDay,
       initialStripDays: excavation.initialStripDays,
+      leanIceOutputFraction: excavation.leanIceOutputFraction,
       reactorEarthworkDays,
       soilMovedKgPerDay: excavation.soilMovedKgPerDay,
       overburdenKgPerDay: excavation.overburdenKgPerDay

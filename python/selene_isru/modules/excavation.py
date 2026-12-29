@@ -17,7 +17,7 @@ def regolith_per_kg_product(params: dict[str, Any], x_o2_effective: float | None
     return 1 / (params["chiIce"] * params["etaIceCapture"])
 
 
-def simulate_excavation(params: dict[str, Any], x_o2_effective: float | None = None) -> dict[str, float]:
+def simulate_excavation(params: dict[str, Any], x_o2_effective: float | None = None) -> dict[str, float | None]:
     g_l = c("gL")
     q = params["rhoReg"] * g_l * params["zDepth"]
     cutting_force_n = (
@@ -31,7 +31,7 @@ def simulate_excavation(params: dict[str, Any], x_o2_effective: float | None = N
     # polar pit mine strips dry overburden to reach the icy regolith, and a
     # basalt mine the soil over the bedrock.
     if params["site"] == "polar":
-        overburden_per_kg = params["overburdenRatio"] * regolith_per_kg
+        overburden_per_kg = (params["zIceCover"] / params["zIceMined"]) * regolith_per_kg
     elif reduces_ilmenite(params):
         overburden_per_kg = ilmenite_overburden_per_kg_o2(params)
     else:
@@ -57,5 +57,7 @@ def simulate_excavation(params: dict[str, Any], x_o2_effective: float | None = N
         # Before the first ore, the whole fleet strips the cover over the first
         # stripAheadDays of mining (Kleinhenz & Paz 2020 strip the whole pit).
         "groundworkKgPerDay": groundwork_kg_per_day,
+        # The same digging, if the ice is one standard error under LCROSS's.
+        "leanIceOutputFraction": min(1, (c("chiIceLcross") - c("chiIceLcrossSigma")) / params["chiIce"]) if params["site"] == "polar" else None,
         "initialStripDays": (params["stripAheadDays"] * overburden_kg_per_day) / groundwork_kg_per_day,
     }

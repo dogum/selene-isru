@@ -284,8 +284,10 @@ export interface SimParams {
   haulDistanceM: number;
   /** [day] days of mining whose overburden is stripped before production starts */
   stripAheadDays: number;
-  /** [kg/kg] polar dry overburden moved per kg of icy regolith mined */
-  overburdenRatio: number;
+  /** [m] dry soil stripped to reach the icy layer */
+  zIceCover: number;
+  /** [m] icy layer mined */
+  zIceMined: number;
   chiIce: number;
   /** [J/(kg*K)] */
   /** [K] */
@@ -943,6 +945,8 @@ export interface SimResult {
     excavatorKgPerDay: number;
     /** [day] the whole fleet stripping the first stripAheadDays of overburden; 0 without overburden */
     initialStripDays: number;
+    /** [1] share of the target the same fleet reaches on ice one standard error under LCROSS's; null off the pole */
+    leanIceOutputFraction: number | null;
     /** [day] the whole fleet digging a buried reactor's hole or raising its berm before the strip; 0 on the open surface or without fission */
     reactorEarthworkDays: number;
     /** [kg/day] soil the fleet moves: the plant's feed plus any overburden */

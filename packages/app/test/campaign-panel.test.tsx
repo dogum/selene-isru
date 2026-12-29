@@ -28,7 +28,7 @@ describe("campaign status wording", () => {
   it("separates a late payback, no payback, and nothing landed", () => {
     // v0.33: with its lasers charged, the solar option loses and the pilot lands a heavier fission plant, so payback slips from day 22,268.
     // v0.41: cooling its converters adds 33 kg. v0.42: a lighter radiator takes 30 days off. v0.47: shadowed tanks take 7 more.
-    expect(campaignStatus(run({ site: "polar", targetKgPerDay: 10 }).result.campaign)).toMatchObject({
+    expect(campaignStatus(run({ site: "polar", chiIce: 0.05, targetKgPerDay: 10 }).result.campaign)).toMatchObject({
       payback: "NOT IN CAMPAIGN",
       paybackDetail: expect.stringMatching(/^Would need day 25,275 \(69\.2 yr\)$/)
     });
@@ -48,7 +48,7 @@ describe("campaign compare row", () => {
   it("shows payback only when it falls within the campaign", () => {
     const payback = COMPARE_METRICS.find((metric) => metric.label === "PAYBACK")!;
     expect(Math.round(payback.value(run({}).result))).toBe(241);
-    const pilot = run({ site: "polar", targetKgPerDay: 10 }).result;
+    const pilot = run({ site: "polar", chiIce: 0.05, targetKgPerDay: 10 }).result;
     expect(pilot.campaign.paybackDays).toBeGreaterThan(pilot.campaign.campaignEndDay);
     expect(payback.value(pilot)).toBeNaN();
   });
@@ -119,10 +119,11 @@ describe("campaign panel", () => {
     expect(screen.getByText(/The 63% of the plant that every train needs lands first: the digging fleet, the reactor and its radiator/)).toBeTruthy();
     expect(screen.getByText(/full output day 638/)).toBeTruthy();
     cleanup();
+    // v0.49: day 871 to 881, on 5.6% ice with fewer excavators to strip.
     // A two-year strip holds the last trains back past a one-year campaign: the chart stops at its end.
     act(() => useStore.getState().applyPatch({ ...DEFAULTS, site: "polar", stripAheadDays: 730, nPlantTrains: 12, missionYears: 1 }));
     const { container } = render(<CampaignPanel />);
-    expect(screen.getByText(/the last on day 871, after the campaign ends/)).toBeTruthy();
+    expect(screen.getByText(/the last on day 881, after the campaign ends/)).toBeTruthy();
     const ramp = container.querySelector(".campaign-phase-commission")!;
     const chart = container.querySelector(".chart-well svg")!;
     expect(Number(ramp.getAttribute("x")) + Number(ramp.getAttribute("width"))).toBeLessThan(Number(chart.getAttribute("width")));
@@ -158,7 +159,7 @@ describe("campaign panel", () => {
   it("names the initial overburden strip when it outlasts commissioning (v0.15)", () => {
     act(() => useStore.getState().applyPatch({ ...DEFAULTS, site: "polar" }));
     render(<CampaignPanel />);
-    // The default polar strip (11.5 days) hides inside 30 days of commissioning.
+    // The default polar strip (about 12 days) hides inside 30 days of commissioning.
     expect(screen.getByText(/after the last landing and 30 days of commissioning/)).toBeTruthy();
     cleanup();
     act(() => useStore.getState().applyPatch({ ...DEFAULTS, site: "polar", stripAheadDays: 90 }));
@@ -174,7 +175,7 @@ describe("campaign panel", () => {
     // The default plant's 63 t hole takes its fleet 11.7 days.
     expect(screen.getByText(/12 days digging the reactor's hole, which outlasts 2 days of commissioning/)).toBeTruthy();
     cleanup();
-    act(() => useStore.getState().applyPatch({ ...DEFAULTS, site: "polar", fissionSiting: "buried", dSeparationKm: 0.1, commissioningDays: 2 }));
+    act(() => useStore.getState().applyPatch({ ...DEFAULTS, site: "polar", chiIce: 0.05, fissionSiting: "buried", dSeparationKm: 0.1, commissioningDays: 2 }));
     render(<CampaignPanel />);
     expect(screen.getByText(/12 days digging the reactor's hole and stripping the first overburden/)).toBeTruthy();
     cleanup();

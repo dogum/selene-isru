@@ -19,6 +19,7 @@ import { briefCandidatesCsv } from "../analysis/panelExports";
 import { useDialog } from "../lib/a11y";
 import { ExportButton } from "./panels/ExportButton";
 import { formatQtyText } from "../lib/format";
+import { ICE_SPREAD } from "../lib/ice";
 import { MAX_STUDY_SCENARIOS, useStore } from "../state/store";
 
 export function MissionBrief(): React.JSX.Element | null {
@@ -48,7 +49,7 @@ export function MissionBrief(): React.JSX.Element | null {
     selected.params,
     [
       { key: "targetKgPerDay", rel: 0.1 },
-      selected.params.site === "polar" ? { key: "chiIce", rel: 0.25 } : { key: "etaCurrent", rel: 0.12 }
+      selected.params.site === "polar" ? { key: "chiIce", rel: ICE_SPREAD } : { key: "etaCurrent", rel: 0.12 }
     ] as UncertaintySpec[],
     { n: 192, seed: 2026 }
   ), [selected]);

@@ -121,7 +121,7 @@ describe("engineering report inputs", () => {
     const rows = changedInputRows({ ...DEFAULTS, site: "polar", chiIce: 0.03, enableSabatier: true });
     expect(rows.map((row) => String(row.key)).sort()).toEqual(["chiIce", "enableSabatier", "site"]);
     const ice = rows.find((row) => row.key === "chiIce")!;
-    expect(ice).toMatchObject({ value: "0.03", defaultValue: "0.05", unit: "kg/kg" });
+    expect(ice).toMatchObject({ value: "0.03", defaultValue: "0.056", unit: "kg/kg" });
     expect(ice.maturity).toBeTruthy();
     expect(rows.find((row) => row.key === "site")).toMatchObject({ value: "polar", maturity: "MODEL SWITCH", unit: "" });
     const snapshot = reportSnapshot({ ...DEFAULTS, site: "polar" });

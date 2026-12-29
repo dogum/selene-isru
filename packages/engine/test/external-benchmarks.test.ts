@@ -175,7 +175,7 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const item = benchmark("kleinhenz-paz-2020-ridge-tankers");
     const { powerMargin, ...inputs } = item.inputs as Record<string, number>;
     const expected = item.expected as Record<string, number>;
-    const result = simulate({ site: "polar", polarLayout: "ridge", polarProduct: "propellant", ...inputs });
+    const result = simulate({ site: "polar", chiIce: 0.05, polarLayout: "ridge", polarProduct: "propellant", ...inputs });
     const plant = result.ridgePlant!;
     expect(plant.tankerCount).toBe(expected.tankers);
     expectRelative2(plant.tankerFleetKg, expected.tankersMassKg!, 0.03);
@@ -789,9 +789,9 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const item = benchmark("kleinhenz-paz-2020-polar-excavation");
     expect(item.kind).toBe("documentation-only");
     const expected = item.expected as Record<string, number>;
-    const { excavation } = simulate({ site: "polar", ...item.inputs });
+    const { excavation } = simulate({ site: "polar", chiIce: 0.05, ...item.inputs });
     // 398 t of icy regolith over the 223 production days, plus its overburden.
-    expectRelative2(excavation.soilMovedKgPerDay, (67.26 / (0.05 * 0.75)) * 1.667, 1e-12);
+    expectRelative2(excavation.soilMovedKgPerDay, (67.26 / (0.05 * 0.75)) * (5 / 3), 1e-12);
     // The model lands the study's two whole RASSORs (v0.12); its 20% growth
     // margin closes the gap to the Fig. 8 bar.
     expect(excavation.excavatorCount).toBe(2);

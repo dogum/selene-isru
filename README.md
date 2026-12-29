@@ -65,14 +65,17 @@ Follow a link and change anything.
   [Ilmenite](https://dogum.github.io/selene-isru/?equatorialProcess=ilmenite)
   needs 853 kW but lands 94.7 t and a second lander, so its payback slips from
   day 241 to day 586.
-- **Ice grade rules the pole.** A tonne of water a day takes 215 kW where the
-  soil is [10% ice](https://dogum.github.io/selene-isru/?site=polar&chiIce=0.1)
-  and 700 kW where it is [1%](https://dogum.github.io/selene-isru/?site=polar&chiIce=0.01).
+- **Nobody knows how much ice there is.** NASA's one direct test found 5.6%, give
+  or take 2.9%. That [middle value](https://dogum.github.io/selene-isru/?site=polar)
+  gives a 22.1 t plant for a tonne of water a day; at 2.7% it takes 30.7 t. A plant
+  built for 5.6% that finds 2.7% makes 48% of its target. If it
+  finds 1%, it needs 700 kW to catch up, up from 257 kW.
+  ([how](docs/model-ice-grade-v049.md))
 - **On sunlight alone, leave the crater.** A plant
   [on the ridge](https://dogum.github.io/selene-isru/?site=polar&polarLayout=ridge), with
-  tankers hauling its water up, needs 96 t of solar power against 313 t beamed to the
-  crater floor. Allow a reactor in the crater and staying down is lighter, 23.1 t to
-  35.4 t. ([how](docs/model-ridge-tankers-v043.md))
+  tankers hauling its water up, needs 92 t of solar power against 299 t beamed to the
+  crater floor. Allow a reactor in the crater and staying down is lighter, 22.1 t to
+  34.1 t. ([how](docs/model-ridge-tankers-v043.md))
 - **Landings dust solar arrays more than the Moon does.** Two bare-ground
   landings a year, 1 km away, block 47% of an array's light in five years. The
   Moon's own dust blocks 4%. ([how](docs/model-array-dust-v037.md))
@@ -196,6 +199,7 @@ stays out. Later notes correct earlier ones.
 | v0.46 | A soil for each site, highlands at the Moon Base | [read](docs/model-highland-soil-v046.md) |
 | v0.47 | Ground temperatures from NASA's Diviner, and crater tanks in shadow | [read](docs/model-measured-temperatures-v047.md) |
 | v0.48 | Ridge sunlight and shadow in their real order | [read](docs/model-light-order-v048.md) |
+| v0.49 | Crater ice from LCROSS, with its error | [read](docs/model-ice-grade-v049.md) |
 
 </details>
 
@@ -213,7 +217,7 @@ stays out. Later notes correct earlier ones.
   study's and its solar option 1.9 times heavier
   ([why](docs/model-moon-base-v038.md)). Tests pin misses like that one so they
   cannot drift unnoticed.
-- **Not every input has a source.** 76 of the 280 are design assumptions.
+- **Not every input has a source.** 75 of the 281 are design assumptions.
   The default plant's reactor now follows a published study, but of a reactor
   nobody has built at that size. Treat its results as comparisons between
   designs, not predictions.

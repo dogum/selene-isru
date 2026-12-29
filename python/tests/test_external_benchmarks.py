@@ -605,8 +605,8 @@ def test_polar_excavation_compares_with_nasa_mine() -> None:
     row = item("kleinhenz-paz-2020-polar-excavation")
     assert row["kind"] == "documentation-only"
     expected = row["expected"]
-    excavation = simulate({"site": "polar", **row["inputs"]})["excavation"]
-    assert excavation["soilMovedKgPerDay"] == pytest.approx(67.26 / (0.05 * 0.75) * 1.667, rel=1e-12)
+    excavation = simulate({"site": "polar", "chiIce": 0.05, **row["inputs"]})["excavation"]
+    assert excavation["soilMovedKgPerDay"] == pytest.approx(67.26 / (0.05 * 0.75) * (5 / 3), rel=1e-12)
     # The model lands the study's two whole RASSORs (v0.12); its 20% growth margin closes the gap.
     assert excavation["excavatorCount"] == 2
     assert excavation["fleetMassKg"] == 132
@@ -818,7 +818,7 @@ def test_nasa_ridge_tankers_and_load_split_v043() -> None:
     inputs = dict(row["inputs"])
     margin = inputs.pop("powerMargin")
     expected = row["expected"]
-    result = simulate({"site": "polar", "polarLayout": "ridge", "polarProduct": "propellant", **inputs})
+    result = simulate({"site": "polar", "chiIce": 0.05, "polarLayout": "ridge", "polarProduct": "propellant", **inputs})
     plant = result["ridgePlant"]
     assert plant["tankerCount"] == expected["tankers"]
     assert plant["tankerFleetKg"] == pytest.approx(expected["tankersMassKg"], rel=0.03)

@@ -31,7 +31,7 @@ packages/engine              TypeScript physics engine (zero runtime deps, pure 
   src/site-design/             Custom Site: schema, catalog, connections, placement,
                                validate, evaluate (TS-only screening layer)
   scripts/gen-constants.ts     codegen + `--check` mode used by CI
-  scripts/check-size.mjs       336 KiB ratchet on built JS output (see below)
+  scripts/check-size.mjs       352 KiB ratchet on built JS output (see below)
   test/                        parity, conservation, regression, benchmarks, site-design
 packages/app                 React 18 + Three.js frontend (Vite)
   src/state/store.ts           zustand store: setParam → simulate() → render + URL sync
@@ -247,7 +247,7 @@ shows at both.
 
 - Zero runtime dependencies, pure ESM, strict TS (`exactOptionalPropertyTypes`,
   `noUncheckedIndexedAccess`).
-- `scripts/check-size.mjs` enforces a **336 KiB** comment/whitespace-stripped JS
+- `scripts/check-size.mjs` enforces a **352 KiB** comment/whitespace-stripped JS
   budget. See [Size budget](#the-size-budget-is-a-ratchet-not-a-ceiling) — it is
   a tripwire against accidental bulk, not a load-time target.
 - **Units are mixed and explicitly annotated — there is no SI invariant, not
@@ -276,7 +276,7 @@ shows at both.
 #### The size budget is a ratchet, not a ceiling
 
 `limitBytes` in `check-size.mjs` is not derived from a load-time target or any
-measurement. It has been raised sixteen times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 → 288 → 304 → 320 → 336 KiB —
+measurement. It has been raised seventeen times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 → 288 → 304 → 320 → 336 → 352 KiB —
 each time to a round number just above what the engine then weighed, with a
 comment naming the feature that caused the growth. Nothing breaks one KiB over;
 `three.js` alone is roughly 9× the whole engine, so the engine has never been
@@ -287,7 +287,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~344 KB of ~344 KB. A ratchet
+The current build sits at ~345 KB of ~360 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -523,6 +523,7 @@ in `assets/ASSET_LICENSES.md`.
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
 | README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
+| Crater ice from LCROSS with its error, output on lean ice, cover and mined layer as depths, Brief holding the ground's grade | v0.49 anchors in `regression.test.ts` / `test_regression.py`, `ice.test.tsx`, `legacy-params.test.ts` |
 | Real order of light and dark: storage walked through each ridge's hardest year, lightest array and store, timeline's hardest lunar day, the Sun's true bearing | v0.48 anchors in `regression.test.ts` / `test_regression.py`, `ridge-terrain.test.tsx`, `bindings.test.ts`, timeseries in `dynamics_vectors.json` |
 | Ground temperatures by site, crater tanks in shadow, icy soil's heat, Diviner's seasonal readings, retired `cpRegCold` | v0.47 anchors in `regression.test.ts` / `test_regression.py`, `diviner-seasonal-ridge-check` in `external-benchmarks.test.ts`, `soil.test.tsx`, `legacy-params.test.ts` |
 | Soils: oxides, heat, yield, and efficiency by soil and melt temperature, easiest oxide first, Chandrayaan-3 check, hand-set soil, saved oxides kept | v0.46 anchors in `regression.test.ts` / `test_regression.py`, `chandrayaan-3-2024-highland-soil` and `schreiner-2015-mre-reactor` in `external-benchmarks.test.ts`, `soil.test.tsx`, `input-activity.test.ts` |
@@ -636,7 +637,8 @@ script run on a clean checkout at all.
   `model-refuelled-delivery-v045.md` →
   `model-highland-soil-v046.md` →
   `model-measured-temperatures-v047.md` →
-  `model-light-order-v048.md`) is
+  `model-light-order-v048.md` →
+  `model-ice-grade-v049.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -795,6 +797,8 @@ script run on a clean checkout at all.
   that warms on measured heat capacity.
 - [`docs/model-light-order-v048.md`](docs/model-light-order-v048.md) — each ridge's hardest
   traced year of sun and shadow, the array and storage sized to ride it out, and Earth in view.
+- [`docs/model-ice-grade-v049.md`](docs/model-ice-grade-v049.md) — the crater's ice from
+  LCROSS with its error, what a plant makes if the ice is lean, and the cover as depths.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

@@ -292,6 +292,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "excavatorTripsPerDay": excavation["excavatorTripsPerDay"],
             "excavatorKgPerDay": excavation["excavatorKgPerDay"],
             "initialStripDays": excavation["initialStripDays"],
+            "leanIceOutputFraction": excavation["leanIceOutputFraction"],
             "reactorEarthworkDays": reactor_earthwork_days,
             "soilMovedKgPerDay": excavation["soilMovedKgPerDay"],
             "overburdenKgPerDay": excavation["overburdenKgPerDay"],

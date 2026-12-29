@@ -5,6 +5,7 @@ import { bandsCsv, sensitivityCsv } from "../../analysis/panelExports";
 import { oneAtATimeSensitivity } from "../../analysis/sensitivity";
 import { ExportButton } from "./ExportButton";
 import { formatQtyText } from "../../lib/format";
+import { ICE_SPREAD } from "../../lib/ice";
 import { useStore } from "../../state/store";
 import { appliesToCase, ilmeniteGradeKey } from "../../analysis/sweep";
 import { processScope, useScopedState } from "../../lib/hooks";
@@ -51,10 +52,10 @@ const OPTIONS: UncertaintyOption[] = [
   { key: "EaIlmReduction", label: "Reduction activation energy", rel: 0.3, site: "equatorial", process: "ilmenite" },
   { key: "eIlmBeneficiation", label: "Beneficiation energy", rel: 0.3, site: "equatorial", process: "ilmenite", feed: "soil" },
   { key: "eIlmComminution", label: "Crushing and grinding energy", rel: 0.3, site: "equatorial", process: "ilmenite", feed: "basalt" },
-  { key: "chiIce", label: "Polar ice fraction", rel: 0.25, site: "polar" },
+  { key: "chiIce", label: "Polar ice fraction", rel: ICE_SPREAD, site: "polar" },
   { key: "etaSubHeater", label: "Heater-to-ice efficiency", rel: 0.25, site: "polar" },
   { key: "rPore", label: "Representative pore radius", rel: 0.3, site: "polar" },
-  { key: "overburdenRatio", label: "Overburden per kg mined", rel: 0.5, site: "polar" }
+  { key: "zIceCover", label: "Dry soil over the ice", rel: 0.5, site: "polar" }
 ];
 
 function toggle(list: Array<keyof SimParams>, key: keyof SimParams): Array<keyof SimParams> {

@@ -64,11 +64,15 @@ import { DEFAULTS } from "@selene-isru/engine";
  * changes with temperature, so `cpRegCold` (one value for all of them) has no
  * equivalent. It is dropped, and with it the old defaults of the two inputs
  * recalibrated beside it (`etaSubHeater`, `Tsurface`).
+ *
+ * v0.49 sets the crater's dry cover and mined layer as depths. The old
+ * `overburdenRatio` was the cover over NASA's 30 cm layer, so a hand-set one
+ * becomes that cover; the old default is dropped for the same geometry's.
  */
 const RENAMED: Readonly<Record<string, string>> = {
   eIlmMining: "eMining"
 };
-const RETIRED: readonly string[] = ["kExcFleet", "fIlmConversion", "kIlmReactorMass", "kMiningMass", "kIlmMiningMass", "alphaSpecific", "etaMech", "rpBrayton", "fParasitic", "dTGasCoolerK", "kRadiatorKgPerM2", "cpRegMelt", "cpRegCold"];
+const RETIRED: readonly string[] = ["kExcFleet", "fIlmConversion", "kIlmReactorMass", "kMiningMass", "kIlmMiningMass", "alphaSpecific", "etaMech", "rpBrayton", "fParasitic", "dTGasCoolerK", "kRadiatorKgPerM2", "cpRegMelt", "cpRegCold", "overburdenRatio"];
 
 /** The soil inputs' defaults before v0.46, and the efficiency that went with them. */
 const OLD_SOIL: Readonly<Record<string, number>> = {
@@ -115,6 +119,10 @@ export function upgradeLegacyParams<T extends object>(raw: T): T {
   if ("cpRegCold" in raw) {
     if (Number(next.etaSubHeater) === 0.4) delete next.etaSubHeater;
     if (Number(next.Tsurface) === 400) delete next.Tsurface;
+  }
+  if ("overburdenRatio" in raw && Number(raw.overburdenRatio) !== 0.667) {
+    next.zIceMined ??= 0.3;
+    next.zIceCover ??= Number(raw.overburdenRatio) * Number(next.zIceMined);
   }
   if (unplaced) next.ridgeLocation = "manual";
   if (unsoiled) upgradeSoil(next);

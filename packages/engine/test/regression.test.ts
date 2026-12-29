@@ -38,6 +38,7 @@ import {
   soilCpJPerKgK,
   soilSensibleHeatJPerKg,
   RIDGE_LIGHT,
+  PHYSICAL_CONSTANTS,
 } from "../src/index";
 import { simulateConstruction } from "../src/modules/construction";
 import { simulatePower } from "../src/modules/power";
@@ -149,7 +150,7 @@ describe("regression anchors", () => {
     // v0.9 moved them from 7.24 kWh/kg and 29.85 t: mining energy and fleet
     // scale with soil moved, overburden included. v0.12 moved landed mass
     // from 21.48 t: the fleet is 17 whole RASSORs, 1,122 kg against 1,085.
-    const polar = simulate({ site: "polar" });
+    const polar = simulate({ site: "polar", chiIce: 0.05 });
     expect(polar.production.regolithKgPerDay).toBeCloseTo(1000 / (0.05 * 0.75), 9);
     expectRel(polar.thermal.extractorMassKg, 4800, 1e-9);
     expectRel(polar.thermal.secSub_JPerKg! / J_PER_KWH, 1.306 / 0.75, 0.001); // v0.47: from 1.78, soil at its measured heat capacity
@@ -182,7 +183,7 @@ describe("regression anchors", () => {
   });
 
   test("polar propellant mode splits water into LOX and LH2 (v0.6)", () => {
-    const propellant = simulate({ site: "polar", polarProduct: "propellant" });
+    const propellant = simulate({ site: "polar", chiIce: 0.05, polarProduct: "propellant" });
     const { production, cryo, energy, logistics, campaign } = propellant;
     // 1,000 kg/day of water gives 888.9 kg O2 and 111.1 kg H2; at O/F 6 the
     // hydrogen sets 777.8 kg/day of propellant and 222.2 kg/day of O2 is surplus.
@@ -203,7 +204,7 @@ describe("regression anchors", () => {
     expectRel(logistics.plantMassThroughputDays, logistics.totalInfraMassKg / production.propellantKgPerDay, 1e-12);
     expectRel(logistics.leverageL, 115.0, 0.001);  // v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     // The Sabatier loop is measured against its products, imported carbon included.
-    const sabatier = simulate({ site: "polar", enableSabatier: true });
+    const sabatier = simulate({ site: "polar", chiIce: 0.05, enableSabatier: true });
     const p = sabatier.production;
     expect(sabatier.logistics.productKgPerDay).toBe(p.o2KgPerDay + p.ch4KgPerDay + p.h2KgPerDay);
     // v0.13 moved it from 213.4x: the loop no longer borrows the MRE reactor mass.
@@ -258,10 +259,11 @@ describe("regression anchors", () => {
     expect(equatorial.excavation.overburdenKgPerDay).toBe(0);
     // v0.12: whole RASSORs (2 x 66 kg) replace the continuous 108.4 kg fleet.
     expect(equatorial.excavation.fleetMassKg).toBe(132);
-    const polar = simulate({ site: "polar" });
+    const polar = simulate({ site: "polar", chiIce: 0.05 });
     const ore = polar.production.regolithKgPerDay;
-    expectRel(polar.excavation.overburdenKgPerDay, 0.667 * ore, 1e-12);
-    expectRel(polar.excavation.soilMovedKgPerDay, 1.667 * ore, 1e-12);
+    // v0.49: NASA's 20 cm over 30 cm, no longer rounded to 0.667.
+    expectRel(polar.excavation.overburdenKgPerDay, (2 / 3) * ore, 1e-12);
+    expectRel(polar.excavation.soilMovedKgPerDay, (5 / 3) * ore, 1e-12);
     expect(polar.excavation.fleetMassKg).toBe(1122);
     // A lean deposit no longer pays 120 kJ per kg of soil: 24.54 -> 20.72 kWh/kg.
     expectRel(simulate({ site: "polar", chiIce: 0.01 }).energy.secTotal_kWhPerKg, 16.80, 0.001);
@@ -298,7 +300,7 @@ describe("regression anchors", () => {
     // per kg/day of water. It carries the water electrolyzer, a Sabatier block
     // of 33 kg per kg/day of methane, and a methane liquefier of 3.4
     // (Kleinhenz & Paz 2017).
-    const sabatier = simulate({ site: "polar", enableSabatier: true });
+    const sabatier = simulate({ site: "polar", chiIce: 0.05, enableSabatier: true });
     const plant = sabatier.logistics.manifest.find((row) => row.subsystem === "reactor/plant")!.massKg;
     expectRel(sabatier.production.ch4KgPerDay, 211.1, 0.001);
     expectRel(plant / 1000, 13.23, 0.001);
@@ -437,7 +439,7 @@ describe("regression anchors", () => {
     expect(mre.campaign.firstProductDay).toBe(mre.sitePrep.days);
     expectRel(mre.campaign.paybackDays!, 360.4, 0.001);
     expect(mre.logistics.totalInfraMassKg).toBe(off.logistics.totalInfraMassKg);
-    const polar = simulate({ ...works, site: "polar" });
+    const polar = simulate({ ...works, site: "polar", chiIce: 0.05 });
     expectRel(polar.sitePrep.days!, 17.61, 0.001);
     expect(polar.campaign.firstProductDay).toBe(DEFAULTS.commissioningDays);
     // Ten extra 66 kg excavators buy the MRE plant's delay back for 0.66 t landed.
@@ -522,8 +524,8 @@ describe("regression anchors", () => {
     // needs more distance than its cable is worth.
     expectRel(landed({ fissionSiting: "terrain", dSeparationKm: 0.7 }), 49.36, 0.001);
     expectRel(landed({ fissionSiting: "buried", dSeparationKm: 0.1 }), 51.20, 0.001);
-    expectRel(landed({ site: "polar", fissionSiting: "terrain", dSeparationKm: 0.35 }), 21.40, 0.001);
-    expectRel(landed({ site: "polar", dSeparationKm: 1.9 }), 22.53, 0.001);
+    expectRel(landed({ site: "polar", chiIce: 0.05, fissionSiting: "terrain", dSeparationKm: 0.35 }), 21.40, 0.001);
+    expectRel(landed({ site: "polar", chiIce: 0.05, dSeparationKm: 1.9 }), 22.53, 0.001);
     expectRel(landed({ targetKgPerDay: 10000, fissionSiting: "buried", dSeparationKm: 0.1 }), 446.0, 0.001);
     // Closer than the terrain alone allows, the crew still needs a shield, never more than a surface one.
     const near = simulate({ fissionSiting: "terrain", dSeparationKm: 0.3 });
@@ -887,7 +889,7 @@ describe("regression anchors", () => {
     expect(crewSized.campaign.paysBackInCampaign).toBe(false);
     // At the pole the hydrogen sets the size; it pays back on the campaign's
     // last sortie, where 1 t/day never did.
-    const polar = { site: "polar", polarProduct: "propellant", refuelDemand: "lander" } as const;
+    const polar = { site: "polar", chiIce: 0.05, polarProduct: "propellant", refuelDemand: "lander" } as const;
     const polarSize = sizeToDemand(polar)!;
     expect(polarSize.limitedBy).toBe("hydrogen");
     expectRel(polarSize.targetKgPerDay, 166.71, 0.001);
@@ -910,7 +912,7 @@ describe("regression anchors", () => {
     // over the first stripAheadDays of mining. At the defaults the polar strip
     // (11.5 days) and the basalt strip (15.7) finish inside commissioning, so
     // no earlier number moves.
-    const polar = simulate({ site: "polar" });
+    const polar = simulate({ site: "polar", chiIce: 0.05 });
     expectRel(polar.excavation.initialStripDays, 11.54, 0.001);
     expect(polar.campaign.firstProductDay).toBe(DEFAULTS.commissioningDays);
     expect(simulate({}).excavation.initialStripDays).toBe(0);
@@ -919,7 +921,7 @@ describe("regression anchors", () => {
     expectRel(basalt.campaign.firstProductDay, 47.09, 0.001);
     expectRel(basalt.campaign.paybackDays!, 262.7, 0.001);
     // NASA's sequencing strips the whole 223-day pit first: 266 t at two RASSORs' 5.44 t/day.
-    const nasa = simulate({ site: "polar", polarProduct: "propellant", targetKgPerDay: 67.26, plantAvailability: 0.611, commissioningDays: 2, stripAheadDays: 223 });
+    const nasa = simulate({ site: "polar", chiIce: 0.05, polarProduct: "propellant", targetKgPerDay: 67.26, plantAvailability: 0.611, commissioningDays: 2, stripAheadDays: 223 });
     expectRel(nasa.excavation.initialStripDays, (223 * nasa.excavation.overburdenKgPerDay) / (2 * 2720), 1e-12);
     expectRel(nasa.campaign.firstProductDay, 49.04, 0.001);
   });
@@ -1028,15 +1030,15 @@ describe("regression anchors", () => {
 
   test("dust on the solar arrays (v0.37)", () => {
     // Deliberate: natural dust at Chang'e-3's rate is on by default; landings are off.
-    const polar = simulate({ site: "polar" });
+    const polar = simulate({ site: "polar", chiIce: 0.05 });
     expectRel(polar.power.arrayDustMgCm2, 5 * 0.0214, 1e-9);
     expectRel(polar.power.arrayDustTransmittance, 0.9585, 0.001);
     expectRel(polar.power.solarMassKg / 1000, 312.6, 0.001);
     expectRel(simulate({}).power.solarMassKg / 1000, 883.2, 0.001);
     // The landed plant runs on fission and does not move.
-    expect(polar.logistics.totalInfraMassKg).toBe(simulate({ site: "polar", dustNaturalMgCm2Yr: 0 }).logistics.totalInfraMassKg);
+    expect(polar.logistics.totalInfraMassKg).toBe(simulate({ site: "polar", chiIce: 0.05, dustNaturalMgCm2Yr: 0 }).logistics.totalInfraMassKg);
     // Two bare-ground landings a year at 1 km block far more than the Moon does.
-    const landings = { site: "polar", nDustLandingsPerYear: 2 } as const;
+    const landings = { site: "polar", chiIce: 0.05, nDustLandingsPerYear: 2 } as const;
     const dusty = simulate(landings);
     expectRel(dusty.power.arrayDustTransmittance, 0.534, 0.002);
     expectRel(dusty.power.solarArrayM2 / polar.power.solarArrayM2, polar.power.arrayDustTransmittance / dusty.power.arrayDustTransmittance, 1e-9);
@@ -1058,19 +1060,19 @@ describe("regression anchors", () => {
     expectRel(equatorial.power.solarMassKg / 1000, 879.8, 0.001);
     expect(equatorial.power.beamHardwareKg).toBe(0);
     expect(equatorial.power.beamLinks).toBe(0);
-    const polar = simulate({ ...clean, site: "polar" });
+    const polar = simulate({ ...clean, site: "polar", chiIce: 0.05 });
     expectRel(polar.power.solarMassKg / 1000, 309.7, 0.001);
     expectRel(polar.power.beamHardwareKg / 1000, 174.9, 0.001);
     expect(polar.power.beamLinks).toBe(549);
     // The landed plant runs on fission at both sites and does not move.
     expectRel(polar.power.nuclearMassKg / 1000, 11.14, 0.001);
     // The smallest polar plant changes hands: solar was the lighter before the lasers were charged.
-    const pilot = simulate({ ...clean, site: "polar", targetKgPerDay: 10 });
+    const pilot = simulate({ ...clean, site: "polar", chiIce: 0.05, targetKgPerDay: 10 });
     expect(pilot.power.architecture).toBe("nuclear");
     expectRel(pilot.power.solarMassKg, 3097, 0.001);
     expectRel(pilot.power.nuclearMassKg, 2795, 0.001);
     // A solar plant is told how many of NASA's beams it needs; its floor still gets its load.
-    const beamed = simulate({ site: "polar", targetKgPerDay: 10, kLaserKgPerKw: 5 });
+    const beamed = simulate({ site: "polar", chiIce: 0.05, targetKgPerDay: 10, kLaserKgPerKw: 5 });
     expect(beamed.power.architecture).toBe("solar");
     expect(warningIds(beamed).has("beam-links")).toBe(true);
     expect(warningIds(pilot).has("beam-links")).toBe(false);
@@ -1195,6 +1197,29 @@ describe("regression anchors", () => {
     expect(simulateTimeseries({ site: "polar" }).points[0]!.sunFromEarthDeg).toBeNull();
   });
 
+  test("crater ice is LCROSS's, with its error (v0.49)", () => {
+    // Deliberate: the default ice grade moves from an unsourced 5% to the measured 5.6%.
+    expect(DEFAULTS.chiIce).toBe(PHYSICAL_CONSTANTS.chiIceLcross.value);
+    const at = (chiIce: number) => simulate({ site: "polar", chiIce });
+    const base = simulate({ site: "polar" });
+    expectRel(base.energy.gridPowerW / 1000, 257, 0.005);
+    expectRel(base.logistics.totalInfraMassKg / 1000, 22.1, 0.005);
+    expectRel(at(0.027).energy.gridPowerW / 1000, 361, 0.005);
+    expectRel(at(0.027).logistics.totalInfraMassKg / 1000, 30.7, 0.005);
+    expectRel(at(0.085).logistics.totalInfraMassKg / 1000, 19.3, 0.005);
+    // A fleet built for 5.6% digs the soil for 48% of the target on 2.7% ice: a plant of that size moves as much.
+    const share = base.excavation.leanIceOutputFraction!;
+    expectRel(share, 0.027 / 0.056, 1e-12);
+    const lean = simulate({ site: "polar", chiIce: 0.027, targetKgPerDay: 1000 * share });
+    expectRel(lean.excavation.soilMovedKgPerDay, base.excavation.soilMovedKgPerDay, 1e-12);
+    expect(lean.energy.gridPowerW).toBeLessThan(base.energy.gridPowerW);
+    expect(at(0.02).excavation.leanIceOutputFraction).toBe(1);
+    expect(simulate({}).excavation.leanIceOutputFraction).toBeNull();
+    // The cover is stripped in proportion to its depth over the layer mined.
+    expectRel(simulate({ site: "polar", zIceCover: 0.4 }).excavation.overburdenKgPerDay, 2 * base.excavation.overburdenKgPerDay, 1e-12);
+    expectRel(simulate({ site: "polar", zIceMined: 0.6 }).excavation.overburdenKgPerDay, base.excavation.overburdenKgPerDay / 2, 1e-12);
+  });
+
   test("the ground at each site is as warm as Diviner measured it (v0.47)", () => {
     // New and deliberate: ridge soil starts 110-134 K colder than the equator's, and crater tanks sit in shadow.
     const heat = (input: Partial<SimParams>) => meltHeatJPerKg(normalizeParams(input).params);
@@ -1225,7 +1250,7 @@ describe("regression anchors", () => {
   test("icy soil warms on the heat capacity measured for Apollo soil (v0.47)", () => {
     // v0.47 replaced a fixed 800 J/(kg*K) and refitted the heater from 40% to 29% on the same NASA case.
     expectRel(coldSoilMeanCpJPerKgK(40, 263), 419.86, 1e-4);
-    const thermal = (input: Partial<SimParams>) => simulate({ site: "polar", ...input }).thermal;
+    const thermal = (input: Partial<SimParams>) => simulate({ site: "polar", chiIce: 0.05, ...input }).thermal;
     const supplied = (input: Partial<SimParams>) => thermal(input).secSub_JPerKg! + thermal(input).heaterLoss_JPerKg!;
     expectRel(supplied({}) / J_PER_KWH, 6.006, 0.001);
     // Refitted at 5% ice, so lean ice is where the change shows.
@@ -1270,10 +1295,10 @@ describe("regression anchors", () => {
 
   test("a polar plant on the ridge, fed by water tankers (v0.43)", () => {
     // New and deliberate: the crater stays the default, and nothing about it moves.
-    const crater = simulate({ site: "polar" });
+    const crater = simulate({ site: "polar", chiIce: 0.05 });
     expect(crater.ridgePlant).toBeNull();
-    expect(simulate({ site: "polar", tankerWaterKg: 5000, minePower: "beam" })).toEqual(crater);
-    const base = { site: "polar" as const, polarLayout: "ridge" as const };
+    expect(simulate({ site: "polar", chiIce: 0.05, tankerWaterKg: 5000, minePower: "beam" })).toEqual(crater);
+    const base = { site: "polar", chiIce: 0.05 as const, polarLayout: "ridge" as const };
     const cable = simulate(base);
     const reactor = simulate({ ...base, minePower: "reactor" });
     const beam = simulate({ ...base, minePower: "beam" });

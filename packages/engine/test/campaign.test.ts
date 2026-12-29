@@ -546,7 +546,7 @@ describe("production trains (v0.44)", () => {
   test("payback during the ramp counts, even when spares outrun the sorties at full output", () => {
     // Monthly sorties are met by a few of the trains; spares for the whole plant then cost more than they save.
     const { params, result } = run({
-      site: "polar", polarProduct: "propellant", nPlantTrains: 12, landerPayloadKg: 12_000, targetKgPerDay: 20_000,
+      site: "polar", chiIce: 0.05, polarProduct: "propellant", nPlantTrains: 12, landerPayloadKg: 12_000, targetKgPerDay: 20_000,
       landingsPerYear: 6, refuelDemand: "lander", sortiesPerYear: 12, sparesFracPerYear: 0.3, gearRatio: 10
     });
     const { campaign } = result;
