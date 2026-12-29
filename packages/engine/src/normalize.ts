@@ -269,7 +269,7 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
     }
 
     if (key === "refuelDemand") {
-      if (raw === "none" || raw === "lander") {
+      if (raw === "none" || raw === "lander" || raw === "depot") {
         assign("refuelDemand", raw);
       } else {
         assign("refuelDemand", DEFAULTS.refuelDemand);

@@ -203,7 +203,8 @@ Screenshots: [campaign ledger](screenshots/refuel/refuel-crew-campaign.png),
   LOX/LH₂ only. *(v0.55: done; see
   [`model-methane-landers-v055.md`](model-methane-landers-v055.md).)*
 - **Propellant export.** A tanker lifting propellant to a depot as cargo would
-  turn `McargoUp` into product and credit it at an in-orbit gear ratio.
+  turn `McargoUp` into product and credit it at an in-orbit gear ratio. *(v0.56: done, with
+  the tanker's own load; see [`model-depot-export-v056.md`](model-depot-export-v056.md).)*
 - **Delivery-lander reuse.** Refuelling the infrastructure landers themselves
   would lower `M0leo` per landing after the first (v0.5 item). *(v0.45: done; see
   [`model-refuelled-delivery-v045.md`](model-refuelled-delivery-v045.md).)*

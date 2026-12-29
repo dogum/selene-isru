@@ -13,6 +13,16 @@ from .trains import output_days_by
 MAX_HAULED_LANDINGS = 1000
 
 
+def orbit_leo_per_kg(params: dict[str, Any]) -> float | None:
+    """Launch mass per kg delivered to the staging orbit; None when nothing arrives."""
+    payload = (
+        params["M0leo"] * math.exp(-(params["dvTotal"] - params["dvDescent"]) / (params["IspLander"] * c("g0")))
+        - params["MdryLander"]
+        - params["MresidProp"]
+    )
+    return params["M0leo"] / (params["etaPack"] * payload) if payload > 0 and params["etaPack"] > 0 else None
+
+
 def haul_terms(params: dict[str, Any]) -> dict[str, float] | None:
     """Delivery by a lander refuelled at the plant: launch mass and product per kg of cargo it lands.
 
@@ -27,24 +37,21 @@ def haul_terms(params: dict[str, Any]) -> dict[str, float] | None:
     net_cargo = params["McargoDown"] - earth_fuel
     if net_cargo <= 0:
         return None
-    orbit_payload = (
-        params["M0leo"] * math.exp(-(params["dvTotal"] - params["dvDescent"]) / (params["IspLander"] * c("g0")))
-        - params["MdryLander"]
-        - params["MresidProp"]
-    )
-    orbit_leo_per_kg = params["M0leo"] / (params["etaPack"] * orbit_payload)
-    leo_per_landed_kg = orbit_leo_per_kg * params["McargoDown"] / net_cargo
+    orbit = orbit_leo_per_kg(params)
+    if orbit is None:
+        return None
+    leo_per_landed_kg = orbit * params["McargoDown"] / net_cargo
     if leo_per_landed_kg >= landing:
         return None
     return {
-        "orbitLeoPerKg": orbit_leo_per_kg,
+        "orbitLeoPerKg": orbit,
         "netCargoKg": net_cargo,
         "propellantPerFlightKg": flight["totalKg"],
         "earthFuelPerFlightKg": earth_fuel,
         "leoPerLandedKg": leo_per_landed_kg,
         "o2PerKg": flight["oxidizerKg"] / net_cargo,
         "fuelPerKg": flight["fuelKg"] / net_cargo if makes_lander_fuel(params) else 0,
-        "landerLeoKg": orbit_leo_per_kg * (params["MdryReusable"] + sortie_propellant_kg({**params, "McargoDown": 0})["descentKg"]),
+        "landerLeoKg": orbit * (params["MdryReusable"] + sortie_propellant_kg({**params, "McargoDown": 0})["descentKg"]),
     }
 
 

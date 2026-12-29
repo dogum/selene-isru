@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-methane-landers-v055.md`](model-methane-landers-v055.md)), plus the
+[`model-depot-export-v056.md`](model-depot-export-v056.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -43,7 +43,7 @@ Empty. Pick from the tables below.
 | Production trains: the extra mass of smaller units, a reactor for each half of the plant, the best landing order, and riding out a failed train | M | v0.44 |
 | Refuelled delivery: tank levels with hauling, whole flights, hydrogen taken on in orbit, lander wear, and sizing the plant for it | M | v0.45 |
 | Sizing for return or to fill the landings a plant needs, and a target that follows the demand live | S | v0.16 |
-| Propellant export to a depot, credited at an in-orbit gear ratio | M | v0.7 |
+| Depot: its own mass and losses, a tanker dry mass that grows with its load, and surplus oxygen sold alone | S | v0.56 |
 | Ilmenite grain size through a shrinking-core rate | M | v0.10 |
 | Basalt grind size coupling liberation and fines lost | M | v0.11 |
 | Haul energy: mining energy that grows with haul distance (split `eMining` into digging and driving) | S | v0.12 |

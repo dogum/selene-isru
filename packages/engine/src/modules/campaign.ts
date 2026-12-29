@@ -1,8 +1,9 @@
 import { haulTerms, hauledBy, planHaul, type HaulStream } from "./haul";
+import { depotFlight } from "./depot";
 import { launchMassPerMissionKg } from "./logistics";
 import type { RefuelSupply } from "./refuel";
 import { dayAtOutput, outputDaysBy, planTrains } from "./trains";
-import type { CampaignResult, HaulResult, RefuelResult, SimParams, Warning } from "../types";
+import type { CampaignResult, DepotResult, HaulResult, RefuelResult, SimParams, Warning } from "../types";
 
 const DAYS_PER_YEAR = 365;
 /** Landings marked one by one; beyond this the grid samples show the staircase. */
@@ -19,7 +20,7 @@ const MAX_SAMPLES = 2000;
  *   spent(t) = M0leo × (infrastructure landers arrived by t)       [dedicated]
  *            or (M0leo / lander capacity) × plant mass landed by t  [shared]
  *            + (M0leo / lander capacity) × (spares + imported feed) landed by t
- *   saved(t) = gearRatio × product used by t
+ *   saved(t) = gearRatio × product used by t; a depot's tankers set their own ratio
  *
  * Landers arrive at the cadence `landingsPerYear` from day 0, each carrying up
  * to one lander capacity of plant. Production starts once the last one has
@@ -38,6 +39,7 @@ const MAX_SAMPLES = 2000;
  */
 export interface CampaignOutput extends CampaignResult {
   haul: HaulResult | null;
+  depot: DepotResult | null;
   warnings: Warning[];
 }
 
@@ -169,9 +171,22 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
       : null;
   // A demand's lander is already at the plant; otherwise one is sent, and needs spares of its own.
   const demand = flows.refuel;
+  // Tankers that sell the product in orbit replace the gear ratio with what they leave there.
+  const sellsToDepot = params.refuelDemand === "depot" && flows.landerSupply !== null;
+  const flight = sellsToDepot && deliveredKgPerDay > 0 ? depotFlight(params) : null;
+  const creditPerProductKg = !sellsToDepot ? params.gearRatio : flight === null ? 0 : flight.leoSavedPerProductKg;
+  const tankers =
+    flight === null
+      ? 0
+      : Math.ceil((deliveredKgPerDay * DAYS_PER_YEAR) / flight.productPerFlightKg / params.depotFlightsPerTanker - 1e-9);
+  const tankersLeoKg = flight === null ? 0 : tankers * flight.tankerLeoKg;
+  /** no lander is at the plant yet, so hauling has to send one */
+  const sendsLander = demand === null && flight === null;
   const plantSparesKgPerYear = deployable ? params.sparesFracPerYear * basis.totalInfraMassKg : 0;
   const resupplyKgPerYear =
-    plantSparesKgPerYear + (terms !== null && demand === null ? params.sparesFracPerYear * params.MdryReusable : 0);
+    plantSparesKgPerYear +
+    (terms !== null && sendsLander ? params.sparesFracPerYear * params.MdryReusable : 0) +
+    (flight === null ? 0 : params.sparesFracPerYear * tankers * flight.tankerDryKg);
   // Feed is consumed with production, so downtime reduces it too.
   const feedKgPerYear = deployable ? flows.importedFeedKgPerDay * params.plantAvailability * DAYS_PER_YEAR : 0;
   const suppliesKgPerDay = (resupplyKgPerYear + feedKgPerYear) / DAYS_PER_YEAR;
@@ -208,19 +223,19 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
   const productPerCargoKg = terms === null ? 0 : terms.o2PerKg + terms.fuelPerKg;
   const plantHauledKg = haulPlan === null ? 0 : hauledBy(haulPlan, basis.nMissions);
   const suppliesHauledKgPerDay = haulPlan === null ? 0 : haulPlan.supplyShare * suppliesKgPerDay;
-  const landerLeoKg = terms !== null && demand === null && plantHauledKg + suppliesHauledKgPerDay > 0 ? terms.landerLeoKg : 0;
+  const landerLeoKg = terms !== null && sendsLander && plantHauledKg + suppliesHauledKgPerDay > 0 ? terms.landerLeoKg : 0;
   // Only product something uses saves launch mass; without a demand, hauling takes its propellant from the credited product.
   // Spares that take one component whole can still leave some of the other; a remainder the size of rounding is none.
   const leftKgPerDay = deliveredKgPerDay - suppliesHauledKgPerDay * productPerCargoKg;
   const spareProductKgPerDay = leftKgPerDay > 1e-9 * deliveredKgPerDay ? leftKgPerDay : 0;
-  const usedKgPerDay = deployable ? (flows.usedKgPerDay ?? spareProductKgPerDay) : 0;
+  const usedKgPerDay = deployable && (!sellsToDepot || flight !== null) ? (flows.usedKgPerDay ?? spareProductKgPerDay) : 0;
 
   const plantLeoKg =
     params.deploymentManifest === "shared"
       ? leoMassPerLandedKg * basis.totalInfraMassKg
       : basis.nMissions * launchMassPerMissionKg(params);
-  const infraLeoKg = haulPlan === null ? plantLeoKg : plantLeoKg - haulSaving * plantHauledKg + landerLeoKg;
-  const savedPerDay = params.gearRatio * usedKgPerDay;
+  const infraLeoKg = (haulPlan === null ? plantLeoKg : plantLeoKg - haulSaving * plantHauledKg + landerLeoKg) + tankersLeoKg;
+  const savedPerDay = creditPerProductKg * usedKgPerDay;
   const expendableLeoPerDay = (leoMassPerLandedKg * (resupplyKgPerYear + feedKgPerYear)) / DAYS_PER_YEAR;
   /** at full output, once the refuelled lander brings its share [kg in LEO/day] */
   const resupplyLeoPerDay = haulPlan === null ? expendableLeoPerDay : expendableLeoPerDay - haulSaving * suppliesHauledKgPerDay;
@@ -239,9 +254,9 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
   if (sortieIntervalDays === null) {
     // Every plant landing comes before payback can, so what hauling them burned is simply owed.
     const burnedKg = productPerCargoKg * plantHauledKg;
-    const owedKg = haulPlan === null ? infraLeoKg : infraLeoKg + params.gearRatio * burnedKg;
+    const owedKg = haulPlan === null ? infraLeoKg : infraLeoKg + creditPerProductKg * burnedKg;
     cumulativeUsedKg = haulPlan === null ? usedKgPerDay * operatingDays : usedKgPerDay * operatingDays - burnedKg;
-    leoMassSavedKg = haulPlan === null ? savedPerDay * operatingDays : params.gearRatio * cumulativeUsedKg;
+    leoMassSavedKg = haulPlan === null ? savedPerDay * operatingDays : creditPerProductKg * cumulativeUsedKg;
     // Trains can earn before the last lander is paid for, but payback is on the whole plant.
     paybackDays =
       savedPerDay > resupplyLeoPerDay
@@ -253,10 +268,10 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
     const usedPerSortieKg = usedKgPerDay * sortieIntervalDays;
     const usedBy = (sorties: number): number => usedBySortie(sorties, sortieIntervalDays, startDays, usedKgPerDay, flows.refuel);
     cumulativeUsedKg = deployable ? usedBy(sortiesBy(campaignEndDay - firstProductDay, sortieIntervalDays)) : 0;
-    leoMassSavedKg = params.gearRatio * cumulativeUsedKg;
-    const netPerSortieKg = params.gearRatio * usedPerSortieKg - resupplyLeoPerDay * sortieIntervalDays;
+    leoMassSavedKg = creditPerProductKg * cumulativeUsedKg;
+    const netPerSortieKg = creditPerProductKg * usedPerSortieKg - resupplyLeoPerDay * sortieIntervalDays;
     const netBy = (sorties: number): number =>
-      params.gearRatio * usedBy(sorties) - resupplyLeoBy(outputDaysBy(startDays, firstProductDay + sorties * sortieIntervalDays));
+      creditPerProductKg * usedBy(sorties) - resupplyLeoBy(outputDaysBy(startDays, firstProductDay + sorties * sortieIntervalDays));
     const rampDays = fullProductionDay - firstProductDay;
     const steadyFrom = rampDays > 0 && deployable ? Math.ceil(rampDays / sortieIntervalDays) : 0;
     const landed = Math.max(1, Math.ceil((deploymentDays - firstProductDay) / sortieIntervalDays - 1e-9));
@@ -324,12 +339,48 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
     }
   }
 
+  if (sellsToDepot && deliveredKgPerDay > 0) {
+    if (flight === null) {
+      warnings.push({
+        id: "depot-no-gain",
+        severity: "caution",
+        module: "logistics",
+        message: "A tanker would take more from the depot than it leaves there, so nothing is sold in orbit.",
+        value: params.depotLoadKg,
+        limit: 0
+      });
+    } else if (flight.propellantPerFlightKg > params.MtankReusable) {
+      warnings.push({
+        id: "refuel-tank-exceeded",
+        severity: "caution",
+        module: "refuel",
+        message: "A depot flight needs more propellant than the reusable lander's tanks hold; the ledger assumes the load fits.",
+        value: flight.propellantPerFlightKg,
+        limit: params.MtankReusable
+      });
+    }
+  }
+
+  let depot: DepotResult | null = null;
+  if (flight !== null) {
+    const { tankerLeoKg: _sent, tankerDryKg: _dry, ...terms } = flight;
+    const flightsPerYear = (usedKgPerDay * DAYS_PER_YEAR) / flight.productPerFlightKg;
+    depot = {
+      ...terms,
+      flightsPerYear,
+      tankers,
+      tankersLeoKg,
+      deliveredKgPerYear: flightsPerYear * flight.deliveredPerFlightKg,
+      earthFuelKgPerYear: flightsPerYear * flight.earthFuelPerFlightKg
+    };
+  }
+
   let haul: HaulResult | null = null;
   if (terms !== null && haulPlan !== null) {
     const cargoKg = plantHauledKg + suppliesHauledKgPerDay * Math.max(0, operatingDays - haulPlan.supplyFromOutputDays);
     // What the lander costs: its trip out, its own spares, and the credit for what it burns when all product has a buyer.
-    const landerSparesLeoKg = ((leoMassPerLandedKg * (resupplyKgPerYear - plantSparesKgPerYear)) / DAYS_PER_YEAR) * operatingDays;
-    const forgoneLeoKg = demand === null ? params.gearRatio * productPerCargoKg * cargoKg : 0;
+    const landerSparesLeoKg = ((leoMassPerLandedKg * (sendsLander ? resupplyKgPerYear - plantSparesKgPerYear : 0)) / DAYS_PER_YEAR) * operatingDays;
+    const forgoneLeoKg = demand === null ? creditPerProductKg * productPerCargoKg * cargoKg : 0;
     haul = {
       ...haulPlan,
       orbitLeoPerKg: terms.orbitLeoPerKg,
@@ -349,6 +400,8 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
 
   return {
     haul,
+    depot,
+    creditPerProductKg,
     leoMassPerLandedKg,
     deploymentDays,
     firstProductDay,
@@ -391,11 +444,12 @@ export interface CampaignSource {
   campaign: CampaignResult;
   refuel: DemandRates | null;
   haul: HaulResult | null;
+  depot: DepotResult | null;
 }
 
 function ledgerAt(
   params: SimParams,
-  { logistics: basis, campaign, refuel, haul }: CampaignSource,
+  { logistics: basis, campaign, refuel, haul, depot }: CampaignSource,
   tDays: number,
   landers: number,
   sortieOffset = 0
@@ -437,6 +491,7 @@ function ledgerAt(
       (tDays >= campaign.firstProductDay ? haul.landerLeoKg : 0) +
       suppliesLeoKg(expendableLeoPerDay, haulSaving * suppliesHauledKgPerDay, haul.supplyFromOutputDays, operatingDays);
   }
+  if (depot !== null && tDays >= campaign.firstProductDay) leoMassSpentKg += depot.tankersLeoKg;
   return {
     tDays,
     landers,
@@ -444,7 +499,7 @@ function ledgerAt(
     productKg,
     usedKg,
     leoMassSpentKg,
-    leoMassSavedKg: params.gearRatio * usedKg
+    leoMassSavedKg: campaign.creditPerProductKg * usedKg
   };
 }
 

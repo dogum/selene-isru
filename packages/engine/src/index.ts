@@ -2,7 +2,7 @@ import { DEFAULTS, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOIL
 import { normalizeParams } from "./normalize";
 import { simulateConstruction } from "./modules/construction";
 import { simulateCryo, type StorageDemand } from "./modules/cryo";
-import { fuelsLander, makesLanderFuel, simulateRefuel, sortiePropellantKg, type SortiePropellant } from "./modules/refuel";
+import { fuelsLander, landerEngine, makesLanderFuel, simulateRefuel, sortiePropellantKg, type SortiePropellant } from "./modules/refuel";
 import { energyLedger } from "./modules/energyLedger";
 import { simulateElectrolysis } from "./modules/electrolysis";
 import { simulateExcavation } from "./modules/excavation";
@@ -31,6 +31,7 @@ import type {
   DemandSizing,
   FlowEdge,
   HaulPlan,
+  DepotResult,
   HaulResult,
   IlmeniteResult,
   PolarProfilePoint,
@@ -79,6 +80,8 @@ export {
 } from "./modules/ilmenite";
 export type { CampaignFlows, CampaignPoint, CampaignSource, CampaignTimelinePoint } from "./modules/campaign";
 export { launchMassPerMissionKg, payloadPerMissionKg } from "./modules/logistics";
+import { depotFlight, depotLoad } from "./modules/depot";
+export { depotFlight } from "./modules/depot";
 export { haulTerms } from "./modules/haul";
 export type { HaulTerms } from "./modules/haul";
 export { fuelsLander, landerEngine, makesLanderFuel, refuelTimeline, sortiePropellantKg } from "./modules/refuel";
@@ -143,6 +146,7 @@ export type {
   DemandSizing,
   DeliveryLander,
   DeploymentManifest,
+  DepotResult,
   EquatorialProcess,
   FlowEdge,
   HaulPlan,
@@ -220,7 +224,8 @@ export function simulate(
       : null;
 
   const production = productionState(params, excavation.regolithPerKgProduct, sabatier, propellant, ilmenite !== null);
-  const cryo = simulateCryo(params, storageDemands(params, production, refuelSortie), siteProfile.profile);
+  const sellsToDepot = params.refuelDemand === "depot" && makesLanderPropellant;
+  const cryo = simulateCryo(params, storageDemands(params, production, refuelSortie ?? (sellsToDepot ? depotLoad(params) : null)), siteProfile.profile);
   const tankers = plantOnRidge(params) ? tankerFleet(params, production.waterKgPerDay) : null;
   const processEnergyLines = energyLineItems(
     params,
@@ -389,6 +394,10 @@ export function simulate(
     refuelSortie === null
       ? null
       : simulateRefuel(params, refuelSortie, landerSupply);
+  // A depot takes what the tanker burns: both components in its ratio, or oxygen alone.
+  const soldKgPerDay = makesLanderFuel(params)
+    ? usablePropellantKgPerDay(landerSupply.o2KgPerDay, landerSupply.fuelKgPerDay, landerEngine(params).mixtureRatio)
+    : landerSupply.o2KgPerDay;
   // Landing zones, berms, and habitat cover: before the first product, or on the capacity mining leaves.
   const { warnings: sitePrepWarnings, ...sitePrep } = simulateSitePrep(
     params,
@@ -396,9 +405,10 @@ export function simulate(
     logistics.nMissions,
     pad
   );
-  const { warnings: campaignWarnings, haul, ...campaign } = simulateCampaign(params, logistics, {
-    productKgPerDay:
-      propellant === null
+  const { warnings: campaignWarnings, haul, depot, ...campaign } = simulateCampaign(params, logistics, {
+    productKgPerDay: sellsToDepot
+      ? soldKgPerDay
+      : propellant === null
         ? netProductKgPerDay
         : refuelOutput !== null
           ? netO2KgPerDay + netH2KgPerDay
@@ -598,6 +608,7 @@ export function simulate(
     campaign,
     refuel: refuelOutput === null ? null : refuelOutput.refuel,
     haul,
+    depot,
     ilmenite,
     materials,
     construction,
@@ -644,9 +655,9 @@ interface ActiveSabatier {
   waterRecycleKgPerDay: number;
 }
 
-/** LOX + LH2 burnable at mixture ratio O/F; the scarcer side sets it. */
-function usablePropellantKgPerDay(o2KgPerDay: number, h2KgPerDay: number, mixtureRatio: number): number {
-  return Math.min(o2KgPerDay, mixtureRatio * h2KgPerDay) + Math.min(h2KgPerDay, o2KgPerDay / mixtureRatio);
+/** Oxygen and fuel burnable at mixture ratio O/F; the scarcer side sets it. */
+function usablePropellantKgPerDay(o2KgPerDay: number, fuelKgPerDay: number, mixtureRatio: number): number {
+  return Math.min(o2KgPerDay, mixtureRatio * fuelKgPerDay) + Math.min(fuelKgPerDay, o2KgPerDay / mixtureRatio);
 }
 
 function productionState(
@@ -713,11 +724,11 @@ function productionState(
   };
 }
 
-// A refuelled lander loads a whole sortie at once, so the LOX and fuel stores
+// A refuelled lander or a depot tanker loads a whole flight at once, so the LOX and fuel stores
 // must hold at least one sortie's oxidizer and fuel. A one-stream storage
 // what-if holds the plant's whole product, whatever its stream: the sortie's
 // oxygen, and its fuel too where the plant makes it.
-function storageDemands(params: SimParams, production: ProductionState, sortie: SortiePropellant | null): StorageDemand[] {
+function storageDemands(params: SimParams, production: ProductionState, sortie: Pick<SortiePropellant, "oxidizerKg" | "fuelKg"> | null): StorageDemand[] {
   const demands = baseStorageDemands(params, production);
   if (sortie === null) return demands;
   if (params.storageStream !== "auto") {

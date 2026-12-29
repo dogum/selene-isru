@@ -196,7 +196,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     defaultUncertainty: 0.05
   },
   gearRatio: {
-    validity: "Read as low-Earth-orbit mass saved per kg of product, the unit of M0leo, so the campaign ledger compares like with like. For product used on the surface, the lander model itself implies about 12.8 kg/kg at defaults; lower values suit product used in orbit.",
+    validity: "Read as low-Earth-orbit mass saved per kg of product, the unit of M0leo, so the campaign ledger compares like with like. For product used on the surface, the lander model itself implies about 12.8 kg/kg at defaults; product sold to an orbiting depot has its own ratio, worked out from the tanker's flight.",
     applicability: "Every site · leverage and campaign ledger"
   },
   mixtureRatio: {
@@ -595,6 +595,37 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     validity: "Only checked: a sortie that needs more raises a caution, and the demand is computed as if it fit.",
     applicability: "Oxygen or propellant plants · refuelling demand or delivery lander",
     defaultUncertainty: 0.1
+  },
+  depotLoadKg: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20200002038",
+    sourceSection: "Borowski, Ryan, McCurdy & Sauls 2020, Commercial and Human Settlement of the Moon and Cislunar Space, lunar-oxygen supply chain",
+    rangeRationale: "From a small tanker to four times the study's 25 t.",
+    validity: "A bigger load spreads the tanker's own dry mass, so each kilogram made is worth more. The tanker's dry mass stays its own input, and does not grow with the load.",
+    applicability: "Orbiting depot"
+  },
+  fDepotTank: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20200002038",
+    sourceSection: "Borowski, Ryan, McCurdy & Sauls 2020, Commercial and Human Settlement of the Moon and Cislunar Space, lunar-oxygen supply chain",
+    rangeRationale: "The study's tank is 5 t for about 25 t of oxygen; hydrogen would need a larger one.",
+    validity: "The tank goes up full and comes back empty on every flight.",
+    applicability: "Orbiting depot"
+  },
+  depotFlightsPerTanker: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20200002038",
+    sourceSection: "Borowski, Ryan, McCurdy & Sauls 2020, Commercial and Human Settlement of the Moon and Cislunar Space, lunar-oxygen supply chain",
+    validity: "Sets how many tankers the plant's output needs, and so what is sent from Earth. It does not limit what is sold.",
+    applicability: "Orbiting depot"
+  },
+  fDepotLoss: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20160012100",
+    sourceSection: "Perrin & Casler 2016, Architecture Study for a Fuel Depot Supplied from Lunar Assets, boil-off and chilldown losses",
+    rangeRationale: "The study's boil-off is 0.5 to 1.5% of the propellant shipped, with 60 layers of insulation. The top of the range covers poor insulation or long waits.",
+    validity: "Taken once per flight. Losses while the propellant waits in the depot are not modelled.",
+    applicability: "Orbiting depot"
   },
   landerFuel: {
     maturity: "DESIGN ASSUMPTION",

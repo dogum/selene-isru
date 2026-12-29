@@ -41,6 +41,7 @@ Follow a link and change anything.
   [Moon Base ridge](https://dogum.github.io/selene-isru/?site=ridge).
 - **A second reactor is cheap insurance.** [Two that share the load](https://dogum.github.io/selene-isru/?nReactors=2) weigh 38.7 t against one's 31.9 t, and losing one leaves half the power. ([how](docs/model-reactor-fleet-v054.md))
 - **Methane is worth landing, not making.** The Sabatier loop needs 2.75 kg of CO₂ from Earth for each kilogram of methane, so [a plant that refuels a methane lander](https://dogum.github.io/selene-isru/?site=polar&enableSabatier=true&refuelDemand=lander&landerFuel=methane&sortiesPerYear=8&McargoDown=5000) never pays back. ([how](docs/model-methane-landers-v055.md))
+- **Selling in orbit burns most of the product.** From the equator, [supplying a depot in lunar orbit](https://dogum.github.io/selene-isru/?refuelDemand=depot) uses 56.6 t of oxygen to leave 24.8 t there, and payback slips from day 241 to day 1,069. ([how](docs/model-depot-export-v056.md))
 - **Where on the pole matters.** At 10 m up,
   [Connecting ridge](https://dogum.github.io/selene-isru/?site=ridge) is sunlit
   93% of the time and the
@@ -222,13 +223,14 @@ stays out. Later notes correct earlier ones.
 | v0.53 | Batteries as a night store, and fuel cells split into stacks and tanks | [read](docs/model-batteries-v053.md) |
 | v0.54 | Several reactors, spares, and NASA's near-term reactor masses | [read](docs/model-reactor-fleet-v054.md) |
 | v0.55 | Landers that burn methane | [read](docs/model-methane-landers-v055.md) |
+| v0.56 | Propellant sold to an orbiting depot | [read](docs/model-depot-export-v056.md) |
 
 </details>
 
 ## How far to trust it
 
 - **Two implementations.** The TypeScript engine the app runs and an independent
-  Python mirror agree on every number to 1 part in 10⁹, across 264 test cases.
+  Python mirror agree on every number to 1 part in 10⁹, across 267 test cases.
   CI regenerates them on every push.
 - **Conservation.** Mass and energy ledgers must close.
 - **Outside checks.** Results are compared with published NASA and industry
@@ -239,7 +241,7 @@ stays out. Later notes correct earlier ones.
   study's and its solar option 1.6 times heavier
   ([why](docs/model-moon-base-v038.md)). Tests pin misses like that one so they
   cannot drift unnoticed.
-- **Not every input has a source.** 75 of the 299 are design assumptions.
+- **Not every input has a source.** 75 of the 303 are design assumptions.
   The default plant's reactor now follows a published study, but of a reactor
   nobody has built at that size. Treat its results as comparisons between
   designs, not predictions.

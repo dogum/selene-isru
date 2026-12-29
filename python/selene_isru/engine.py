@@ -10,6 +10,7 @@ from .modules.campaign import simulate_campaign
 from .modules.construction import simulate_construction
 from .modules.cryo import simulate_cryo
 from .modules.energy_ledger import energy_ledger
+from .modules.depot import depot_load
 from .modules.electrolysis import simulate_electrolysis
 from .modules.excavation import simulate_excavation
 from .modules.ilmenite import reduces_ilmenite, simulate_ilmenite
@@ -17,7 +18,7 @@ from .modules.light import HOURS_IN_LUNAR_DAY, RIDGE_SPANS, mean_light, profile_
 from .modules.logistics import simulate_logistics
 from .modules.materials import material_ledger
 from .modules.power import night_store, simulate_power
-from .modules.refuel import fuels_lander, makes_lander_fuel, simulate_refuel, sortie_propellant_kg
+from .modules.refuel import fuels_lander, lander_engine, makes_lander_fuel, simulate_refuel, sortie_propellant_kg
 from .modules.sabatier import simulate_sabatier, simulate_water_electrolysis
 from .modules.landing_pads import landing_pad_design, landing_pad_warnings
 from .modules.ridge_plant import plant_on_ridge, simulate_ridge_plant, tanker_fleet, tanker_power_w
@@ -60,7 +61,9 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     )
 
     production = _production_state(params, excavation["regolithPerKgProduct"], sabatier, propellant, ilmenite is not None)
-    cryo = simulate_cryo(params, _storage_demands(params, production, refuel_sortie), site_profile["profile"])
+    sells_to_depot = params["refuelDemand"] == "depot" and makes_lander_propellant
+    load = depot_load(params) if sells_to_depot else refuel_sortie
+    cryo = simulate_cryo(params, _storage_demands(params, production, load), site_profile["profile"])
     tankers = tanker_fleet(params, production["waterKgPerDay"]) if plant_on_ridge(params) else None
     energy_lines = _energy_line_items(
         params,
@@ -223,7 +226,14 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     refuel_warnings: list[dict[str, Any]] = []
     if refuel_sortie is not None:
         refuel, refuel_warnings = simulate_refuel(params, refuel_sortie, lander_supply)
-    if propellant is None:
+    if sells_to_depot:
+        # A depot takes what the tanker burns: both components in its ratio, or oxygen alone.
+        campaign_product_kg_per_day = lander_supply["o2KgPerDay"]
+        if makes_lander_fuel(params):
+            campaign_product_kg_per_day = _usable_propellant_kg_per_day(
+                lander_supply["o2KgPerDay"], lander_supply["fuelKgPerDay"], lander_engine(params)[1]
+            )
+    elif propellant is None:
         campaign_product_kg_per_day = net_product_kg_per_day
     elif refuel is not None:
         campaign_product_kg_per_day = net_o2_kg_per_day + net_h2_kg_per_day
@@ -260,6 +270,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     )
     campaign_warnings = campaign.pop("warnings")
     haul = campaign.pop("haul")
+    depot = campaign.pop("depot")
     construction = simulate_construction(params, production["slagKgPerDay"])
     materials = material_ledger(params, production, ilmenite)
     warnings = [
@@ -410,6 +421,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         "logistics": logistics,
         "campaign": campaign,
         "refuel": refuel,
+        "depot": depot,
         "haul": haul,
         "ilmenite": ilmenite,
         "materials": materials,
@@ -420,9 +432,9 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     }
 
 
-def _usable_propellant_kg_per_day(o2_kg_per_day: float, h2_kg_per_day: float, mixture_ratio: float) -> float:
-    """LOX + LH2 burnable at mixture ratio O/F; the scarcer side sets it."""
-    return min(o2_kg_per_day, mixture_ratio * h2_kg_per_day) + min(h2_kg_per_day, o2_kg_per_day / mixture_ratio)
+def _usable_propellant_kg_per_day(o2_kg_per_day: float, fuel_kg_per_day: float, mixture_ratio: float) -> float:
+    """Oxygen and fuel burnable at mixture ratio O/F; the scarcer side sets it."""
+    return min(o2_kg_per_day, mixture_ratio * fuel_kg_per_day) + min(fuel_kg_per_day, o2_kg_per_day / mixture_ratio)
 
 
 def _production_state(
@@ -490,7 +502,7 @@ def _production_state(
 def _storage_demands(
     params: dict[str, Any], production: dict[str, float], sortie: dict[str, float] | None
 ) -> list[dict[str, Any]]:
-    """A refuelled lander loads a whole sortie at once, so the LOX and fuel
+    """A refuelled lander or a depot tanker loads a whole flight at once, so the LOX and fuel
     stores must hold at least one sortie's oxidizer and fuel. A one-stream
     storage what-if holds the plant's whole product, whatever its stream: the
     sortie's oxygen, and its fuel too where the plant makes it."""

@@ -8,6 +8,7 @@ import { useSize } from "../../lib/hooks";
 import { formatQty, formatQtyProse, formatQtyText } from "../../lib/format";
 import { useStore } from "../../state/store";
 import { ExportButton } from "./ExportButton";
+import { DepotSales } from "./DepotSales";
 import { HauledCargo } from "./HauledCargo";
 import { RefuelDemand } from "./RefuelDemand";
 
@@ -104,7 +105,7 @@ export function CampaignPanel(): React.JSX.Element {
 
   const xDay = (days: number): number => chart.x(days / 365);
   const dedicated = params.deploymentManifest === "dedicated";
-  const { refuel } = result;
+  const { refuel, depot } = result;
 
   return (
     <>
@@ -198,15 +199,15 @@ export function CampaignPanel(): React.JSX.Element {
             )}
           </svg>
           <div className="campaign-legend mono" aria-hidden="true">
-            <span className="campaign-key-spent">SPENT · LANDERS + SPARES{campaign.feedKgPerYear > 0 ? " + FEED" : ""}</span>
-            <span className="campaign-key-saved">SAVED · {refuel === null ? "PRODUCT" : "PROPELLANT BURNED"} × GEAR RATIO</span>
+            <span className="campaign-key-spent">SPENT · LANDERS{depot === null ? "" : " + TANKERS"} + SPARES{campaign.feedKgPerYear > 0 ? " + FEED" : ""}</span>
+            <span className="campaign-key-saved">SAVED · {refuel === null ? "PRODUCT" : "PROPELLANT BURNED"} × {depot === null ? "GEAR RATIO" : "WORTH IN ORBIT"}</span>
           </div>
         </div>
 
         <p className="panel-caption">
           Both sides are mass in low Earth orbit. Spent is {dedicated ? "one full stack per infrastructure lander" : "the plant's share of each lander"},
-          plus spares at {formatQtyProse(campaign.leoMassPerLandedKg, "kg/kg", 4)} per kg landed{result.haul === null ? "" : ", less where a refuelled lander brings them down"}. Saved is{" "}
-          {refuel === null ? (result.haul === null ? "product delivered" : "product delivered, less what hauling burns,") : "the product the refuelled lander burns"} × gear ratio {params.gearRatio}.{" "}
+          plus {depot === null ? "" : "the depot's tankers and "}spares at {formatQtyProse(campaign.leoMassPerLandedKg, "kg/kg", 4)} per kg landed{result.haul === null ? "" : ", less where a refuelled lander brings them down"}. Saved is{" "}
+          {refuel === null ? (result.haul === null ? "product delivered" : "product delivered, less what hauling burns,") : "the product the refuelled lander burns"} × {depot === null ? `gear ratio ${params.gearRatio}` : `the ${depot.leoSavedPerProductKg.toFixed(2)} kg each kilogram saves once tankers have lifted it`}.{" "}
           {ramps
             ? `The plant's ${trains} production trains start in ${startWaves} steps as they land, the first on day ${Math.round(campaign.firstProductDay)} and the last on day ${Math.round(campaign.fullProductionDay)}${campaign.fullProductionDay > campaign.campaignEndDay ? ", after the campaign ends" : ""}. The ${Math.round(campaign.sharedMassFraction * 100)}% of the plant that every train needs lands first: the digging fleet${result.power.architecture === "nuclear" ? ", the reactor and its radiator," : ""} and anything else they share. Together they average`
             : `Production starts on day ${Math.round(campaign.firstProductDay)}, after the last landing and ${
@@ -219,6 +220,7 @@ export function CampaignPanel(): React.JSX.Element {
             ? "."
             : `, of which the lander burns ${formatQtyProse(campaign.usedKgPerDay, "kg/day")}, credited as each sortie flies, every ${Math.round(campaign.sortieIntervalDays ?? 0)} days.`}
           {refuel === null &&
+            depot === null &&
             result.production.propellantKgPerDay > 0 &&
             ` Only propellant usable at O/F ${params.mixtureRatio} counts as product; the ${formatQtyProse(result.production.excessO2KgPerDay, "kg/day")} of surplus oxygen is not credited.`}
           {campaign.feedKgPerYear > 0 &&
@@ -270,6 +272,7 @@ export function CampaignPanel(): React.JSX.Element {
           />
         </div>
       </div>
+      {depot !== null && <DepotSales depot={depot} />}
       {result.haul !== null && result.haul.cargoKg > 0 && <HauledCargo haul={result.haul} />}
       {refuel !== null && <RefuelDemand refuel={refuel} />}
     </>

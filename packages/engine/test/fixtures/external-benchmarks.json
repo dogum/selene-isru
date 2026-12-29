@@ -1145,6 +1145,30 @@
       "modelSimplification": "Doses add and fall as the square of distance, with no credit for the reactors' own spacing."
     },
     {
+      "id": "borowski-2020-depot-tankers",
+      "kind": "comparison",
+      "quantity": "Propellant two NASA tankers burn per round trip from the Moon to a depot in low lunar orbit",
+      "inputs": {
+        "IspReusable": 450,
+        "mixtureRatio": 5.5,
+        "dvDescent": 2115,
+        "dvAscent": 1985,
+        "MdryReusable": 10900,
+        "oxygenLoadKg": 25000,
+        "oxygenTankKg": 5000,
+        "hydrogenLoadKg": 7500,
+        "hydrogenTankKg": 2000
+      },
+      "expected": {
+        "oxygenTankerBurnKg": 39940,
+        "hydrogenTankerBurnKg": 24820
+      },
+      "source": "Borowski, Ryan, McCurdy & Sauls 2020, Commercial and Human Settlement of the Moon and Cislunar Space",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20200002038",
+      "sourceLocator": "Mission assumptions table (10.9 t dry) and the lunar propellant budget with lunar hydrogen (33.8 t LOX + 6.14 t LH2 and 21.0 t LOX + 3.82 t LH2 per flight; 25 t and 7.5 t loads in 5 t and 2 t tanks; O/F 5.5, 450 s, 2.115 and 1.985 km/s)",
+      "modelSimplification": "Rocket equation only: no small burns, reserves, or residuals. Both tankers burn lunar hydrogen, so none is carried down."
+    },
+    {
       "id": "polsgrove-2015-methane-ascent",
       "kind": "comparison",
       "quantity": "First-stage propellant of NASA's LOX/methane Mars ascent vehicle, from its own masses and ascent velocity",

@@ -31,6 +31,15 @@ export interface HaulTerms {
   landerLeoKg: number;
 }
 
+/** Launch mass per kg delivered to the staging orbit [kg in LEO/kg]; null when nothing arrives. */
+export function orbitLeoPerKg(params: SimParams): number | null {
+  const payloadKg =
+    params.M0leo * Math.exp(-(params.dvTotal - params.dvDescent) / (params.IspLander * PHYSICAL_CONSTANTS.g0.value)) -
+    params.MdryLander -
+    params.MresidProp;
+  return payloadKg > 0 && params.etaPack > 0 ? params.M0leo / (params.etaPack * payloadKg) : null;
+}
+
 /**
  * Null when a flight lands nothing net, or costs as much launch mass as an
  * expendable landing. The stage that lands `payloadPerMissionKg` for M0leo is
@@ -43,22 +52,19 @@ export function haulTerms(params: SimParams): HaulTerms | null {
   const earthFuelPerFlightKg = makesLanderFuel(params) ? 0 : flight.fuelKg;
   const netCargoKg = params.McargoDown - earthFuelPerFlightKg;
   if (netCargoKg <= 0) return null;
-  const orbitPayloadKg =
-    params.M0leo * Math.exp(-(params.dvTotal - params.dvDescent) / (params.IspLander * PHYSICAL_CONSTANTS.g0.value)) -
-    params.MdryLander -
-    params.MresidProp;
-  const orbitLeoPerKg = params.M0leo / (params.etaPack * orbitPayloadKg);
-  const leoPerLandedKg = (orbitLeoPerKg * params.McargoDown) / netCargoKg;
+  const orbit = orbitLeoPerKg(params);
+  if (orbit === null) return null;
+  const leoPerLandedKg = (orbit * params.McargoDown) / netCargoKg;
   if (leoPerLandedKg >= landing) return null;
   return {
-    orbitLeoPerKg,
+    orbitLeoPerKg: orbit,
     netCargoKg,
     propellantPerFlightKg: flight.totalKg,
     earthFuelPerFlightKg,
     leoPerLandedKg,
     o2PerKg: flight.oxidizerKg / netCargoKg,
     fuelPerKg: makesLanderFuel(params) ? flight.fuelKg / netCargoKg : 0,
-    landerLeoKg: orbitLeoPerKg * (params.MdryReusable + sortiePropellantKg({ ...params, McargoDown: 0 }).descentKg)
+    landerLeoKg: orbit * (params.MdryReusable + sortiePropellantKg({ ...params, McargoDown: 0 }).descentKg)
   };
 }
 

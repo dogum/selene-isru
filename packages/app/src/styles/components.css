@@ -5487,6 +5487,27 @@ body.selene-photo-mode .intro-card {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.depot-split {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  margin: 14px 0 8px;
+}
+
+.depot-split > span {
+  flex-basis: 0;
+}
+
+.depot-split-delivered,
+.depot-key-delivered::before {
+  background: var(--cryo);
+}
+
+.depot-split-burned,
+.depot-key-burned::before {
+  background: var(--melt);
+}
+
 .refuel-key-o2::before {
   background: var(--cryo);
 }

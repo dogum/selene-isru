@@ -15,7 +15,7 @@ export type CraterSupply = "beam" | "cable";
 export type StorageType = "fuelCell" | "battery";
 /** whose reactor masses a fission plant uses */
 export type FissionMassBasis = "megawatt" | "nearTerm";
-export type RefuelDemand = "none" | "lander";
+export type RefuelDemand = "none" | "lander" | "depot";
 export type LanderFuel = "hydrogen" | "methane";
 export type EquatorialProcess = "mre" | "ilmenite";
 export type IlmeniteFeed = "soil" | "basalt";
@@ -685,6 +685,14 @@ export interface SimParams {
   refuelDemand: RefuelDemand;
   /** what the reusable lander burns with oxygen; it carries the engine's Isp and mixture ratio */
   landerFuel: LanderFuel;
+  /** propellant a tanker lifts to the depot per flight [kg] */
+  depotLoadKg: number;
+  /** cargo tank mass per kg it holds, carried both ways [1] */
+  fDepotTank: number;
+  /** [1/yr] */
+  depotFlightsPerTanker: number;
+  /** share of the lifted propellant lost before the depot stores it [1] */
+  fDepotLoss: number;
   /** methane lander specific impulse [s] */
   IspMethalox: number;
   /** methane lander oxygen over methane [kg/kg] */
@@ -800,6 +808,8 @@ export interface CampaignResult {
   campaignEndDay: number;
   /** average product delivered at full output, after downtime: O2, water, propellant, or the Sabatier products [kg/day] */
   deliveredKgPerDay: number;
+  /** launch mass each kg of used product saves: `gearRatio`, or what a depot's tankers leave in orbit [kg in LEO/kg] */
+  creditPerProductKg: number;
   /** delivered product that a demand uses at full output, which the ledger credits; without a demand, all that hauling spares leaves [kg/day] */
   usedKgPerDay: number;
   /** days between the demand's sorties, which the ledger credits one at a time; null without a demand [day] */
@@ -840,6 +850,31 @@ export interface HaulPlan {
 }
 
 /** Delivery by a reusable lander refuelled at the plant, instead of landers used once. */
+/** Tankers lifting the plant's propellant to a depot in the staging orbit. */
+export interface DepotResult {
+  /** in the depot, after losses [kg] */
+  deliveredPerFlightKg: number;
+  /** burned both ways [kg] */
+  propellantPerFlightKg: number;
+  /** fuel taken from orbit for the next flight; 0 when the plant makes it [kg] */
+  earthFuelPerFlightKg: number;
+  /** the plant's product lifted and burned [kg] */
+  productPerFlightKg: number;
+  /** launch mass per kg delivered to the staging orbit from Earth [kg in LEO/kg] */
+  orbitLeoPerKg: number;
+  /** launch mass each kg of the plant's product saves; replaces `gearRatio` [kg in LEO/kg] */
+  leoSavedPerProductKg: number;
+  /** at full output, after downtime [1/yr] */
+  flightsPerYear: number;
+  tankers: number;
+  /** sending the tankers, charged at production start [kg in LEO] */
+  tankersLeoKg: number;
+  /** [kg/yr] */
+  deliveredKgPerYear: number;
+  /** [kg/yr] */
+  earthFuelKgPerYear: number;
+}
+
 export interface HaulResult extends HaulPlan {
   /** launch mass per kg delivered to the staging orbit [kg in LEO/kg] */
   orbitLeoPerKg: number;
@@ -1228,6 +1263,8 @@ export interface SimResult {
   campaign: CampaignResult;
   /** null unless a refuelling demand is set and the plant makes propellant for its lander */
   refuel: RefuelResult | null;
+  /** null unless the plant sells to an orbiting depot, and each flight leaves something there */
+  depot: DepotResult | null;
   /** the refuelled delivery lander; null when landers are used once, or it cannot help */
   haul: HaulResult | null;
   /** null unless the equatorial plant reduces ilmenite */

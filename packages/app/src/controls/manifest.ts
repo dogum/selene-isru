@@ -118,8 +118,11 @@ export const GROUPS: GroupDef[] = [
     id: "refuel",
     label: "Reusable lander",
     engineGroup: "refuel",
-    // Share of the lander's propellant the plant supplies; a dash without a demand.
-    readout: (r) => ({ value: r.refuel === null ? Number.NaN : r.refuel.isruShare * 100, unit: "%" })
+    // Share of the lander's propellant the plant supplies, or of the product that reaches a depot; a dash without either.
+    readout: (r) => ({
+      value: r.refuel !== null ? r.refuel.isruShare * 100 : r.depot !== null ? (r.depot.deliveredPerFlightKg / r.depot.productPerFlightKg) * 100 : Number.NaN,
+      unit: "%"
+    })
   },
   {
     id: "site-prep",
@@ -390,6 +393,7 @@ function needsMethaneLander(params: Pick<SimParams, "site" | "landerFuel" | "ena
 }
 
 const HYDROGEN_LANDER = new Set<keyof SimParams>(["IspReusable"]);
+const DEPOT_TANKER = new Set<keyof SimParams>(["depotLoadKg", "fDepotTank", "depotFlightsPerTanker", "fDepotLoss"]);
 const METHANE_LANDER = new Set<keyof SimParams>(["IspMethalox", "mixtureRatioMethalox"]);
 
 /** Liquefier mass input for each liquefied product stream. */
@@ -455,7 +459,7 @@ export function railParamsForGroup(
   // while the plant reduces ilmenite.
   if ((group.id === "extraction-mre" || group.id === "construction") && reducesIlmenite(params)) return [];
   if (group.id === "refuel") {
-    if (!fuelsLander(params) || (params.refuelDemand !== "lander" && params.deliveryLander !== "refuelled")) return [];
+    if (!fuelsLander(params) || (params.refuelDemand === "none" && params.deliveryLander !== "refuelled")) return [];
     // The demand splits at the vehicle mixture ratio, which the propellant
     // group shows at the ice plant; elsewhere it lives here.
     const methane = params.landerFuel === "methane";
@@ -464,7 +468,9 @@ export function railParamsForGroup(
     const flown = all.filter(
       (def) =>
         !(methane ? HYDROGEN_LANDER : METHANE_LANDER).has(def.key) &&
-        (params.refuelDemand === "lander" || (def.key !== "sortiesPerYear" && def.key !== "McargoUp"))
+        (params.refuelDemand === "depot" || !DEPOT_TANKER.has(def.key)) &&
+        (params.refuelDemand === "lander" || (def.key !== "sortiesPerYear" && def.key !== "McargoUp")) &&
+        (params.refuelDemand !== "depot" || params.deliveryLander === "refuelled" || def.key !== "McargoDown")
     );
     return [...flown, ...mixture];
   }
@@ -560,7 +566,7 @@ export function railModeParamsForGroup(
   if (group.id === "extraction-mre" && reducesIlmenite(params)) return [];
   if (group.id === "refuel" && needsMethaneLander(params)) return ["landerFuel"];
   if (group.id === "refuel" && !fuelsLander(params)) return [];
-  if (group.id === "refuel" && params.refuelDemand !== "lander" && params.deliveryLander !== "refuelled") return ["refuelDemand"];
+  if (group.id === "refuel" && params.refuelDemand === "none" && params.deliveryLander !== "refuelled") return ["refuelDemand"];
   if (group.id === "campaign" && !fuelsLander(params)) return ["deploymentManifest"];
   // The mine needs its own supply only when the plant is somewhere else.
   if (group.id === "layout") return ["polarLayout", plantOnRidge(params) ? "minePower" : "craterSupply"];
