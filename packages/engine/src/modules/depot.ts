@@ -4,7 +4,7 @@ import { orbitLeoPerKg } from "./haul";
 import { landerEngine, makesLanderFuel, type SortiePropellant } from "./refuel";
 
 /** One tanker flight to the depot, and what it is worth. */
-export type DepotFlight = Omit<DepotResult, "flightsPerYear" | "tankers" | "tankersLeoKg" | "deliveredKgPerYear" | "earthFuelKgPerYear"> & {
+export type DepotFlight = Omit<DepotResult, "flightsPerYear" | "tankers" | "haulTankers" | "tankersLeoKg" | "deliveredKgPerYear" | "earthFuelKgPerYear"> & {
   /** a tanker sent from Earth with propellant for its first descent [kg in LEO] */
   tankerLeoKg: number;
   /** a tanker and its cargo tank, empty [kg] */

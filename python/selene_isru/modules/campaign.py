@@ -103,23 +103,29 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
     sells_to_depot = params["refuelDemand"] == "depot" and flows["landerSupply"] is not None
     flight = depot_flight(params) if sells_to_depot and delivered_kg_per_day > 0 else None
     credit = params["gearRatio"] if not sells_to_depot else 0 if flight is None else flight["leoSavedPerProductKg"]
-    tankers = 0
-    if flight is not None:
-        flights = delivered_kg_per_day * DAYS_PER_YEAR / flight["productPerFlightKg"]
-        tankers = math.ceil(flights / params["depotFlightsPerTanker"] - 1e-9)
-    tankers_leo_kg = 0 if flight is None else tankers * flight["tankerLeoKg"]
+
+    def tankers_for(flights_per_year: float) -> int:
+        return math.ceil(flights_per_year / params["depotFlightsPerTanker"] - 1e-9)
+
+    sales_tankers = 0 if flight is None else tankers_for(delivered_kg_per_day * DAYS_PER_YEAR / flight["productPerFlightKg"])
     # No lander is at the plant yet, so hauling has to send one.
     sends_lander = demand is None and flight is None
     plant_spares_kg_per_year = params["sparesFracPerYear"] * basis["totalInfraMassKg"] if deployable else 0
-    resupply_kg_per_year = (
-        plant_spares_kg_per_year
-        + (params["sparesFracPerYear"] * params["MdryReusable"] if terms is not None and sends_lander else 0)
-        + (0 if flight is None else params["sparesFracPerYear"] * tankers * flight["tankerDryKg"])
-    )
+
+    def resupply_with(count: int) -> float:
+        return (
+            plant_spares_kg_per_year
+            + (params["sparesFracPerYear"] * params["MdryReusable"] if terms is not None and sends_lander else 0)
+            + (0 if flight is None else params["sparesFracPerYear"] * count * flight["tankerDryKg"])
+        )
+
     # Feed is consumed with production, so downtime reduces it too.
     feed_kg_per_year = flows["importedFeedKgPerDay"] * params["plantAvailability"] * DAYS_PER_YEAR if deployable else 0
 
-    supplies_kg_per_day = (resupply_kg_per_year + feed_kg_per_year) / DAYS_PER_YEAR
+    def supplies_with(count: int) -> float:
+        return (resupply_with(count) + feed_kg_per_year) / DAYS_PER_YEAR
+
+    tankers = sales_tankers
     plan_haulage = None
     haul_saving = product_per_cargo_kg = plant_hauled_kg = supplies_hauled_kg_per_day = lander_leo_kg = 0.0
     if terms is not None:
@@ -138,14 +144,29 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
             # A dedicated landing is charged whole, so the refuelled lander replaces a whole one.
             return min(capacity, basis["totalInfraMassKg"] - index * capacity) if params["deploymentManifest"] == "shared" else capacity
 
-        plan_haulage = plan_haul(
-            streams, None if demand is None else sortie_interval_days, start_days, basis["nMissions"], _landing_interval_days(params), load_kg, supplies_kg_per_day
-        )
+        def haul_with(count: int) -> dict[str, Any]:
+            interval = None if demand is None else sortie_interval_days
+            return plan_haul(streams, interval, start_days, basis["nMissions"], _landing_interval_days(params), load_kg, supplies_with(count))
+
+        plan_haulage = haul_with(tankers)
+        # Hauled cargo takes flights too, more of them than the sales it displaces, and each tanker added needs spares of
+        # its own. The fleet covers the busiest stretch between plant landings; it only grows, and output bounds it.
+        while flight is not None:
+            landing_kg = max([0, *plan_haulage["landingKg"]])
+            busiest = landing_kg / _landing_interval_days(params) + plan_haulage["supplyShare"] * supplies_with(tankers)
+            sold_kg_per_day = max(0, delivered_kg_per_day - busiest * product_per_cargo_kg)
+            needed = tankers_for((busiest / terms["netCargoKg"] + sold_kg_per_day / flight["productPerFlightKg"]) * DAYS_PER_YEAR)
+            if needed <= tankers:
+                break
+            tankers = needed
+            plan_haulage = haul_with(tankers)
         haul_saving = leo_mass_per_landed_kg - terms["leoPerLandedKg"]
         plant_hauled_kg = hauled_by(plan_haulage, basis["nMissions"])
-        supplies_hauled_kg_per_day = plan_haulage["supplyShare"] * supplies_kg_per_day
+        supplies_hauled_kg_per_day = plan_haulage["supplyShare"] * supplies_with(tankers)
         if sends_lander and plant_hauled_kg + supplies_hauled_kg_per_day > 0:
             lander_leo_kg = terms["landerLeoKg"]
+    tankers_leo_kg = 0 if flight is None else tankers * flight["tankerLeoKg"]
+    resupply_kg_per_year = resupply_with(tankers)
     # Only product something uses saves launch mass; without a demand, hauling takes its propellant from the credited product.
     if not deployable or (sells_to_depot and flight is None):
         used_kg_per_day = 0
@@ -308,6 +329,7 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
             **{key: value for key, value in flight.items() if key not in ("tankerLeoKg", "tankerDryKg")},
             "flightsPerYear": flights_per_year,
             "tankers": tankers,
+            "haulTankers": tankers - sales_tankers,
             "tankersLeoKg": tankers_leo_kg,
             "deliveredKgPerYear": flights_per_year * flight["deliveredPerFlightKg"],
             "earthFuelKgPerYear": flights_per_year * flight["earthFuelPerFlightKg"],
@@ -317,7 +339,9 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
     if terms is not None and plan_haulage is not None:
         cargo_kg = plant_hauled_kg + supplies_hauled_kg_per_day * max(0, operating_days - plan_haulage["supplyFromOutputDays"])
         # What the lander costs: its trip out, its own spares, and the credit for what it burns when all product has a buyer.
-        lander_spares_leo_kg = leo_mass_per_landed_kg * (resupply_kg_per_year - plant_spares_kg_per_year if sends_lander else 0) / DAYS_PER_YEAR * operating_days
+        unhauled_spares = plant_spares_kg_per_year if sends_lander else resupply_with(sales_tankers)
+        lander_spares_leo_kg = leo_mass_per_landed_kg * (resupply_kg_per_year - unhauled_spares) / DAYS_PER_YEAR * operating_days
+        extra_tankers_leo_kg = 0 if flight is None else (tankers - sales_tankers) * flight["tankerLeoKg"]
         forgone_leo_kg = credit * product_per_cargo_kg * cargo_kg if demand is None else 0
         haul = {
             **plan_haulage,
@@ -332,7 +356,7 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
             "cargoKg": cargo_kg,
             "flights": cargo_kg / terms["netCargoKg"],
             "productBurnedKg": product_per_cargo_kg * cargo_kg,
-            "netLeoGainKg": haul_saving * cargo_kg - lander_leo_kg - lander_spares_leo_kg - forgone_leo_kg,
+            "netLeoGainKg": haul_saving * cargo_kg - lander_leo_kg - extra_tankers_leo_kg - lander_spares_leo_kg - forgone_leo_kg,
         }
 
     return {

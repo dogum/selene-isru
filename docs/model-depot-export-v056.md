@@ -53,7 +53,9 @@ crater ice.
 - **Stores.** The plant's tanks must hold at least one flight's cargo and propellant, as they
   do for a refuelled lander. That adds 5.4 t to the equatorial plant.
 - **With cargo hauled down.** If spares also come down on lunar propellant, the depot's
-  tankers bring them, so no other lander is sent.
+  tankers bring them, so no other lander is sent. Those flights count too: the fleet covers
+  sales and cargo in its busiest stretch, and `haulTankers` says how many tankers the cargo
+  added. Their launch and spares are charged against hauling.
 - If a flight would take more from the depot than it leaves, nothing is sold and a caution
   says so.
 

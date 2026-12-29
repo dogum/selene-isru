@@ -867,6 +867,8 @@ export interface DepotResult {
   /** at full output, after downtime [1/yr] */
   flightsPerYear: number;
   tankers: number;
+  /** of those, sent because the cargo they haul down takes flights as well [1] */
+  haulTankers: number;
   /** sending the tankers, charged at production start [kg in LEO] */
   tankersLeoKg: number;
   /** [kg/yr] */

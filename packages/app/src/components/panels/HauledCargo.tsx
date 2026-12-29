@@ -52,7 +52,7 @@ export function HauledCargo({ haul }: { haul: HaulResult }): React.JSX.Element {
         {haul.supplyFromOutputDays > 0 ? ", from the first sortie after full output," : ""}
         {landings > 0 ? ` and cargo for ${landings} later landing${landings === 1 ? "" : "s"} of the plant` : ""}, {formatQtyProse(haul.netCargoKg, "kg")} at a time.{" "}
         {refuel === null
-          ? `The ${formatQtyProse(haul.productBurnedKg, "kg")} it burns is no longer ${depot === null ? "credited as product" : "sold to the depot"}, ${haul.landerLeoKg > 0 ? `and sending the lander takes ${formatQtyProse(haul.landerLeoKg, "kg")} in LEO` : "and the depot's tankers do the flying"}. ${
+          ? `The ${formatQtyProse(haul.productBurnedKg, "kg")} it burns is no longer ${depot === null ? "credited as product" : "sold to the depot"}, ${haul.landerLeoKg > 0 ? `and sending the lander takes ${formatQtyProse(haul.landerLeoKg, "kg")} in LEO` : `and the depot's tankers do the flying${depot !== null && depot.haulTankers > 0 ? `, with ${depot.haulTankers} more of them than the sales need` : ""}`}. ${
               gains
                 ? "The campaign still comes out ahead."
                 : "The campaign comes out behind: this ledger assumes a buyer for every kilogram, and pays more for it."

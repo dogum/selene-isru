@@ -3292,14 +3292,14 @@
           "deliveredKgPerDay": 12836.17844103,
           "usedKgPerDay": 0,
           "sortieIntervalDays": null,
-          "resupplyKgPerYear": 48232713931963.0,
+          "resupplyKgPerYear": 48232713938799.0,
           "feedKgPerYear": 0.0,
           "cumulativeProductKg": 6261891900251900.0,
           "cumulativeUsedKg": 0.0,
-          "landedMassKg": 6.4464208968122e+22,
-          "leoMassSpentKg": 1.2048288887535e+24,
+          "landedMassKg": 6.4464208977259e+22,
+          "leoMassSpentKg": 1.2048288889243e+24,
           "leoMassSavedKg": 0.0,
-          "netLeoMassKg": -1.2048288887535e+24,
+          "netLeoMassKg": -1.2048288889243e+24,
           "returnRatio": 0.0,
           "paybackDays": null,
           "paysBackInCampaign": false
@@ -3313,13 +3313,14 @@
           "orbitLeoPerKg": 3.9617864460133,
           "leoSavedPerProductKg": 1.0633298665423,
           "flightsPerYear": 0.0,
-          "tankers": 1,
-          "tankersLeoKg": 247556.44751377,
+          "tankers": 3,
+          "haulTankers": 2,
+          "tankersLeoKg": 742669.34254131,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
         },
         "haul": {
-          "supplyShare": 3.6781169576904e-08,
+          "supplyShare": 3.6781169571691e-08,
           "supplyFromOutputDays": 0.0,
           "firstLanding": 3979027458,
           "landingKg": [
@@ -4335,7 +4336,7 @@
           "cargoKg": 2371068986593000.0,
           "flights": 86710491925.296,
           "productBurnedKg": 6261891900251900.0,
-          "netLeoGainKg": 2.492040603033e+16
+          "netLeoGainKg": 2.4749638385128e+16
         },
         "ilmenite": null,
         "materials": {
@@ -8556,6 +8557,7 @@
           "leoSavedPerProductKg": 0.27285060714368,
           "flightsPerYear": 0.0,
           "tankers": 1,
+          "haulTankers": 0,
           "tankersLeoKg": 376407.7550953,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
@@ -13787,6 +13789,7 @@
           "leoSavedPerProductKg": 1.059553904813,
           "flightsPerYear": 0.0,
           "tankers": 1,
+          "haulTankers": 0,
           "tankersLeoKg": 275446.62182668,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
@@ -18577,6 +18580,7 @@
           "leoSavedPerProductKg": 0.1762997933287,
           "flightsPerYear": 7.5317742886604,
           "tankers": 1,
+          "haulTankers": 0,
           "tankersLeoKg": 203394.53022695,
           "deliveredKgPerYear": 440408.36913905,
           "earthFuelKgPerYear": 314130.6197663
@@ -35740,6 +35744,7 @@
           "leoSavedPerProductKg": 1.8997528345365,
           "flightsPerYear": 0.0,
           "tankers": 3,
+          "haulTankers": 0,
           "tankersLeoKg": 255461.26412094,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
@@ -45207,14 +45212,14 @@
           "deliveredKgPerDay": 12674.674436603,
           "usedKgPerDay": 0,
           "sortieIntervalDays": null,
-          "resupplyKgPerYear": 5245643526103.9,
+          "resupplyKgPerYear": 5245643534347.3,
           "feedKgPerYear": 0.0,
           "cumulativeProductKg": 8601212.8243285,
           "cumulativeUsedKg": 0.0,
-          "landedMassKg": 50036403720998.0,
-          "leoMassSpentKg": 655380689893670.0,
+          "landedMassKg": 50036403736324.0,
+          "leoMassSpentKg": 655380690677390.0,
           "leoMassSavedKg": 0.0,
-          "netLeoMassKg": -655380689893670.0,
+          "netLeoMassKg": -655380690677390.0,
           "returnRatio": 0.0,
           "paybackDays": null,
           "paysBackInCampaign": false
@@ -45228,13 +45233,14 @@
           "orbitLeoPerKg": 5.3035318103453,
           "leoSavedPerProductKg": 1.7370996961598,
           "flightsPerYear": 0.0,
-          "tankers": 1,
-          "tankersLeoKg": 194325.46591128,
+          "tankers": 4,
+          "haulTankers": 3,
+          "tankersLeoKg": 777301.86364511,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
         },
         "haul": {
-          "supplyShare": 3.2049943630975e-07,
+          "supplyShare": 3.2049943580609e-07,
           "supplyFromOutputDays": 0.0,
           "firstLanding": 2686047015,
           "landingKg": [],
@@ -45249,7 +45255,7 @@
           "cargoKg": 3125763.1059909,
           "flights": 325.43967662286,
           "productBurnedKg": 8601212.8243285,
-          "netLeoGainKg": 1324820.6349302
+          "netLeoGainKg": 541098.92362724
         },
         "ilmenite": null,
         "materials": {
@@ -49740,14 +49746,14 @@
           "deliveredKgPerDay": 4033.9873994955,
           "usedKgPerDay": 0,
           "sortieIntervalDays": null,
-          "resupplyKgPerYear": 519375715063.81,
+          "resupplyKgPerYear": 519375731643.63,
           "feedKgPerYear": 0.0,
           "cumulativeProductKg": 71996035.363056,
           "cumulativeUsedKg": 0.0,
-          "landedMassKg": 27494861876898.0,
-          "leoMassSpentKg": 263641499167810.0,
+          "landedMassKg": 27494862687600.0,
+          "leoMassSpentKg": 263641507374950.0,
           "leoMassSavedKg": 0.0,
-          "netLeoMassKg": -263641499167810.0,
+          "netLeoMassKg": -263641507374950.0,
           "returnRatio": 0.0,
           "paybackDays": null,
           "paysBackInCampaign": false
@@ -49761,13 +49767,14 @@
           "orbitLeoPerKg": 2.9254072145579,
           "leoSavedPerProductKg": 0.73222118450074,
           "flightsPerYear": 0.0,
-          "tankers": 1,
-          "tankersLeoKg": 144507.12464698,
+          "tankers": 4,
+          "haulTankers": 3,
+          "tankersLeoKg": 578028.4985879,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
         },
         "haul": {
-          "supplyShare": 2.7096888956616e-07,
+          "supplyShare": 2.7096888091613e-07,
           "supplyFromOutputDays": 0.0,
           "firstLanding": 61257470,
           "landingKg": [
@@ -50011,7 +50018,7 @@
           "cargoKg": 6881486.3138917,
           "flights": 3420.3797066584,
           "productBurnedKg": 71996035.363056,
-          "netLeoGainKg": -6863273.0851952
+          "netLeoGainKg": -15070417.39029
         },
         "ilmenite": null,
         "materials": {
@@ -71250,6 +71257,7 @@
           "leoSavedPerProductKg": 0.52279753279286,
           "flightsPerYear": 2.3133852737591,
           "tankers": 1,
+          "haulTankers": 0,
           "tankersLeoKg": 477532.90427741,
           "deliveredKgPerYear": 151161.89848182,
           "earthFuelKgPerYear": 77951.714733637
@@ -79730,6 +79738,7 @@
           "leoSavedPerProductKg": 0.64141798262998,
           "flightsPerYear": 0.0,
           "tankers": 1,
+          "haulTankers": 0,
           "tankersLeoKg": 425136.89270681,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
@@ -89243,14 +89252,14 @@
           "deliveredKgPerDay": 10460.313025601,
           "usedKgPerDay": 0,
           "sortieIntervalDays": null,
-          "resupplyKgPerYear": 21079096.781603,
+          "resupplyKgPerYear": 21082057.21141,
           "feedKgPerYear": 0.0,
           "cumulativeProductKg": 17781563183.173,
           "cumulativeUsedKg": 0.0,
-          "landedMassKg": 99203458240.949,
-          "leoMassSpentKg": 3424757966738.8,
+          "landedMassKg": 99217245792.841,
+          "leoMassSpentKg": 3425255819217.6,
           "leoMassSavedKg": 0.0,
-          "netLeoMassKg": -3424757966738.8,
+          "netLeoMassKg": -3425255819217.6,
           "returnRatio": 0.0,
           "paybackDays": null,
           "paysBackInCampaign": false
@@ -89264,13 +89273,14 @@
           "orbitLeoPerKg": 5.9923896314528,
           "leoSavedPerProductKg": 1.428194820479,
           "flightsPerYear": 0.0,
-          "tankers": 4,
-          "tankersLeoKg": 1460824.5264567,
+          "tankers": 8,
+          "haulTankers": 4,
+          "tankersLeoKg": 2921649.0529134,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
         },
         "haul": {
-          "supplyShare": 0.055361144953626,
+          "supplyShare": 0.055353370912317,
           "supplyFromOutputDays": 0.0,
           "firstLanding": 13721,
           "landingKg": [
@@ -90286,7 +90296,7 @@
           "cargoKg": 5434873662.8207,
           "flights": 250167.02177457,
           "productBurnedKg": 17781563183.173,
-          "netLeoGainKg": 121458746440.73
+          "netLeoGainKg": 120960893961.91
         },
         "ilmenite": {
           "conversion": 0.89186078888641,
@@ -98828,14 +98838,14 @@
           "deliveredKgPerDay": 12862.850070733,
           "usedKgPerDay": 0,
           "sortieIntervalDays": null,
-          "resupplyKgPerYear": 74341311712882.0,
+          "resupplyKgPerYear": 74341311719810.0,
           "feedKgPerYear": 0.0,
           "cumulativeProductKg": 4245331333337800.0,
           "cumulativeUsedKg": 0.0,
-          "landedMassKg": 6.722204827104e+22,
-          "leoMassSpentKg": 6.2538323590394e+23,
+          "landedMassKg": 6.7222048277304e+22,
+          "leoMassSpentKg": 6.2538323596221e+23,
           "leoMassSavedKg": 0.0,
-          "netLeoMassKg": -6.2538323590394e+23,
+          "netLeoMassKg": -6.2538323596221e+23,
           "returnRatio": 0.0,
           "paybackDays": null,
           "paysBackInCampaign": false
@@ -98849,13 +98859,14 @@
           "orbitLeoPerKg": 4.3681343416651,
           "leoSavedPerProductKg": 0.7051785469806,
           "flightsPerYear": 0.0,
-          "tankers": 1,
-          "tankersLeoKg": 273891.41378419,
+          "tankers": 2,
+          "haulTankers": 1,
+          "tankersLeoKg": 547782.82756837,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
         },
         "haul": {
-          "supplyShare": 1.7565657774355e-08,
+          "supplyShare": 1.7565657772718e-08,
           "supplyFromOutputDays": 0.0,
           "firstLanding": 1471680837,
           "landingKg": [
@@ -99871,7 +99882,7 @@
           "cargoKg": 1180799487806900.0,
           "flights": 32835838762.147,
           "productBurnedKg": 4245331333337800.0,
-          "netLeoGainKg": 356868370435800.0
+          "netLeoGainKg": 298590940866060.0
         },
         "ilmenite": null,
         "materials": {
@@ -108542,6 +108553,7 @@
           "leoSavedPerProductKg": 0.42703149274817,
           "flightsPerYear": 0.0,
           "tankers": 1,
+          "haulTankers": 0,
           "tankersLeoKg": 446043.49275097,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
@@ -118119,14 +118131,14 @@
           "deliveredKgPerDay": 12026.413197584,
           "usedKgPerDay": 0,
           "sortieIntervalDays": null,
-          "resupplyKgPerYear": 2186200.0135969,
+          "resupplyKgPerYear": 2207035.0410465,
           "feedKgPerYear": 0.0,
           "cumulativeProductKg": 236689804.40895,
           "cumulativeUsedKg": 0.0,
-          "landedMassKg": 127328428.71381,
-          "leoMassSpentKg": 3903035646.6254,
+          "landedMassKg": 128451855.15742,
+          "leoMassSpentKg": 3941408686.2565,
           "leoMassSavedKg": 0.0,
-          "netLeoMassKg": -3903035646.6254,
+          "netLeoMassKg": -3941408686.2565,
           "returnRatio": 0.0,
           "paybackDays": null,
           "paysBackInCampaign": false
@@ -118140,13 +118152,14 @@
           "orbitLeoPerKg": 6.7057546541146,
           "leoSavedPerProductKg": 0.40174160466529,
           "flightsPerYear": 0.0,
-          "tankers": 3,
-          "tankersLeoKg": 636180.93920066,
+          "tankers": 8,
+          "haulTankers": 5,
+          "tankersLeoKg": 1696482.5045351,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
         },
         "haul": {
-          "supplyShare": 0.25034388668283,
+          "supplyShare": 0.24798057044459,
           "supplyFromOutputDays": 0.0,
           "firstLanding": 993,
           "landingKg": [
@@ -118205,7 +118218,7 @@
           "cargoKg": 29510559.837662,
           "flights": 4629.7975566396,
           "productBurnedKg": 236689804.40895,
-          "netLeoGainKg": 231714241.8863
+          "netLeoGainKg": 193341202.25523
         },
         "ilmenite": null,
         "materials": {
@@ -122329,14 +122342,14 @@
           "deliveredKgPerDay": 5594.164771685,
           "usedKgPerDay": 0,
           "sortieIntervalDays": null,
-          "resupplyKgPerYear": 27513666.499464,
+          "resupplyKgPerYear": 27533504.4434,
           "feedKgPerYear": 0.0,
           "cumulativeProductKg": 313042899.38087,
           "cumulativeUsedKg": 0.0,
-          "landedMassKg": 4317987814.6207,
-          "leoMassSpentKg": 379884050848.41,
+          "landedMassKg": 4321029206.6077,
+          "leoMassSpentKg": 380162206600.1,
           "leoMassSavedKg": 0.0,
-          "netLeoMassKg": -379884050848.41,
+          "netLeoMassKg": -380162206600.1,
           "returnRatio": 0.0,
           "paybackDays": null,
           "paysBackInCampaign": false
@@ -122350,13 +122363,14 @@
           "orbitLeoPerKg": 7.9652800012532,
           "leoSavedPerProductKg": 3.7117502065863,
           "flightsPerYear": 0.0,
-          "tankers": 3,
-          "tankersLeoKg": 735484.85023801,
+          "tankers": 7,
+          "haulTankers": 4,
+          "tankersLeoKg": 1716131.317222,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
         },
         "haul": {
-          "supplyShare": 0.038866003390433,
+          "supplyShare": 0.038838000358787,
           "supplyFromOutputDays": 0.0,
           "firstLanding": 998,
           "landingKg": [
@@ -123372,7 +123386,7 @@
           "cargoKg": 163943458.21406,
           "flights": 6451.3704228991,
           "productBurnedKg": 313042899.38087,
-          "netLeoGainKg": 12473078385.983
+          "netLeoGainKg": 12194922634.287
         },
         "ilmenite": null,
         "materials": {
@@ -131942,6 +131956,7 @@
           "leoSavedPerProductKg": 0.48720824126796,
           "flightsPerYear": 22.313867679596,
           "tankers": 5,
+          "haulTankers": 0,
           "tankersLeoKg": 1139498.0684432,
           "deliveredKgPerYear": 785002.65501847,
           "earthFuelKgPerYear": 448973.53178059
@@ -145598,14 +145613,14 @@
           "deliveredKgPerDay": 3677.0503157138,
           "usedKgPerDay": 0,
           "sortieIntervalDays": null,
-          "resupplyKgPerYear": 41137819.042269,
+          "resupplyKgPerYear": 41153617.160126,
           "feedKgPerYear": 0.0,
           "cumulativeProductKg": 8922391181.1586,
           "cumulativeUsedKg": 0.0,
-          "landedMassKg": 273880729898.63,
-          "leoMassSpentKg": 7070793094071.1,
+          "landedMassKg": 273985755257.03,
+          "leoMassSpentKg": 7073510992212.9,
           "leoMassSavedKg": 0.0,
-          "netLeoMassKg": -7070793094071.1,
+          "netLeoMassKg": -7073510992212.9,
           "returnRatio": 0.0,
           "paybackDays": null,
           "paysBackInCampaign": false
@@ -145619,13 +145634,14 @@
           "orbitLeoPerKg": 4.9900068138681,
           "leoSavedPerProductKg": 0.83225987551233,
           "flightsPerYear": 0.0,
-          "tankers": 1,
-          "tankersLeoKg": 406139.75745638,
+          "tankers": 5,
+          "haulTankers": 4,
+          "tankersLeoKg": 2030698.7872819,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
         },
         "haul": {
-          "supplyShare": 0.0032703943327288,
+          "supplyShare": 0.0032691388884039,
           "supplyFromOutputDays": 0.0,
           "firstLanding": 17829,
           "landingKg": [
@@ -146641,7 +146657,7 @@
           "cargoKg": 894396740.46346,
           "flights": 438572.16231635,
           "productBurnedKg": 8922391181.1586,
-          "netLeoGainKg": 5166075156.8488
+          "netLeoGainKg": 2448177015.0534
         },
         "ilmenite": {
           "conversion": 0.36681247152103,
@@ -155204,14 +155220,14 @@
           "deliveredKgPerDay": 16185.840974345,
           "usedKgPerDay": 0,
           "sortieIntervalDays": null,
-          "resupplyKgPerYear": 28565412887293.0,
+          "resupplyKgPerYear": 28565412889327.0,
           "feedKgPerYear": 0.0,
           "cumulativeProductKg": 1.8309669782787e+16,
           "cumulativeUsedKg": 0.0,
-          "landedMassKg": 8.8530494115401e+22,
-          "leoMassSpentKg": 6.9372468398498e+23,
+          "landedMassKg": 8.8530494121703e+22,
+          "leoMassSpentKg": 6.9372468403437e+23,
           "leoMassSavedKg": 0.0,
-          "netLeoMassKg": -6.9372468398498e+23,
+          "netLeoMassKg": -6.9372468403437e+23,
           "returnRatio": 0.0,
           "paybackDays": null,
           "paysBackInCampaign": false
@@ -155225,13 +155241,14 @@
           "orbitLeoPerKg": 2.6358484693653,
           "leoSavedPerProductKg": 0.24898421407098,
           "flightsPerYear": 0.0,
-          "tankers": 1,
-          "tankersLeoKg": 114804.75290211,
+          "tankers": 4,
+          "haulTankers": 3,
+          "tankersLeoKg": 459219.01160845,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
         },
         "haul": {
-          "supplyShare": 4.5229249764469e-08,
+          "supplyShare": 4.5229249761249e-08,
           "supplyFromOutputDays": 0.0,
           "firstLanding": 18702752752,
           "landingKg": [
@@ -156247,7 +156264,7 @@
           "cargoKg": 4004167791777700.0,
           "flights": 574090405316.11,
           "productBurnedKg": 1.8309669782787e+16,
-          "netLeoGainKg": 6181602060241800.0
+          "netLeoGainKg": 6132214790587300.0
         },
         "ilmenite": null,
         "materials": {
@@ -160527,6 +160544,7 @@
           "leoSavedPerProductKg": 0.018302403711826,
           "flightsPerYear": 0.0,
           "tankers": 1,
+          "haulTankers": 0,
           "tankersLeoKg": 573492.12092247,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
@@ -165338,14 +165356,14 @@
           "deliveredKgPerDay": 11775.441228001,
           "usedKgPerDay": 0,
           "sortieIntervalDays": null,
-          "resupplyKgPerYear": 1046984.1461037,
+          "resupplyKgPerYear": 1067474.4077107,
           "feedKgPerYear": 0.0,
           "cumulativeProductKg": 34244784.275774,
           "cumulativeUsedKg": 0.0,
-          "landedMassKg": 12054765.116383,
-          "leoMassSpentKg": 123727802.61203,
+          "landedMassKg": 12218022.143689,
+          "leoMassSpentKg": 126068223.38896,
           "leoMassSavedKg": 0.0,
-          "netLeoMassKg": -123727802.61203,
+          "netLeoMassKg": -126068223.38896,
           "returnRatio": 0.0,
           "paybackDays": null,
           "paysBackInCampaign": false
@@ -165359,13 +165377,14 @@
           "orbitLeoPerKg": 3.9250559458672,
           "leoSavedPerProductKg": 0.72852627211012,
           "flightsPerYear": 0.0,
-          "tankers": 1,
-          "tankersLeoKg": 288029.24336939,
+          "tankers": 3,
+          "haulTankers": 2,
+          "tankersLeoKg": 864087.73010816,
           "deliveredKgPerYear": 0.0,
           "earthFuelKgPerYear": 0.0
         },
         "haul": {
-          "supplyShare": 0.54355776483067,
+          "supplyShare": 0.53312412752803,
           "supplyFromOutputDays": 0.0,
           "firstLanding": 96,
           "landingKg": [
@@ -165395,7 +165414,7 @@
           "cargoKg": 4534299.3728748,
           "flights": 626.06464516362,
           "productBurnedKg": 34244784.275774,
-          "netLeoGainKg": -18023386.629662
+          "netLeoGainKg": -20363807.406589
         },
         "ilmenite": null,
         "materials": {
@@ -206685,6 +206704,7 @@
           "leoSavedPerProductKg": 1.670281584783,
           "flightsPerYear": 5.8026013430219,
           "tankers": 2,
+          "haulTankers": 0,
           "tankersLeoKg": 174301.69317906,
           "deliveredKgPerYear": 143614.38323979,
           "earthFuelKgPerYear": 30572.494404076
@@ -207190,6 +207210,7 @@
           "leoSavedPerProductKg": 2.124488977542,
           "flightsPerYear": 4.5183984093055,
           "tankers": 1,
+          "haulTankers": 0,
           "tankersLeoKg": 87150.846589529,
           "deliveredKgPerYear": 111830.36063031,
           "earthFuelKgPerYear": 0.0
@@ -207676,6 +207697,7 @@
           "leoSavedPerProductKg": 1.670281584783,
           "flightsPerYear": 5.6050363434723,
           "tankers": 2,
+          "haulTankers": 0,
           "tankersLeoKg": 174301.69317906,
           "deliveredKgPerYear": 138724.64950094,
           "earthFuelKgPerYear": 29531.572499207
@@ -207780,6 +207802,492 @@
             "module": "power",
             "message": "The AC conductor is thicker than its skin depth; it is taken as stranded (Litz wire or parallel feeds) at no extra mass, so its resistance stays its DC value.",
             "value": 1.8816461672163,
+            "limit": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "equatorial-depot-hauled-extra-tanker",
+      "params": {
+        "refuelDemand": "depot",
+        "deliveryLander": "refuelled",
+        "targetKgPerDay": 1030,
+        "depotFlightsPerTanker": 6
+      },
+      "result": {
+        "site": "equatorial",
+        "production": {
+          "targetKgPerDay": 1030.0,
+          "regolithKgPerDay": 3925.3048780488,
+          "slagKgPerDay": 2895.3048780488,
+          "o2KgPerDay": 1030.0,
+          "waterKgPerDay": 0,
+          "grossH2KgPerDay": 0,
+          "h2KgPerDay": 0,
+          "co2ImportedKgPerDay": 0,
+          "ch4KgPerDay": 0,
+          "waterRecycleKgPerDay": 0,
+          "propellantKgPerDay": 0,
+          "excessO2KgPerDay": 0
+        },
+        "energy": {
+          "secTotal_kWhPerKg": 24.800132431775,
+          "flows": [
+            {
+              "from": "mine",
+              "to": "melt",
+              "kWhPerKg": 0.010691903794038
+            },
+            {
+              "from": "melt",
+              "to": "electrolysis",
+              "kWhPerKg": 3.0791268716333
+            },
+            {
+              "from": "electrolysis",
+              "to": "product",
+              "kWhPerKg": 7.4405423944278
+            },
+            {
+              "from": "electrolysis",
+              "to": "parasitic",
+              "kWhPerKg": 12.81031032617
+            },
+            {
+              "from": "cryo",
+              "to": "product",
+              "kWhPerKg": 1.4594609357492
+            }
+          ],
+          "gridPowerW": 1064339.0168637,
+          "outpostPowerW": 0,
+          "balances": [
+            {
+              "id": "excavation-energy",
+              "label": "Excavation drive",
+              "electricalInputW": 458.86087116079,
+              "coupledInputW": 0,
+              "usefulOutputW": 151.13194583333,
+              "rejectedHeatW": 307.72892532746,
+              "accumulationW": 0,
+              "residualW": 0
+            },
+            {
+              "id": "mre-melt-energy",
+              "label": "Regolith melt duty",
+              "electricalInputW": 132145.86157426,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 0,
+              "accumulationW": 132145.86157426,
+              "residualW": 0
+            },
+            {
+              "id": "mre-electrolysis-energy",
+              "label": "MRE reaction",
+              "electricalInputW": 319323.27776086,
+              "coupledInputW": 0,
+              "usefulOutputW": 319323.27776086,
+              "rejectedHeatW": 0.0,
+              "accumulationW": 0,
+              "residualW": 0
+            },
+            {
+              "id": "mre-aux-energy",
+              "label": "MRE shell loss and excess heat",
+              "electricalInputW": 549775.81816482,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 549775.81816482,
+              "accumulationW": 0,
+              "residualW": 0
+            },
+            {
+              "id": "storage-conditioning-energy",
+              "label": "Product conditioning",
+              "electricalInputW": 56650.0,
+              "coupledInputW": 0,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 0,
+              "accumulationW": 56650.0,
+              "residualW": 0
+            },
+            {
+              "id": "storage-cooling-energy",
+              "label": "Storage heat lift",
+              "electricalInputW": 5985.1984925687,
+              "coupledInputW": 300.76221347042,
+              "usefulOutputW": 0,
+              "rejectedHeatW": 6285.9607060392,
+              "accumulationW": 0,
+              "residualW": 0
+            }
+          ],
+          "maxAbsResidualW": 0,
+          "gridAllocationResidualW": 0
+        },
+        "excavation": {
+          "cuttingForceN": 1813.58335,
+          "mechPowerW": 151.13194583333,
+          "fleetMassKg": 132,
+          "excavatorCount": 2,
+          "excavatorTripsPerDay": 34,
+          "excavatorKgPerDay": 2720,
+          "initialStripDays": 0.0,
+          "leanIceOutputFraction": null,
+          "reactorEarthworkDays": 0.0,
+          "soilMovedKgPerDay": 3925.3048780488,
+          "overburdenKgPerDay": 0.0
+        },
+        "electrolysis": {
+          "secElec_JPerKg": 26785952.61994,
+          "secThermal_JPerKg": 11084856.73788,
+          "currentA": 200248.99149999,
+          "reactorCount": 19,
+          "reactorKgPerDay": 54.210526315789,
+          "shellLossW": 466534.02931534,
+          "heatBalanceVoltageV": 4.5843085739112,
+          "cellVoltageV": 5.0,
+          "jLimit_APerM2": 1929.7066,
+          "jOperating_APerM2": 1200,
+          "meltViscosityPaS": 1.6194989380462,
+          "drainVelocityMPerS": 9.2920512832904,
+          "xO2Effective": 0.2624,
+          "soil": "lowTiMare",
+          "currentEfficiency": 0.718,
+          "oxideYield": [
+            {
+              "oxide": "SiO2",
+              "o2KgPerKg": 0.21292073003975,
+              "decomposed": true
+            },
+            {
+              "oxide": "TiO2",
+              "o2KgPerKg": 0.011619462599855,
+              "decomposed": true
+            },
+            {
+              "oxide": "Al2O3",
+              "o2KgPerKg": 0.0,
+              "decomposed": false
+            },
+            {
+              "oxide": "FeO",
+              "o2KgPerKg": 0.037859807360392,
+              "decomposed": true
+            },
+            {
+              "oxide": "MgO",
+              "o2KgPerKg": 0.0,
+              "decomposed": false
+            },
+            {
+              "oxide": "CaO",
+              "o2KgPerKg": 0.0,
+              "decomposed": false
+            }
+          ],
+          "reversibleVoltageV": 1.6508998928596,
+          "activationOverpotentialV": 0.45,
+          "ohmicOverpotentialV": 0.6,
+          "concentrationOverpotentialV": 0.046091033723625,
+          "unallocatedVoltageV": 2.2530090734168,
+          "voltageMarginV": 2.2530090734168,
+          "electrodeAreaM2": 166.87415958332,
+          "currentUtilization": 0.62185619306064,
+          "electricalInputW": 1001244.9574999,
+          "chemicalPowerW": 319323.27776086,
+          "modeledLossPowerW": 681921.67973908
+        },
+        "thermal": {
+          "secSub_JPerKg": null,
+          "heaterLoss_JPerKg": null,
+          "extractorMassKg": 0.0,
+          "knudsenD_M2PerS": 0.0019801140319875,
+          "conductivity_WPerMK": 0.00174
+        },
+        "cryo": {
+          "stream": "lox",
+          "controlMode": "zero-boiloff",
+          "densityKgPerM3": 1141.0,
+          "storageTemperatureK": 90.2,
+          "conditioningSecKWhPerKg": 1.32,
+          "qLeakW": 300.76221347042,
+          "qRemovedW": 300.76221347042,
+          "qResidualW": 0,
+          "unmitigatedBoiloffKgPerDay": 121.99932039363,
+          "boiloffKgPerDay": 0.0,
+          "cryocoolerPowerW": 5985.1984925687,
+          "mliFlux_WPerM2": 4.5293988602505,
+          "inventories": [
+            {
+              "id": "oxygen-product",
+              "stream": "lox",
+              "role": "product",
+              "rateKgPerDay": 1030.0,
+              "reserveInventoryKg": 56612.539890415,
+              "volumeM3": 49.616599378102,
+              "storageMassKg": 11322.507978083,
+              "liquefierMassKg": 2575.0,
+              "densityKgPerM3": 1141.0,
+              "storageTemperatureK": 90.2,
+              "conditioningSecKWhPerKg": 1.32,
+              "conditioningPowerW": 56650.0,
+              "qLeakW": 300.76221347042,
+              "qRemovedW": 300.76221347042,
+              "qResidualW": 0,
+              "unmitigatedLossKgPerDay": 121.99932039363,
+              "actualLossKgPerDay": 0.0
+            }
+          ],
+          "totalStorageMassKg": 13897.507978083,
+          "totalReserveVolumeM3": 49.616599378102,
+          "totalConditioningPowerW": 56650.0
+        },
+        "power": {
+          "architecture": "nuclear",
+          "solarMassKg": 772514.35040216,
+          "nuclearMassKg": 32786.156608613,
+          "solarArrayM2": 12662.95500956,
+          "arrayDustMgCm2": 0.107,
+          "arrayDustTransmittance": 0.958513147352,
+          "radiatorM2": 2101.7207293092,
+          "radiatorMassKg": 9454.6379484513,
+          "radiatorEffectiveK": 449.32751613679,
+          "shieldMassKg": 3957.6602369613,
+          "cableMassKg": 1186.4103644032,
+          "cableLossW": 18753.969857285,
+          "converterLossW": 62817.428608666,
+          "converterRadiatorM2": 180.62708962648,
+          "converterRadiatorKg": 1842.3963141901,
+          "terrainClearKm": 0.69172612294899,
+          "radiatorHotK": 521.16910117417,
+          "converterOutputFraction": 1.0,
+          "cableVoltageV": 4898.9794855664,
+          "cableRadiusToSkinDepth": 1.8764173803214,
+          "reactorEarthworkKg": 0.0,
+          "stringFixedKg": 1032,
+          "reactorsInstalled": 1,
+          "reactorUnitKwe": 1064.3390168637,
+          "outputWithReactorDown": 0.0,
+          "stirlingUnits": 0,
+          "horizonKm": 2.43046497609,
+          "fissionThermalW": 4356653.4914025,
+          "nuclearSpecificKgPerKw": 24.976001907731,
+          "pCritW": 3904.5471749272,
+          "pCritDynamicW": 2995.8055813215,
+          "solarSlopeKgPerKw": 725.81605875783,
+          "craterCableKg": 0,
+          "craterCableLossW": 0.0,
+          "craterCableV": 0,
+          "beamHardwareKg": 0,
+          "beamReceiverM2": 0,
+          "beamLinks": 0,
+          "beamedFloorPowerW": null,
+          "beamDeliveryMarginW": null,
+          "solarDeliveredCapacityW": 3865231.1665049,
+          "solarArrayRatio": 3.6315789473684,
+          "solarStorageHours": 354.0,
+          "solarStorageKg": 687619.02273692,
+          "siteDayHours": 354.0,
+          "siteNightHours": 354.0,
+          "siteProfile": {
+            "mode": "scalar",
+            "name": "Equatorial lunar day/night cycle",
+            "cycleHours": 708.0,
+            "averageIllumination": 0.5,
+            "averageReceiverVisibility": 1,
+            "averageDeliveredFraction": 0.5,
+            "longestShadowHours": 354.0,
+            "longestReceiverOutageHours": 354.0,
+            "minimumSurfaceTemperatureK": 95.0,
+            "maximumSurfaceTemperatureK": 385,
+            "points": [
+              {
+                "hour": 0,
+                "illumination": 1,
+                "receiverVisibility": 1,
+                "surfaceTemperatureK": 385
+              },
+              {
+                "hour": 354.0,
+                "illumination": 1,
+                "receiverVisibility": 1,
+                "surfaceTemperatureK": 385
+              },
+              {
+                "hour": 354.000001,
+                "illumination": 0,
+                "receiverVisibility": 1,
+                "surfaceTemperatureK": 95.0
+              },
+              {
+                "hour": 708.0,
+                "illumination": 0,
+                "receiverVisibility": 1,
+                "surfaceTemperatureK": 95.0
+              }
+            ]
+          }
+        },
+        "logistics": {
+          "payloadPerMissionKg": 100961.02396776,
+          "launchMassPerMissionKg": 1100000,
+          "productKgPerDay": 1030.0,
+          "totalInfraMassKg": 58198.846664794,
+          "nMissions": 1,
+          "leverageL": 193.79250013253,
+          "plantMassThroughputDays": 56.503734626013,
+          "manifest": [
+            {
+              "subsystem": "excavation fleet",
+              "massKg": 132
+            },
+            {
+              "subsystem": "reactor/plant",
+              "massKg": 11383.182078097
+            },
+            {
+              "subsystem": "power system",
+              "massKg": 32786.156608613
+            },
+            {
+              "subsystem": "cryo block",
+              "massKg": 13897.507978083
+            }
+          ]
+        },
+        "campaign": {
+          "creditPerProductKg": 1.670281584783,
+          "leoMassPerLandedKg": 12.817992490568,
+          "deploymentDays": 0.0,
+          "firstProductDay": 30.0,
+          "fullProductionDay": 30.0,
+          "sharedMassFraction": 0.56561527410004,
+          "trainStartDays": [
+            30.0
+          ],
+          "campaignEndDay": 1855.0,
+          "deliveredKgPerDay": 927.0,
+          "usedKgPerDay": 896.29016971238,
+          "sortieIntervalDays": null,
+          "resupplyKgPerYear": 8003.2846664794,
+          "feedKgPerYear": 0.0,
+          "cumulativeProductKg": 1691775.0,
+          "cumulativeUsedKg": 1635729.5597251,
+          "landedMassKg": 98215.269997191,
+          "leoMassSpentKg": 1513874.389085,
+          "leoMassSavedKg": 2732128.961294,
+          "netLeoMassKg": 1218254.5722089,
+          "returnRatio": 1.8047263240547,
+          "paybackDays": 963.01829224295,
+          "paysBackInCampaign": true
+        },
+        "refuel": null,
+        "depot": {
+          "deliveredPerFlightKg": 24750.0,
+          "propellantPerFlightKg": 36881.296538817,
+          "earthFuelPerFlightKg": 5268.7566484025,
+          "productPerFlightKg": 56612.539890415,
+          "orbitLeoPerKg": 4.8538422902559,
+          "leoSavedPerProductKg": 1.670281584783,
+          "flightsPerYear": 5.7786828250115,
+          "tankers": 2,
+          "haulTankers": 1,
+          "tankersLeoKg": 174301.69317906,
+          "deliveredKgPerYear": 143022.39991903,
+          "earthFuelKgPerYear": 30446.473553288
+        },
+        "haul": {
+          "supplyShare": 1,
+          "supplyFromOutputDays": 0.0,
+          "firstLanding": 1,
+          "landingKg": [],
+          "orbitLeoPerKg": 4.8538422902559,
+          "leoPerLandedKg": 5.9868592931446,
+          "netCargoKg": 24322.480549095,
+          "propellantPerFlightKg": 39742.636156335,
+          "earthFuelPerFlightKg": 5677.519450905,
+          "productPerCargoKg": 1.4005609599181,
+          "leoSavedPerProductKg": 4.8774265404504,
+          "landerLeoKg": 0.0,
+          "cargoKg": 40016.423332397,
+          "flights": 1.6452443348294,
+          "productBurnedKg": 56045.440274911,
+          "netLeoGainKg": 22627.992466545
+        },
+        "ilmenite": null,
+        "materials": {
+          "flows": [
+            {
+              "material": "regolith",
+              "from": "terrain",
+              "to": "mre",
+              "kgPerDay": 3925.3048780488
+            },
+            {
+              "material": "oxygen",
+              "from": "mre",
+              "to": "product-storage",
+              "kgPerDay": 1030.0
+            },
+            {
+              "material": "deoxygenated-regolith",
+              "from": "mre",
+              "to": "construction",
+              "kgPerDay": 2895.3048780488
+            }
+          ],
+          "balances": [
+            {
+              "id": "mre-separation",
+              "label": "MRE aggregate material split",
+              "massInKgPerDay": 3925.3048780488,
+              "massOutKgPerDay": 3925.3048780488,
+              "residualKgPerDay": 0
+            }
+          ],
+          "maxAbsResidualKgPerDay": 0
+        },
+        "construction": {
+          "slagPerYearT": 1056.7862804878,
+          "shieldFullBalanceM": 23.079814131475,
+          "shieldDesignM": 2.5,
+          "maxSafeCoolingDeltaK": 40.178571428571,
+          "padShearPa": 225.0,
+          "padJointUtilization": 2.25e-05,
+          "padsPerYear": 1.8389259022149,
+          "daysToShieldHabitat": 467.99907335257,
+          "warnings": []
+        },
+        "ridgePlant": null,
+        "sitePrep": {
+          "landingZones": 0,
+          "landingZoneDiameterM": 15.0,
+          "landingSpacingM": 19.906428132534,
+          "ejectaAngleDeg": 12.054328237349,
+          "zoneCutKg": 0.0,
+          "landingBermKg": 0.0,
+          "habitatCoverKg": 0.0,
+          "movedKg": 0.0,
+          "days": 0.0,
+          "energyKWh": 0.0,
+          "extraExcavatorKg": 0,
+          "coverPressurePa": 0.0,
+          "landingPads": 0,
+          "padAreaM2": 2290.221044467,
+          "padDays": 0.0,
+          "padEnergyKWh": 0.0,
+          "padMassKg": 0.0
+        },
+        "warnings": [
+          {
+            "id": "cable-skin-effect",
+            "severity": "info",
+            "module": "power",
+            "message": "The AC conductor is thicker than its skin depth; it is taken as stranded (Litz wire or parallel feeds) at no extra mass, so its resistance stays its DC value.",
+            "value": 1.8764173803214,
             "limit": 1
           }
         ]

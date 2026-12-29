@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { campaignAt, campaignTimeline, DEFAULTS, landerEngine, normalizeParams, PARAM_META, PHYSICAL_CONSTANTS, refuelTimeline, simulate, sizeToDemand, sortiePropellantKg } from "../src/index";
-import type { SimParams } from "../src/types";
+import type { SimResult, SimParams } from "../src/types";
 
 function run(input: Partial<SimParams>): { params: SimParams; result: ReturnType<typeof simulate> } {
   const params = normalizeParams(input).params;
@@ -508,6 +508,26 @@ describe("propellant sold to an orbiting depot (v0.56)", () => {
   test("hauling cargo with the depot's tankers sends no other lander", () => {
     expect(simulate({ ...SOIL, deliveryLander: "refuelled" }).haul!.landerLeoKg).toBe(0);
     expect(simulate({ deliveryLander: "refuelled" }).haul!.landerLeoKg).toBeGreaterThan(0);
+  });
+
+  test("the fleet flies the hauled cargo as well as the sales", () => {
+    // Sales alone nearly fill one tanker's year; a few hauling flights need a second.
+    const full: Partial<SimParams> = { ...SOIL, targetKgPerDay: 1030, depotFlightsPerTanker: 6 };
+    const expendable = simulate(full);
+    const hauled = simulate({ ...full, deliveryLander: "refuelled" });
+    expect([expendable.depot!.tankers, expendable.depot!.haulTankers]).toEqual([1, 0]);
+    expect([hauled.depot!.tankers, hauled.depot!.haulTankers]).toEqual([2, 1]);
+    expectRel(hauled.depot!.tankersLeoKg, 2 * expendable.depot!.tankersLeoKg, 1e-12);
+    // The extra tanker and its spares count against hauling: the gain is the ledger's own difference.
+    const net = (r: SimResult): number => r.campaign.leoMassSavedKg - r.campaign.leoMassSpentKg;
+    expectRel(hauled.haul!.netLeoGainKg, net(hauled) - net(expendable), 1e-6);
+    // Any mix of plants flies within its fleet's yearly capacity.
+    for (const params of [full, SOIL, ICE, { ...SOIL, landerPayloadKg: 3000, landingsPerYear: 12 }, { ...SOIL, McargoDown: 5000, depotFlightsPerTanker: 1 }]) {
+      const { params: p } = normalizeParams({ ...DEFAULTS, ...params, deliveryLander: "refuelled" });
+      const { depot, haul, campaign } = simulate(p);
+      const supplies = (haul!.supplyShare * (campaign.resupplyKgPerYear + campaign.feedKgPerYear)) / haul!.netCargoKg;
+      expect(depot!.flightsPerYear + supplies).toBeLessThanOrEqual(depot!.tankers * p.depotFlightsPerTanker + 1e-6);
+    }
   });
 
   test("a flight that leaves nothing in orbit sells nothing, and says so", () => {

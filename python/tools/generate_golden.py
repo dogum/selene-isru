@@ -180,6 +180,7 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("equatorial-depot", {"refuelDemand": "depot"}))
     scenarios.append(("polar-depot", {"site": "polar", "polarProduct": "propellant", "refuelDemand": "depot"}))
     scenarios.append(("ridge-depot-hauled-trains", {"site": "ridge", "refuelDemand": "depot", "landerPayloadKg": 12000, "nPlantTrains": 8, "deliveryLander": "refuelled"}))
+    scenarios.append(("equatorial-depot-hauled-extra-tanker", {"refuelDemand": "depot", "deliveryLander": "refuelled", "targetKgPerDay": 1030, "depotFlightsPerTanker": 6}))
     # Methane landers: fuel from Earth at a soil plant, from the Sabatier loop at the pole, hauling cargo there too.
     methane = {"landerFuel": "methane", "refuelDemand": "lander"}
     scenarios.append(("equatorial-refuel-methane", methane))

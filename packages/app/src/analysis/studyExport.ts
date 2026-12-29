@@ -360,6 +360,7 @@ const DEPOT_COLUMNS: Array<keyof DepotResult> = [
   "deliveredKgPerYear",
   "flightsPerYear",
   "tankers",
+  "haulTankers",
   "tankersLeoKg",
   "earthFuelKgPerYear"
 ];
