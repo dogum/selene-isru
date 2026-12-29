@@ -18,7 +18,7 @@ function telemetry(b){
 }
 const tabs={orders:'Orders',auto:'Auto shift',care:'Service'}
 export function workforce({show,btn,tile,row,hint,metrics,cam,world,write,api,audio,watch}){
- let o
+ let o,redraw
  const work=Array.from({length:maxUnits},(_,i)=>()=>o.bots[i])
  function roster(){
   const group=bots(o),total=key=>group.reduce((n,b)=>n+b[key],0)
@@ -64,17 +64,18 @@ export function workforce({show,btn,tile,row,hint,metrics,cam,world,write,api,au
  function detail(i,page){
   const b=o.bots[i]
   page=page||(b.dust>=1||b.service?'care':b.job==='auto'?'auto':'orders')
+  redraw=()=>detail(i,page)
   show('Dispatch   /   '+pct(b.wh/capacity)+' battery',b.name,
    '<p>'+jobLabel(o,i)+' · '+telemetry(b)+' · '+b.done+' complete</p>'+
    '<div class="dispatchTabs">'+Object.entries(tabs).map(([id,name])=>btn('detail.'+i+'.'+id,name,id===page)).join('')+'</div>'+
    ({orders:direct,auto:plan,care})[page](b)+
-   row(btn('desk','Workers'),b.job?btn('send.'+i+'.recall','Recall'):'',btn('robot.'+i,'Follow')))
+   row(btn('desk','Workers'),b.job?btn('send.'+i+'.recall','Recall'):'',btn('robot.'+i,'Follow')),'desk.worker')
  }
  function blocked(){
   const [x,z]=extension
   if(o.bots.length<3){
    if(Math.hypot(cam.rover.x-x,cam.rover.z-z)<5.1)return 'Move the rover clear of the east rack'
-   if(cam.mode==='suit'){
+   if(cam.mode==='suit'||cam.mode==='overview'){
     const [u,v]=cam.getPosition()
     if(Math.hypot(u-x,v-z)<2)return 'Step clear of the east rack'
    }
@@ -82,6 +83,7 @@ export function workforce({show,btn,tile,row,hint,metrics,cam,world,write,api,au
   return expansionHold(o)
  }
  function expand(){
+  redraw=expand
   const reason=blocked(),drives=o.line?.drives||0
   show('Workforce   /   '+o.bots.length+' of '+maxUnits,'Assemble ORBIT-0'+(o.bots.length+1),
    metrics(['Servos',drives],['Frames',o.components],['Kits',o.parts])+
@@ -89,7 +91,7 @@ export function workforce({show,btn,tile,row,hint,metrics,cam,world,write,api,au
    (reason?'<p class="warn">'+reason+'.</p>':'')+
    tile('Factory assembly','Fit one servo kit.',btn('makeOrbit.drive','Use servo',!reason&&!!drives,!!reason||!drives))+
    tile('Workshop assembly','Fit one frame and two kits.',btn('makeOrbit.frame','Use frame',!reason&&!drives&&o.components>0&&o.parts>=2,!!reason||o.components<1||o.parts<2))+
-   row(btn('desk','Workers'),btn('economy.shop','Assembly'),btn('desk.mill','Factory')))
+   row(btn('desk','Workers'),btn('economy.shop','Assembly'),btn('desk.mill','Factory')),'desk.worker')
  }
  function settings(i,page,focus){
   write()
@@ -143,5 +145,5 @@ export function workforce({show,btn,tile,row,hint,metrics,cam,world,write,api,au
     'detail.'+b.id,due?'Service':'Give order','desk','Dispatch')
   }
  }
- return {roster,action,prompt}
+ return {roster,action,prompt,redraw:()=>redraw?.()}
 }

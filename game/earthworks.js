@@ -68,7 +68,7 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
   return '<h3>GR-01 &nbsp; / &nbsp; '+phase(c)+'</h3>'+
    stat(['Pack',pct(c)],['Bus',c.power.toFixed(1)+' kW'],['Soil bank',cubic(c.stock)])+
    (j?c.jobs.map((a,i)=>pair((i+1)+' &nbsp; '+label(a),i?'Queued':progress(a)+'%')+(i?'':meter(progress(a)))).join('')+
-    '<p class="cv-help">'+(c.held?'Resume to release the queue.':c.charging&&!c.power?'Check Grid (G). Charging pauses in shadow outside Industry. Shelter keeps 85% in reserve. Below 25%, the charger needs 10 kW of surplus.':'Orders reserve kits and soil. A charging stop or shadow can extend the shift.')+' Close this panel to continue.</p>'+
+    '<p class="cv-help">'+(c.held?'Resume to release the queue.':c.charging&&!c.power?'Check the grid. Charging pauses in shadow outside Industry. Shelter keeps 85% in reserve. Below 25%, the charger needs 10 kW of surplus.':'Orders reserve kits and soil. A charging stop or shadow can extend the shift.')+'</p>'+
     row(btn('civil.watch','Follow grader',true),b('pause',c.held?'Resume':'Hold'),b('cancel',confirm?'Confirm cancel':c.jobs.length>1?'Remove last':'Cancel order'))+
     (confirm?'<p class="cv-warning">Started work stays on the ground. Unused kits return for unstarted orders only.</p>':''):
     '<p>'+(r?label(r)+' complete. '+cubic(r.cut)+' cut and '+cubic(r.fill)+' placed.':'Choose a task above to send your first order.')+'</p>'+
@@ -85,8 +85,11 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
    (c.shield?'<p>Hab 01 screened from the east · 600 W saved.</p>':'')+
    '<div class="cv-check"><small>'+c.done+' finished · '+cubic(c.cut)+' cut · '+cubic(c.fill)+' placed · '+c.kWh.toFixed(1)+' kWh charged</small></div>'
  }
+ let message=''
  function render(msg=''){
+  message=msg
   c=bank(o)
+  if(confirm!==c.jobs.at(-1))confirm=false
   const isOrders=mode==='orders',road=mode==='road',level=mode==='level',loose=mode==='cut'||mode==='fill'
   if(!isOrders)plan=design(o,h.base||h,spec)
   else{
@@ -114,8 +117,8 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
    (warnings?'<p class="cv-warning">'+warnings+'</p>':'')+
    '<div class="cv-action">'+btn('civil.send',c.jobs.length?'Queue order':'Dispatch grader',true,!!plan.error)+
    (plan.missing>0?b('cut','Get soil'):mode==='pad'&&c.pad?btn('desk.port','Spaceport'):b('orders','Work orders'))+'</div>'+
-   '<p class="cv-help">'+(c.jobs.length?label(c.jobs[0])+' · '+progress(c.jobs[0])+'% · '+phase(c):'GR-01 carries a 6 kWh pack. Recharging draws up to 10 kW. Close panels to run time.')+'</p>'
-  show('Civil engineering &nbsp; / &nbsp; GR-01','Earthworks',toolsBar+'<div class="cv-grid">'+chart+'<section>'+right+(isOrders&&msg?'<p class="cv-warning">'+msg+'</p>':'')+'</section></div>')
+   '<p class="cv-help">'+(c.jobs.length?label(c.jobs[0])+' · '+progress(c.jobs[0])+'% · '+phase(c):'GR-01 carries a 6 kWh pack. Recharging draws up to 10 kW.')+'</p>'
+  show('Civil engineering &nbsp; / &nbsp; GR-01','Earthworks',toolsBar+'<div class="cv-grid">'+chart+'<section>'+right+(isOrders&&msg?'<p class="cv-warning">'+msg+'</p>':'')+'</section></div>','civil.'+mode)
   modal.classList.add('civil')
   surveyChart(document.getElementById('cvMap'),h,o,plan,p=>{
    if(isOrders)return
@@ -146,6 +149,9 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
   if(arg==='lens'){blade=!blade;return}
   if(arg==='inspect'){view(plan);return}
   if(arg==='send'){
+   if(mode==='orders')return
+   plan=design(o,h.base||h,spec)
+   if(plan.error)return render(plan.error)
    if(!schedule(o,plan))return render('No clear approach. Try another work area.')
    trial=null
    record(o,'GR-01 assigned',label(plan.job)+' · '+cubic(plan.job.cut)+' cut · '+cubic(plan.job.fill)+' fill.')
@@ -157,7 +163,7 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
    mode=arg;if(mode!=='orders'&&mode!==spec.type)spec=defaults(mode)
   }else if(arg==='pause'){c.held=!c.held;write()}
   else if(arg==='cancel'){
-   if(!confirm){confirm=true;return render()}
+   if(!confirm||confirm!==c.jobs.at(-1)){confirm=c.jobs.at(-1);return render()}
    cancelLast(o);confirm=false;write()
   }else if(arg==='via'){spec.via=+n;delete spec.route}
   else if(arg==='reset')spec=defaults(mode)
@@ -184,5 +190,5 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
   return task('GR-01   /   '+phase(c),label(j)+' · '+progress(j)+'% · '+pct(c)+' battery'+(c.power?' · '+c.power.toFixed(1)+' kW':''),
    'civil.orders','Orders','civil.lens',blade?'Exterior':'Blade camera')
  }
- return {action,bind,paint,current,finish,reset(){bind(null)},lens(){if(!cam.tracking(target))return false;blade=!blade;return true},get following(){return cam.tracking(target)},get blade(){return cam.tracking(target)&&blade}}
+ return {action,bind,paint,current,finish,redraw:()=>render(message),reset(){bind(null)},lens(){if(!cam.tracking(target))return false;blade=!blade;return true},get following(){return cam.tracking(target)},get blade(){return cam.tracking(target)&&blade}}
 }

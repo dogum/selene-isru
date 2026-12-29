@@ -81,10 +81,11 @@ export function surface(buffer,maps){
   s.fragmentShader='varying vec2 trackUV; varying vec4 bedState; varying vec3 localP; uniform sampler2D fine;uniform float daylight;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
     vec2 tiled=localP.xz*vec2(.134,-.134);
     float radiusFromBase=length(localP.xz);
-    float rangeXZ=length(localP.xz-cameraPosition.xz);
+    // A high nadir view is distant even at the centre of its footprint.
+    float viewRange=distance(localP,cameraPosition);
     float fieldView=smoothstep(36.,64.,length(cameraPosition.xz));
     float nearField=fieldView*smoothstep(25.,54.,radiusFromBase);
-    float farMix=smoothstep(21.,56.,radiusFromBase)*mix(smoothstep(12.,50.,rangeXZ),smoothstep(25.,74.,rangeXZ),nearField);
+    float farMix=smoothstep(21.,56.,radiusFromBase)*mix(smoothstep(12.,50.,viewRange),smoothstep(25.,74.,viewRange),nearField);
     vec3 fineColor=texture2D(fine,tiled).rgb;
     diffuseColor.rgb*=mix(vec3(clamp(dot(fineColor,vec3(1.6,2.1,1.3)),.36,1.6)),vec3(1.),farMix);
     // The outer terrain atlas contains direct sunlight and occlusion. Keep
@@ -109,7 +110,7 @@ export function surface(buffer,maps){
                +breccia*vec3(.15,.04,-.08)+dust*vec3(.18,.17,.15);
       float sand=dot(texture2D(fine,tiled*5.3).rgb,weights);
       float ripples=sin(sector.x*.6+sector.y*1.5+bed*4.);
-      soilReflectance*=1.+clamp((sand-.18)*1.3,-.26,.34)*(1.-smoothstep(2.,17.,rangeXZ))
+      soilReflectance*=1.+clamp((sand-.18)*1.3,-.26,.34)*(1.-smoothstep(2.,17.,viewRange))
                        +.086*ripples*(dust+basalt);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*soilReflectance*tint,nearField);
     }

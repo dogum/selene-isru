@@ -265,8 +265,10 @@ export function controls(w,$,audio,notify=()=>{}){
   at.y=w.height(at.x,at.z)+1.9;marker=-1
  }
  canvas.oncontextmenu=e=>e.preventDefault()
+ let pressedUnit=''
  canvas.onpointerdown=e=>{
   if(locked||captured()||touch.size>=2)return
+  pressedUnit=e.target?.closest?.('[data-unit]')?.dataset.unit||''
   canvas.setPointerCapture(e.pointerId);touch.set(e.pointerId,[e.clientX,e.clientY]);drag=0;pointer=e.button
   if(touch.size===2){drag=100;let [a,b]=touch.values();pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}
  }
@@ -277,14 +279,14 @@ export function controls(w,$,audio,notify=()=>{}){
  })
  document.addEventListener?.('pointerlockchange',()=>{
   cursor=null
-  if(locked||mode!=='suit')releaseMouse()
+  if(locked||w.cardOpen||mode!=='suit')releaseMouse()
  })
  let cursor=null
  canvas.onpointerleave=()=>{cursor=null}
  canvas.onpointermove=e=>{
   if(locked||captured())return
   if(!touch.has(e.pointerId)){
-   if(mode==='suit'&&e.pointerType==='mouse'){
+   if(mode==='suit'&&e.pointerType==='mouse'&&!w.cardOpen){
     if(cursor&&!e.altKey&&!keys.has('alt'))turn(e.clientX-cursor[0],e.clientY-cursor[1])
     cursor=[e.clientX,e.clientY]
    }
@@ -312,6 +314,14 @@ export function controls(w,$,audio,notify=()=>{}){
  canvas.onpointerup=e=>{
   cursor=null
   if(touch.has(e.pointerId)&&touch.size===1&&pointer===0&&drag<5&&!locked){
+   if(pressedUnit){
+    touch.delete(e.pointerId)
+    w.selectUnit?.(pressedUnit)
+    return
+   }
+   if((mode==='suit'||over())&&w.pointUse?.(e.clientX,e.clientY,e.pointerType,e.altKey)){
+    touch.delete(e.pointerId);return
+   }
    if(mode==='suit'&&e.pointerType==='mouse'&&!e.altKey&&canvas.requestPointerLock){
     try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
    }
@@ -377,9 +387,9 @@ export function controls(w,$,audio,notify=()=>{}){
   let mult=dt/Math.max(1,Math.hypot(x,z)),dx=(x*Math.cos(az)+z*Math.sin(az))*mult,dz=(z*Math.cos(az)-x*Math.sin(az))*mult
   moving=Math.hypot(x,z)>.04
   let fov=42
-  if(mode!=='drive')cruiser.coast(dt)
+  if(mode!=='drive')cruiser.coast(paused?0:dt)
   if(mode==='drive'){
-   fov=cruiser.run(locked?0:dt,clamp(-z,-1,1),clamp(x,-1,1),keys.has(' '))
+   fov=cruiser.run(paused?0:dt,clamp(-z,-1,1),clamp(x,-1,1),keys.has(' ')||locked&&!rover.autopilot)
    moving=Math.abs(rover.speed)>.05
   }else if(mode==='suit'){
    feet.step(paused?0:dt,paused?0:dx,paused?0:dz,keys.has('shift')||touchRun,az,look,lens.third)
@@ -436,7 +446,7 @@ export function controls(w,$,audio,notify=()=>{}){
   }
   c.fov=fov;c.updateProjectionMatrix();c.updateMatrixWorld()
  }
- return {spawn,endSurvey,photo,exitPhoto,restore,snapshot,get mouseLocked(){return captured()},
+ return {spawn,endSurvey,photo,exitPhoto,releaseCursor(){cursor=null;releaseMouse()},restore,snapshot,get mouseLocked(){return captured()},
  get destination(){return feet.destination},get overviewSpan(){return map.span},setCenter:enterMap,
  get framing(){return over()?map.centerPoint:getPosition()},get transitioning(){return transition>0},invite,changePerspective,ascend,lift,get inAnnex(){return insideCabin()},get thirdPerson(){return lens.third&&!insideCabin()&&!feet.onDeck},
  get droneHeight(){return c.position.y-w.height(c.position.x,c.position.z)},

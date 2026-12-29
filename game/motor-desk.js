@@ -139,7 +139,9 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   write()
  }
  const choices=(m,k)=>types[k]?status(m.units[k]):legacyPose(o,k,h)?.action||'Available'
+ let redraw
  function showBoard(msg=''){
+  redraw=()=>showBoard(msg)
   const m=motorState(o),k=selected,head=all[k],v=m.units[k],p=v||legacyPose(o,k,h)
   const manual=id===k&&hand
   const row=(key)=>{
@@ -171,13 +173,17 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   show('Surface logistics &nbsp; / &nbsp; 1.7','Fleet operations','<div class="mu-panes">'+side+map+overview+'</div>'+
    '<div class="mu-strip">'+button('convoy','Dispatch convoy',true)+button('group',Object.values(m.units).some(u=>u.savedMode)?'Resume convoy':'Hold convoy')+
    button('service','Service bay')+'<button data-do="motor">Rovers</button><button data-do="roverdesk">Auto freight</button><button data-do="desk">ORBIT</button><button data-do="desk.port">Kite</button></div>'+
-   '<div class="mu-meta">Dispatch available trucks to North with EX-01 on repeat. UT-01 joins with a sealed pallet. District runs keep their assignments.</div>')
+   '<div class="mu-meta">Dispatch available trucks to North with EX-01 on repeat. UT-01 joins with a sealed pallet. District runs keep their assignments.</div>','motors')
   modal.classList.add('motors')
   const a=$('muMap');if(a)chart(a,o,k,h)
   const b=modal.querySelector('.mu-unit[aria-pressed=true]')
-  if(b)b.parentNode.scrollTop=Math.max(0,b.offsetTop-100)
+  if(b&&b.parentNode._unit!==k){
+   b.parentNode._unit=k
+   b.parentNode.scrollLeft=b.offsetLeft
+  }
  }
  function workshop(msg=''){
+  redraw=()=>workshop(msg)
   const m=o.motors,v=m.units[selected]
   show('Motor pool &nbsp; / &nbsp; Field service','Service bay',
     cells(['North water',m.water+' L'],['Heat bank',num(m.heat)+' / '+num(heatCap(m))+' kWh'],['Heater offset',num(m.benefit)+' kW'])+
@@ -185,7 +191,7 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
     '<p>The 8 kW charger serves one pack at a time. Charge delivery pauses below the colony reserve or in a protected shadow. The 3 kW heater stores surplus solar energy in water for the next crossing.</p>'+
     '<div class="mu-buttons">'+button('charger',m.charger?'Isolate charger':'Restore charger')+button('loader',m.loader?'Stop loading':'Restart loading')+'<button data-do="grid">Grid</button></div>'+
     (v?'<p>'+types[selected][0]+' · '+escape(status(v))+' · '+num(v.spent)+' kWh used. A recovery costs one kit. Stop first. Cargo stays on the truck.</p><div class="mu-buttons">'+button('tow','Recover '+types[selected][0],false,o.parts<1||Math.abs(v.speed)>.4)+'</div>':'')+
-    '<p>'+escape(msg)+'</p>'+button('open','Fleet operations',true))
+    '<p>'+escape(msg)+'</p>'+button('open','Fleet operations',true),'motors.service')
   modal.classList.add('motors','service')
  }
  function board(k,manual,mode=0){
@@ -208,6 +214,7 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   o=next
   const m=motorState(o)
   if(cmd==='select'&&all[arg]){selected=arg;return showBoard()}
+  if((cmd==='enter'||cmd==='watch')&&Object.hasOwn(all,arg))selected=arg
   const k=selected,v=m.units[k]
   if(cmd==='enter')return board(k,true,hand&&id===k?lens:0)
   if(cmd==='watch')return board(types[arg]?arg:k,false)
@@ -326,7 +333,7 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   txt('muExit','Exit')
   if(o.motors.stamp!==saved){if(saved!=null){audio.event('stamp');write()}saved=o.motors.stamp}
  }
- return {action,paint,hud,keydown,nearSeat,input,keysOff,exit,releaseSeat,
+ return {action,paint,hud,keydown,nearSeat,input,keysOff,exit,releaseSeat,redraw:()=>redraw?.(),get selected(){return selected},
   get active(){return !!id},get speed(){return pose?.speed||0},get manual(){return hand},
   get label(){return id?all[id][0]:''},get control(){return hand?'auto':'enter'},
   sync(){if(id)selected=id},

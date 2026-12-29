@@ -89,6 +89,18 @@ cam.photo();frame(60);wheel(-1500);frame(60);assert.equal(cam.mode,'orbit')
 cam.tour();frame();cam.exitPhoto();frame(60)
 assert.equal(cam.mode,'overview');assert.deepEqual(cam.framing,chart)
 cam.survey(0,0);cam.endSurvey('overview');frame(60);assert.deepEqual(cam.framing,chart)
+// A world hit owns the click. Clear ground next to it still sends the suit.
+const tag={...at(825,520),target:{closest:()=>({dataset:{unit:'plant'}})}}
+let taps=0
+world.selectUnit=id=>{assert.equal(id,'plant');taps++}
+stage.onpointerdown(tag);stage.onpointerup(at(825,520))
+assert.equal(taps,1);assert(!cam.destination)
+stage.onpointerdown(tag);stage.onpointermove(at(855,520));stage.onpointerup(at(855,520))
+assert.equal(taps,1);assert(!cam.destination)
+let picked=0
+world.pointUse=(x,y,kind)=>{assert.equal(kind,'mouse');return x===830&&y===520&&++picked}
+click(830,520)
+assert.equal(picked,1);assert(!cam.destination)
 click(860,530)
 assert(cam.destination)
 const dest=cam.destination

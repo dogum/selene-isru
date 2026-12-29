@@ -21,7 +21,7 @@ function overview(s,title=false){
    <span>${icon('helmet')}${s.o?.crew||0} crew</span>
   </div>
  </div>
- <p>${s.sandbox?'Your outpost is staffed. Use <kbd>O</kbd> for Fleet. Open Dispatch with <kbd>T</kbd> to assign a worker or send a crawler to the ice fields.':s.hard?'Make 1,040 g of oxygen in 110 seconds. Choose First Light below for the full campaign.':s.o?'Use the Log <kbd>L</kbd> to check your next objective. You can keep building after the station earns its permanent certification.':'Start the harvester, then follow the gold prompts to make air for your first crew. Allow 20–30 minutes at 1× for the campaign.'} Close this guide to run the clock.</p>
+ <p>${s.sandbox?'Your outpost is staffed. Use <kbd>O</kbd> for Fleet. Open Dispatch with <kbd>T</kbd> to assign a worker or send a crawler to the ice fields.':s.hard?'Make 1,040 g of oxygen in 110 seconds. Choose First Light below for the full campaign.':s.o?'Use the Log <kbd>L</kbd> to check your next objective. You can keep building after the station earns its permanent certification.':'Start the harvester, then follow the gold prompts to make air for your first crew. Allow 20–30 minutes at 1× for the campaign.'} The base keeps running here. Press <kbd>P</kbd> to pause.</p>
  <div class="fg-actions"><button data-do="saves">${icon('log')}Saves</button><button id="restart">${icon('refresh')}Restart</button></div>
  <h3>Play your way</h3>
  <p>First Light takes you from an empty habitat to a permanent base. Open colony starts with two crew, two bores, two frames and 10.2 kg of ice. Shadow Run is a 110-second oxygen challenge.</p>
@@ -36,6 +36,9 @@ function overview(s,title=false){
 const chapters=[
  ['home','Shifts & saves',overview],
  ['drone','Camera & controls',`
+  <h3>Work in the world</h3>
+  <p>In Boots, aim at equipment and press <kbd>E</kbd>. In Overview, select the machine or its label. Read the cause on the card and use its controls. Details shows live readings. Select an alert to find its source.</p>
+  <p>Build covers construction and the quarry. Map covers districts, exploration and vehicles. Colony covers power, lines, dispatch, economy, night watch and supplies. Missions holds the log, sorties and saves.</p>
   <h3>Boots</h3>
   <p>Move the mouse to look. Click terrain for continuous mouse look, then press Esc to release the cursor. Hold Alt to reach a button without turning. On touch, drag to look. Scroll or pinch between helmet, shoulder and a wide view of your work. <kbd>C</kbd> toggles helmet.</p>
   <p>Move with <kbd>WASD</kbd>, arrows or the stick. Hold <kbd>Shift</kbd> or push the stick to its edge to run. Jump with <kbd>Space</kbd>. Takeoff speed carries you through the arc.</p>
@@ -46,10 +49,10 @@ const chapters=[
   <h3>Cruiser and CLV-1</h3>
   <p>After the crew arrives, park at Hab 01 and open Motor pool <kbd>J</kbd> to swap the Lunar Cruiser and CLV-1. Press <kbd>R</kbd> to enter or exit. Steer with <kbd>WASD</kbd>, arrows or touch. <kbd>Space</kbd> brakes. <kbd>V</kbd> parks and lifts you to Overview.</p>
   <p>Press <kbd>C</kbd> for Chase, Hood or the driving position (Cabin on the Cruiser, Driver on CLV-1). <kbd>F</kbd> toggles lamps.</p>
-  <p class="fg-note"><kbd>E</kbd> Main action &nbsp; <kbd>P</kbd> Pause &nbsp; <kbd>H</kbd> Hide controls &nbsp; <kbd>K</kbd> 3D inventory</p>`],
+  <p class="fg-note"><kbd>E</kbd> Inspect or use &nbsp; <kbd>P</kbd> Pause &nbsp; <kbd>H</kbd> Hide controls &nbsp; <kbd>K</kbd> 3D inventory</p>`],
  ['supply','Resupply',`
   <h3>Think one flight ahead</h3>
-  <p>After landing, press <kbd>9</kbd> or choose Resupply beside Night watch. Try two alloy ingots for the workshop. A request starts a schedule with 38 seconds to the first cutoff. Planning pauses the clock. Choose Track Tern for a 4× approach that returns to normal speed for landing.</p>
+  <p>After landing, press <kbd>9</kbd> or choose Resupply under Colony. Try two alloy ingots for the workshop. A request starts a schedule with 38 seconds to the first cutoff. The launch countdown continues while you plan. Choose Track Tern for a 4× approach that returns to normal speed for landing.</p>
   <h3>Time the request</h3>
   <p>Allow 14 seconds for preparation after radio contact, 84 for flight and 12 for unloading. The transit clock compresses 84 hours into 84 seconds. Miss a launch and the next one leaves 180 seconds later. Reorder requests before cutoff. Late supplies still arrive.</p>
   <p>Each mission carries 80 kg across two bays. Deliver a pallet of ice to North through a normal exchange and a third bay opens, up to 104 kg. Up to six pods may be en route or stored at once.</p>
@@ -67,7 +70,7 @@ const chapters=[
   <p>Scroll the roster for crawlers, grader, bank excavator, tipper and ice harvester. Their work uses the original plant inventories. Some tools follow a fixed lane or remain anchored. Link to ORBIT to walk a worker and hold E for work assist. Rovers can carry a contract both ways from Auto freight. Kite accepts horizontal trim in flight while guidance manages vertical thrust.</p>`],
  ['grade','Earthworks',`
   <h3>Put GR-01 to work</h3>
-  <p>Choose Open colony or land the first crew. Press <kbd>Z</kbd>. Select Excavate and dispatch the six-wheel grader. The default borrow pit supplies enough soil for the east shield. Press <kbd>Z</kbd> again to queue Shield. Close panels to run time. You can stack up to four jobs.</p>
+  <p>Choose Open colony or land the first crew. Press <kbd>Z</kbd>. Select Excavate and dispatch the six-wheel grader. The default borrow pit supplies enough soil for the east shield. Press <kbd>Z</kbd> again to queue Shield. You can stack up to four jobs.</p>
   <p>Follow the grader from Orders and use <kbd>C</kbd> for its tool camera. It exchanges a depleted 6 kWh pack through a 10 kW charging service. In Balanced, that service waits out shadows. The grader needs a working relay.</p>
   <h3>Draw a haul road</h3>
   <p>Choose a corridor, then tap the map to move the nearest interior bend. Amber marks cuts and blue marks fills. The road balances its own soil. Its clock excludes recharging and travel to site. Open Orders to time a loaded Cruiser on the original and graded surfaces, then try a North Depot delivery.</p>
@@ -129,7 +132,7 @@ const chapters=[
   <h3>Repeat a run</h3>
   <p>Return empty to unlock Quarry → Automate. Reopen the controls with <kbd>Q</kbd> during a run. The cut holds eight batches. Life support and the ice line take power first. Balanced pauses work in shadow.</p>`],
  ['dispatch','Automation',`
-  <p>Open Dispatch <kbd>T</kbd> after the crew lands. Assign jobs, then close the panel so time advances.</p>
+  <p>Open Dispatch <kbd>T</kbd> after the crew lands. Watch the crew work as you assign jobs.</p>
   <h3>ORBIT workers</h3>
   <p>Under Workers, send a robot on a sortie, unload Argo, patrol service lines or carry ingots. The second worker can take a different job. Each robot routes around structures and finishes its delivery before returning to charge.</p>
   <p>Expand the team to four with a servo or a frame and two kits. Auto shift lets each worker prioritize repairs, alloy or Argo supplies by area. Check dust, departure charge and automatic seal replacement under Service. Each berth draws 1.6 kW from the grid to refill a 2.2 kWh pack. Low reserves or shadow can hold charging.</p>
@@ -147,7 +150,7 @@ const chapters=[
  ['sun','Night watch',`
   <p>After landing, press <kbd>Y</kbd> or open Grid and choose Night watch. Either start can earn a colony standard. Flight and the five log objectives are optional.</p>
   <h3>Set up the east yard</h3>
-  <p>Install the propellant skid and FC-01 for a total of two frames and four kits. Select Refine. Use Dispatch → Settlement to build Annex 02 and admit the second watch before the shadow. Close the panel to run time.</p>
+  <p>Install the propellant skid and FC-01 for a total of two frames and four kits. Select Refine. Use Dispatch → Settlement to build Annex 02 and admit the second watch before the shadow.</p>
   <h3>Allocate your fuel</h3>
   <p>Shadow supplies the habitat and radio when sunlight falls short. Backup starts at 35% battery and stops at 55%. The stack delivers up to 6 kW. The refinery pauses during discharge. A full 9 kg batch costs 50 kWh to split and returns 16 kWh. Water fills the connected habitat, then the field store. Overflow is vented.</p>
   <p>Habitat holds 4.5 kg back from each launch. Kite keeps 9 kg away from the stack. Shared lets either system drain the tanks.</p>
@@ -172,7 +175,7 @@ const chapters=[
   <p>Choose a graphics mode for this session. Auto adapts detail to the device.</p>
   <div class="fg-actions" role="group" aria-label="Graphics mode"><button id="auto">Auto</button><button id="full">Full detail</button><button id="lean">Light</button></div>
   <h3>Frame timing</h3>
-  <p>Press <kbd>I</kbd> to see live frame times. The graphics test visits six views at the current resolution. Production pauses during the test. Switching browser tabs cancels it.</p>
+  <p>Press <kbd>I</kbd> to see live frame times. The graphics test visits six views at the current resolution. Production continues at the selected speed. Switching browser tabs cancels it.</p>
   <div class="fg-actions"><button id="live">Toggle live frame times</button><button id="runbench">Run 36-second graphics test</button></div>
   <h3>Credits</h3>
   <p>Three.js · Space Grotesk · Lunar Cruiser II and CLV-1 engineering models · Earth from Apollo 17, NASA · Moon 01 and Moon Rock 05 textures, Poly Haven.</p>`]

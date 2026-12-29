@@ -1,5 +1,6 @@
 // Overview is a projection of the colony. Reading this layer must never
 // commission a machine, create a district, advance a clock or change a save.
+import {baseHeight,clearSight,statusText,flag} from './surface.js'
 import {Vector3} from 'three'
 import {icon} from './icons.js'
 import {annexSite} from './annex.js'
@@ -92,7 +93,7 @@ export function landmarks(s,cam,ppm){
  }
  for(const v of Object.values(o.motors?.units||{})){
   const id=types[v.kind][0],fault=/offline|blocked|exhausted|no grid|sheltering/i.test(v.hold)?v.hold:''
-  add(id,id,'fleet',v,v.mode==='idle'?28:62,2.8,fault)
+  add(id,id,'fleet',v,v.mode==='idle'?56:62,2.8,fault)
  }
  for(const n of [0,1]){
   const v=vehicle(o,n)
@@ -187,12 +188,18 @@ function makeTag(layer){
 }
 function place(tag,p){
  const {group,leader,dot,arrow,label,plate,symbol,name,issue}=tag
- const key=[p.id,p.name,p.warning,p.symbol,p.detail,p.size,p.width].join('|')
+ const key=[p.id,p.name,p.warning,p.status,p.symbol,p.detail,p.size,p.width,p.state,p.fault,p.aimed].join('|')
  if(tag.key!==key){
   tag.key=key
   const special=p.id==='you'||p.id==='goal'
-  const warn=!!p.warning
-  group.setAttribute('class',special?'ov-hero':warn?'ov-alert':'ov-site')
+  const warn=p.fault??!!p.warning
+  group.setAttribute('class',(special?'ov-hero':warn?'ov-alert':'ov-site')+(p.aimed?' ov-aimed':''))
+  group.dataset.state=p.state||''
+  if(p.interactive){
+   label.dataset.unit=p.id
+   label.setAttribute('role','button')
+   label.setAttribute('aria-label',p.name+(p.status?' · '+p.status:''))
+  }
   dot.setAttribute('r',special?3.9:2.5)
   plate.setAttribute('width',p.width)
   plate.setAttribute('height',p.height)
@@ -225,8 +232,46 @@ function place(tag,p){
  leader.setAttribute('y2',clamp(0,ay,ay+p.height))
 }
 
+// Reuse the strategic landmarks for scale and priority. Physical controls
+// (including lines) appear as we approach. No labels are painted through hills.
+export function fieldLabels(sim,cam,field,ppm,camera,height){
+ const boots=cam.mode==='suit',list=landmarks(sim,cam,boots?30:ppm)
+ const points=[],mark=new Map(list.map(p=>[p.id,p])),v=new Vector3()
+ if(!boots)for(const p of list)if(p.id==='you'||p.id==='goal')points.push(p)
+ for(const a of field.items){
+  if(a.id===field.selected)continue
+  const match=mark.get(a.id),fault=flag(a),aimed=a.id===field.target
+  const cross=a.path||a.id==='pipe'||a.id==='belt'
+  const priority=aimed?98:fault?90:match?.priority??(cross?12:25)
+  const data={id:a.id,name:a.name,symbol:a.icon,x:a.x,z:a.z,r:match?.r||Math.min(2.7,a.w*.42),
+   priority,interactive:true,state:a.state,fault,aimed,status:a.status}
+  if(boots){
+   const distance=camera.position.distanceTo(v.set(a.x,baseHeight(a,height)+a.h*.8,a.z))
+   if(!aimed&&(distance>(fault?28:cross?7:15)||!sim.started&&a.id!=='miner'))continue
+   const view=v.clone().project(camera)
+   if(view.z>1||Math.abs(view.x)>1||Math.abs(view.y)>1||!aimed&&!clearSight(camera,v,height))continue
+   data.priority+=Math.max(0,18-distance)
+   data.r=1.25
+  }else if(!fault&&!match&&ppm<(cross?33:14))continue
+  if(boots||fault||ppm>=10)data.warning=statusText(a)
+  points.push(data)
+ }
+ return points
+}
+
 export function overviewLabels(w,$){
- const layer=element(document.body,'svg',{id:'overview-labels','aria-hidden':'true'})
+ const layer=element(document.body,'svg',{id:'overview-labels','aria-label':'Colony equipment'})
+ // A pan, pinch or scroll starting on a name still belongs to the camera.
+ // The stage captures the pointer. Only a short tap selects the named item.
+ const stage=$('stage')
+ layer.addEventListener('wheel',e=>stage.onwheel(e),{passive:false})
+ layer.addEventListener('pointerdown',e=>{
+  if(e.target.closest('[data-unit]'))stage.onpointerdown(e)
+ })
+ layer.addEventListener('click',e=>{
+  const button=e.target.closest('[data-unit]')
+  if(button)w.selectUnit?.(button.dataset.unit)
+ })
  $('stage').after(layer)
  const scenePoint=new Vector3(),tags=new Map(),widths=new Map()
  const context=document.createElement('canvas').getContext('2d')
@@ -240,18 +285,20 @@ export function overviewLabels(w,$){
   }
   return widths.get(k)
  }
- const hud=['mission','resources','ops','weather','task','views','entry','guideview','toast','benchmark']
+ const hud=['mission','resources','ops','weather','task','views','entry','guideview','toast','benchmark','modal']
   .map($).concat(document.querySelector('header')).filter(Boolean)
  let guards=[],dirty=true,stamp='',sides=new Map()
  const observer=new ResizeObserver(()=>{dirty=true})
  for(const a of hud)observer.observe(a)
- function draw(sim,cam){
-  const active=cam.mode==='overview'&&!document.body.matches('.landing,.welcoming,.placing,.clean')&&!$('modal').open
+ function draw(sim,cam,field){
+  const boots=cam.mode==='suit',dialog=$('modal')
+  w.selectUnit=field?.select
+  const active=field&&(!dialog.open||!dialog.matches(':modal'))&&(!boots||!cam.transitioning)
   if(!active){
    if(stamp){stamp='';layer.style.display='none';sides.clear()}
    return
   }
-  const width=innerWidth,height=innerHeight,ppm=height/cam.overviewSpan
+  const width=innerWidth,height=innerHeight,ppm=boots?14:height/cam.overviewSpan
   const view=[width,height,document.body.className].join()
   if(dirty||stamp!==view){
    guards=hud.map(a=>a.getBoundingClientRect()).filter(r=>r.width&&r.height)
@@ -259,17 +306,27 @@ export function overviewLabels(w,$){
   }
   if(!stamp)layer.style.display='block'
   stamp=view
-  const alpha=clamp((w.camera.matrixWorld.elements[9]-.87)/.13,0,1)
+  const alpha=boots?1:clamp((w.camera.matrixWorld.elements[9]-.87)/.13,0,1)
   layer.style.opacity=alpha
   if(alpha===0)return
   const points=[]
-  for(const p of landmarks(sim,cam,ppm)){
-   const v=scenePoint.set(p.x,w.height(p.x,p.z),p.z).project(w.camera)
+  const objects=new Map(field.items.map(a=>[a.id,a]))
+  for(const p of fieldLabels(sim,cam,field,ppm,w.camera,w.height)){
+   const a=objects.get(p.id)
+   const y=a?baseHeight(a,w.height)+(boots?.78*a.h:0):w.height(p.x,p.z)
+   const v=scenePoint.set(p.x,y,p.z).project(w.camera)
    if(v.z < -1||v.z>1)continue
    p.x=(1+v.x)*width*.5;p.y=(1-v.y)*height*.5
    points.push(p)
   }
-  const visible=layoutLabels(points,width,height,ppm,measure,guards,sides)
+  const protectedAreas=guards.slice()
+  for(const id of ['unit','use-hint','incident']){
+   const node=$(id)
+   if(node&&!node.hidden)protectedAreas.push(node.getBoundingClientRect())
+  }
+  if(boots)protectedAreas.push({left:width/2-15,right:width/2+15,top:height/2-15,bottom:height/2+15})
+  const visible=layoutLabels(points,width,height,ppm,measure,protectedAreas,sides)
+  if(boots)visible.splice(width<700?2:4)
   sides.clear()
   for(const p of visible){
    if(!tags.has(p.id))tags.set(p.id,makeTag(layer))

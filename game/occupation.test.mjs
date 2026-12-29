@@ -111,9 +111,13 @@ function colony(kit='solar',extra=true,policy='balanced'){
   run(s,24)
   assert.ok(land(s))
   assert.equal(land(s),false)
-  const locked=reload(s)
-  run(s,5,false)
-  assert.deepEqual(s,locked)
+  // Argo's film does not stop plant time. The crew and shadow cycle
+  // remain gated on touchdown and the bank may only gain solar energy.
+  const before=reload(s)
+  run(s,5,true)
+  near(s.t,before.t+5)
+  near(s.battery,Math.min(s.cap,before.battery+(s.gen-s.draw)*5/60))
+  assert.deepEqual({...s,t:before.t,battery:before.battery},before)
   touchdown(s)
   touchdown(s)
   assert.equal(o.crew,2)

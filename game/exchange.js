@@ -25,7 +25,7 @@ function contracts(o,r){
   (trip?card(manifests[trip.id][0]+' · '+(out?'Outbound':'Inbound'),out?trip.pod?'Pick up the Earth pod at the receiving bay.':'Take the sealed pallet to the marked receiving bay.':'Return to the Hab 01 apron. Unload to collect '+manifests[trip.id][1].toLowerCase()+'.',
    row(here?b('exchange',out?'Exchange cargo':'Unload cargo',true):b(out?'go.5':'go.-1',out?'Drive north':'Drive home',true),out?b('cancelRoad','Cancel haul'):'')):
    card('Export pallet · '+cargo+' ready',cap('Cold press',fixed(o.crate)+' / 1.2 kg',o.crate/1.2)+
-   (!cargo?(o.raw<more?'Bring more ice from a bore.':press?'Close this panel to run the press. Allow '+Math.ceil(more/.018)+' s at full power.':'Seal 1.2 kg of field ice to trade for a supply bundle.'):'Each exchange costs one pallet. The rover needs no propellant.'),
+   (!cargo?(o.raw<more?'Bring more ice from a bore.':press?'Allow '+Math.ceil(more/.018)+' s at full power.':'Seal 1.2 kg of field ice to trade for a supply bundle.'):'Each exchange costs one pallet. The rover needs no propellant.'),
    row(!cargo&&o.raw>=more?b('seal',press?'Watch press':'Seal one pallet',true):'',b('desk.fleet','Freight'),b('desk.mill','Factory')))),
   '<div class="ex-label">Receiving berth &nbsp; / &nbsp; '+d.hauls+(d.hauls===1?' haul':' hauls')+' · '+o.flights+(o.flights===1?' flight':' flights')+'</div>'+
   (o.supply?.active?'<p>Give an Earth pod to North to refill a rack. Each ice delivery frees a third cargo bay on a future flight.</p>':'<p>The lowest rack can receive one bundle in '+Math.ceil(d.eta)+' s.</p>')+
@@ -55,7 +55,7 @@ function store(o,l,pos){
     row(b('line.roll',l.rolling?'Pause':'Start',!l.rolling),b('look.belt','Follow'),b('quarry','Quarry'))+
     (l.boost?'<p>Servo retrofit installed.</p>':row(b('line.boost','Double speed · 1 servo',false,!l.drives)))):add('belt'))+
   (l.cell?card('Assembly cell',l.drives+(l.drives===1?' servo kit':' servo kits')+' · '+l.blanks+(l.blanks===1?' blank':' blanks'),row(b('economy.shop','Production orders',true))):add('cell'))+
-  '<p>Installations use surveyed foundations. Close the panel to resume. Balanced holds production during shadow.</p>')
+  '<p>Installations use surveyed foundations. Balanced holds production during shadow.</p>')
 }
 function shop(o,l){
  if(!l.cell)return card('Build an assembly cell','Install a warehouse, then the cell. Get ingots by trading at North Depot or smelting alloy at West cut.',row(b('economy.supply','Logistics',true),b('economy.north','Trade')))

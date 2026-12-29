@@ -1,0 +1,226 @@
+/* Four entries stay in the same place whether a panel is open or not.
+   Below the main instruments, the right rail leaves the sight line clear. */
+:root{
+ --dock-edge:clamp(12px,1.5vw,27px);
+ --dock-width:min(46vw,clamp(405px,31vw,510px));
+ --dock-top:max(83px,calc(env(safe-area-inset-top) + 68px));
+ --dock-nav:42px;
+}
+body #ops{
+ top:var(--dock-top);right:var(--dock-edge);width:var(--dock-width);height:var(--dock-nav);
+ display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px;
+ background:#080e16db;border-color:#adcae33b;border-radius:10px;z-index:5
+}
+body #ops button,body.occupied #ops button{
+ min-height:0;height:100%;padding:0 5px;font-size:13px;gap:6px;border:1px solid transparent;
+ color:#e4edf6;border-radius:7px;transition:background .16s,color .16s
+}
+body.occupied #ops button span{display:inline}
+body.occupied #ops button i{display:inline-flex}
+body #ops button[aria-expanded=true]{background:#ffb3411c;color:#ffbe61;border-color:#ffb34170}
+#ops button:focus-visible{outline-offset:1px}
+body #weather :is(#supplyButton,#nightButton){display:none}
+body:has(#weather[hidden]) #ops [data-do=map]{display:none}
+body:has(#modal[open]:not(:modal):is(.desk,.field-guide)) :is(#guideview,#views,#navhud,#pad,#jump,#muTouch){
+ visibility:hidden
+}
+/* Prevent old wide modal layouts and viewport queries from overriding
+   the dock. The gallery and title use the top layer. */
+#modal[open]:not(:modal):is(.desk,.field-guide){
+ position:fixed;z-index:6;inset:calc(var(--dock-top) + var(--dock-nav) + 8px) var(--dock-edge) var(--dock-edge) auto;
+ width:var(--dock-width);height:auto;max-width:none;max-height:none;margin:0;padding:0;
+ border-radius:13px;border:1px solid #b9d6f239;
+ background:linear-gradient(140deg,#111d2afb,#080e16fc 67%);box-shadow:0 12px 35px #0005;
+ color:#f1f6fb;font-size:14px;overflow:auto;overscroll-behavior:contain;
+ scrollbar-gutter:auto;scrollbar-width:thin;scrollbar-color:#475c70 transparent;scroll-padding-top:55px;
+ touch-action:pan-y;overflow-wrap:anywhere;
+}
+#modal.desk[open]:not(:modal) #panel{
+ --pad:clamp(13px,1.25vw,21px);padding:0 var(--pad) 20px;min-width:0;
+}
+#modal.desk .dk-top{
+ display:flex;align-items:center;gap:12px;padding:8px 10px 8px var(--pad);
+ position:sticky;top:0;z-index:3;margin:0 calc(0px - var(--pad));background:#101c28fa;
+ border-bottom:1px solid #b0d7ec25
+}
+.dk-top b{font-weight:600;font-size:18px;letter-spacing:-.02em}
+.dk-time{display:inline-flex;align-items:center;gap:6px;color:var(--mint);font:600 11px/1.2 monospace;letter-spacing:.07em;text-transform:uppercase}
+.dk-time:before{content:"";background:currentColor;width:6px;height:6px;border-radius:50%}
+.dk-time[data-paused]{color:#ffc064}
+#modal.desk .dk-top button.closebtn{
+ position:static;flex:none;margin-left:auto;font:400 23px/1 Space,Arial;
+ border-radius:7px;min-height:32px;width:32px;min-width:32px;padding:0;color:#e9f2fa
+}
+#modal .dk-tabs{
+ display:flex;align-items:center;flex-wrap:wrap;gap:5px;
+ padding:12px 0;border-bottom:1px solid #c3dff322;margin-bottom:15px
+}
+#modal.desk .dk-tabs button{
+ display:block;flex:1 1 auto;min-height:32px;border-radius:7px;
+ padding:6px 10px;font:550 13px/1.2 Space,Arial;white-space:nowrap;
+ background:#c0ddfa08;color:#c8d6e4;border:1px solid #bbd8ee23
+}
+#modal.desk .dk-tabs button[aria-pressed=true]{
+ background:#75dfff16;color:#a3e9ff;border-color:#83deff6b
+}
+#modal.desk .dk-tabs button:hover{background:#9bd5f229;color:white}
+#modal.desk[open]:not(:modal) #panel>.eyebrow{
+ font-size:10.5px;letter-spacing:.075em;gap:6px;line-height:1.45;
+ padding:0;color:var(--amber);flex-wrap:wrap
+}
+#modal.desk #panel>.eyebrow:before{display:none}
+#modal.desk[open]:not(:modal) #panel>h2{
+ margin:5px 0 13px;font-size:clamp(22px,1.9vw,27px);font-weight:550;line-height:1.13;letter-spacing:-.045em
+}
+#modal.desk[open]:not(:modal) .dk-body p{font-size:14px;line-height:1.44}
+#modal.desk .dk-body :is(small,b,span){white-space:normal}
+#modal.desk .dk-body :is(.tile,.row){gap:7px;flex-wrap:wrap}
+#modal.desk .dk-body .tile{padding:11px 0}
+#modal.desk .dk-body .tile i{flex:0 0 auto}
+#modal.desk .dk-body .tile section{flex:1 0 min(100%,143px)}
+#modal.desk .dk-body .tile section b{font-size:15px;line-height:1.28}
+#modal.desk .dk-body .tile .muted{font-size:13px;color:#afc2d4}
+#modal.desk .dk-body .tile button+button{margin-left:0}
+#modal.desk .dk-body :is(.row,.tile) button{min-width:0}
+#modal.desk[open]:not(:modal) .dk-body button{
+ padding:8px 11px;min-height:35px;max-width:100%;font-size:13px;line-height:1.22;
+ white-space:normal;gap:6px;overflow-wrap:normal
+}
+#modal.desk .dk-body button:focus-visible{outline:2px solid var(--ice);outline-offset:1px}
+#modal.desk .dk-body .metrics{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:10px 0;margin:12px 0}
+#modal.desk .dk-body .metrics div{padding:0 9px;min-width:0}
+#modal.desk .dk-body .metrics small{font-size:10px;letter-spacing:.055em}
+#modal.desk .dk-body .metrics b{font-size:16px;line-height:1.25}
+#modal.desk .dk-body :is(.rm-body,.rm-old,.ex-cols,.cv-grid,.pa-grid,.nw-grid,.rs-cols,.motor){
+ grid-template-columns:minmax(0,1fr);gap:14px
+}
+#modal.desk .dk-body :is(.rs-cols>div,.pa-grid section,.nw-grid section){padding:0;border:0}
+#modal.desk .dk-body :is(.rs-cols>div,.pa-grid section,.nw-grid section)+:is(section,div){
+ padding:14px 0 0;border-top:1px solid #b6cedc29
+}
+#modal.desk .dk-body :is(.pa-options,.pa-row,.pa-feeder,.nw-line,.nw-choices,.nw-stats,.rs-rule,.rs-pick){flex-wrap:wrap;gap:6px}
+#modal.desk .dk-body .nw-choices input{flex:1;min-width:100px}
+#modal.desk .dk-body .nw-choices button{flex:auto}
+#modal .dk-body .pa-schematic{max-width:100%;height:auto}
+#modal .dk-body .pa-unit .pa-row span{min-width:100px}
+#modal .dk-body .pa-board .pa-options button{flex:auto}
+#modal .dk-body .cv-tabs{margin-bottom:12px}
+#modal.desk .dk-body .cv-tabs button{min-width:22%;padding-inline:6px}
+#modal.desk .dk-body :is(.cv-grid h3,.nw-grid h3,.rm-body h3){font-size:19px}
+#modal .dk-body .cv-grid svg{max-height:44px}
+#modal .dk-body .cv-stat{gap:8px;margin:9px 0;padding:8px 0}
+#modal.desk .dk-body .ex-tabs button{flex:1 0 44%}
+#modal .dk-body .motor article{display:grid;grid-template-columns:36% 1fr}
+#modal .dk-body .motor img{height:100%;aspect-ratio:auto}
+#modal .dk-body .motor section{padding:11px}
+#modal .dk-body .motor h3{font-size:18px}
+#modal .dk-body .mu-panes{display:flex;flex-direction:column;gap:12px}
+#modal .dk-body .mu-roster{
+ display:grid;grid-auto-flow:column;grid-auto-columns:41%;gap:5px;
+ padding:0 0 7px;overflow-x:auto;overflow-y:hidden;max-height:none;
+ scrollbar-color:#5d7386 #9eb5d51a;touch-action:pan-x pan-y;overscroll-behavior-x:contain
+}
+#modal .dk-body .mu-roster>small{display:none}
+#modal.desk .dk-body .mu-roster button.mu-unit{
+ padding:8px 9px;margin:0;min-width:0;align-items:start;
+ display:flex;flex-direction:column;gap:3px;background-color:#ffffff04
+}
+#modal .dk-body .mu-roster .mu-unit small{display:block;font-size:12px}
+#modal .dk-body .mu-roster .mu-unit b{font-size:14px}
+#modal .dk-body .mu-tele{order:2}
+#modal .dk-body .mu-chart{order:3}
+#modal .dk-body .mu-chart canvas{max-width:330px;margin:auto}
+#modal .dk-body .mu-key{margin:9px 0}
+#modal .dk-body .mu-meta{font-size:12px}
+#modal .dk-body .rm-plot{width:100%;max-width:100%}
+#modal.desk .dk-body .rm-pin{min-width:0;max-width:41%;padding:4px 7px;font-size:13px}
+#modal.desk .dk-body .rm-pin b{font-size:13px}
+#modal .dk-body .rm-pin span{font-size:12px}
+#modal .dk-body .rm-top small,#modal .dk-body .rm-stat small{font-size:11px}
+#modal .dk-body .rm-stat strong{font-size:16px}
+#modal .dk-body .rm-meters,#modal .dk-body .rm-line{gap:7px}
+#modal .dk-body .rm-body>section{border-top:var(--rim);padding-top:12px}
+#modal .dk-body .rm-controls{gap:5px}
+#modal .dk-body .rm-trip{flex-wrap:wrap}
+#modal .dk-body .rm-trip>div{min-width:115px}
+#modal .dk-body .rm-trip button{flex:none}
+#modal .dk-body .rs-banner{padding:11px 5px;gap:8px}
+#modal .dk-body .rs-node{padding:0}
+#modal .dk-body .rs-node:before,#modal .dk-body .rs-node:after,#modal .dk-body .rs-world{display:none}
+#modal .dk-body .rs-node small{font-size:11px}
+#modal .dk-body .rs-node strong{font-size:20px}
+#modal .dk-body .rs-node span{font-size:12px}
+#modal.desk .dk-body nav .rs-pick button{flex:1 0 46%}
+#modal .dk-body .rs-content{padding:12px 0}
+#modal .dk-body .rs-list{max-height:none}
+#modal .dk-body .rs-row{gap:5px}
+#modal .dk-body :is(.rs-rule,.rs-item,.rs-slip){gap:7px;padding:9px 0}
+#modal .dk-body :is(.rs-rule,.rs-item,.rs-slip) span{font-size:13px}
+#modal .dk-body .rs-content strong{font-size:15px}
+#modal .dk-body .rs-rule>div:first-child{flex:1 0 130px}
+#modal .dk-body .rs-select{padding:9px 4px}
+#modal .dk-body .rs-rule .rs-pick{gap:3px}
+#modal .dk-body footer{gap:8px;position:static;flex-wrap:wrap;padding-top:8px}
+#modal .dk-body footer .rs-sub{flex-basis:100%}
+#modal[open].field-guide:not(:modal){overflow:hidden}
+#modal:not(:modal) .fg-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+#modal:not(:modal) .fg-topics{display:none}
+#modal:not(:modal) .fg-shell select{
+ display:block;min-width:0;margin:10px 15px 0;height:39px;padding:0 10px;
+ font:600 14px Space,Arial;color:white;border:var(--border);border-radius:7px;background:#162434;color-scheme:dark
+}
+#modal:not(:modal) .fg-top{padding:10px 12px;gap:6px}
+#modal:not(:modal) .fg-top :is(kbd,strong svg,#resume span){display:none}
+#modal:not(:modal) .fg-top strong{font-size:18px}
+#modal:not(:modal) .fg-top button{padding-inline:9px;min-height:34px;font-size:13px}
+#modal:not(:modal) .fg-shell [role=tabpanel]{padding:17px}
+#modal:not(:modal) .fg-shell p{font-size:14px}
+#modal:not(:modal) .fg-orbit{padding:14px}
+#modal:not(:modal) .fg-orbit:after{width:148px;top:-28px;right:-49px}
+#modal:not(:modal) .fg-orbit h2{font-size:25px}
+@media(max-width:960px),(max-height:620px){
+ :root{--dock-top:67px;--dock-nav:38px}
+ body #ops button,body.occupied #ops button{font-size:12px;gap:4px;padding-inline:3px}
+ body.occupied #ops button svg{width:15px;height:15px}
+ #modal.desk .dk-top{padding-block:4px}
+ #modal.desk .dk-body :is(.rs-material,.tile i){display:none}
+}
+@media(max-width:805px){
+ body.occupied #ops button i{display:none}
+ #modal.desk .dk-body .tile section{flex-basis:min(100%,116px)}
+ #modal.desk .dk-body button{padding-inline:8px}
+}
+/* Portrait touch uses a low drawer. Even while reading, a tap at the
+   centre of the screen lands on the terrain. */
+@media(max-width:690px) and (min-height:541px){
+ body #ops{top:max(96px,calc(env(safe-area-inset-top) + 79px));width:auto;right:10px;height:auto;display:flex;flex-direction:column;gap:3px}
+ body.occupied #ops button{height:35px;min-width:35px;width:35px}
+ body.occupied #ops button i{display:inline-flex}
+ body.occupied #ops button span{display:none}
+ body.occupied #ops button svg{width:18px;height:18px}
+ #modal[open]:not(:modal):is(.desk,.field-guide){
+  inset:auto 0 0;width:100%;height:47dvh;border-radius:15px 15px 0 0;
+  padding-bottom:env(safe-area-inset-bottom)
+ }
+ body:has(#modal[open]:not(:modal):is(.desk,.field-guide)) #bottom{visibility:hidden}
+}
+@media(max-height:540px){
+ :root{--dock-top:53px;--dock-nav:34px;--dock-edge:8px}
+ body #ops{top:var(--dock-top)}
+ body.occupied #ops button i{display:none}
+ #modal.desk .dk-top{padding-block:2px}
+ #modal .dk-tabs{padding:7px 0;margin-bottom:9px}
+ #modal.desk .dk-body .tile section{flex-basis:min(100%,105px)}
+ #modal.desk .dk-body .tile i{display:none}
+ #modal.desk .dk-body .tile button{flex:auto}
+ body:has(#modal[open]:not(:modal):is(.desk,.field-guide)) #task{max-width:46vw}
+}
+@media(max-width:585px) and (max-height:540px){
+ body.occupied #ops button i{display:inline-flex}
+ body.occupied #ops button span{display:none}
+ #modal[open]:not(:modal):is(.desk,.field-guide){inset:auto 0 0;width:100%;height:47dvh}
+ body:has(#modal[open]:not(:modal):is(.desk,.field-guide)) #bottom{visibility:hidden}
+}
+
+#modal.desk.summary[open]:not(:modal) #panel{padding-top:var(--pad)}
+#modal.desk.summary #panel>.row{flex-wrap:wrap;gap:7px}

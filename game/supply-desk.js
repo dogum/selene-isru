@@ -64,7 +64,7 @@ function shipments(s,r,ui,driving){
  const o=s.o,p=o.supply,list=inbound(o),onBoard=carriers(o)
  if(!list.length)return '<p>No flight cargo outstanding. '+(p.queue.length?'Your manifest is waiting for launch.':'Place an order to choose its route.')+'</p>'+b('page.plan','Request cargo',true)
  const a=list.find(x=>x.uid===ui.selected)||list[0],rack=p.rack.includes(a),moving=onBoard.includes(a),via=a.via||'hold'
- const hold=via==='hold'?'':rack?transferHold(o,r,a.uid,via):routeConflict(o,r,via,driving)
+ const hold=via==='hold'?'':via==='rover'&&driving?'Exit the rover for auto pickup':rack?transferHold(o,r,a.uid,via):routeConflict(o,r,via,driving)
  const eta=arrivals(o).get(a.uid)
  const margin=eta&&a.due-o.t-eta.home
  const timing=!eta?'':'<div class="rs-sub">'+(rack?'Ready at North':'North release in '+timeLeft(eta.north))+
@@ -122,27 +122,31 @@ export function supplyMarkup(s,r,ui,driving=false){
  return '<nav aria-label="Resupply tabs">'+pick('page',tabs,ui.page)+'</nav>'+
  (ui.page==='plan'?banner(o,{...route,...eta},head?.via||ui.via):'')+
  '<div class="rs-content">'+body+'</div>'+
- '<footer><div class="rs-sub" role="status">'+(ui.msg||'Planning pauses time. Close to resume the shift.')+'</div>'+
+ '<footer><div class="rs-sub" role="status">'+(ui.msg||'Windows follow the shift clock. Check the cutoff before ordering.')+'</div>'+
  '<div class="rs-row">'+button('economy.north','Depot')+b('watch',p.flight||p.queue.length?'Track Tern':'View berth')+
- b('run','Resume shift',true)+'</div></footer>'
+ b('run','Done',true)+'</div></footer>'
 }
-export function supplyCommand(s,r,ui,cmd,arg){
+export function supplyCommand(s,r,ui,cmd,arg,driving=false){
  const o=s.o,p=o.supply,uid=Number(arg),msg=t=>{ui.msg=t}
  ui.msg=''
  if(cmd==='page'){ui.page=arg;ui.selected=0}
- if(cmd==='choose')ui.selected=uid
- if(cmd==='via'||cmd==='due')ui[cmd]=arg
+ if(cmd==='choose'){
+  if(inbound(o).some(a=>a.uid===uid))ui.selected=uid
+  else msg('This pod is no longer in transit.')
+ }
+ if(cmd==='via'&&Object.hasOwn(modes,arg)||cmd==='due'&&['300','480','shadow'].includes(arg))ui[cmd]=arg
  if(cmd==='add'){
   const a=request(o,arg,ui.via,urgency(ui.due,o))
-  msg(!a?'Queue full.':label(a)+' queued for '+modes[ui.via]+'. Close to start the clock.')
+  msg(!a?'Queue full.':label(a)+' queued for '+modes[ui.via]+'.')
  }
- if(cmd==='first')promote(o,uid)
+ if(cmd==='first'&&!promote(o,uid))msg(p.queue[0]?.uid===uid?'Already first.':'Manifest closed. Check Shipments.')
  if(cmd==='cancel'){
   const rule=p.queue.find(a=>a.uid===uid)?.rule
   if(withdraw(o,uid))msg(rule?'Cancelled. Turn off the standing order to prevent a replacement.':'Request cancelled.')
+  else msg('Manifest closed. Check Shipments.')
  }
- if(cmd==='end'&&standDown(o))msg('Routine depot refills restored.')
- if(cmd.startsWith('pod'))assign(o,+cmd.slice(3),arg)
+ if(cmd==='end')msg(standDown(o)?'Routine depot refills restored.':'Finish pending shipments and switch off standing orders first.')
+ if(cmd.startsWith('pod')&&!assign(o,+cmd.slice(3),arg))msg('This pod has already left or changed carrier.')
  if(cmd.startsWith('floor')){
   const id=cmd.slice(5)
   if(setFloor(o,id,+arg,ui.via)){
@@ -154,7 +158,7 @@ export function supplyCommand(s,r,ui,cmd,arg){
  if(cmd==='send'||cmd==='drive'){
   const a=p.rack.find(x=>x.uid===uid)
   const mode=cmd==='drive'?'drive':a?.via
-  const why=sendPod(o,r,uid,mode)
+  const why=mode==='rover'&&driving?'Exit the rover for auto pickup':sendPod(o,r,uid,mode)
   if(!why)return mode
   msg(why)
  }

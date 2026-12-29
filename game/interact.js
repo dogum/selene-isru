@@ -1,0 +1,229 @@
+import {Vector3} from 'three'
+import {stations,stationAction} from './stations.js'
+import {surfacePick,anchor,statusText,flag,alerts,cardPosition} from './surface.js'
+import {icon} from './icons.js'
+
+const $=id=>document.getElementById(id)
+const put=(node,text)=>{if(node.textContent!==text)node.textContent=text}
+export function interaction({world,cam,colony,audio,modal,notify,command,state}){
+ const ui=document.createElement('div')
+ ui.id='surface-ui'
+ ui.innerHTML=`
+  <button id="incident" hidden aria-live="polite"><i>!</i><span></span>${icon('arrow')}</button>
+  <button id="use-hint" hidden><kbd>E</kbd><span></span></button>
+  <svg id="trace" hidden><line/><circle r="5"/></svg>
+  <section id="unit" hidden aria-label="Equipment controls">
+   <div class="unit-bar"><i></i><strong></strong><button aria-label="Close card" title="Close (Esc)">×</button></div>
+   <div id="unit-status"></div><p id="why"></p>
+   <div id="orders"></div>
+   <details><summary>Details</summary><div id="reading"></div></details>
+  </section>`
+ document.body.append(ui)
+ const card=$('unit'),orders=$('orders'),trace=$('trace'),hint=$('use-hint'),incident=$('incident')
+ const leader=trace.querySelector('line'),dot=trace.querySelector('circle'),details=card.querySelector('details')
+ const alarm=alerts(),point=new Vector3()
+ const heads=['mission','weather','ops','task','views','guideview','toast','entry','incident','resources','tools'].map($)
+ let items=[],stamp=-Infinity,shift,selected='',inMode='',target='',lastActions='',lastIcon='',lastPick=-Infinity
+ let holding=false,incidentId='',lastMode=''
+ const enabled=()=>!colony.atTitle&&!colony.placing&&!colony.film()&&!document.body.matches('.welcoming,.clean,.landing,.placing')
+ const outside=()=>cam.mode==='suit'||cam.mode==='overview'
+ const refresh=()=>{items=stations(state(),cam,world);stamp=performance.now();return items}
+ const byId=id=>items.find(p=>p.id===id)
+ const pick=(x=innerWidth/2,y=innerHeight/2,touch=false)=>surfacePick(world.camera,items,world.height,x,y,innerWidth,innerHeight,cam.mode==='suit',touch)
+ function close(){
+  card.hidden=true;trace.setAttribute('hidden','');details.open=false
+  selected='';inMode='';world.cardOpen=false;lastActions='';holding=false;lastPick=-Infinity
+  cam.releaseCursor()
+ }
+ function choose(id,locate=false){
+  if(!enabled())return false
+  const p=byId(id)
+  if(!p)return false
+  if(modal.open)colony.close()
+  if(locate&&colony.motorActive)colony.action('motorOverview')
+  if(locate)cam.setCenter(p.x,p.z,Math.max(24,Math.max(p.w,p.d)*3.2)/Math.min(1,world.camera.aspect))
+  cam.releaseCursor()
+  if(selected!==id){details.open=false;lastActions=''}
+  world.cardOpen=true;selected=id;inMode=cam.mode
+  hint.hidden=true;holding=false
+  if(incidentId===id){alarm.dismiss();incident.hidden=true}
+  audio.event('select');render(p)
+  return true
+ }
+ card.querySelector('.unit-bar button').onclick=close
+ orders.onpointerdown=()=>{holding=true}
+ for(const ev of ['pointercancel','pointerup','blur'])window.addEventListener(ev,()=>{holding=false})
+ incident.onclick=()=>{
+  refresh()
+  if(!choose(incidentId,true))incident.hidden=true
+ }
+ function execute(id,cmd,label){
+  // Validate both the physical owner and the current action. A press may
+  // span a shadow, a robot arrival or a change of operating mode.
+  refresh()
+  const p=byId(id)
+  if(!p?.actions.some(a=>a.cmd===cmd&&a.label===label)){
+   if(p)render(p);else close()
+   notify('Conditions changed · Check the current action');return
+  }
+  if(cmd.startsWith('focus:')){
+   if(!choose(cmd.slice(6),true))notify('Target unavailable')
+   return
+  }
+  if(cmd.startsWith('first:'))command(cmd.slice(6))
+  else if(cmd.startsWith('site:')){
+   const message=stationAction(state(),cmd,cam)
+   if(message!=null){
+    world.renderer.shadowMap.needsUpdate=true
+    audio.event(cmd.includes('join:')?'latch':cmd.includes('cut:')?'vent':'select')
+    colony.write()
+    if(message)notify(message)
+   }
+  }else{
+   close()
+   colony.action(cmd);stamp=-Infinity;return
+  }
+  refresh()
+  if(selected&&byId(id))render(byId(id))
+  else if(selected)close()
+ }
+ orders.onclick=e=>{
+  const b=e.target.closest('button')
+  if(b&&b.dataset.owner===selected)execute(selected,b.dataset.cmd,b.dataset.label)
+ }
+ function render(p){
+  card.hidden=false;card.dataset.state=flag(p)?'fault':p.state
+  if(p.icon!==lastIcon){card.querySelector('i').innerHTML=icon(p.icon);lastIcon=p.icon}
+  put(card.querySelector('strong'),p.name)
+  put($('unit-status'),statusText(p));put($('why'),p.reason||'')
+  put($('reading'),p.details||'')
+  details.hidden=!p.details
+  const key=JSON.stringify([p.id,p.actions])
+  if(key!==lastActions&&!holding){
+   lastActions=key
+   const buttons=p.actions.map(({label,cmd},i)=>{
+    const b=document.createElement('button')
+    b.dataset.cmd=cmd;b.dataset.label=label;b.dataset.owner=p.id;b.textContent=label
+    if(!i){
+     b.className='primary'
+     const k=document.createElement('kbd')
+     k.textContent='E';k.setAttribute('aria-hidden','true');b.append(k)
+    }
+    return b
+   })
+   orders.replaceChildren(...buttons)
+  }
+  position(p)
+ }
+ function position(p){
+  anchor(p,world.height,point).project(world.camera)
+  let x=Math.round((point.x+1)*innerWidth/2),y=Math.round((1-point.y)*innerHeight/2)
+  if(!cam.transitioning&&(point.z>1||point.z< -1||x< -80||y< -80||x>innerWidth+80||y>innerHeight+80)){
+   // A tall machine or a long hose can still fill the reticle when its
+   // origin is out of frame. Retain the point of use in that case.
+   if(cam.mode!=='suit'||pick()?.id!==p.id){close();return}
+   x=innerWidth/2;y=innerHeight/2
+  }
+  if(cam.transitioning){card.style.visibility='hidden';trace.setAttribute('hidden','');return}
+  card.style.visibility=''
+  const w=card.offsetWidth,h=card.offsetHeight
+  if(!holding&&!card.matches(':hover')){
+   const guards=heads.filter(Boolean).map(a=>a.getBoundingClientRect()).filter(a=>a.width&&a.height)
+   const box=cardPosition(x,y,w,h,innerWidth,innerHeight,guards)
+   card.style.left=box.left+'px';card.style.top=box.top+'px'
+  }
+  const rect=card.getBoundingClientRect()
+  trace.removeAttribute('hidden')
+  const cx=Math.min(rect.right,Math.max(x,rect.left)),cy=Math.min(rect.bottom,Math.max(y,rect.top))
+  for(const [k,val] of Object.entries({x1:x,y1:y,x2:cx,y2:cy}))leader.setAttribute(k,val)
+  dot.setAttribute('cx',x);dot.setAttribute('cy',y)
+ }
+ function use(){
+  if(!enabled()||colony.motorActive||!outside()||modal.open)return false
+  if(selected){
+   const a=orders.firstElementChild
+   if(a)execute(selected,a.dataset.cmd,a.dataset.label)
+   else close()
+   return true
+  }
+  refresh()
+  const s=state()
+  const p=cam.mode==='suit'&&pick()
+  // On the first frame the camera may still be settling into the suit.
+  if(!s.started){
+   command('start');stamp=-Infinity;return true
+  }
+  if(p){
+   const a=p.actions[0]
+   if(!s.o&&!s.kit&&a?.cmd.startsWith('first:'))execute(p.id,a.cmd,a.label)
+   else choose(p.id)
+   return true
+  }
+  if(!s.o&&s.started&&!s.won&&!s.lost&&!s.kit){
+   if(!s.builtP)command(s.builtB?'pipe':'belt')
+   else choose('plant',true)
+   return true
+  }
+  return false
+ }
+ hint.onclick=use
+ world.pointUse=(x,y,type,alt)=>{
+  if(!enabled()||colony.motorActive||!outside()||cam.transitioning)return false
+  if(cam.mode==='suit'&&type==='mouse'&&!alt&&!selected)return false
+  refresh()
+  const p=pick(x,y,type==='touch')
+  if(p)return choose(p.id)
+  if(selected){close();return cam.mode==='suit'}
+  return false
+ }
+ // Point through the exposed part of a dock to change focus in one click.
+ $('stage').addEventListener('pointerdown',()=>{
+  if(modal.open&&!modal.matches(':modal')&&enabled())colony.close()
+ },true)
+ const select=id=>{refresh();return choose(id)}
+ function key(k){
+  if(k==='escape'&&selected){close();return true}
+  if(k==='e')return use()
+  if(selected&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','r','v','0','c','h'].includes(k))close()
+  return false
+ }
+ function update(now){
+  const s=state()
+  if(s!==shift){
+   shift=s;close();alarm.reset();items=[];stamp=-Infinity;incident.hidden=true
+  }
+  const active=enabled(),live=active&&!colony.motorActive&&outside()
+  if(selected&&(!live||inMode!==cam.mode||modal.open))close()
+  if(!active){
+   hint.hidden=incident.hidden=true
+   return null
+  }
+  const fresh=now-stamp>125||lastMode!==cam.mode
+  if(fresh){refresh();lastMode=cam.mode}
+  if(fresh||incidentId===selected){
+   const entry=alarm.poll(items,now,selected)
+   incidentId=entry?.id||''
+   if(entry)put(incident.querySelector('span'),entry.name+' · '+entry.status)
+   incident.hidden=!entry
+  }
+  if(!live){hint.hidden=true;target='';return null}
+  if(selected){
+   const p=byId(selected)
+   if(!p)close()
+   else if(fresh)render(p)
+   else position(p)
+  }
+  const aiming=cam.mode==='suit'&&!selected&&!modal.open&&!cam.transitioning
+  if(aiming&&(now-lastPick>60||fresh)){
+   lastPick=now
+   const p=pick()
+   target=p?.id||''
+   const label=!s.started?'Start harvester':p?.name||(!s.o&&!s.won&&!s.lost&&!s.kit?
+    !s.builtB?'Build conveyor':!s.builtP?'Lay oxygen pipe':'Find O₂ plant':'')
+   hint.hidden=!label
+   if(label)put(hint.querySelector('span'),label)
+  }else if(!aiming){hint.hidden=true;target=''}
+  return {items,selected,target,select}
+ }
+ return {key,update}
+}

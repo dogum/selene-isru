@@ -164,8 +164,10 @@ export function rescue(s){
 }
 export function operate(s,h=()=>0,controls){
  const o=s.o
- if(!o||o.landing>=0&&!o.crew)return
+ if(!o)return
  if(!o.crew){
+  // The plant charges through construction and descent. The crew clock starts at touchdown.
+  s.t+=dt
   s.shade=0;s.deploy=Math.min(1,s.deploy+(s.solar?dt/3.5:0))
   s.gen=15+s.deploy*9+running(o,'solar')*9;s.draw=1.2
   s.battery=Math.min(s.cap,s.battery+(s.gen-s.draw)*dt/60)

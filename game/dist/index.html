@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#07090d"><title>Selene — Boots and Overview</title>
+<meta name="theme-color" content="#07090d"><title>Selene — Surface Operations</title>
 <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="shift.css"><link rel="stylesheet" href="update.css"><link rel="stylesheet" href="inventory.css"><link rel="stylesheet" href="guide.css"><link rel="preload" as="font" href="type.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="welcome.css"><link rel="stylesheet" href="watch.css"><link rel="stylesheet" href="exchange.css"><link rel="stylesheet" href="authority.css">
 <link rel="stylesheet" href="civil.css">
 <link rel="stylesheet" href="motors.css"><link rel="stylesheet" href="supply.css"><link rel="stylesheet" href="region.css">
 <link rel="stylesheet" href="overview-labels.css"><link rel="stylesheet" href="cameras.css">
+<link rel="stylesheet" href="dock.css"><link rel="stylesheet" href="interact.css">
 </head>
 <body data-cam="orbit">
 <canvas id="stage" aria-label="Interactive three dimensional lunar colony"></canvas>
@@ -35,17 +36,10 @@
 </div>
 <div id="weather" hidden><i data-i="sun"></i><span id="forecast"></span><button data-do="night" id="nightButton" title="Night watch (Y)">Night watch</button><button id="supplyButton" title="Resupply (9)" aria-label="Resupply" data-do="arrival"><i data-i="supply"></i><span id="supplyStatus">Resupply</span></button></div>
 <nav id="ops" hidden>
-<button title="Build (B)" data-do="build"><i data-i="build"></i><span>Build</span></button>
-<button id="lineButton" title="Service lines (N)" data-do="lines"><i data-i="lines"></i><span>Lines</span></button>
-<button title="Power & life support (G)" data-do="grid"><i data-i="bolt"></i><span>Grid</span></button>
-<button title="Field map (M)" data-do="map"><i data-i="nav"></i><span>Map</span></button>
- <button id="fleetButton" hidden title="Fleet operations (O)" aria-label="Fleet" data-do="motors"><i data-i="drive"></i><span>Fleet</span></button>
- <button id="motorButton" hidden title="Motor pool (J)" aria-label="Motor pool" data-do="motor"><i data-i="drive"></i><span>Motor pool</span></button>
-<button id="civilButton" hidden title="Earthworks (Z)" aria-label="Earthworks" data-do="civil"><i data-i="grade"></i><span>Earthworks</span></button>
-<button id="tradeButton"  hidden title="Lunar economy (U)" aria-label="Economy" data-do="economy"><i data-i="trade"></i><span>Economy</span></button>
-<button id="dispatchButton" hidden title="Dispatch (T)" aria-label="Dispatch" data-do="desk"><i data-i="dispatch"></i><span>Dispatch</span></button>
-<button id="cutButton"  hidden title="West cut (Q)" aria-label="West cut" data-do="quarry"><i data-i="cut"></i><span>Quarry</span></button>
-<button title="Mission log & saves (L)" data-do="log"><i data-i="log"></i><span>Log</span></button>
+<button data-do="build" aria-label="Build" aria-controls="modal" title="Build"><i data-i="build"></i><span>Build</span></button>
+<button data-do="map" aria-label="Map" aria-controls="modal" title="Map"><i data-i="nav"></i><span>Map</span></button>
+<button data-do="grid" id="colonyButton" aria-label="Colony" aria-controls="modal" title="Colony"><i data-i="home"></i><span>Colony</span></button>
+<button data-do="log" aria-label="Missions" aria-controls="modal" title="Missions"><i data-i="log"></i><span>Missions</span></button>
 </nav>
 <div id="navhud" hidden><canvas id="radar" width="328" height="328"></canvas><span id="roverID"></span><b id="kph"></b><span id="bearing"></span><div class="row"><button id="driveCam" data-do="camera" title="Cycle camera (C)">Chase</button><button id="driveLight" data-do="lights" title="Work lights (F)">Lights</button></div></div>
 <div id="caption" hidden><div class="eyebrow">ARGO 02 &nbsp; / &nbsp; CREW CHANNEL</div><div id="sub"></div><button data-do="skip">Skip landing</button></div>

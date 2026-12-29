@@ -1,10 +1,29 @@
-# Selene • Boots and Overview
+# Selene • Surface Operations
 
-A single-player lunar colony game. Release 2.1.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 2.2.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
-From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css and dist/overview-labels.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css and dist/interact.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Surface Operations · 2.2
+
+**In Boots**, press **E** to start the harvester. Aim at a machine and press **E** to inspect it. The card releases the mouse. Press **E** for the highlighted order, select another action, or expand **Details**. **Esc** closes the card. Hold Alt for the pointer. **V** lifts you to **Overview**, where you can click equipment, a line or its name. Clear ground still sends your astronaut there. On touch, tap the equipment.
+
+**Try it in Open colony.** Press **0** to frame the base. Zoom out and find WT-01 southeast of the habitat. Dispatch it, then open **Colony** and watch the road while Grid updates. **P** pauses the shift even while planning. Watch the status words under equipment names. Select an alert to move the camera to the cause.
+
+- On a water station, choose **Release hose**. Select the station or its hose and reconnect it. A patrol can also reseat a disconnected line.
+- On the Workshop, **Start frame press**. If it needs an ingot, **Supply alloy** starts a real order at West cut. Follow the carrier and watch the frame count rise.
+- If the battery goes flat, select a connected skid or Habitat and use an emergency pack while supplies last. Each pack adds up to 5 kWh. A disconnected battery retains its own charge.
+
+| Dock | Existing shortcuts and sections |
+| --- | --- |
+| Build | Modules (B), Reclaim, Earthworks (Z), Quarry (Q), Workshop |
+| Map | Districts (M), Fleet (O), Motor pool (J), Expedition |
+| Colony | Grid (G), Lines (N), Dispatch (T), Economy (U), Resupply (9), Night watch (Y) |
+| Missions | Log (L), Sorties, Saves, Guide, 3D Inventory (K, full screen) |
+
+The shift runs through all four docks, placement and the gallery. Orders are checked again on confirmation. Controls can change when a job finishes or a cutoff passes. For playability you can issue remote orders from Overview, while local deliveries and hands-on service still check distance. Picking uses simplified volumes and routed line segments. In dense areas zoom in or select the name.
 
 ## Boots and overview · 2.1
 
@@ -21,7 +40,7 @@ Try **Open colony**. Walk a few steps, press **R** to drive and **V** to rise ab
 
 Choose **Open colony** or resume a staffed campaign with a connected survey relay. Use **Map (M)**. The clock keeps running here, including while you change orders. Existing pause and speed settings still apply. No new window, menu destination or shortcut is required.
 
-1. Select **Kepler Flats** on the chart. Choose **Build district** for a surveyed site or **Dispatch surveyor** for a new one. Manual radar still works. UT-01 brings four construction kits. The worker sets up the array, drill, purifier and tank in sequence. Use **Watch** to follow construction or **Drive** to visit. Select a visible field label from the drone to focus it and give a contextual order.
+1. Select **Kepler Flats** on the chart. Choose **Build district** for a surveyed site or **Dispatch surveyor** for a new one. Manual radar still works. UT-01 brings four construction kits. The worker sets up the array, drill, purifier and tank in sequence. Use **Watch** to follow construction or **Drive** to visit. Select a visible field label in Overview to focus it and give a contextual order.
 2. Select **Automate freight** for 80 L WT-01 loads and incoming service kits. Select **Assign service** for automatic filter changes. Both are optional. You can send individual loads, reprioritize a waiting job, recall an empty truck or follow the truck and take the wheel. One UT-01 handles both Tern collection and district kits. The priority control switches between **Earth first** and **Fields first**. Already loaded freight finishes its trip.
 3. Read the beacon, the field marker and the hold beneath each truck. Reconnect the relay in Lines or enable loaders in Fleet as needed. A spent filter needs a kit, a worker and local power. Choose **Send kits** and **Replace filter** or leave both policies on. A full Hab tank blocks another water trip. Feed the crew, supply the plant or start a heating run to make space.
 4. After the first tanker delivery choose **Start run** on the Map. Heat enough sealed 40 L water cassettes for the airlock, crew quarters and storm shelter on three consecutive shadows. Two crew need 80, 120 and 160 L. Four crew need 120, 160 and 200 L. **Bank 200 L** charges ahead, **Heat to target** stops at demand, and **Hold heat** frees grid capacity. Hab feed takes precedence. **Hold feed** leaves the cistern for heating.
@@ -35,7 +54,7 @@ Choose **Open colony** or resume a staffed campaign with a connected survey rela
 
 ## Supply Windows · 1.8
 
-Start **Open colony** or resume after crew arrival. Press **9** or click **Resupply** beside the shadow clock. Leave **Rover** selected and request two alloy ingots. Switch to **UT-01** and request four kits. Select **Track Tern** to watch the 72 kg flight arrive. Tracking accelerates the whole colony until final approach. Planning pauses the clock.
+Start **Open colony** or resume after crew arrival. Press **9** or choose **Colony → Resupply**. Leave **Rover** selected and request two alloy ingots. Switch to **UT-01** and request four kits. Select **Track Tern** to watch the 72 kg flight arrive. Tracking accelerates the whole colony until final approach. Check the cutoff again when confirming an order.
 
 - **When to order.** Read the forecast for the next delivery. It projects running factory work at rated power, robot servicing, recent withdrawals and reserve needs. Check the local alternatives under **Standing orders**. Set a stock floor to request full pods automatically. Incoming and queued units count toward the floor. Switching a rule off leaves existing requests in place.
 - **What fits.** Earth accepts orders through the relay. Acknowledged orders take 14 s to pack. The first cutoff is 38 s after activation, then every 180 s. Select **First** to promote cargo. Late or oversized loads roll to another launch. Up to six requests can queue. Two pods totaling up to 80 kg fit. Deliver a sealed ice pallet to North after activation to supply local cooling. A three-pod launch uses one pallet of cooling capacity and can carry up to 104 kg. Two ingot pods leave room for emergency packs, but a kit pod would exceed that limit.
@@ -45,7 +64,7 @@ Start **Open colony** or resume after crew arrival. Press **9** or click **Resup
 
 ## Fleet Operations · 1.7
 
-Choose **Open colony** or resume after the crew lands. Press **O → Dispatch convoy**. You are following WT-01. Press **C** for the cab and **R** to take the wheel. Drive toward the amber marker on the radar. Brake inside the four guide posts, tap **E** and watch the pump fill the tank. Hand it back with **R** and select **EX-01 → Follow** in Fleet. You can move between machines while the others keep working. Close panels to run the clock.
+Choose **Open colony** or resume after the crew lands. Press **O → Dispatch convoy**. You are following WT-01. Press **C** for the cab and **R** to take the wheel. Drive toward the amber marker on the radar. Brake inside the four guide posts, tap **E** and watch the pump fill the tank. Hand it back with **R** and select **EX-01 → Follow** in Fleet. You can move between machines while the others keep working.
 
 | Input | At the controls |
 | --- | --- |
@@ -82,7 +101,7 @@ The terrain uses a one-metre grid with edits up to 2 m above or below the initia
 
 ## Lunar Economy · 1.1–1.5
 
-**First run.** Choose Open colony or resume any staffed settlement. Press **U** for Economy. Select **Seal one pallet**, let the cold press run for about 67 seconds at full power, then return to Economy. Pick **Foundry → Rover** at the Hab 01 apron. At the depot exchange your ice, drive home and unload. The two incoming ingots can become a frame and a servo. Existing press orders can keep packing. Panels pause the clock. The Log tracks five optional economic milestones alongside the original goals.
+**First run.** Choose Open colony or resume any staffed settlement. Press **U** for Economy. Select **Seal one pallet**, let the cold press run for about 67 seconds at full power, then return to Economy. Pick **Foundry → Rover** at the Hab 01 apron. At the depot exchange your ice, drive home and unload. The two incoming ingots can become a frame and a servo. Existing press orders can keep packing. The Log tracks five optional economic milestones alongside the original goals.
 
 ### North Depot · 1.1
 
@@ -141,13 +160,13 @@ For a quick drive, choose **Open colony → Motor pool → Drive CLV-1**. The ca
 
 - **CLV-1** is an open, four-wheel scout. Drive up to 10 km/h, watch the independent suspension move over rough ground and press **C** twice to read the dashboard from the driver’s seat. **F** toggles the shared pair of forward work lamps.
 - **Lunar Cruiser** has six wheels and a pressurized cabin. Its higher speed is useful on longer trips. Both use the same field routes and 2.7 kg sample limit. The selected vehicle, lamp state and trip distance live in the shift. Loading an older save selects the Cruiser. Driving resumes in Chase view.
-- Open **?** for the Field Guide. Choose a topic in the left column or use the selector on a phone. Use the arrow keys within the topic list. **K** opens 30 inspectable systems during play. Your shift pauses while you read.
+- Open **?** for the Field Guide. Choose a topic in the selector. Use the arrow keys within the topic list. **K** opens 30 inspectable systems during play. Press **P** to pause while you read.
 
 ## Open colony and the new controls
 
 Select **Open colony** alongside Start harvester, on the continue screen or in Help. It comes with a working life-support line, two crew, two bores, 10.2 kg of ice and two landed frames. Those supplies can demonstrate a first launch without a new quarry run. Continue an older shift to use the same features after the crew lands. The five optional milestones in Log (L) are independent of campaign certification.
 
-- Press **T** to open Dispatch. Close a panel to run the clock. Assign an ORBIT worker to unload Argo, recover a cell, perform a survey task, patrol disconnected cables and hoses, or carry ingots. Follow the worker in the field. Jobs reserve their cargo. A recall lets an in-progress delivery finish. Each 2.2 kWh worker has its own 1.6 kW berth with 90% charge efficiency. A shadow or low station reserve may hold charging. The two packs start full.
+- Press **T** to open Dispatch. Assign an ORBIT worker to unload Argo, recover a cell, perform a survey task, patrol disconnected cables and hoses, or carry ingots. Follow the worker in the field. Jobs reserve their cargo. A recall lets an in-progress delivery finish. Each 2.2 kWh worker has its own 1.6 kW berth with 90% charge efficiency. A shadow or low station reserve may hold charging. The two packs start full.
 - Under **Freight**, try Kepler Flats and Beacon Rise for simultaneous trips. The campaign requires one manual load delivered to the apron first. Each departure reserves 2.7 kg in the 16.2 kg starter store. A smaller return load frees space. Excess manual cargo stays in the Cruiser. Choose all hours or daylight departures, the 1.2 kg minimum or a full load. Tap Edit route and select a clear point on the same side of the map. Changes apply at the apron. A relay outage holds vehicles in place.
 - **Settlement** offers two sites for Annex 02. Install for three kits. Enter by walking up the ramp or use Enter in Dispatch. Watch the crew boards change when the second watch arrives. The transfer checks for sunlight, 7 kWh, 2.5 L water, 780 g oxygen, at least 90% integrity and working water and relay connections at both ends. Try adding western solar before running the extra crew, electrolysis and the cold press together.
 - For **Factory**, pick Alloy in Quarry (Q). A 42 second, 14 kW separation step produces two 20 kg ingots and 120 kg of tailings per 160 kg batch. Complete the return leg to unlock repeat. Assign a worker to Haul ingots or park at the mill and carry one to the workshop in the Cruiser. Start the frame press. Each 20 kg frame takes 30 seconds at 8 kW. The original kit printer uses landed hardware and makes a separate resource.
@@ -160,12 +179,12 @@ ORBIT, Annex 02 and Kite are original gameplay designs with assumed performance.
 
 1. Start the harvester, build the conveyor, lay the oxygen pipe and select a power kit. Balanced is forgiving. Sprint is fast and inefficient. Take an optional spare cell to the plant on foot before completing the opening.
 2. The completed opening retains all buffer inventory. Place a battery and water station. Drag the preview on level ground or use Suggest. R rotates the preview. After storing 5.5 kWh, visit the airlock or authorize crew descent remotely.
-3. Watch Argo 02 touch down. The clock for the occupied base starts after landing. Build a survey relay. Open Grid to set load priority. Add solar on western ground or more storage before the long shadows. Two reserve packs offer emergency support. A blackout can send the crew back to Argo until conditions recover.
+3. Watch Argo 02 touch down. The plant keeps running during descent. Crew consumption starts after landing. Build a survey relay. Open Grid to set load priority. Add solar on western ground or more storage before the long shadows. Two reserve packs offer emergency support. A blackout can send the crew back to Argo until conditions recover.
 4. Drive manually or select a course on Map. Within 12 metres of a beacon, align the radar with the tallest echo three times. Drill a surveyed field, collect at least 0.45 kg at the beacon and unload at the south apron.
 5. Automate the route and start the cold press. Survey the other fields while cargo comes in. The map tracks or reassigns the crawler. A new route begins after unloading. Use Grid to manage the workshop. Use Log for three extra walking jobs.
 6. Complete three shadows, at least one uninterrupted. Survey three sites, accept two automated deliveries and seal three 1.2 kg pallets. Restore 75% oxygen, 2 L water and 90% integrity. Transmit the record for permanent occupation. The station stays playable.
 
-The optional Shadow Run remains a separate timed challenge. An efficient scripted shift reaches certification after about 19 minutes of uninterrupted 1× gameplay plus control and decision time. A heavily overloaded test needed about 31 minutes. Dialogs and placement pause operations. Assisted driving, free movement and acceleration change real elapsed time.
+The optional Shadow Run remains a separate timed challenge. An efficient scripted shift reaches certification after about 19 minutes of uninterrupted 1× gameplay plus control and decision time. A heavily overloaded test needed about 31 minutes. Operations continue while you plan and place equipment. Assisted driving, free movement and acceleration change real elapsed time.
 
 ## Construction and repairs
 
@@ -201,7 +220,7 @@ The arm uses inverse kinematics, the wheels sample ground height and the dischar
 
 ## Controls
 
-Move the mouse to look in Boots. Press V for Overview or to get back on foot. Wheel or pinch zooms within the current view. WASD, arrows or touch drive and walk. Space jumps on foot and brakes in either rover. Shift runs. C cycles chase, hood and cabin. F switches work lamps. R enters or exits the active rover when the crew is on the ground. E activates the current action. B builds, N inspects lines, G controls power, M opens the field map, L opens the log. H hides the HUD, P pauses, 0 returns to the base, 1–4 inspect. Help includes graphics presets, a live frame-time display and a separate 36-second flyby test with production paused. The sound button enables synthesized suit, machine, rover and landing effects.
+Move the mouse to look in Boots. Press V for Overview or to get back on foot. Wheel or pinch zooms within the current view. WASD, arrows or touch drive and walk. Space jumps on foot and brakes in either rover. Shift runs. C cycles chase, hood and cabin. F switches work lamps. R enters or exits the active rover when the crew is on the ground. E activates the current action. B builds, N inspects lines, G controls power, M opens the field map, L opens the log. H hides the HUD, P pauses, 0 returns to the base, 1–4 inspect. Help includes graphics presets, a live frame-time display and a separate 36-second flyby test with production continuing unless paused. The sound button enables synthesized suit, machine, rover and landing effects.
 
 ## State and model limits
 

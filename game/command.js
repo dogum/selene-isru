@@ -13,7 +13,7 @@ const pct=v=>Math.floor(v*100)+'%',fixed=v=>v.toFixed(1)
 const sections={crew:'Workers',fleet:'Freight',settle:'Settlement',mill:'Factory',port:'Spaceport'}
 const state=v=>v.hold?'Operator hold':v.wait||(v.leg==='back'?'Returning · '+fixed(v.pending)+' kg':'Outbound')
 export function commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,world,write,api,audio}){
- let s,o
+ let s,o,activeSection='crew'
  const haul=[0,1].map(i=>()=>transit(vehicle(o,i)))
  const pad=()=>port,plant=()=>yard,room=()=>{
   const a=annexSite(o);return {...a,aim:a.y-world.height(a.x,a.z)+1.67}
@@ -87,9 +87,10 @@ export function commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,worl
    '<p>Repeat launches automatically whenever the cargo, fuel and relay are ready. Cancel leaves a flight already in progress alone.</p>'
  }
  function desk(section='crew'){
+  activeSection=section
   const body={crew:workers,fleet:freight,settle:settlement,mill,port:space}[section]()
   show('Surface operations   /   '+o.crew+' aboard','Dispatch',
-    '<div class="dispatchTabs">'+Object.entries(sections).map(([id,t])=>btn('desk.'+id,t,id===section)).join('')+'</div>'+body)
+    '<div class="dispatchTabs">'+Object.entries(sections).map(([id,t])=>btn('desk.'+id,t,id===section)).join('')+'</div>'+body,'desk.'+section)
  }
  function watch(fn,range=7){
   close()
@@ -116,6 +117,10 @@ export function commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,worl
    case 'unit':{
     const dest=arg==='pad'?port:arg==='refinery'?yard:annexSite({west:portID==='west'})
     if(Math.hypot(cam.rover.x-dest.x,cam.rover.z-dest.z)<10){close();api.notify('Move the rover off the foundation');break}
+    if(cam.mode==='suit'||cam.mode==='overview'){
+     const [x,z]=cam.getPosition()
+     if(Math.hypot(x-dest.x,z-dest.z)<(arg==='annex'?6:4)){api.notify('Step clear of the foundation');break}
+    }
     if(buildUnit(o,arg,portID==='west')){
      record(o,{annex:'Annex 02',pad:'Kite pad',refinery:'Electrolysis skid'}[arg],'Construction complete.')
      audio.event('build');world.renderer.shadowMap.needsUpdate=true
@@ -157,5 +162,8 @@ export function commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,worl
   }
   if(o.ingots&&!o.depot?.road&&!o.cargo&&Math.hypot(cam.rover.x+55,cam.rover.z+3)<12)return task('Mill   /   '+o.ingots+' ingots','Collect one 20 kg ingot for the frame press.','ingot','Load ingot','desk','Delegate')
  }
- return {action,prompt,watchingPad:()=>cam.tracking(pad)}
+ return {action,prompt,redraw(section=activeSection){
+  if(section==='worker')workforceDesk.redraw()
+  else desk(section)
+ },watchingPad:()=>cam.tracking(pad)}
 }

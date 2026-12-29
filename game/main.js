@@ -1,3 +1,4 @@
+import {interaction} from './interact.js'
 import {overviewLabels} from './overview-labels.js'
 import {cameraUI} from './camera-ui.js'
 import {stackSite} from './stack.js'
@@ -21,19 +22,19 @@ function setPause(newval){
  $('pause').classList.toggle('active',paused)
  if(paused)notify('Paused',1e6);else $('toast').hidden=true
 }
-let colony,cameras
+let colony,cameras,use
 let monitor=false,monitorTimes=[],updateAt=0
 let check=null,quality="auto",adjusted=false
 function beginBench(){
  monitor=false;monitorTimes=[]
  modal.close()
- check={last:0,start:0,times:[],prev:paused,prevSpeed:speed}
- speed=1;paused=true;cam.tour();setClean(true,true)
+ check={last:0,start:0,times:[]}
+ cam.tour();setClean(true,true)
  $('benchmark').hidden=false;txt('benchmark','Warming up…')
 }
 function endBench(complete){
  let b=check;if(!b)return
- check=null;$('benchmark').hidden=true;paused=b.prev;speed=b.prevSpeed
+ check=null;$('benchmark').hidden=true
  if(!complete)return
  setClean(false)
  let sorted=b.times.sort((x,y)=>x-y)
@@ -43,8 +44,10 @@ function endBench(complete){
  let r=world.renderer
  $('panel').innerHTML=`<div class="eyebrow">Flyby complete</div><h2>${mean.toFixed(1)} fps</h2>
  <p>${description}</p><p>${sorted.length} measured frames at ${r.domElement.width} × ${r.domElement.height} pixels.<br>95% of frame intervals were under ${p95.toFixed(1)} ms.</p>
- <p>Six camera passes, with production paused and the current resolution held constant. The first two seconds are warm-up.</p><div class="row"><button class="primary" id="resume">Return to site</button></div>`
- $('resume').onclick=()=>modal.close();cam.locked=true;modal.showModal()
+ <p>Six camera passes, with the current simulation speed and resolution. The first two seconds are warm-up.</p><div class="row"><button class="primary" id="resume">Return to site</button></div>`
+ $('resume').onclick=()=>modal.close();cam.locked=true
+ modal.className='desk summary'
+ colony.guideDock('Flyby results')
 }
 function sample(now){
  if(!check)return
@@ -69,7 +72,7 @@ function replay(hard){
 }
 function dialog(type){
  const end=type==='end',s=sim
- modal.className=end?'':'field-guide'
+ modal.className=end?'desk summary':'field-guide'
  const data=end?
  `<div class="eyebrow">${s.won?'Habitat online':'Arrival window closed'}</div>
  <h2>${s.won?'Welcome home.':'The crew held in orbit.'}</h2>
@@ -104,16 +107,29 @@ function dialog(type){
    }
   }
  }
+ // Keep the factory running even while a restart decision is pending.
+ const confirmed=(id,label)=>{
+  const b=$(id)
+  if(b.dataset.confirmed)return true
+  b.dataset.confirmed='yes'
+  b.textContent=label
+  return false
+ }
  $('restart').onclick=()=>{
   if(colony.atTitle)return colony.action('new')
   if(s.sandbox)return colony.action('newFree')
-  if(!s.started||confirm('Restart this shift? The current autosave will be replaced.'))replay(s.hard)
+  if(!s.started||confirmed('restart','Confirm restart · Replace autosave'))replay(s.hard)
  }
  $('hard').onclick=()=>{
-  if((!colony.atTitle&&!s.started)||confirm('Switch scenarios? Starting the new scenario will replace the campaign autosave.'))replay(!s.hard)
+  if((!colony.atTitle&&!s.started)||confirmed('hard','Switch · Replace campaign autosave'))replay(!s.hard)
  }
  $('resume').onclick=()=>modal.close()
- cam.locked=true;modal.showModal()
+ cam.locked=true
+ if(!colony.atTitle)colony.guideDock(end?'Shift results':'Field guide')
+ else{
+  if(modal.open&&!modal.matches(':modal'))modal.close()
+  if(!modal.open)modal.showModal()
+ }
 }
 modal.onclose=()=>{cam.locked=modal.open||colony.locked}
 function command(key){
@@ -121,7 +137,6 @@ function command(key){
  if(key==='replay')return replay(sim.hard)
  if(!act(sim,key))return
  colony.write()
- if(paused)setPause(false)
  audio.event(key==='start'?'start':['solar','cell','pipe','belt'].includes(key)?'build':'select')
  if(key==='start'){notify('Excavator online')}
  if(key==='belt')notify('Ice transfer linked')
@@ -224,7 +239,7 @@ function refresh(){
  }
  const line=s.shade?(s.throttle<.98?'Battery empty. The line will recover in sunlight.':'In shadow. Eco keeps the battery alive longer.'):s.throttle<.98?'Power limited. Try Eco to recharge.':s.t<start?'Save charge for the shadow or sprint ahead.':'The sun is back. Sprint to finish sooner.'
  txt('desc',[
- s.hard?'Extract water ice from the crater floor.':'Start with ice mining or take command of a working base.',
+ s.hard?'Press E to start mining water ice.':'Press E to start the harvester or open a working colony.',
  s.bin===5?'The hopper is full. Give the ice somewhere to go.':'Send ice to the oxygen plant automatically.',
  'Connect the plant to the crew habitat.',
  'More power in sunlight or extra charge for the dark?',
@@ -247,9 +262,14 @@ function bind(){
  $('jump').onclick=()=>cam.jump()
  $('clean').onclick=()=>setClean(true);$('show').onclick=()=>setClean(false)
  window.addEventListener('keydown',e=>{
-  if(e.repeat||modal.open||e.ctrlKey||e.metaKey)return
+  if(e.repeat||e.ctrlKey||e.metaKey||e.target?.matches?.('input,textarea,select,[contenteditable]'))return
+  if(e.key.toLowerCase()==='p'&&!colony.atTitle){setPause(!paused);return}
+  if(modal.open){
+   if(modal.matches(':modal')||!sim.o||!['b','m','g','l','t','o','n','q','z','j','u','y','k','9'].includes(e.key.toLowerCase()))return
+  }
   let k=e.key.toLowerCase()
   if(!check&&k==='i'){monitor=!monitor;monitorTimes=[];updateAt=0;$('benchmark').hidden=!monitor;return}
+  if(!check&&use.key(k))return
   if(!check&&colony.keydown(k))return
   if(k==='v'&&!check){
    if(cam.mode==='fly')cam.ascend()
@@ -258,26 +278,26 @@ function bind(){
   if(k==='h')setClean(!document.body.classList.contains('clean'))
   if(check&&!['h','escape'].includes(k))return
   if(!sim.o&&k==='e'&&!document.body.classList.contains('clean'))eva(true)
-  if(k==='p'&&!check)setPause(!paused)
   if(k==='escape')setClean(false)
  })
- window.addEventListener('visibilitychange',()=>{if(document.hidden&&check)setClean(false);if(document.hidden&&sim.started&&(!sim.won||sim.o)&&!sim.lost&&!colony.film())setPause(true)})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&check)setClean(false)})
 }
 async function start(){
  world=await setup($('stage'));cam=controls(world,$,audio,notify)
  const labels=overviewLabels(world,$)
  colony=shift(world,cam,audio,{
   state:()=>sim,replace:data=>{sim=data;wonAt=null;shown=false;lag=0;lastKey='';time=sim.t;speed=1;txt('speed','1×');setPause(false)},
-  play:()=>{if(paused)setPause(false)},speed:n=>{speed=n;txt('speed',n+'×')},
+  play:()=>{if(paused)notify('Paused · P to resume')},speed:n=>{speed=n;txt('speed',n+'×')},
   notify,help:()=>dialog('guide'),restart:()=>replay(false)
  })
+ use=interaction({world,cam,colony,audio,modal,notify,command,state:()=>sim})
  bind();colony.launch()
  let last=performance.now(),lastUi=-1,age=0,slow=0,lastRender=-1,lastPose=""
  function frame(now){
   sample(now)
   const rawElapsed=Math.max(0,(now-last)*.001)
   let elapsed=Math.min(.75,rawElapsed);last=now;age++
-  if(monitor&&!modal.open&&!paused&&sim.started&&elapsed>0){
+  if(monitor&&!paused&&sim.started&&elapsed>0){
    monitorTimes.push(rawElapsed*1000);if(monitorTimes.length>240)monitorTimes.shift()
    if(now>updateAt){
     const a=monitorTimes.slice().sort((x,y)=>x-y)
@@ -289,18 +309,16 @@ async function start(){
   }
   let dt=Math.min(.36,elapsed)
   const presenting=modal.open&&['welcome','dedication'].includes(modal.className)
-  const updateView=!presenting&&!colony.film()&&(!modal.open||age===1)
+  const updateView=!presenting&&!colony.film()
   // On a slow frame at 4× the grader can move several metres. Follow its
   // final pose for this frame, while keeping driver inputs before physics.
   const followAfterStep=updateView&&colony.followingGrader
   if(presenting)colony.pose(now/1000)
   else if(updateView&&!followAfterStep)cam.update(check||paused&&cam.mode==='drive'?0:dt,check?(now-check.start)/1000:null,paused)
-  const planningLive=modal.open&&modal.classList.contains('field-live')
-  const freeze=paused||modal.open&&!planningLive||document.hidden
-  // The live Map locks manual input. An assisted course still advances
-  // at the same real-time driving rate with its camera out of view.
-  if(planningLive&&!freeze&&cam.mode==='drive'&&cam.rover.autopilot)cam.remoteRover(dt)
-  if(!freeze&&!colony.placing){
+  // The simulation owns its clock. Menus consume input, never ticks.
+  // No active shift exists on the title, and hidden tabs cannot paint.
+  const freeze=paused||colony.atTitle||document.hidden
+  if(!freeze){
    let s=sim
    time+=elapsed*(s.won&&!s.o||s.lost?1:speed)
    lag+=elapsed*speed
@@ -313,11 +331,11 @@ async function start(){
     wonAt=time;audio.event(s.won?'win':'warn');notify(s.won?'Habitat online':'Window closed')
     if(cam.mode==='orbit'&&s.won)cam.focus(2)
    }
-   if(wonAt!==null&&time-wonAt>4.0&&!shown){shown=true;setClean(false);dialog('end')}
+   if(wonAt!==null&&time-wonAt>4.0&&!shown&&!modal.open){shown=true;setClean(false);dialog('end')}
   }
-  if(followAfterStep)cam.update(dt)
+  if(followAfterStep)cam.update(dt,null,paused)
   colony.update(elapsed,now/1000,freeze)
-  if(!modal.open||planningLive)colony.sync(now/1000)
+  if(!colony.atTitle)colony.sync(now/1000)
   if(now>notice)$('toast').hidden=true
   let p=world.camera.position
   let waterPump=0
@@ -332,12 +350,22 @@ async function start(){
   const relayHum=Math.min(1,((sim.o?.authority?.homeKW||0)+(sim.o?.authority?.yardKW||0))/12)*local(93,65)
   const gr=sim.o?.civil?.pose
   const grader=gr&&gr.action!=='idle'?local(gr.x,gr.z)*(gr.action==='drive'?.35:1):0
-  audio.update({...sim,grader,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:colony.motorSpeed,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:paused||colony.placing||modal.open&&!colony.scanning,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
-  if(!modal.open){
-   if(now-lastUi>90){refresh();lastUi=now}else if(cam.mode==='orbit')positionTags()
+  audio.update({...sim,grader,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:colony.motorSpeed,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:freeze,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
+  if(!colony.atTitle){
+   if(now-lastUi>90){
+    refresh();lastUi=now
+    if(modal.open&&modal.classList.contains('field-guide')){
+     const values=['O₂ '+Math.min(100,Math.round(sim.oxygen/sim.target*100))+'%',
+      'Battery '+Math.min(100,Math.round(sim.battery/sim.cap*100))+'%',(sim.o?.crew||0)+' crew']
+     $('panel').querySelectorAll('.fg-stats span').forEach((el,i)=>{
+      if(el.lastChild?.nodeType===3&&el.lastChild.data!==values[i])el.lastChild.data=values[i]
+     })
+    }
+   }else if(cam.mode==='orbit')positionTags()
   }
-  labels(sim,cam)
-  if(age>4&&quality==="auto"&&adjusted!==true&&sim.started&&!check&&!modal.open&&!paused){
+  const field=use.update(now)
+  labels(sim,cam,field)
+  if(age>4&&quality==="auto"&&adjusted!==true&&sim.started&&!check&&!paused){
    slow=elapsed>.06?slow+1:Math.max(0,slow-1)
    if(slow>7){
     const light=elapsed>.2||adjusted==='scaled'
@@ -348,7 +376,7 @@ async function start(){
   let c=world.camera,pose=[c.position.x,c.position.y,c.position.z,c.quaternion.x,c.quaternion.y,c.quaternion.z,c.fov,c.aspect].join()
   let quiet=cam.mode!=='fly'&&!colony.placing&&(!sim.started||paused||sim.lost||!sim.o&&sim.hatchAge>4)
   const presentationDue=presenting&&now-lastRender>=1000/24&&(pose!==lastPose||now-lastRender>1500)
-  const gameDue=!modal.open&&(!quiet||pose!==lastPose||now-lastRender>(paused?1500:135))
+  const gameDue=!presenting&&(!quiet||pose!==lastPose||now-lastRender>(paused?1500:135))
   if(age===1||!document.hidden&&(presentationDue||gameDue)){
     colony.paint(time);world.draw(time,sim,now/1000);lastRender=now;lastPose=pose
   }

@@ -48,7 +48,7 @@ Follow [the design rules](DESIGN.md). Work in this order. Each step changes what
 | Order | Work | What the player can do |
 | --- | --- | --- |
 | 1 | Boots and overview · 2.1 | Move from helmet to shoulder to wide on foot. Rise to a north-up view, send your astronaut across the base and return mid-stride. |
-| 2 | Run the base from the world | Point at a machine, see why it stopped, fix it by hand and delegate the job. Inspect it while the rest of the factory runs. |
+| 2 | Run the base from the world · 2.2 | Point at a machine, see why it stopped, fix it by hand and delegate the job. Inspect it while the rest of the factory runs. |
 | 3 | The campaign | Know the orbital goal in minute one. Follow one visible next job, learn each tool when needed and keep playing after the first flight. |
 | 4 | Build anything anywhere | Place two of the same machine from the ground or overhead, move one and reload. Each keeps its own stock and connections. Explain any rejected footprint. |
 | 5 | Belts, pipes and power | Lay a route between chosen ports. Walk beside a load, spot a blockage and see flow resume after a repair. |
@@ -95,7 +95,16 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 2.1 Boots and overview
+## Current release • 2.2 Surface Operations
+
+**Phase III · 2 of 10.** Start First Light with **E**. In Boots, aim and press **E**. In Overview click equipment or its name, or click clear ground to walk. Read the cause, use the highlighted order and expand **Details** for numbers. Select an alert to visit a fault. Try Dispatch on WT-01 and open Colony while it drives.
+
+- **World controls.** stations.js reads the same production, crew, logistics, district and circuit state as the simulation. surface.js handles picking, sight lines and alerts. interact.js presents the card. Starter trunks have fixed connections. Installed lines have their own selectable routes and sockets. Status words and symbols survive loss of color. The shader now measures true camera distance for soil detail.
+- **Time.** Build, Map, Colony and Missions share one live dock. Inventory keeps its gallery. The shift advances while placing, reading and watching the descent. Only explicit Pause holds an active foreground shift. Background tabs have no offline catch-up. Live orders recheck resources, job ownership, occupancy, connection state and resupply timing at confirmation. See README for the old shortcuts.
+- **Checks.** Run npm run build and npm test. The 59 suites include station orders, label gestures, routed line hits, live order validation, docks, placement, protected saves and landing continuity. Browser checks included a fresh campaign through installing storage, an older Open colony, WT-01 driving beside Grid, reconnecting a hose, ORBIT delivering an ingot for a frame and using a reserve pack during a blackout.
+- **Limits.** The picker uses volumes and line segments. Packed sites can hide a label until you zoom. Shared jobs, hand routing and planning still use their specialist controls within the docks. Physical touch and hardware GPU performance need a device pass. **Next** is the campaign. Reconcile the regional delivery objective before building the opening around orbit.
+
+## Previous release • 2.1 Boots and overview
 
 **Phase III · 1 of 10.** Start First Light on foot. Look with the mouse and scroll between helmet and wide shoulder views. In Open colony drive with **R**, press **V** for Overview, scroll into a distant worksite and click clear ground. Press **V** to return to your moving astronaut. The camera icon holds the free drone and Flyby.
 
@@ -246,14 +255,14 @@ Documentation only. The build matched the shipped bundle and all 51 game suites 
 
 - **Resolved in 2.1, covered by continuity.test.mjs.** Start a new campaign in the same tab after playing a colony with a second crawler. At Prepare for landing the view froze on a missing route in `fleet.js`. Reloading and resuming worked.
 - **Campaign.** At Kepler, use Map to dispatch a surveyor, build the district and automate freight. The log credited an 80 L delivery while the objective still asked for a separate bore.
-- **Open colony.** Try giving the visible robot a job. It took Dispatch → Workers → Assign. During Unload Argo, Build stopped the clock and Map kept it running.
+- **Resolved in 2.2.** Robots now take orders on their cards. Build and Map both keep the colony running.
 
 ### What blocks placing any number of buildings anywhere
 
 1. **Identity.** industry.js buildUnit tests o[id] and sets it to true. works.js owns one o.line. motor-line.js keys vehicles by type. A second refinery, second factory or second tanker needs its own ID, inventory, work queue and ports. Save and migrate references by instance before exposing duplicate placement.
 2. **Geometry.** occupation.js placeCheck uses camp reach, named apron exclusions and one well per surveyed beacon. works.js, circuits.js, vehicle destinations and scenery assume particular coordinates. Derive footprint, service approach, connector transforms, rendered model, picking, collisions and route targets from one placed instance. Keep real slope and clearance checks.
 3. **Topology and saves.** saves.js expects exactly three survey sites. districts.js seeds a four-skid layout, region.js expects one hub and field-indexed lanes, and the older controllers assume singleton destinations. Move orders toward source and destination port IDs. Preserve old site IDs on import and test two copies of a building through placement, delivery, removal and reload.
-4. **Interaction.** Keep the existing Map, Log and fleet views. Make additional work selectable in the world and migrate the older paused panels incrementally. A live command must recheck its target before committing stock.
+4. **Interaction.** Extend the world card and live order checks to use persistent instance IDs when the player can place repeated modules. A live command must recheck its target before committing stock.
 
 ## Continuity
 

@@ -94,7 +94,9 @@ close(q.u,.5);close(q.kWh,.4)
 work(o,1/60,()=>assert.fail(),false,()=>{})
 assert.equal(q.kw,0);close(q.u,.5)
 const html=readFileSync('dist/index.html','utf8')
-assert.ok(html.includes('id="cutButton"')&&!html.includes('localStorage.setItem'))
+import {dockTabs} from './dock.js'
+assert.equal(dockTabs('build',true).find(t=>t.id==='quarry').label,'Quarry')
+assert(!html.includes('localStorage.setItem'))
 for(const dest of ridge){
  const r=chassis(h)
  r.s.autopilot={x:dest.x,z:dest.z,stand:2}
