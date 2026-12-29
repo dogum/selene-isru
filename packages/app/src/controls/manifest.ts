@@ -257,6 +257,7 @@ export type RailVisibilityParams = Pick<
   | "polarLayout"
   | "minePower"
   | "craterSupply"
+  | "storageType"
   | "deliveryLander"
   | "soilType"
 >;
@@ -316,6 +317,17 @@ export function readsPolarLayout(key: keyof SimParams, params: Pick<SimParams, "
   if (params.site !== "polar") return true;
   if (key === "zCraterDrop" && plantOnRidge(params)) return false;
   return craterBeamed(params) || (key !== "zCraterDrop" && !BEAM_INPUTS.has(key));
+}
+
+/** Night store inputs each kind reads; the other kind hides them. */
+const STORAGE_INPUTS: Record<SimParams["storageType"], ReadonlyArray<keyof SimParams>> = {
+  fuelCell: ["etaRoundTrip", "SEreactants", "kFuelCellKgPerKw"],
+  battery: ["etaBattery", "SEbattery"]
+};
+
+/** Whether a night store input belongs to the kind this case uses. */
+export function readsStorageType(key: keyof SimParams, params: Pick<SimParams, "storageType">): boolean {
+  return !STORAGE_INPUTS[params.storageType === "battery" ? "fuelCell" : "battery"].includes(key);
 }
 
 /** Inputs of the cable down to a plant on the crater floor. */
@@ -435,7 +447,7 @@ export function railParamsForGroup(
   }
   if (group.id === "power") {
     const converter = all.filter(
-      (def) => readsFissionConverter(def.key, params) && readsFissionSiting(def.key, params) && readsCableForm(def.key, params) && readsPolarLayout(def.key, params) &&
+      (def) => readsFissionConverter(def.key, params) && readsFissionSiting(def.key, params) && readsCableForm(def.key, params) && readsPolarLayout(def.key, params) && readsStorageType(def.key, params) &&
         // How far the landings are matters only while landings throw dust.
         (def.key !== "dArrayLandingKm" || (params.nDustLandingsPerYear > 0 && params.nLandingPads < 1))
     );
@@ -501,7 +513,7 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
   "extraction-sub": ["polarProduct"],
   layout: ["polarLayout", "minePower", "craterSupply"],
   cryo: ["storageStream", "cryoControlMode"],
-  power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings"],
+  power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings", "storageType"],
   sabatier: ["enableSabatier"],
   campaign: ["deploymentManifest", "deliveryLander"],
   "site-prep": ["sitePrepTiming", "padMethod"],
@@ -517,7 +529,7 @@ export function railModeParamsForGroup(
   params: Pick<SimParams, "site" | "enableSabatier" | "polarProduct" | "equatorialProcess" | "polarLayout">
 ): Array<keyof SimParams> {
   // The illumination profile belongs to polar light; the converter and siting to every site.
-  if (group.id === "power" && !hasPolarLight(params.site)) return ["fissionConverter", "fissionSiting", "cableForm", "powerStrings"];
+  if (group.id === "power" && !hasPolarLight(params.site)) return ["fissionConverter", "fissionSiting", "cableForm", "powerStrings", "storageType"];
   // Each site has its own list of places; the crater is one place.
   if (group.id === "mission") return params.site === "ridge" ? ["ridgeLocation"] : params.site === "equatorial" ? ["mareLocation"] : [];
   // The feed choice belongs to the ilmenite plant.

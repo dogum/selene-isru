@@ -269,11 +269,9 @@ export function PowerTrade(): React.JSX.Element {
               : `for ${formatQtyText(result.ridgePlant.linkSentW, "W")} sent${params.minePower === "beam" ? ` on ${result.ridgePlant.linkBeams.toLocaleString("en-US")} laser beams` : " by cable"}`} · {formatQtyText(result.ridgePlant.linkMassKg, "kg")}</b>
           </div>
         )}
-        {result.site !== "equatorial" && (
-          <div>
-            SOLAR SIZING <b className="num">{result.power.solarArrayRatio.toFixed(1)}× the load in arrays · {formatQtyText(result.power.solarStorageHours, "h")} stored</b>
-          </div>
-        )}
+        <div>
+          SOLAR SIZING <b className="num">{result.power.solarArrayRatio.toFixed(1)}× the load in arrays · {formatQtyText(result.power.solarStorageHours, "h")} stored in {formatQtyText(result.power.solarStorageKg, "kg")} of {params.storageType === "battery" ? "batteries" : "fuel cells and tanks"}</b>
+        </div>
         {craterCabled(params) && (
           <>
             <div>

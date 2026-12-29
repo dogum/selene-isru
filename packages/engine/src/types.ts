@@ -11,6 +11,8 @@ export type PolarLayout = "crater" | "ridge";
 export type MinePower = "beam" | "cable" | "reactor";
 /** how solar power reaches a plant on the crater floor */
 export type CraterSupply = "beam" | "cable";
+/** what carries a solar plant through the dark */
+export type StorageType = "fuelCell" | "battery";
 export type RefuelDemand = "none" | "lander";
 export type EquatorialProcess = "mre" | "ilmenite";
 export type IlmeniteFeed = "soil" | "basalt";
@@ -486,8 +488,14 @@ export interface SimParams {
   Fdegrade: number;
   DoD: number;
   etaDischarge: number;
+  storageType: StorageType;
   /** [Wh/kg] */
-  SEstorage: number;
+  SEreactants: number;
+  /** [kg/kW] */
+  kFuelCellKgPerKw: number;
+  /** [Wh/kg] */
+  SEbattery: number;
+  etaBattery: number;
   /** [kg/kW] */
   Rarray: number;
   /** [K] */
@@ -1164,6 +1172,8 @@ export interface SimResult {
     solarArrayRatio: number;
     /** hours of the load the storage carries [h] */
     solarStorageHours: number;
+    /** fuel cells with their tanks, or batteries [kg] */
+    solarStorageKg: number;
     /** [h] */
     siteDayHours: number;
     /** [h] */

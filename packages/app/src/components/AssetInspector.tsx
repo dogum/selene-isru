@@ -311,7 +311,7 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
     controlLabels: {
       thetaSun: "Solar incidence",
       etaCell: "Cell efficiency",
-      SEstorage: "Storage specific energy",
+      SEreactants: "Fuel cell tank specific energy",
       kReactorKgPerKwt: "Reactor mass per kWt",
       kRadiatorPanelKgPerM2: "Radiator panel mass per m²"
     },

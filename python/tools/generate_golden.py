@@ -76,6 +76,7 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["polarProduct"] = "propellant" if i % 4 == 1 else "water"
         params["polarLayout"] = "ridge" if i % 6 in (1, 5) else "crater"
         params["craterSupply"] = "beam" if i % 4 == 0 else "cable"
+        params["storageType"] = "battery" if i % 5 == 3 else "fuelCell"
         params["minePower"] = ("cable", "beam", "reactor")[(i // 6) % 3]
         params["refuelDemand"] = "lander" if i % 5 < 2 else "none"
         params["equatorialProcess"] = "ilmenite" if i % 4 == 2 else "mre"
@@ -126,6 +127,8 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     beams = {"site": "polar", "craterSupply": "beam"}
     scenarios.append(("polar-crater-beams", beams))
     scenarios.append(("polar-beams-imported-profile", {**beams, "polarProfileMode": "profile", "polarProfileData": imported_profile}))
+    scenarios.append(("equatorial-batteries", {"storageType": "battery"}))
+    scenarios.append(("ridge-batteries", {"site": "ridge", "storageType": "battery"}))
     scenarios.append(("polar-crater-cable-dc", {"site": "polar", "cableForm": "dc", "dCraterCableKm": 4, "fCraterCableLoss": 0.02}))
     scenarios.append(("ridge-imported-profile", {"site": "ridge", "polarProfileMode": "profile", "polarProfileData": imported_profile}))
     scenarios.append(("ridge-no-outpost-clps", {"site": "ridge", "outpostLoadKw": 0, "targetKgPerDay": 10, "landerPayloadKg": 2000}))
@@ -414,6 +417,12 @@ def main() -> None:
                 "params": {"site": "ridge", "targetKgPerDay": 100},
                 "opts": {"cycles": 1, "samplesPerCycle": 8},
                 "result": simulate_timeseries({"site": "ridge", "targetKgPerDay": 100}, {"cycles": 1, "samplesPerCycle": 8}),
+            },
+            {
+                "name": "ridge-measured-batteries",
+                "params": {"site": "ridge", "targetKgPerDay": 100, "storageType": "battery"},
+                "opts": {"cycles": 1, "samplesPerCycle": 8},
+                "result": simulate_timeseries({"site": "ridge", "targetKgPerDay": 100, "storageType": "battery"}, {"cycles": 1, "samplesPerCycle": 8}),
             },
         ],
         "uncertainty": [

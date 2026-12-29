@@ -72,11 +72,15 @@ import { DEFAULTS } from "@selene-isru/engine";
  * v0.52 brings a crater plant's solar power down a cable by default. A polar
  * case that sets any input of the laser beams and names no supply was saved on
  * beams, so it becomes "beam".
+ *
+ * v0.53 splits the fuel cell store into machinery per kW and tanks per kWh, so
+ * `SEstorage` (both at once, per kWh) has no equivalent. It is dropped and the
+ * case takes the defaults, fitted to NASA's designs.
  */
 const RENAMED: Readonly<Record<string, string>> = {
   eIlmMining: "eMining"
 };
-const RETIRED: readonly string[] = ["kExcFleet", "fIlmConversion", "kIlmReactorMass", "kMiningMass", "kIlmMiningMass", "alphaSpecific", "etaMech", "rpBrayton", "fParasitic", "dTGasCoolerK", "kRadiatorKgPerM2", "cpRegMelt", "cpRegCold", "overburdenRatio"];
+const RETIRED: readonly string[] = ["kExcFleet", "fIlmConversion", "kIlmReactorMass", "kMiningMass", "kIlmMiningMass", "alphaSpecific", "etaMech", "rpBrayton", "fParasitic", "dTGasCoolerK", "kRadiatorKgPerM2", "cpRegMelt", "cpRegCold", "overburdenRatio", "SEstorage"];
 
 /** The soil inputs' defaults before v0.46, and the efficiency that went with them. */
 const OLD_SOIL: Readonly<Record<string, number>> = {

@@ -49,6 +49,7 @@ const LABELS: Record<string, string> = {
   "power.solarArrayM2": "solar array area",
   "power.solarArrayRatio": "solar array size over the load",
   "power.solarStorageHours": "hours of storage",
+  "power.solarStorageKg": "night store mass",
   "power.arrayDustMgCm2": "dust on the arrays",
   "power.arrayDustTransmittance": "light through array dust",
   "power.solarMassKg": "solar option mass",

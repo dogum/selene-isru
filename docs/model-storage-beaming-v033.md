@@ -84,6 +84,8 @@ New result fields: `beamHardwareKg` (part of `solarMassKg`), `beamReceiverM2`,
 - **Compared** (benchmark `smith-2022-regenerative-fuel-cell`): storage nets 456
   Wh/kg after depth of discharge and discharge loss. NASA's pole figure is
   490–525, so `SEstorage` stays at 600 and errs heavy.
+  *Superseded in [v0.53](model-batteries-v053.md): stacks and tanks are charged
+  separately, on NASA's own designs, and batteries are a choice.*
 
 ## In the app
 

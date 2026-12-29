@@ -85,6 +85,8 @@ NASA CR-2020-220368 sizes power for the same camp at 30° north:
 units, three for the camp; the model sizes one larger reactor. Its solar option
 is heavier because its fuel cells store 600 Wh/kg against the study's 831. Both
 differences favour fission, so treat a close call as leaning solar.
+*[v0.53](model-batteries-v053.md) puts the fuel cells at NASA's later designs, and the
+solar camp falls to 1.59 times the study's mass.*
 
 ## What stays out
 

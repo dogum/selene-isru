@@ -16,7 +16,7 @@ from .modules.ilmenite import reduces_ilmenite, simulate_ilmenite
 from .modules.light import HOURS_IN_LUNAR_DAY, RIDGE_SPANS, mean_light, profile_spans, ridge_sun_from_earth_deg, walk_store
 from .modules.logistics import simulate_logistics
 from .modules.materials import material_ledger
-from .modules.power import simulate_power
+from .modules.power import night_store, simulate_power
 from .modules.refuel import simulate_refuel, sortie_propellant_kg
 from .modules.sabatier import simulate_sabatier, simulate_water_electrolysis
 from .modules.landing_pads import landing_pad_design, landing_pad_warnings
@@ -385,6 +385,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "solarDeliveredCapacityW": power["solarDeliveredCapacityW"],
             "solarArrayRatio": power["solarArrayRatio"],
             "solarStorageHours": power["solarStorageHours"],
+            "solarStorageKg": power["solarStorageKg"],
             "siteDayHours": power["siteDayHours"],
             "siteNightHours": power["siteNightHours"],
             "siteProfile": power["siteProfile"],
@@ -600,6 +601,7 @@ def simulate_timeseries(
     load_nominal_w = result["energy"]["gridPowerW"]
     p_array_w = result["power"]["solarDeliveredCapacityW"]
     reserve_soc = 1 - params["DoD"]
+    round_trip = night_store(params)[0]
     net_production_nominal_kg_per_day = max(
         0,
         result["production"]["targetKgPerDay"] - result["cryo"]["boiloffKgPerDay"],
@@ -612,7 +614,7 @@ def simulate_timeseries(
     # A real record may still be refilling its store when the sampled stretch opens.
     battery_soc = 1.0
     if result["power"]["architecture"] == "solar" and profile["mode"] != "scalar":
-        shortfall = walk_store(spans, result["power"]["solarArrayRatio"], params["etaRoundTrip"], month_start)[3]
+        shortfall = walk_store(spans, result["power"]["solarArrayRatio"], round_trip, month_start)[3]
         battery_soc = max(reserve_soc, 1 - load_nominal_w * shortfall / params["etaDischarge"] / storage_capacity_wh)
     requested_wh = load_nominal_w * steps * dt_hours
 
@@ -636,7 +638,7 @@ def simulate_timeseries(
             if step < steps:
                 net_w = solar_output_w - load_nominal_w
                 if net_w >= 0:
-                    battery_soc = min(1, battery_soc + net_w * dt_hours * params["etaRoundTrip"] / storage_capacity_wh)
+                    battery_soc = min(1, battery_soc + net_w * dt_hours * round_trip / storage_capacity_wh)
                 else:
                     available_wh = max(0, battery_soc - reserve_soc) * storage_capacity_wh
                     required_wh = -net_w * dt_hours / params["etaDischarge"]

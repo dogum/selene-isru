@@ -843,23 +843,48 @@
     },
     {
       "id": "smith-2022-regenerative-fuel-cell",
-      "kind": "comparison",
-      "quantity": "Round-trip efficiency and net specific energy of lunar regenerative fuel cells at 10-50 kW",
+      "kind": "calibration",
+      "quantity": "Round-trip efficiency and delivered specific energy of lunar regenerative fuel cells, split into machinery per kW and tanks per kWh",
       "inputs": {
         "poleRoundTrip10kW": 0.348,
         "poleRoundTrip50kW": 0.366,
         "equatorRoundTrip500psi": 0.413,
         "equatorRoundTrip1500psi": 0.381,
         "goalRoundTrip": 0.55,
-        "poleNetWhPerKgLow": 490,
-        "equatorCylindricalNetWhPerKg": 400
+        "poleHours": 100,
+        "equatorHours": 354,
+        "poleWhPerKg10kW": 488,
+        "poleWhPerKg50kW": 505,
+        "equatorWhPerKg10kW": 533,
+        "equatorWhPerKg50kW": 562,
+        "poleWhPerKg1kW": 383,
+        "equatorWhPerKg1kW": 455
       },
-      "expected": "round trip within 0.348-0.413; net specific energy at or below NASA's pole figures",
-      "unit": "1",
+      "expected": "round trip within 0.348-0.413; delivered Wh/kg at 10-50 kW within 5%; lighter than NASA's 1 kW designs",
+      "relativeTolerance": 0.05,
+      "unit": "Wh/kg",
       "source": "Smith et al. 2022, Lunar South Pole Regenerative Fuel Cell System Efficiency Analysis (NTRS 20220010931), and Lunar Equator Regenerative Fuel Cell System Efficiency Analysis (NASA/TM-20210014627)",
       "sourceUrl": "https://ntrs.nasa.gov/citations/20220010931",
-      "sourceLocator": "Pole Figs. 4 and 5; equator Fig. 24 and its efficiency table; specific energies read from the figures",
-      "modelSimplification": "One efficiency for both sites and every scale. NASA's analytical system models, not test data; below about 5 kW its fuel cells do worse than this default."
+      "sourceLocator": "Pole Table I and Figs. 4 and 5; equator Figs. 5 and 6; the 1,500 psi points, read from the figures. The pole's 100 h is its 1 kW system's 260 kg times its specific energy; the equator's is this model's night, against about 350 h in the text",
+      "modelSimplification": "Two straight lines through a dark of 100 h and one of 354 h at 10-50 kW. NASA's analytical system models, not test data, with no redundancy; a 1 kW cell carries about twice the machinery per kW."
+    },
+    {
+      "id": "jakupca-2024-battery-crossover",
+      "kind": "comparison",
+      "quantity": "Discharge time past which a regenerative fuel cell store weighs less than batteries",
+      "inputs": {
+        "batteryWhPerKg": 160,
+        "smallPowerKw": 1
+      },
+      "expected": {
+        "lowHours": 10,
+        "highHours": 18
+      },
+      "unit": "h",
+      "source": "Jakupca 2024, Fuel Cell Technologies for Energy Storage, NASA Glenn Research Center, AIAA ASCEND (NTRS 20240009304)",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20240009304",
+      "sourceLocator": "Slide 3, Power and Energy Storage Options",
+      "modelSimplification": "NASA calls the range energy dependent and gives no size. The machinery fitted at 1 kW lands inside it on the packaged battery's full 160 Wh/kg; the default machinery, fitted at 10-50 kW, puts the change near 4.5 h."
     },
     {
       "id": "colozza-2020-base-camp",

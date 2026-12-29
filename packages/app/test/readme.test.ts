@@ -19,6 +19,7 @@ describe("README", () => {
       `draws ${kw({})}, and the power plant is ${tonnes(equator.power.nuclearMassKg)} of the ${tonnes(equator.logistics.totalInfraMassKg)} landed`,
       `fission weighs ${tonnes(equator.power.nuclearMassKg)}`,
       `weighs ${tonnes(equator.power.solarMassKg)} at the equator and ${tonnes(ridge.power.solarMassKg)} on the`,
+      `[${tonnes(run({ storageType: "battery" }).power.solarMassKg)}](https://dogum.github.io/selene-isru/?storageType=battery)`,
       `needs ${kw({ equatorialProcess: "ilmenite" })} but lands ${tonnes(ilmenite.logistics.totalInfraMassKg)} and a second lander`,
       `day ${Math.ceil(equator.campaign.paybackDays!)} to day ${Math.ceil(ilmenite.campaign.paybackDays!)}`,
       `needs ${Math.round(run({ targetKgPerDay: 10 }).energy.secTotal_kWhPerKg)} kWh per kilogram of oxygen, twice what ${Math.round(run({ targetKgPerDay: 54.8 }).electrolysis.reactorKgPerDay)} kg/day reactors need`,

@@ -32,7 +32,7 @@ from selene_isru import (
 from selene_isru.modules.site_profile import RIDGE_SUNLIGHT
 from selene_isru.constants import DEFAULTS, PARAM_META, SOILS, c
 from selene_isru.modules.electrolysis import sec_elec_j_per_kg
-from selene_isru.modules.power import brayton_cycle_at, cable_link, conversion_kg_per_kwe, terrain_clear_km
+from selene_isru.modules.power import brayton_cycle_at, cable_link, conversion_kg_per_kwe, night_store, terrain_clear_km
 from selene_isru.modules.thermal import sec_sub_j_per_kg
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -809,8 +809,12 @@ def test_laser_beaming_reproduces_nasas_lunar_station_v033() -> None:
 def test_storage_sits_inside_nasas_regenerative_fuel_cells_v033() -> None:
     i = item("smith-2022-regenerative-fuel-cell")["inputs"]
     assert i["poleRoundTrip10kW"] < DEFAULTS["etaRoundTrip"] < i["equatorRoundTrip500psi"]
-    net = DEFAULTS["SEstorage"] * DEFAULTS["DoD"] * DEFAULTS["etaDischarge"]
-    assert i["equatorCylindricalNetWhPerKg"] < net < i["poleNetWhPerKgLow"]
+    _, kg_per_kwh, kg_per_kw = night_store(DEFAULTS)
+    for place in ("pole", "equator"):
+        hours = i[f"{place}Hours"]
+        nasa = (i[f"{place}WhPerKg10kW"] + i[f"{place}WhPerKg50kW"]) / 2
+        assert 1000 * hours / (kg_per_kw + kg_per_kwh * hours) == pytest.approx(nasa, rel=0.05)
+    assert night_store({**DEFAULTS, "storageType": "battery"}) == (0.85, 1000 / (0.8 * 0.95 * 160), 0)
 
 
 def test_nasa_ridge_tankers_and_load_split_v043() -> None:

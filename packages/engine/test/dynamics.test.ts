@@ -59,7 +59,7 @@ describe("phase 2 dynamics parity", () => {
   test("fixture shape is deterministic", () => {
     expect(dynamics.schemaVersion).toBe(1);
     expect(dynamics.seed).toBe(42);
-    expect(dynamics.timeseries).toHaveLength(4);
+    expect(dynamics.timeseries).toHaveLength(5);
     expect(dynamics.uncertainty).toHaveLength(2);
     expect(dynamics.campaign).toHaveLength(5);
     expect(dynamics.refuel).toHaveLength(3);
@@ -95,7 +95,7 @@ describe("phase 2 dynamics regression anchors", () => {
       targetKgPerDay: 10,
       MshieldKg: 8000,
       Rarray: 5,
-      SEstorage: 1500,
+      SEreactants: 1500,
       kConversionKgPerKwe: 60
     };
     const result = simulateTimeseries(solarParams, { cycles: 1, samplesPerCycle: 12 });

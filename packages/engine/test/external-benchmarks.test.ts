@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableLink, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, sortiePropellantKg, terrainClearKm } from "../src/index";
+import { beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableLink, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nightStore, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, sortiePropellantKg, terrainClearKm } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -360,14 +360,37 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(beamCapture({ ...DEFAULTS, zCraterDrop: 30_000 })).toBeLessThan(beamCapture(DEFAULTS));
   });
 
-  test("storage sits inside NASA's regenerative fuel cell analyses (v0.33)", () => {
-    const i = benchmark("smith-2022-regenerative-fuel-cell").inputs as Record<string, number>;
+  test("storage follows NASA's regenerative fuel cell analyses (v0.33, v0.53)", () => {
+    const item = benchmark("smith-2022-regenerative-fuel-cell");
+    const i = item.inputs as Record<string, number>;
     expect(DEFAULTS.etaRoundTrip).toBeGreaterThan(i.poleRoundTrip10kW!);
     expect(DEFAULTS.etaRoundTrip).toBeLessThan(i.equatorRoundTrip500psi!);
     expect(DEFAULTS.etaRoundTrip).toBeLessThan(i.goalRoundTrip!);
-    const netWhPerKg = DEFAULTS.SEstorage * DEFAULTS.DoD * DEFAULTS.etaDischarge;
-    expect(netWhPerKg).toBeLessThan(i.poleNetWhPerKgLow!);
-    expect(netWhPerKg).toBeGreaterThan(i.equatorCylindricalNetWhPerKg!);
+    const { kgPerKwh, kgPerKw } = nightStore(DEFAULTS);
+    const delivered = (hours: number) => (1000 * hours) / (kgPerKw + kgPerKwh * hours);
+    expectRelative2(delivered(i.poleHours!), (i.poleWhPerKg10kW! + i.poleWhPerKg50kW!) / 2, item.relativeTolerance!);
+    expectRelative2(delivered(i.equatorHours!), (i.equatorWhPerKg10kW! + i.equatorWhPerKg50kW!) / 2, item.relativeTolerance!);
+    // Disclosed miss: a kilowatt-class cell weighs more than this.
+    expect(delivered(i.poleHours!)).toBeGreaterThan(1.2 * i.poleWhPerKg1kW!);
+  });
+
+  test("batteries give way to fuel cells inside NASA's range for a small store (v0.53)", () => {
+    const item = benchmark("jakupca-2024-battery-crossover");
+    const rfc = benchmark("smith-2022-regenerative-fuel-cell").inputs as Record<string, number>;
+    const range = item.expected as Record<string, number>;
+    const batteryKgPerKwh = 1000 / (item.inputs as Record<string, number>).batteryWhPerKg!;
+    // NASA's 1 kW designs at the two dark spells, as machinery plus tanks.
+    const pole = (1000 * rfc.poleHours!) / rfc.poleWhPerKg1kW!;
+    const equator = (1000 * rfc.equatorHours!) / rfc.equatorWhPerKg1kW!;
+    const tanks = (equator - pole) / (rfc.equatorHours! - rfc.poleHours!);
+    const hours = (pole - tanks * rfc.poleHours!) / (batteryKgPerKwh - tanks);
+    expect(hours).toBeGreaterThan(range.lowHours!);
+    expect(hours).toBeLessThan(range.highHours!);
+    // At plant size the stacks spread over more power and the change comes sooner.
+    const cell = nightStore(DEFAULTS);
+    const plant = cell.kgPerKw / (nightStore({ ...DEFAULTS, storageType: "battery" }).kgPerKwh - cell.kgPerKwh);
+    expect(plant).toBeGreaterThan(3);
+    expect(plant).toBeLessThan(range.lowHours!);
   });
 
   test("a fixed mass per power string, from NASA's power-string trade (v0.31)", () => {
@@ -495,7 +518,7 @@ describe("external analytical benchmarks (separate from implementation parity)",
     // Disclosed miss: both options sit on fission's side of the study's masses.
     expectRelative2(camp / i.campFissionKg!, 0.589, 0.01);
     expectRelative2(both / i.bothScaledFissionKg!, 0.419, 0.01);
-    expectRelative2(solar / i.campSolarFuelCellKg!, 1.88, 0.01);
+    expectRelative2(solar / i.campSolarFuelCellKg!, 1.59, 0.01); // v0.53: from 1.88, the store's machinery and tanks at NASA's figures
   });
 
   test("landing pads follow the pad study's other systems (v0.36)", () => {
