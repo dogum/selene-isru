@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from ..constants import RIDGE_LIGHT
@@ -22,14 +23,17 @@ RIDGE_SPANS: dict[str, list[Span]] = {ridge: _parse(entry["spans"]) for ridge, e
 
 
 def profile_spans(profile: dict[str, Any]) -> list[Span]:
-    """An imported profile as spans, each stretch between two points cut in four."""
+    """An imported profile as spans, each stretch cut in four, and one over 16 h every 4 h, up to 64 pieces."""
     spans = []
     points = profile["points"]
     for a, b in zip(points[:-1], points[1:], strict=True):
-        for u in (0.125, 0.375, 0.625, 0.875):
+        hours = b["hour"] - a["hour"]
+        pieces = min(64, max(4, math.ceil(hours / 4)))
+        for piece in range(pieces):
+            u = (piece + 0.5) / pieces
             light = a["illumination"] + (b["illumination"] - a["illumination"]) * u
             seen = a["receiverVisibility"] + (b["receiverVisibility"] - a["receiverVisibility"]) * u
-            spans.append(((b["hour"] - a["hour"]) / 4, light * seen))
+            spans.append((hours / pieces, light * seen))
     return spans
 
 
@@ -59,7 +63,9 @@ def walk_store(spans: list[Span], ratio: float, eta_round_trip: float, at_hour: 
 
 def size_for_light(spans: list[Span], eta_round_trip: float, array_kg_per_kw: float, store_kg_per_kwh: float) -> tuple[float, float]:
     """The array [load multiples] and store [h of load] that carry a load through a record at the least mass."""
-    lo, hi = 1.0, 50.0
+    mean = mean_light(spans, 0, sum(hours for hours, _ in spans))
+    # An array this large always refills the store; a record with no light gets one too vast to choose.
+    lo, hi = 1.0, max(50.0, 1 / (eta_round_trip * max(mean, 1e-9)))
     for _ in range(40):
         mid = (lo + hi) / 2
         _, slope, net, _ = walk_store(spans, mid, eta_round_trip)
