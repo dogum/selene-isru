@@ -828,11 +828,16 @@ export function solarMassAtKwe(params: SimParams, beta: number, kwe: number, tYe
   return solarSlopeAtYear(beta, params.dSolar, tYears) * kwe + line;
 }
 
+/** Sizes tried across the crossover's 15 decades when solar can only win in the middle. */
+const CROSSOVER_GRID_STEPS = 60;
+
 /**
- * Electrical output above which fission is lighter than solar [kW], or null
- * if it never is below 1 TW. Fission has the larger mass at no output and the
- * smaller slope, so the gap has one root; it is found by bisection on a log
- * scale. It is 0 where a crater cable outweighs the smallest fission plant.
+ * Electrical output above which fission stays lighter than solar [kW], or null
+ * if it does not below 1 TW. Fission usually has the larger mass at no output
+ * and the smaller slope, so the gap has one root, found by bisection on a log
+ * scale. A crater cable can outweigh the smallest fission plant; solar may
+ * then win only a band in the middle, and this is that band's upper end, or 0
+ * when there is no such band.
  */
 export function fissionCrossoverKw(params: SimParams, beta: number, tYears = 0): number | null {
   const mass = massCurve(params);
@@ -843,7 +848,28 @@ export function fissionCrossoverKw(params: SimParams, beta: number, tYears = 0):
     return null;
   }
   if (gap(lo) > 0) {
-    return 0;
+    // Fission wins at both ends: look for solar's best size between them.
+    const step = Math.pow(hi / lo, 1 / CROSSOVER_GRID_STEPS);
+    let best = lo;
+    let least = gap(lo);
+    for (let i = 1; i < CROSSOVER_GRID_STEPS; i++) {
+      const kw = lo * Math.pow(step, i);
+      const at = gap(kw);
+      if (at < least) {
+        best = kw;
+        least = at;
+      }
+    }
+    let left = best / step;
+    let right = best * step;
+    for (let i = 0; i < 25; i++) {
+      const a = Math.pow(left, 2 / 3) * Math.pow(right, 1 / 3);
+      const b = Math.pow(left, 1 / 3) * Math.pow(right, 2 / 3);
+      if (gap(a) < gap(b)) right = b;
+      else left = a;
+    }
+    lo = Math.sqrt(left * right);
+    if (gap(lo) > 0) return 0;
   }
   for (let i = 0; i < 100; i++) {
     const mid = Math.sqrt(lo * hi);
@@ -993,7 +1019,7 @@ export function simulatePower(
       id: "beta-le-alpha",
       severity: "caution",
       module: "power",
-      message: "Solar stays lighter than fission at every power level.",
+      message: "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
       value: betaSolar,
       limit: alphaWithRadiator
     });

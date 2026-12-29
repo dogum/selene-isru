@@ -92,7 +92,7 @@ export function PowerTrade(): React.JSX.Element {
     <div className="panel-section" ref={ref}>
       <div className="panel-header">
         SOLAR ↔ NUCLEAR TRADE
-        <span className="num">{pCritT === 0 ? "FISSION LIGHTER AT EVERY SIZE" : `P_CRIT ${formatQtyText((pCritT ?? result.power.pCritW / 1000) * 1000, "W")}`}</span>
+        <span className="num">{pCritT === null ? "NO CROSSOVER" : pCritT === 0 ? "FISSION LIGHTER AT EVERY SIZE" : `P_CRIT ${formatQtyText(pCritT * 1000, "W")}`}</span>
       </div>
 
       <div className="chart-well power-well">

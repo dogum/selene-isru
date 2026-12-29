@@ -1492,6 +1492,26 @@ describe("regression anchors", () => {
   });
 });
 
+describe("v0.54 crossover beside a crater cable", () => {
+  test("solar can win a band in the middle, whose upper end is the crossover", () => {
+    // The cable outweighs the smallest reactor, two heavy converters outweigh solar in the middle, and scale wins the top.
+    const params: SimParams = {
+      ...DEFAULTS, site: "polar", craterSupply: "cable", fissionMassBasis: "nearTerm",
+      nReactors: 2, SEreactants: 2000, Rarray: 5, mNearBraytonKg: 8000
+    };
+    const { solarSlopeKgPerKw: beta, pCritW } = simulate(params).power;
+    const gap = (kw: number): number => solarMassAtKwe(params, beta, kw) - nuclearMassAtKwe(params, kw);
+    const crossover = pCritW / 1000;
+    expectRel(crossover, 178.76821395342697, 1e-6);
+    expect(gap(1e-3)).toBeGreaterThan(0);
+    expect(gap(40)).toBeLessThan(0);
+    expect(gap(crossover * 0.99)).toBeLessThan(0);
+    expect(gap(crossover * 1.01)).toBeGreaterThan(0);
+    // One reactor of the usual near-term mass leaves solar no band, so fission wins at every size.
+    expect(simulate({ site: "polar", craterSupply: "cable", fissionMassBasis: "nearTerm" }).power.pCritW).toBe(0);
+  });
+});
+
 describe("warnings", () => {
   test("public simulate() emits reachable warnings", () => {
     expect(warningIds(simulate({ jOperating: 10000, Dox: 1e-11 })).has("anode-current")).toBe(true);

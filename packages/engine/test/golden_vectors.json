@@ -777,7 +777,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 685.02830117023,
             "limit": 1110807526.1884
           },
@@ -4418,7 +4418,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 953.25297901445,
             "limit": 2339070192.0758
           },
@@ -6125,7 +6125,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1142.7189434712,
             "limit": 1518750348.6407
           },
@@ -9645,7 +9645,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 3974.252405311,
             "limit": 14826947109.449
           },
@@ -10561,7 +10561,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 518.33601216279,
             "limit": 3029421524.3809
           },
@@ -12963,7 +12963,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 2631.822335223,
             "limit": 4525348578.9301
           },
@@ -14218,7 +14218,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1121.3160871178,
             "limit": 599643360180.01
           },
@@ -15075,7 +15075,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1417.2560335768,
             "limit": 8073462625.6024
           },
@@ -15970,7 +15970,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 3396.3647978829,
             "limit": 395251859950980.0
           },
@@ -17588,7 +17588,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 555.70091098815,
             "limit": 2884905737.6309
           },
@@ -18448,7 +18448,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 2166.2271112687,
             "limit": 2470682643441.9
           },
@@ -19257,7 +19257,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 423.09633067036,
             "limit": 2257236056.1707
           },
@@ -22609,7 +22609,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1854.9602928038,
             "limit": 1965390362.4719
           },
@@ -23396,7 +23396,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 400.96128615027,
             "limit": 3242431252.5581
           },
@@ -24280,7 +24280,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 783.25642248843,
             "limit": 3180487480623.0
           },
@@ -26183,7 +26183,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 663.96628292103,
             "limit": 9130028810738.7
           },
@@ -28686,7 +28686,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 18991.329638675,
             "limit": 7299353246.3315
           },
@@ -31077,7 +31077,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 725.79209335936,
             "limit": 5084745651.294
           },
@@ -31967,7 +31967,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1814.6816195397,
             "limit": 17097290092510.0
           },
@@ -33628,7 +33628,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 2065.6948168521,
             "limit": 10794619010.276
           },
@@ -35406,7 +35406,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 349.64178889662,
             "limit": 12479155662.832
           },
@@ -36166,7 +36166,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 4687.2538000258,
             "limit": 2870367830.5057
           },
@@ -37075,7 +37075,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 460.77984376523,
             "limit": 265703327335270.0
           },
@@ -39687,7 +39687,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 668.98185854879,
             "limit": 2191377250.1999
           },
@@ -41283,7 +41283,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 632.60913597442,
             "limit": 4963726499.9668
           },
@@ -42069,7 +42069,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 369.78242205217,
             "limit": 3451647721.9492
           },
@@ -43800,7 +43800,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 731.61760661248,
             "limit": 8859686959477.3
           },
@@ -45503,7 +45503,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 547.19398071072,
             "limit": 6319006954.2426
           },
@@ -46373,7 +46373,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 644.67081227254,
             "limit": 1855327376088.3
           },
@@ -49344,7 +49344,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 5229.3624496815,
             "limit": 3647449411.3644
           },
@@ -51012,7 +51012,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 575.84226438231,
             "limit": 6144318055.8499
           },
@@ -52726,7 +52726,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1332.977934305,
             "limit": 4499239224.426
           },
@@ -54308,7 +54308,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 449.54901605604,
             "limit": 10611516406.773
           },
@@ -55106,7 +55106,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 744.61415816111,
             "limit": 2530539361.7799
           },
@@ -58782,7 +58782,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 476.57362950662,
             "limit": 1772810128.862
           },
@@ -59576,7 +59576,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 732.66255248756,
             "limit": 1581746039.0797
           },
@@ -60478,7 +60478,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1998.3103218489,
             "limit": 6918513503.3941
           },
@@ -62105,7 +62105,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 323.62660454373,
             "limit": 3149447358.3899
           },
@@ -63842,7 +63842,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1856.058241055,
             "limit": 8574931730.221
           },
@@ -68805,7 +68805,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1117.2990123809,
             "limit": 8.6213744339144e+21
           },
@@ -71401,7 +71401,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 585.96235761976,
             "limit": 1496.0054482354
           }
@@ -73259,7 +73259,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 3542.1270421056,
             "limit": 1588044752.1728
           },
@@ -74067,7 +74067,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 587.39420007161,
             "limit": 2234095926.1326
           },
@@ -74872,7 +74872,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 703.31695879956,
             "limit": 1156032003230.9
           },
@@ -77452,7 +77452,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 373.52519286063,
             "limit": 10297674213.898
           },
@@ -79126,7 +79126,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 228.28875266224,
             "limit": 5187475345.0312
           },
@@ -82750,7 +82750,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1279.0438423281,
             "limit": 266685545416.14
           },
@@ -83650,7 +83650,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 528.92569491992,
             "limit": 6834780720.6276
           },
@@ -84529,7 +84529,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 794.34573116663,
             "limit": 3807899897730.5
           },
@@ -86130,7 +86130,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 699.34205978128,
             "limit": 27820969617.628
           },
@@ -90612,7 +90612,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 982.95862118523,
             "limit": 915138872.50425
           },
@@ -92488,7 +92488,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 11490.175600209,
             "limit": 5362452494057.1
           },
@@ -95897,7 +95897,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 9241954.8222766,
             "limit": 8507644911.4959
           },
@@ -96706,7 +96706,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 2041.1105816668,
             "limit": 797286909277.73
           },
@@ -97479,7 +97479,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1457.5800937993,
             "limit": 6450997997.2286
           },
@@ -98378,7 +98378,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 883.38222055576,
             "limit": 13788142353117.0
           },
@@ -100917,7 +100917,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 821.96177830579,
             "limit": 10475148607.624
           },
@@ -101680,7 +101680,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 711.0522323811,
             "limit": 34692024154269.0
           },
@@ -102574,7 +102574,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 934.27472240048,
             "limit": 1401606595667.9
           },
@@ -103447,7 +103447,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1535.7981822583,
             "limit": 13059830936.467
           },
@@ -106019,7 +106019,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1798.5879559212,
             "limit": 27151939060.075
           },
@@ -106872,7 +106872,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 585.27617427677,
             "limit": 11103522520.116
           },
@@ -107677,7 +107677,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1807.3622917657,
             "limit": 5676968857.6417
           },
@@ -111149,7 +111149,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 2467.5619959547,
             "limit": 3480963503.9932
           },
@@ -111985,7 +111985,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 927.62554033127,
             "limit": 2469108340.9265
           },
@@ -113723,7 +113723,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 367.12218494575,
             "limit": 8158621388.358
           },
@@ -114624,7 +114624,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 2656.0168419025,
             "limit": 5186821897.1074
           },
@@ -116301,7 +116301,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 682.90410801752,
             "limit": 1.0094613130594e+22
           },
@@ -118283,7 +118283,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 664.30543516238,
             "limit": 5623769850.7808
           },
@@ -119838,7 +119838,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 413.5654402579,
             "limit": 794233976064.48
           },
@@ -120729,7 +120729,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 535.77744252246,
             "limit": 2503555621950.5
           },
@@ -122295,7 +122295,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1436.8039227599,
             "limit": 6052900441.2025
           },
@@ -124172,7 +124172,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1759.7054558078,
             "limit": 3721307767.5584
           },
@@ -125038,7 +125038,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1179.5781694202,
             "limit": 9981677629.9356
           },
@@ -127644,7 +127644,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 192.53808692754,
             "limit": 386.08022792912
           },
@@ -129510,7 +129510,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 3522.0961424608,
             "limit": 6.5915573353792e+21
           },
@@ -131111,7 +131111,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 643.66163205805,
             "limit": 2334114629.1198
           },
@@ -133647,7 +133647,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1036.059071263,
             "limit": 4358999383.4427
           },
@@ -134436,7 +134436,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 910.95646041519,
             "limit": 2828136179237.7
           },
@@ -135328,7 +135328,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 648.28409709402,
             "limit": 8768579325.048
           },
@@ -137112,7 +137112,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 203.04192833891,
             "limit": 4289545840.0283
           },
@@ -137898,7 +137898,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 2486.443132188,
             "limit": 3174061016851.7
           },
@@ -138796,7 +138796,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 687.49912677787,
             "limit": 3264206928.8684
           },
@@ -139596,7 +139596,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 308.42169383971,
             "limit": 2578676285083.9
           },
@@ -141213,7 +141213,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 830.92812061556,
             "limit": 9252206953.2885
           },
@@ -143751,7 +143751,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1941.1252438612,
             "limit": 1032957319.4426
           },
@@ -145371,7 +145371,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 391.95837383703,
             "limit": 9135042710.289
           },
@@ -147254,7 +147254,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 2336.2365371699,
             "limit": 5634976450.2974
           },
@@ -148947,7 +148947,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1158.8958683247,
             "limit": 755506988716.66
           },
@@ -151536,7 +151536,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1969.9835699358,
             "limit": 3197234088.6674
           },
@@ -152287,7 +152287,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 187.0194149151,
             "limit": 5286382876.8487
           },
@@ -153189,7 +153189,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 313.78052545167,
             "limit": 4723387400.9901
           },
@@ -154892,7 +154892,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 213.36986474323,
             "limit": 8777124309.3185
           },
@@ -156691,7 +156691,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1857.9280588374,
             "limit": 10504324064.127
           },
@@ -157567,7 +157567,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1208.7652141282,
             "limit": 2890297947.9221
           },
@@ -158441,7 +158441,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1510.5976541629,
             "limit": 4524977032.2656
           },
@@ -160021,7 +160021,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1148.3188231091,
             "limit": 483253159815.47
           },
@@ -161581,7 +161581,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 3652.4703384214,
             "limit": 23320435241.257
           },
@@ -162442,7 +162442,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 809.6320583268,
             "limit": 2358358231.4306
           },
@@ -163246,7 +163246,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1085.5775833529,
             "limit": 11639320363.566
           },
@@ -165060,7 +165060,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 797.55964493639,
             "limit": 282397087107.88
           },
@@ -167476,7 +167476,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 616.62862941838,
             "limit": 4502456267.7666
           },
@@ -169288,7 +169288,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1071.9077850144,
             "limit": 6064299677194.8
           },
@@ -171754,7 +171754,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1333.3068165202,
             "limit": 7554750686.1232
           },
@@ -173469,7 +173469,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 785.15269796037,
             "limit": 8778317060676.4
           },
@@ -175241,7 +175241,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 355.42628776194,
             "limit": 25008.135989036
           },
@@ -176913,7 +176913,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 289.30502677086,
             "limit": 66.13153664392
           },
@@ -177675,7 +177675,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 584.56827869321,
             "limit": 3461131575.7283
           },
@@ -178549,7 +178549,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1497.7954635237,
             "limit": 2481373960.3962
           },
@@ -182030,7 +182030,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 587.97822925948,
             "limit": 28326493472.498
           },
@@ -182896,7 +182896,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 4785.1090833041,
             "limit": 1931128954.8533
           },
@@ -183694,7 +183694,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 431.68746491769,
             "limit": 7938052334.7418
           },
@@ -184899,7 +184899,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 5656.5476190476,
             "limit": 23169484994.779
           },
@@ -185668,7 +185668,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 3378.8937087313,
             "limit": 26849131673.666
           },
@@ -187758,7 +187758,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 148.14765329169,
             "limit": 23169421609.453
           },
@@ -188634,7 +188634,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 2370.240389721,
             "limit": 26849131673.666
           },
@@ -190676,7 +190676,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1478.9875888484,
             "limit": 23169537855.039
           },
@@ -191430,7 +191430,7 @@
             "id": "beta-le-alpha",
             "severity": "caution",
             "module": "power",
-            "message": "Solar stays lighter than fission at every power level.",
+            "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
             "value": 1989.2135994245,
             "limit": 26849131673.666
           },

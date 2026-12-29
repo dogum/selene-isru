@@ -594,11 +594,16 @@ def solar_mass_at_kwe(params: dict[str, Any], beta: float, kwe: float, t_years: 
     return solar_slope_at_year(beta, params["dSolar"], t_years) * kwe + line
 
 
-def fission_crossover_kw(params: dict[str, Any], beta: float, t_years: float = 0.0) -> float | None:
-    """Electrical output above which fission is lighter than solar [kW], by bisection on a log scale.
+# Sizes tried across the crossover's 15 decades when solar can only win in the middle.
+CROSSOVER_GRID_STEPS = 60
 
-    Fission has the larger mass at no output and the smaller slope, so the gap has one root; it is 0 where a
-    crater cable outweighs the smallest fission plant."""
+
+def fission_crossover_kw(params: dict[str, Any], beta: float, t_years: float = 0.0) -> float | None:
+    """Electrical output above which fission stays lighter than solar [kW], by bisection on a log scale.
+
+    Fission usually has the larger mass at no output and the smaller slope, so the gap has one root. A crater cable
+    can outweigh the smallest fission plant; solar may then win only a band in the middle, and this is that band's
+    upper end, or 0 when there is no such band."""
     mass = _mass_curve(params)
 
     def gap(kw: float) -> float:
@@ -608,7 +613,20 @@ def fission_crossover_kw(params: dict[str, Any], beta: float, t_years: float = 0
     if gap(hi) <= 0:
         return None
     if gap(lo) > 0:
-        return 0
+        # Fission wins at both ends: look for solar's best size between them.
+        step = (hi / lo) ** (1 / CROSSOVER_GRID_STEPS)
+        best = min((lo * step**i for i in range(CROSSOVER_GRID_STEPS)), key=gap)
+        left, right = best / step, best * step
+        for _ in range(25):
+            a = left ** (2 / 3) * right ** (1 / 3)
+            b = left ** (1 / 3) * right ** (2 / 3)
+            if gap(a) < gap(b):
+                right = b
+            else:
+                left = a
+        lo = math.sqrt(left * right)
+        if gap(lo) > 0:
+            return 0
     for _ in range(100):
         mid = math.sqrt(lo * hi)
         if gap(mid) > 0:
@@ -753,7 +771,7 @@ def simulate_power(
     p_crit_dynamic = fission_crossover_kw(params, beta_solar, params["missionYears"])
     warnings: list[dict[str, Any]] = []
     if p_crit is None:
-        warnings.append({"id": "beta-le-alpha", "severity": "caution", "module": "power", "message": "Solar stays lighter than fission at every power level.", "value": beta_solar, "limit": alpha_with_radiator})
+        warnings.append({"id": "beta-le-alpha", "severity": "caution", "module": "power", "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.", "value": beta_solar, "limit": alpha_with_radiator})
     if params["Tsource"] <= params["Tsink"]:
         warnings.append({"id": "power-hot-side", "severity": "alarm", "module": "power", "message": "Fission hot-side temperature must exceed sink temperature.", "value": params["Tsource"], "limit": params["Tsink"]})
     cycle = brayton_operating(params)[1]

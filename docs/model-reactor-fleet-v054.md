@@ -83,6 +83,8 @@ because the masses the model uses already grow by adding units.
 - NASA gives no near-term thermoelectric, so that converter keeps the usual masses.
 - At the crater, a near-term reactor is lighter than solar at every size, because the solar
   plant's cable has a fixed mass. The panel says so instead of giving a crossover of 0 kW.
+- That fixed mass also means solar can win only a middle band of sizes, when its arrays and
+  tanks are light and the converters heavy. The crossover is then the band's upper end.
 - Spares are switched off until needed. They add mass and a cable, and no dose.
 - Each reactor has its own shield, cable, and, where buried or bermed, its own earthwork.
 - The scene draws up to four reactors. The rest are counted in the panel.

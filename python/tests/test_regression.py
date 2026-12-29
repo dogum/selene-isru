@@ -1228,3 +1228,10 @@ def test_an_imported_profile_is_sized_for_its_long_ramps_and_its_dimmest_light()
     dark = sized((0, 0), (100, 0))
     assert dark["solarArrayRatio"] > 1e6
     assert dark["architecture"] == "nuclear"
+
+
+def test_solar_can_win_a_band_in_the_middle_beside_a_crater_cable() -> None:
+    case = {"site": "polar", "craterSupply": "cable", "fissionMassBasis": "nearTerm"}
+    heavy = simulate({**case, "nReactors": 2, "SEreactants": 2000, "Rarray": 5, "mNearBraytonKg": 8000})
+    assert_rel(heavy["power"]["pCritW"], 178768.21395342697, 1e-6)
+    assert simulate(case)["power"]["pCritW"] == 0
