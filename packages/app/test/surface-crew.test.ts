@@ -121,6 +121,9 @@ describe("surface crew", () => {
     expect(rovers.filter((rover) => rover.visible)).toHaveLength(1);
     crew.setCount(4, true);
     expect(rovers.every((rover) => rover.visible)).toBe(true);
+    // With reduced motion nothing ticks again, so the newcomer is already at a post.
+    expect(people[3]!.visible).toBe(true);
+    expect([people[3]!.position.x, people[3]!.position.z]).toEqual(PLAN.posts[2]!.slice(0, 2));
     crew.dispose();
   });
 });
