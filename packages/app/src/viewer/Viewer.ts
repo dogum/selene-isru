@@ -674,7 +674,7 @@ export class Viewer {
       ? this.customEnvironment
       : result.site;
 
-    const place = this.workspaceMode === "custom" ? null : measuredPlace(params);
+    const place = measuredPlace(params);
     if (place !== null && terrainFor(place) === undefined) {
       // Keep what is on screen until the place's elevation arrives.
       void loadTerrain(place).then(() => {
@@ -911,8 +911,8 @@ export class Viewer {
 
   private buildSite(site: SiteMode): void {
     this.activeSite = site;
-    this.earth = earthDirection(site, this.workspaceMode === "custom" || this.lastParams === null ? null : mareSite({ ...this.lastParams, site }));
-    const ground = groundToBuild(this.workspaceMode !== "custom" && this.lastParams !== null ? measuredPlace({ ...this.lastParams, site }) : null);
+    this.earth = earthDirection(site, this.lastParams === null ? null : mareSite({ ...this.lastParams, site }));
+    const ground = groundToBuild(this.lastParams !== null ? measuredPlace({ ...this.lastParams, site }) : null);
     this.activePlace = ground.place;
     this.setHoveredAsset(null);
     this.removeOutline("selection");
@@ -932,7 +932,7 @@ export class Viewer {
       ? ""
       : `LOADING ${SITE_NAMES[site].toUpperCase()} ASSETS · 0/${this.expectedAssetCount}`;
     if (this.workspaceMode === "custom") {
-      const custom = new CustomSiteDiorama(site === "polar" ? "polar" : "equatorial", this.quality, () => {
+      const custom = new CustomSiteDiorama(site, this.quality, () => {
         if (this.diorama !== custom || this.disposed) {
           return;
         }
@@ -940,7 +940,7 @@ export class Viewer {
         this.refreshSelectionOutline();
         this.needsCompile = true;
         this.wake();
-      });
+      }, ground.terrain);
       if (this.customDesign !== null) {
         custom.syncDesign(
           this.customDesign,
@@ -1119,13 +1119,16 @@ export class Viewer {
         if (this.lastResult !== null && this.lastParams !== null) {
           this.applyToDiorama(this.lastResult, this.lastParams, true);
         }
-        // dolly in from slightly out while fading back
-        const pose = this.overview(site);
-        const dir = new THREE.Vector3(...pose.position)
-          .sub(new THREE.Vector3(...pose.target))
-          .normalize();
-        this.camera.position.copy(new THREE.Vector3(...pose.position)).addScaledVector(dir, 16);
-        this.flyToPose(pose, 700);
+        // Custom Site keeps the workspace camera that buildSite set.
+        if (this.workspaceMode !== "custom") {
+          // dolly in from slightly out while fading back
+          const pose = this.overview(site);
+          const dir = new THREE.Vector3(...pose.position)
+            .sub(new THREE.Vector3(...pose.target))
+            .normalize();
+          this.camera.position.copy(new THREE.Vector3(...pose.position)).addScaledVector(dir, 16);
+          this.flyToPose(pose, 700);
+        }
         this.tweens.add(
           "veil",
           1,
@@ -1206,9 +1209,12 @@ export class Viewer {
     const customSpan = layout === null
       ? 80
       : Math.max(24, layout.widthM, layout.depthM);
+    const groundAt = (x: number, z: number): number =>
+      this.diorama instanceof CustomSiteDiorama ? this.diorama.groundHeight(x, z) : 0;
+    customCenter.y = groundAt(customCenter.x, customCenter.z);
     if (this.workspaceMode === "custom" && this.customViewMode === "planner") {
       this.switchCamera(this.plannerCamera);
-      this.plannerCamera.position.set(customCenter.x, 135, customCenter.z);
+      this.plannerCamera.position.set(customCenter.x, customCenter.y + 135, customCenter.z);
       this.plannerCamera.zoom =
         Math.max(0.48, Math.min(2.2, 88 / (customSpan + 24))) *
         (this.mobile ? 0.82 : 1);
@@ -1224,6 +1230,7 @@ export class Viewer {
       const position = customCenter.clone().add(
         new THREE.Vector3(distance, distance * 0.42, distance)
       );
+      position.y = Math.max(position.y, groundAt(position.x, position.z) + 8);
       this.flyToPose(
         {
           position: [position.x, position.y, position.z],

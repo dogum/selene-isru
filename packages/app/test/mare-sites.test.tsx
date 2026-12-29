@@ -71,6 +71,17 @@ describe("named mare sites (v0.51)", () => {
     expect({ ...params, ...marePatch("manual") }).toEqual(DEFAULTS);
   });
 
+  it("changes only the place's own inputs, in one undoable step", () => {
+    useStore.getState().applyPatch({ ...DEFAULTS, targetKgPerDay: 2000, equatorialProcess: "ilmenite" });
+    render(<ControlGroups />);
+    fireEvent.change(screen.getByRole("combobox", { name: "LOCATION" }), { target: { value: "apollo-11" } });
+    expect(useStore.getState().params).toEqual({
+      ...DEFAULTS, targetKgPerDay: 2000, equatorialProcess: "ilmenite", ...marePatch("apollo-11")
+    });
+    useStore.getState().undoParams();
+    expect(useStore.getState().params).toEqual({ ...DEFAULTS, targetKgPerDay: 2000, equatorialProcess: "ilmenite" });
+  });
+
   it("names the place in the summary, and only at the equator", () => {
     const params: SimParams = { ...DEFAULTS, mareLocation: "apollo-15" };
     expect(caseSummary(params, simulate(params))).toMatch(/^Apollo 15 molten-regolith plant/);

@@ -17,6 +17,8 @@ import { compareWithLive, linkedCustomCase } from "../../analysis/caseDiff";
 import { downloadText } from "../../analysis/studyExport";
 import { formatQtyText } from "../../lib/format";
 import { useIsMobile } from "../../lib/hooks";
+import { ControlGroups } from "../ControlRail";
+import { SITE_NAMES } from "../../lib/sites";
 import {
   previewCustomSiteImport,
   type CustomSiteImportPreview
@@ -115,6 +117,8 @@ export function CustomSiteWorkspace(): React.JSX.Element {
   const [importPreview, setImportPreview] =
     useState<CustomSiteImportPreview | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [leftPanel, setLeftPanel] = useState<"equipment" | "inputs">("equipment");
+  const showInputs = leftPanel === "inputs" && !isMobile;
   const { design, evaluation, findings, editor, history } = customSite;
   const groups = useMemo(
     () => groupedCatalog(siteAssetsForEnvironment(design.environment)),
@@ -354,10 +358,33 @@ export function CustomSiteWorkspace(): React.JSX.Element {
           ROUTING, AND TRANSFORMS
         </div>
       )}
-      <aside className="custom-catalog" aria-label="Site equipment catalog">
+      <aside className="custom-catalog" aria-label={showInputs ? "Design inputs" : "Site equipment catalog"}>
+        {!isMobile && (
+          <div className="custom-segmented custom-panel-tabs" role="group" aria-label="Left panel">
+            {(["equipment", "inputs"] as const).map((panel) => (
+              <button
+                type="button"
+                key={panel}
+                className={leftPanel === panel ? "active" : ""}
+                aria-pressed={leftPanel === panel}
+                onClick={() => {
+                  if (editor.tool === "place") cancelCustomPlacement();
+                  setLeftPanel(panel);
+                }}
+              >
+                {panel.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        )}
+        {showInputs ? (
+          <div className="custom-inputs-scroll">
+            <ControlGroups />
+          </div>
+        ) : (<>
         <div className="custom-panel-header">
           <p className="custom-eyebrow">EQUIPMENT CATALOG</p>
-          <strong>{design.environment.toUpperCase()} SYSTEMS</strong>
+          <strong>{SITE_NAMES[design.environment].toUpperCase()} SYSTEMS</strong>
           <span>{groups.reduce((sum, [, items]) => sum + items.length, 0)} available types</span>
         </div>
 
@@ -422,12 +449,13 @@ export function CustomSiteWorkspace(): React.JSX.Element {
         <div className="custom-panel-note">
           CLICK PLACE, THEN CHOOSE A VALID FOOTPRINT · ESC CANCELS
         </div>
+        </>)}
       </aside>
 
       {design.assets.length === 0 ? (
         <section className="custom-empty-state" aria-label="Blank site planning surface">
           <span className="custom-crosshair" aria-hidden="true" />
-          <p className="custom-eyebrow">BLANK {design.environment.toUpperCase()} TERRAIN</p>
+          <p className="custom-eyebrow">BLANK {SITE_NAMES[design.environment].toUpperCase()} TERRAIN</p>
           <h1>Build the site from first principles.</h1>
           <p>
             Choose equipment from the catalog, preview its grounded footprint,
@@ -448,6 +476,9 @@ export function CustomSiteWorkspace(): React.JSX.Element {
               </button>
               <button onClick={() => seedCustomDesign("polar")}>
                 START FROM POLAR REFERENCE
+              </button>
+              <button onClick={() => seedCustomDesign("ridge")}>
+                START FROM MOON BASE REFERENCE
               </button>
             </div>
           )}
@@ -1192,6 +1223,14 @@ export function CustomSiteWorkspace(): React.JSX.Element {
                   >
                     POLAR
                   </button>
+                  <button
+                    className={design.environment === "ridge" ? "active ridge" : ""}
+                    aria-pressed={design.environment === "ridge"}
+                    disabled={isMobile || design.assets.length > 0}
+                    onClick={() => setCustomEnvironment("ridge")}
+                  >
+                    MOON BASE
+                  </button>
                 </div>
                 {design.assets.length > 0 && (
                   <p className="custom-field-hint">Reset the design to change environments.</p>
@@ -1528,7 +1567,7 @@ export function CustomSiteWorkspace(): React.JSX.Element {
                     seedCustomDesign(design.environment, siteSoilProcess(design));
                   }
                 }}>
-                  SEED {siteSoilProcess(design) === "ilmenite" ? "ILMENITE" : design.environment.toUpperCase()} REFERENCE
+                  SEED {siteSoilProcess(design) === "ilmenite" ? "ILMENITE" : SITE_NAMES[design.environment].toUpperCase()} REFERENCE
                 </button>
               )}
             </div>

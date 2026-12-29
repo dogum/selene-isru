@@ -38,12 +38,16 @@ function clone(document: SiteDesignDocument): SiteDesignDocument {
 }
 
 describe("site design catalog", () => {
-  test("uses unique stable kinds and covers both environments", () => {
+  test("uses unique stable kinds and covers every environment", () => {
     const kinds = SITE_ASSET_CATALOG.map((definition) => definition.kind);
 
     expect(new Set(kinds).size).toBe(kinds.length);
     expect(siteAssetsForEnvironment("equatorial").length).toBeGreaterThan(0);
     expect(siteAssetsForEnvironment("polar").length).toBeGreaterThan(0);
+    // The Moon Base takes the molten regolith plant, not the ilmenite route.
+    expect(siteAssetsForEnvironment("ridge")).toEqual(
+      siteAssetsForEnvironment("equatorial").filter((definition) => definition.process !== "ilmenite")
+    );
     expect(SITE_ASSET_CATALOG.every((definition) =>
       definition.ports.every((port) => port.streams.length > 0)
     )).toBe(true);
@@ -51,7 +55,7 @@ describe("site design catalog", () => {
 });
 
 describe("site design fixtures and schema", () => {
-  test.each<SiteEnvironment>(["equatorial", "polar"])(
+  test.each<SiteEnvironment>(["equatorial", "polar", "ridge"])(
     "creates and round-trips a blank %s design",
     (environment) => {
       const fixture = BLANK_SITE_DESIGN_FIXTURES[environment];
@@ -141,14 +145,14 @@ describe("site design fixtures and schema", () => {
 });
 
 describe("site design validation", () => {
-  test.each<SiteEnvironment>(["equatorial", "polar"])(
+  test.each<SiteEnvironment>(["equatorial", "polar", "ridge"])(
     "accepts the seeded %s required process chain",
     (environment) => {
       expect(errors(SEEDED_SITE_DESIGN_FIXTURES[environment])).toEqual([]);
     }
   );
 
-  test.each<SiteEnvironment>(["equatorial", "polar"])(
+  test.each<SiteEnvironment>(["equatorial", "polar", "ridge"])(
     "identifies every open required step in a blank %s design",
     (environment) => {
       const findings = validateSiteDesign(BLANK_SITE_DESIGN_FIXTURES[environment]);

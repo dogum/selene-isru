@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  DEFAULTS,
   SEEDED_SITE_DESIGN_FIXTURES,
   createBlankSiteDesign,
   createSeededSiteDesign,
@@ -160,6 +161,30 @@ describe("custom site topology-backed evaluation", () => {
     const cable = connectionEvaluations.find(({ connectionId }) => connectionId === "il-separator-power")!;
     expect(cable.utilization).toBeCloseTo(1, 6);
     expect(connectionEvaluations.find(({ connectionId }) => connectionId === "il-reactor-power")!.utilization).toBeLessThan(1);
+  });
+
+  test("evaluates the Moon Base reference as the authored Moon Base", () => {
+    const design = createSeededSiteDesign("ridge");
+    design.params = { ...design.params, equatorialProcess: "ilmenite", ridgeLocation: "shackleton-rim" };
+    const { effectiveParams, baseResult, achievableOutputKgPerDay, findings } = evaluateSiteDesign(design);
+    expect(findings.filter(({ severity }) => severity === "error")).toEqual([]);
+    expect(achievableOutputKgPerDay).toBe(1000);
+    expect(effectiveParams).toMatchObject({ site: "ridge", equatorialProcess: "mre", ridgeLocation: "shackleton-rim" });
+    const { warnings: _planner, ...planned } = baseResult;
+    const { warnings: _authored, ...authored } = simulate({ ...DEFAULTS, site: "ridge", ridgeLocation: "shackleton-rim" });
+    expect(planned).toEqual(authored);
+    expect(baseResult.energy.outpostPowerW).toBeGreaterThan(0);
+
+    const ilmenite = createSeededSiteDesign("equatorial", { process: "ilmenite" });
+    ilmenite.environment = "ridge";
+    expect(evaluateSiteDesign(ilmenite).findings).toContainEqual(expect.objectContaining({ id: "asset.environment.il-separator-1", severity: "error" }));
+  });
+
+  test("plans on a named mare's soil and night", () => {
+    const design = createSeededSiteDesign("equatorial");
+    design.params = { ...design.params, mareLocation: "apollo-17" };
+    const { baseResult } = evaluateSiteDesign(parseSiteDesign(JSON.parse(serializeSiteDesign(design))).document!);
+    expect(baseResult.electrolysis.soil).toBe("highTiMare");
   });
 
   test("refuses two processes at one site and names the open ilmenite steps", () => {

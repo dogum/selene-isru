@@ -1,4 +1,5 @@
 import {
+  SITE_PLANNING_BOUND_M,
   compatibleSitePortTargets,
   siteAssetDefinition,
   siteConnectionRoutePoints,
@@ -23,23 +24,24 @@ import {
 } from "../../site-design/editor";
 import type { QualityProfile } from "../bindings";
 import {
-  disposeObject,
-  makeTerrain,
-  makeTerrainHeightSampler,
-  type TerrainOpts
+  disposeObject
 } from "./shared";
+import type { MeasuredTerrain } from "./measuredTerrain";
+import { drapedRectangle, drapedRun, PlannerGround } from "./plannerGround";
 import type { Diorama } from "./types";
 
 interface RuntimeAsset {
   root: THREE.Group;
   model: CustomAssetModel;
   footprint: THREE.Mesh;
-  clearance: THREE.Mesh;
+  clearance: THREE.Line;
   ports: THREE.Group;
 }
 
 interface RuntimeConnection {
   root: THREE.Group;
+  /** both ports and the route points between, before the line is laid on the ground */
+  stops: THREE.Vector3[];
   line: THREE.Line;
   handles: THREE.Group;
 }
@@ -56,114 +58,106 @@ const CONNECTION_COLORS: Record<SiteConnectionKind, number> = {
   logistics: 0xb8c0cc
 };
 
-function planningGrid(environment: SiteEnvironment): THREE.Group {
-  const group = new THREE.Group();
-  const grid = new THREE.GridHelper(
-    200,
-    40,
-    environment === "polar" ? 0x6fb8d3 : 0xd19055,
-    environment === "polar" ? 0x385866 : 0x57483c
-  );
-  grid.position.y = 0.18;
-  const materials = Array.isArray(grid.material) ? grid.material : [grid.material];
-  for (const material of materials) {
-    material.transparent = true;
-    material.opacity = 0.38;
-    material.depthWrite = false;
+const ACCENT: Record<SiteEnvironment, { bright: number; grid: number }> = {
+  equatorial: { bright: 0xffa55b, grid: 0x57483c },
+  ridge: { bright: 0xffd166, grid: 0x5a5345 },
+  polar: { bright: 0x8addf5, grid: 0x385866 }
+};
+
+/** The 5 m grid, planning boundary, and centre mark, laid on the ground by `drape`. */
+class PlanningGrid {
+  readonly group = new THREE.Group();
+  private readonly lines: Array<{ line: THREE.Line; lift: number }> = [];
+  private readonly north = new THREE.Group();
+
+  constructor(environment: SiteEnvironment) {
+    const { bright, grid } = ACCENT[environment];
+    const line = (points: THREE.Vector3[], color: number, opacity: number, lift: number): void => {
+      const object = new THREE.LineSegments(
+        new THREE.BufferGeometry().setFromPoints(points),
+        new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false })
+      );
+      this.lines.push({ line: object, lift });
+      this.group.add(object);
+    };
+    const pairs = (corners: Array<[number, number]>): THREE.Vector3[] => {
+      const run = drapedRun(corners);
+      return run.slice(1).flatMap((point, i) => [run[i]!, point]);
+    };
+    const across = (at: number): THREE.Vector3[] => [
+      ...pairs([[-100, at], [100, at]]),
+      ...pairs([[at, -100], [at, 100]])
+    ];
+    line(
+      Array.from({ length: 41 }, (_, i) => -100 + i * 5).filter((at) => at !== 0).flatMap(across),
+      grid, 0.5, 0.1
+    );
+    line(across(0), bright, 0.42, 0.12);
+    line(
+      pairs(Array.from({ length: 97 }, (_, i): [number, number] => {
+        const angle = (i / 96) * Math.PI * 2;
+        return [Math.cos(angle) * SITE_PLANNING_BOUND_M, Math.sin(angle) * SITE_PLANNING_BOUND_M];
+      })),
+      bright, 0.64, 0.14
+    );
+
+    const material = new THREE.MeshBasicMaterial({ color: bright, transparent: true, opacity: 0.8 });
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 8), material);
+    shaft.position.z = -4;
+    const head = new THREE.Mesh(new THREE.ConeGeometry(1, 2.8, 3), material);
+    head.rotation.x = -Math.PI / 2;
+    head.position.z = -9.2;
+    this.north.add(shaft, head);
+    this.north.position.set(-88, 0, 88);
+    this.group.add(this.north);
   }
-  group.add(grid);
 
-  const boundary = new THREE.LineLoop(
-    new THREE.BufferGeometry().setFromPoints(
-      Array.from({ length: 96 }, (_, index) => {
-        const angle = (index / 96) * Math.PI * 2;
-        return new THREE.Vector3(Math.cos(angle) * 92, 0.24, Math.sin(angle) * 92);
-      })
-    ),
-    new THREE.LineBasicMaterial({
-      color: environment === "polar" ? 0x8addf5 : 0xffa55b,
-      transparent: true,
-      opacity: 0.64
-    })
-  );
-  group.add(boundary);
-
-  const crosshair = new THREE.LineSegments(
-    new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(-3, 0.28, 0),
-      new THREE.Vector3(3, 0.28, 0),
-      new THREE.Vector3(0, 0.28, -3),
-      new THREE.Vector3(0, 0.28, 3)
-    ]),
-    new THREE.LineBasicMaterial({
-      color: environment === "polar" ? 0x8addf5 : 0xffa55b,
-      transparent: true,
-      opacity: 0.9
-    })
-  );
-  group.add(crosshair);
-
-  const north = new THREE.Group();
-  const material = new THREE.MeshBasicMaterial({
-    color: environment === "polar" ? 0x8addf5 : 0xffa55b,
-    transparent: true,
-    opacity: 0.8
-  });
-  const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 8), material);
-  shaft.position.z = -4;
-  const head = new THREE.Mesh(new THREE.ConeGeometry(1, 2.8, 3), material);
-  head.rotation.x = -Math.PI / 2;
-  head.position.z = -9.2;
-  north.add(shaft, head);
-  north.position.set(-88, 0.32, 88);
-  group.add(north);
-
-  return group;
+  drape(ground: PlannerGround): void {
+    for (const { line, lift } of this.lines) ground.drape(line, null, lift);
+    // The arrow is one rigid piece, so it clears the highest ground under it.
+    const { x, z } = this.north.position;
+    this.north.position.y = 0.9 + Math.max(...[0, 2.5, 5, 7.5, 10].map((back) => ground.height(x, z - back)));
+  }
 }
+
+const FOOTPRINT_LIFT = 0.08;
+const CLEARANCE_LIFT = 0.12;
 
 function footprintMesh(
   kind: string,
   color: number,
   opacity: number
 ): THREE.Mesh {
-  const definition = siteAssetDefinition(kind);
-  const geometry = new THREE.BoxGeometry(
-    definition?.footprint.widthM ?? 8,
-    0.12,
-    definition?.footprint.depthM ?? 8
+  const footprint = siteAssetDefinition(kind)?.footprint;
+  const mesh = new THREE.Mesh(
+    drapedRectangle(footprint?.widthM ?? 8, footprint?.depthM ?? 8),
+    new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    })
   );
-  const material = new THREE.MeshBasicMaterial({
-    color,
-    transparent: true,
-    opacity,
-    depthWrite: false
-  });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.y = 0.08;
   mesh.renderOrder = 8;
   return mesh;
 }
 
-function clearanceMesh(kind: string): THREE.Mesh {
-  const definition = siteAssetDefinition(kind);
-  const clearance = definition?.footprint.clearanceM ?? 2;
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(
-      (definition?.footprint.widthM ?? 8) + clearance * 2,
-      0.08,
-      (definition?.footprint.depthM ?? 8) + clearance * 2
-    ),
-    new THREE.MeshBasicMaterial({
-      color: 0x74d8ff,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.12,
-      depthWrite: false
-    })
+/** The edge of the space an asset asks for around it. Not a target for clicks: the ground inside is free. */
+function clearanceLine(kind: string): THREE.Line {
+  const footprint = siteAssetDefinition(kind)?.footprint;
+  const clearance = footprint?.clearanceM ?? 2;
+  const x = (footprint?.widthM ?? 8) / 2 + clearance;
+  const z = (footprint?.depthM ?? 8) / 2 + clearance;
+  const line = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(drapedRun([[-x, -z], [x, -z], [x, z], [-x, z], [-x, -z]])),
+    new THREE.LineBasicMaterial({ color: 0x74d8ff, transparent: true, opacity: 0.45, depthTest: false, depthWrite: false })
   );
-  mesh.position.y = 0.04;
-  mesh.renderOrder = 7;
-  return mesh;
+  line.raycast = () => undefined;
+  line.renderOrder = 7;
+  return line;
 }
 
 function portColor(port: SitePortDefinition): number {
@@ -197,9 +191,8 @@ export class CustomSiteDiorama implements Diorama {
   readonly group = new THREE.Group();
   readonly assets: Record<string, THREE.Object3D> = {};
 
-  private readonly terrain: THREE.Mesh;
-  private readonly grid: THREE.Group;
-  private readonly sampleTerrain: (x: number, z: number) => number;
+  private readonly ground: PlannerGround;
+  private readonly grid: PlanningGrid;
   private readonly instances = new Map<string, RuntimeAsset>();
   private readonly connections = new Map<string, RuntimeConnection>();
   private readonly planningAids = new THREE.Group();
@@ -218,24 +211,16 @@ export class CustomSiteDiorama implements Diorama {
   constructor(
     environment: SiteEnvironment,
     quality: QualityProfile,
-    onReady: () => void = () => undefined
+    onReady: () => void = () => undefined,
+    measured: MeasuredTerrain | null = null
   ) {
     this.onReady = onReady;
     this.detailLevel = quality.detailLevel;
     this.detailAssetCap = quality.customModelCap;
-    const terrainOpts: TerrainOpts = {
-      noiseAmp: environment === "polar" ? 0.72 : 0.5,
-      noiseScale: environment === "polar" ? 0.012 : 0.01,
-      segments: quality.terrainSegments
-    };
-    this.sampleTerrain = makeTerrainHeightSampler(terrainOpts);
-    this.terrain = makeTerrain(terrainOpts);
-    const material = this.terrain.material as THREE.MeshStandardMaterial;
-    material.color.setHex(environment === "polar" ? 0x747b82 : 0xb7afa4);
-    material.emissive.setHex(environment === "polar" ? 0x18222a : 0x0d0b09);
-    material.emissiveIntensity = environment === "polar" ? 0.42 : 0.08;
-    this.grid = planningGrid(environment);
-    this.group.add(this.terrain, this.grid, this.planningAids);
+    this.ground = new PlannerGround(environment, measured, quality.terrainSegments);
+    this.grid = new PlanningGrid(environment);
+    this.grid.drape(this.ground);
+    this.group.add(this.ground.mesh, this.grid.group, this.planningAids);
   }
 
   syncDesign(
@@ -276,6 +261,9 @@ export class CustomSiteDiorama implements Diorama {
       this.instances.delete(id);
     }
 
+    if (this.ground.grade(design.assets)) {
+      this.grid.drape(this.ground);
+    }
     for (const asset of design.assets) {
       let runtime = this.instances.get(asset.id);
       if (runtime === undefined) {
@@ -284,7 +272,7 @@ export class CustomSiteDiorama implements Diorama {
         root.userData.assetId = asset.id;
         root.userData.assetKey = asset.id;
         const footprint = footprintMesh(asset.kind, 0x74d8ff, 0.12);
-        const clearance = clearanceMesh(asset.kind);
+        const clearance = clearanceLine(asset.kind);
         footprint.userData.assetId = asset.id;
         const model = new CustomAssetModel(
           asset.kind,
@@ -322,12 +310,8 @@ export class CustomSiteDiorama implements Diorama {
         this.group.add(root);
       }
       runtime.root.name = asset.name;
-      runtime.root.position.set(
-        asset.transform.xM,
-        this.sampleTerrain(asset.transform.xM, asset.transform.zM) + 0.045,
-        asset.transform.zM
-      );
       runtime.root.rotation.y = THREE.MathUtils.degToRad(-asset.transform.headingDeg);
+      this.stand(runtime, asset.transform.xM, asset.transform.zM);
       runtime.model.setEnabled(asset.enabled);
       runtime.model.setMilling(design.params.ilmFeed === "basalt");
       const assetEvaluation = evaluation?.assetEvaluations.find((item) =>
@@ -348,7 +332,7 @@ export class CustomSiteDiorama implements Diorama {
       footprintMaterial.opacity = selectedAssetId === asset.id ? 0.34 : 0.1;
       runtime.footprint.visible = this.plannerMode;
       const clearanceMaterial =
-        runtime.clearance.material as THREE.MeshBasicMaterial;
+        runtime.clearance.material as THREE.LineBasicMaterial;
       clearanceMaterial.color.setHex(
         placementErrors.has(asset.id)
           ? 0xff4d4d
@@ -358,8 +342,8 @@ export class CustomSiteDiorama implements Diorama {
           : 0x74d8ff
       );
       clearanceMaterial.opacity = selectedAssetIds.includes(asset.id)
-        ? 0.3
-        : 0.1;
+        ? 0.95
+        : 0.45;
       runtime.clearance.visible = this.plannerMode && asset.enabled;
       runtime.ports.visible = this.plannerMode && asset.enabled;
     }
@@ -371,7 +355,7 @@ export class CustomSiteDiorama implements Diorama {
 
   setPlannerMode(plannerMode: boolean): void {
     this.plannerMode = plannerMode;
-    this.grid.visible = plannerMode;
+    this.grid.group.visible = plannerMode;
     if (this.currentDesign !== null) {
       this.applyPortState(this.currentDesign);
     } else {
@@ -413,7 +397,7 @@ export class CustomSiteDiorama implements Diorama {
   }
 
   surfacePoint(raycaster: THREE.Raycaster): THREE.Vector3 | null {
-    return raycaster.intersectObject(this.terrain, false)[0]?.point.clone() ?? null;
+    return raycaster.intersectObject(this.ground.mesh, false)[0]?.point.clone() ?? null;
   }
 
   pickAsset(raycaster: THREE.Raycaster): string | null {
@@ -479,20 +463,17 @@ export class CustomSiteDiorama implements Diorama {
   ): void {
     const runtime = this.connections.get(picked.connectionId);
     const handle = runtime?.handles.children[picked.routePointIndex];
-    const positions = runtime?.line.geometry.getAttribute("position");
-    if (
-      runtime === undefined ||
-      handle === undefined ||
-      positions === undefined ||
-      picked.routePointIndex + 1 >= positions.count
-    ) {
+    const stop = runtime?.stops[picked.routePointIndex + 1];
+    if (runtime === undefined || handle === undefined || stop === undefined) {
       return;
     }
-    const y = this.sampleTerrain(point.x, point.z) + 0.7;
-    handle.position.set(point.x, y, point.z);
-    positions.setXYZ(picked.routePointIndex + 1, point.x, y, point.z);
-    positions.needsUpdate = true;
-    runtime.line.geometry.computeBoundingSphere();
+    stop.set(point.x, this.ground.height(point.x, point.z) + 0.7, point.z);
+    handle.position.copy(stop);
+    runtime.line.geometry.dispose();
+    runtime.line.geometry = new THREE.BufferGeometry().setFromPoints(this.ground.path(runtime.stops));
+    if (runtime.line.material instanceof THREE.LineDashedMaterial) {
+      runtime.line.computeLineDistances();
+    }
     this.onReady();
   }
 
@@ -536,11 +517,7 @@ export class CustomSiteDiorama implements Diorama {
       }
       const x = runtime.root.position.x + deltaX;
       const z = runtime.root.position.z + deltaZ;
-      runtime.root.position.set(
-        x,
-        this.sampleTerrain(x, z) + 0.045,
-        z
-      );
+      this.stand(runtime, x, z);
     }
   }
 
@@ -632,11 +609,8 @@ export class CustomSiteDiorama implements Diorama {
       const material = (object as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
       material?.color.setHex(color);
     });
-    this.placementPreview.position.set(
-      point.x,
-      this.sampleTerrain(point.x, point.z) + 0.06,
-      point.z
-    );
+    this.placementPreview.position.set(point.x, this.ground.height(point.x, point.z), point.z);
+    this.ground.drape(this.placementPreview.children[0] as THREE.Mesh, this.placementPreview, FOOTPRINT_LIFT);
     this.placementPreview.visible = true;
   }
 
@@ -670,9 +644,20 @@ export class CustomSiteDiorama implements Diorama {
     this.instances.clear();
     this.clearConnections();
     disposeObject(this.planningAids);
-    disposeObject(this.terrain);
-    disposeObject(this.grid);
+    disposeObject(this.ground.mesh);
+    disposeObject(this.grid.group);
     this.group.clear();
+  }
+
+  /** Height of the ground the design stands on, for cameras. */
+  groundHeight(x: number, z: number): number {
+    return this.ground.height(x, z);
+  }
+
+  private stand(runtime: RuntimeAsset, x: number, z: number): void {
+    runtime.root.position.set(x, this.ground.height(x, z) + 0.045, z);
+    this.ground.drape(runtime.footprint, runtime.root, FOOTPRINT_LIFT);
+    this.ground.drape(runtime.clearance, runtime.root, CLEARANCE_LIFT);
   }
 
   private applyPortState(design: SiteDesignDocument): void {
@@ -760,7 +745,7 @@ export class CustomSiteDiorama implements Diorama {
           ? end
           : new THREE.Vector3(
               point.xM,
-              this.sampleTerrain(point.xM, point.zM) +
+              this.ground.height(point.xM, point.zM) +
                 0.45 +
                 (
                   connection.kind === "power"
@@ -791,7 +776,7 @@ export class CustomSiteDiorama implements Diorama {
           depthWrite: false
         });
     const line = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(points),
+      new THREE.BufferGeometry().setFromPoints(this.ground.path(points)),
       material
     );
     if (invalid || !operational || overloaded) {
@@ -822,7 +807,7 @@ export class CustomSiteDiorama implements Diorama {
     const root = new THREE.Group();
     root.userData.connectionId = connection.id;
     root.add(line, handles);
-    return { root, line, handles };
+    return { root, stops: points, line, handles };
   }
 
   private updatePlanningAids(

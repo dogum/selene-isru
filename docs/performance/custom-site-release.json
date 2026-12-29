@@ -1,7 +1,7 @@
 {
   "schema": "selene-custom-site-release-evidence",
   "version": 1,
-  "measuredAt": "2026-12-29T18:55:07.332Z",
+  "measuredAt": "2026-12-29T19:17:56.725Z",
   "environment": {
     "browser": "Chrome/159.0.8154.112",
     "viewport": "1600x900",
@@ -9,12 +9,12 @@
     "note": "Headless measurements are reproducibility evidence, not end-user hardware guarantees. Video capture is a separate reviewed workflow."
   },
   "timingsMs": {
-    "navigation": 13359.2,
-    "enterBlankCustomSite": 21240.1,
-    "firstPlacementCommit": 1560.8,
-    "importValidateEvaluateAndRender": 1960.9,
+    "navigation": 13734.4,
+    "enterBlankCustomSite": 21255,
+    "firstPlacementCommit": 1361.1,
+    "importValidateEvaluateAndRender": 1782,
     "contextLossRestore": null,
-    "mobileReviewLoad": 12891.5,
+    "mobileReviewLoad": 11143.4,
     "animationFrameSample": {
       "frames": 90,
       "medianMs": 16.7,
@@ -26,12 +26,12 @@
     "assets": 8,
     "connections": 8,
     "status": "TOPOLOGY GATE OPEN · 1,000 KG/DAY ACHIEVABLE12 KG CABLE · 9.7 KW ROUTE LOAD · SCREENING ASSUMPTIONS VISIBLE IN INSPECTORS",
-    "jsHeapUsedMb": 19.95,
-    "domNodes": 1104
+    "jsHeapUsedMb": 30.08,
+    "domNodes": 1238
   },
   "productionBundleBytes": {
-    "javascript": 1849873,
-    "css": 91177
+    "javascript": 1965133,
+    "css": 92109
   },
   "checks": [
     "blank custom site opened",

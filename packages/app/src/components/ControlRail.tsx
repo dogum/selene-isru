@@ -19,7 +19,7 @@ import { GROUP_CAMERA } from "../viewer/bindings";
 import { formatQtyProse, formatQtyText } from "../lib/format";
 import { canonicalProfileJson, parseSiteProfileText, SAMPLE_POLAR_PROFILE } from "../lib/siteProfile";
 import { ICE_RANGE, icePercent, iceRangeResults } from "../lib/ice";
-import { MARE_IDS, marePatch, marePosition, percentText } from "../lib/mareSites";
+import { MARE_IDS, marePosition, percentText } from "../lib/mareSites";
 import { NAMED_SOILS, soilName } from "../lib/soil";
 import { LANDER_FUELS } from "../lib/landerFuel";
 import { useStore } from "../state/store";
@@ -224,6 +224,8 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
   const refuelsLanders = useStore((s) => fuelsLander(s.params));
   const setParam = useStore((s) => s.setParam);
   const flyTo = useStore((s) => s.flyTo);
+  // The planner's cameras follow what was placed, not a named view.
+  const planning = useStore((s) => s.workspaceMode === "custom");
 
   const readout = group.readout(result);
   const gatedOff = group.gatedBy !== undefined && !enableSabatier;
@@ -250,7 +252,7 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
             <span className="rail-gate-knob" />
           </button>
         )}
-        {cameraKey !== undefined && (
+        {cameraKey !== undefined && !planning && (
           <button
             className="rail-fly"
             title={`Fly camera to ${group.label}`}
@@ -348,20 +350,17 @@ function RidgeLocationControls(): React.JSX.Element {
 }
 
 function MareLocationControls(): React.JSX.Element | null {
-  const planning = useStore((s) => s.workspaceMode === "custom");
   const location = useStore((s) => s.params.mareLocation);
   const grade = useStore((s) => s.params.fIlmenite);
   const basalt = useStore((s) => s.params.equatorialProcess === "ilmenite" && s.params.ilmFeed === "basalt");
-  const applyPatch = useStore((s) => s.applyPatch);
+  const setParam = useStore((s) => s.setParam);
   const site = location === "manual" ? null : MARE_SITES[location];
-  // The planner draws its own flat ground.
-  if (planning) return null;
 
   return (
     <div className="rail-mode-grid">
       <label>
         <span>LOCATION</span>
-        <select value={location} onChange={(event) => applyPatch(marePatch(event.target.value as typeof location))}>
+        <select value={location} onChange={(event) => setParam("mareLocation", event.target.value as typeof location)}>
           <option value="manual">TYPICAL MARE</option>
           {MARE_IDS.map((id) => (
             <option key={id} value={id}>{MARE_SITES[id].label.toUpperCase()}</option>

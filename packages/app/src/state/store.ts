@@ -29,6 +29,7 @@ import type {
   WorkspaceMode
 } from "@selene-isru/engine";
 import { create } from "zustand";
+import { marePatch } from "../lib/mareSites";
 import { soilPatch } from "../lib/soil";
 import { upgradeLegacyDesign, upgradeLegacyParams } from "../lib/legacyParams";
 import { scenarioNotes } from "../lib/scenarioNotes";
@@ -563,7 +564,7 @@ export const useStore = create<Store>((set, get) => {
   const time: TimeState = { tHours: 0, playing: false, rate: 48 };
   const timePoint = sampleTimeseries(timeseries, time.tHours);
   const scenarioLibrary = initialScenarioLibrary(params, compareParams);
-  const customDesign = loadCustomSiteDraft() ?? createWorkingSiteDesign(params.site === "polar" ? "polar" : "equatorial");
+  const customDesign = loadCustomSiteDraft() ?? createWorkingSiteDesign(params.site);
   const customRuntime = evaluateCustomRuntime(customDesign);
   const customSite: CustomSiteState = {
     design: customDesign,
@@ -589,6 +590,7 @@ export const useStore = create<Store>((set, get) => {
      */
     inputWarnings: Warning[] = []
   ): void => {
+    lastParamEdit = null;
     const current = get().customSite;
     const runtime = evaluateCustomRuntime(design);
     const nextCustomSite: CustomSiteState = {
@@ -911,7 +913,7 @@ export const useStore = create<Store>((set, get) => {
       const identity = createWorkingSiteDesign(environment);
       const design = createSeededSiteDesign(environment, {
         id: identity.id,
-        name: `${process === "ilmenite" ? "Ilmenite" : environment === "polar" ? "Polar" : "Equatorial"} reference copy`,
+        name: `${process === "ilmenite" ? "Ilmenite" : SITE_NAMES[environment]} reference copy`,
         timestamp: identity.createdAt,
         process
       });
@@ -1305,6 +1307,7 @@ export const useStore = create<Store>((set, get) => {
     },
 
     undoCustomEdit: () => {
+      lastParamEdit = null;
       const current = get().customSite;
       const restored = undoCustomDesign(current.design, current.history);
       if (restored === null) {
@@ -1355,6 +1358,7 @@ export const useStore = create<Store>((set, get) => {
     },
 
     redoCustomEdit: () => {
+      lastParamEdit = null;
       const current = get().customSite;
       const restored = redoCustomDesign(current.design, current.history);
       if (restored === null) {
@@ -1413,10 +1417,18 @@ export const useStore = create<Store>((set, get) => {
       const nextInput = {
         ...get().params,
         [key]: value,
-        ...(key === "soilType" ? soilPatch(get().params, value as SimParams["soilType"]) : {})
+        ...(key === "soilType" ? soilPatch(get().params, value as SimParams["soilType"]) : {}),
+        ...(key === "mareLocation" ? marePatch(value as SimParams["mareLocation"]) : {})
       };
       const { params: nextParams, warnings: inputWarnings } = normalizeParams(nextInput);
       if (get().workspaceMode === "custom") {
+        // As on the authored path, one slider gesture is one undo step.
+        const editKey = `design:${key}`;
+        const now = Date.now();
+        const sameGesture =
+          options?.coalesce === true &&
+          lastParamEdit?.key === editKey &&
+          now - lastParamEdit.at < PARAM_EDIT_COALESCE_MS;
         const nextCustomDesign = {
           ...get().customSite.design,
           params: nextParams,
@@ -1427,9 +1439,10 @@ export const useStore = create<Store>((set, get) => {
           get().customSite.editor.selectedAssetId,
           get().customSite.editor.selectedConnectionId,
           get().customSite.editor.selectedAssetIds,
-          true,
+          !sameGesture,
           inputWarnings
         );
+        lastParamEdit = options?.coalesce === true ? { key: editKey, at: now } : null;
         return;
       }
       const switchesSite = key === "site" && nextParams.site !== get().params.site;

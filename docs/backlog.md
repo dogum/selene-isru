@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-planner-ilmenite-v060.md`](model-planner-ilmenite-v060.md)), plus the
+[`model-planner-moon-base-v061.md`](model-planner-moon-base-v061.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -39,7 +39,7 @@ Empty. Pick from the tables below.
 | Dose against berm height and thickness, a lander-mounted reactor with regolith packed around it, and the energy of the reactor's earthworks | S | v0.34 |
 | Molten regolith reactor: shell loss that follows the melt temperature; electrodes at the study's current density with sourced transport limits; reactors cooling between batches | S | v0.40, v0.46 |
 | Named ridges: arrays lower or taller than 10 m, and a plant that throttles down in the dark; the crater plant's arrays on a real rim instead of one average cycle | M | v0.39, v0.48 |
-| Moon Base: the camp's landed mass and its share of the power bill, making oxygen only in sunlight, and a Custom Site ridge environment | M | v0.38 |
+| Moon Base: the camp's landed mass and its share of the power bill, and making oxygen only in sunlight | M | v0.38 |
 | Ridge plant: thawing by sunlight, a mine that rests in the dark, driving energy with slope and slip in cold soil, tanker spares, and planner kinds for Custom Site | M | v0.43 |
 | Production trains: the extra mass of smaller units, a reactor for each half of the plant, the best landing order, and riding out a failed train | M | v0.44 |
 | Refuelled delivery: tank levels with hauling, whole flights, hydrogen taken on in orbit, lander wear, and sizing the plant for it | M | v0.45 |
@@ -51,7 +51,7 @@ Empty. Pick from the tables below.
 | Water electrolysis cell voltage from a polarization curve, trading stack mass against power | M | v0.14 |
 | Ilmenite stage count as a design input (Eagle's single-stage case) | S | v0.10 |
 | Reduction of TiO₂ and of FeO in other minerals | M | v0.8, v0.10 |
-| Named mare sites: ground temperature by latitude, the Sun's real height through the day, more places than four, and the planner on real ground | S | v0.51 |
+| Named mare sites: ground temperature by latitude, the Sun's real height through the day, and more places than four | S | v0.51 |
 | Metal: a base's yearly need, separating it from slag or spent solids, the shop's power, and bagged tailings | S | v0.57 |
 | Economy of scale in liquefaction and in the ilmenite bed and gas loop | M | v0.6, v0.10 |
 | Time-varying spares (infant mortality, wear-out) and probabilistic losses | M | v0.5, v0.3 |
@@ -78,5 +78,6 @@ Empty. Pick from the tables below.
 | Automatic routing and layout optimization, detailed network solvers, terrain and site-profile map layers, construction scheduling and reliability | deliberately future-facing | Custom Site spec |
 | Experimental mixed-environment equipment, user-authored equipment definitions, collaborative and cloud projects | deliberately future-facing | Custom Site spec |
 | Planner haul distance from the drawn route, in place of the rolling-resistance term added on top of the engine's own driving energy | changes saved designs' power and excavator count | v0.60 |
-| Planner footprints that follow the ground: today's flat slabs (`footprintMesh`) are cut by terrain bumps, most visibly under the landing pad | fixing it changes the Custom Site films | video showcase |
+| Planner benches charged as earthwork, route lengths and haul energy over the real slope, and a warning on ground too steep to build | the benches are drawn but free today | v0.61 |
+| Custom Site films re-recorded | they still show the flat footprints and no INPUTS panel | v0.61 |
 | Close-range shadow banding; a real-device GPU and browser matrix | | visual milestone |

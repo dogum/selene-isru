@@ -400,12 +400,12 @@ const DEPOT_TANKER = new Set<keyof SimParams>(["depotLoadKg", "fDepotTank", "dep
 export const METAL_INPUTS = new Set<keyof SimParams>(["metalUsedKgPerYear", "fMetalSubstitution", "kMetalShopMass"]);
 /**
  * Inputs a Custom Site design decides for itself, so its rail leaves them out:
- * the process follows the equipment placed, a plan has one power station and no
- * named place, and metal parts, water tankers, and crater cables have no
+ * the process follows the equipment placed, a plan has one power station, and
+ * metal parts, water tankers, and crater cables have no
  * planner equipment.
  */
 export const PLANNER_FIXED_INPUTS: ReadonlySet<keyof SimParams> = new Set<keyof SimParams>([
-  "equatorialProcess", "mareLocation", "polarLayout", "minePower", "craterSupply", "nReactors", "nReactorsSpare",
+  "equatorialProcess", "polarLayout", "minePower", "craterSupply", "nReactors", "nReactorsSpare",
   ...METAL_INPUTS
 ]);
 const METHANE_LANDER = new Set<keyof SimParams>(["IspMethalox", "mixtureRatioMethalox"]);

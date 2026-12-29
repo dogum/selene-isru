@@ -7,6 +7,7 @@ import type {
   SiteEnvironment
 } from "./types";
 
+const SITE_LABEL: Record<SiteEnvironment, string> = { equatorial: "Equatorial", polar: "Polar", ridge: "Moon Base" };
 const FIXTURE_TIMESTAMP = "2026-07-28T00:00:00.000Z";
 
 function optionsFor(
@@ -15,7 +16,7 @@ function optionsFor(
 ): Required<Omit<SiteDesignFixtureOptions, "process">> {
   return {
     id: options.id ?? `custom-${environment}-site`,
-    name: options.name ?? `Untitled ${environment === "polar" ? "Polar" : "Equatorial"} site`,
+    name: options.name ?? `Untitled ${SITE_LABEL[environment]} site`,
     timestamp: options.timestamp ?? FIXTURE_TIMESTAMP
   };
 }
@@ -84,11 +85,12 @@ function connection(
   };
 }
 
-function equatorialSeed(options: SiteDesignFixtureOptions): SiteDesignDocument {
-  const design = createBlankSiteDesign("equatorial", {
+/** The molten regolith plant and its outpost, at the equator or on the Moon Base ridge. */
+function soilSeed(environment: "equatorial" | "ridge", options: SiteDesignFixtureOptions): SiteDesignDocument {
+  const design = createBlankSiteDesign(environment, {
     ...options,
-    id: options.id ?? "fixture-equatorial-seed",
-    name: options.name ?? "Seeded Equatorial reference"
+    id: options.id ?? `fixture-${environment}-seed`,
+    name: options.name ?? `Seeded ${SITE_LABEL[environment]} reference`
   });
   const excavator = instance("eq-excavator-1", "equatorial.excavator", "Excavation rover EX-01", -45, 0);
   const hauler = instance("eq-hauler-1", "equatorial.hauler", "Regolith hauler HV-01", -34, 3);
@@ -173,7 +175,7 @@ export function createSeededSiteDesign(
   if (environment === "polar") {
     return polarSeed(options);
   }
-  return options.process === "ilmenite" ? ilmeniteSeed(options) : equatorialSeed(options);
+  return options.process === "ilmenite" && environment === "equatorial" ? ilmeniteSeed(options) : soilSeed(environment, options);
 }
 
 export const BLANK_SITE_DESIGN_FIXTURES = {
@@ -184,10 +186,15 @@ export const BLANK_SITE_DESIGN_FIXTURES = {
   polar: createBlankSiteDesign("polar", {
     id: "fixture-polar-blank",
     name: "Blank Polar site"
+  }),
+  ridge: createBlankSiteDesign("ridge", {
+    id: "fixture-ridge-blank",
+    name: "Blank Moon Base site"
   })
 } as const;
 
 export const SEEDED_SITE_DESIGN_FIXTURES = {
   equatorial: createSeededSiteDesign("equatorial"),
-  polar: createSeededSiteDesign("polar")
+  polar: createSeededSiteDesign("polar"),
+  ridge: createSeededSiteDesign("ridge")
 } as const;
