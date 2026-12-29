@@ -247,6 +247,7 @@ export function controls(w,$,audio){
   if(touch.has(e.pointerId)&&touch.size===1&&pointer!==2&&drag<5&&mode==='orbit'&&!locked){
    let ray=new T.Raycaster()
    ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),c)
+   if(w.pickDistrict?.(ray)){touch.delete(e.pointerId);return}
    let dist=Infinity,id=-1
    for(let [i,o] of [0,1,2,vehicle,5,3,4,w.crew.suit,6].entries()){
     let obj=o.isGroup?o:w.objects[o].root;if(!obj.visible)continue

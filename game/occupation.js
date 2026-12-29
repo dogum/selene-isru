@@ -1,7 +1,9 @@
+import {thermalRelief} from './lunar-economy.js'
+import {regionStep,announce} from './region.js'
 import {supplyState,supplyStep} from './supply.js'
 import {sampleOutlook} from './outlook.js'
 import {kiteStep} from './kite-link.js'
-import {motorStep,heatDraw} from './motor-line.js'
+import {motorStep,heatDraw,districtObstacles} from './motor-line.js'
 import {helm,harvesters} from './helm.js'
 import {civilStep,reserved,certified,onLane} from './civil.js'
 import {gridPower} from './authority.js'
@@ -69,6 +71,12 @@ export function placeCheck(o,k,x,z,rover,height=()=>0){
  if(k!=='well'&&Math.hypot(x,z)>38&&!certified(o,x,z))return 'Beyond cable reach'
  if(k==='well'&&!o.sites.some(b=>b.scanned&&!b.well&&distance(b,here)<=16))return 'Select a surveyed field'
  if(rover&&distance(rover,here)<p.r+4.4)return rover.vehicle==='clv'?'CLV-1 in the way':'Cruiser in the way'
+ for(const d of o.region?.districts||[]){
+  if(!['building','running','paused','depleted'].includes(d.status))continue
+  if(distance(d.bay,here)<p.r+5)return 'Keep the unloading bay clear'
+  if(d.items.some(a=>a.state==='planned'&&a.kind!=='survey'&&distance(here,a)<p.r+3))return 'Reserved for assembly'
+ }
+ for(const [a,b,r] of districtObstacles(o))if(Math.hypot(x-a,z-b)<p.r+r+.4)return 'Keep the district clear'
  for(let [a,b,r] of bodies)if(Math.hypot(x-a,z-b)<p.r+r+.4)return 'Keep the apron clear'
  for(let b of o.buildings)if(distance(here,b)<p.r+plans[b.kind].r+.5)return 'Footprints overlap'
  for(let b of o.sites)if(distance(here,b)<p.r+1.4)return 'Keep clear of beacon'
@@ -177,7 +185,9 @@ export function operate(s,h=()=>0,controls){
  s.shade=shade
  let gen=(o.ridgeFeed?1.5*shade:0)+15*(1-shade*.955)+s.deploy*9*(1-shade*.93)
  for(let b of o.buildings)if(b.kind==='solar'&&online(b))gen+=9*(1-shade*(.965-sunlight(b.x)))
- const critical=criticalKW(o)-heatDraw(o,dt,phase),protectedMode=o.policy==='shelter',lean=protectedMode||o.policy==='balanced'&&phase
+ const need=criticalKW(o)-heatDraw(o,dt,phase)
+ const critical=need-thermalRelief(o,dt,phase,need,(o,...args)=>announce(o,record,...args))
+ const protectedMode=o.policy==='shelter',lean=protectedMode||o.policy==='balanced'&&phase
  gen+=gridPower(s,dt,gen)
  gen+=cellPower(s,dt,gen,critical+(running(o,'relay')?.5:0))
  const pool=gen+Math.min(31,s.battery*60/dt)
@@ -253,6 +263,7 @@ export function operate(s,h=()=>0,controls){
   s.battery<=s.cap*.25&&gen-used<10?'Grid reserve · 25%':''
  civilStep(o,dt,take,!graderHold,record,graderHold||'Waiting for grid power')
  motorStep(o,h,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=8),record,controls,Math.max(0,gen-used))
+ regionStep(o,dt,take,record,shade,survey)
  s.gen=gen;s.draw=used;s.throttle=support
  s.battery=Math.max(0,Math.min(s.cap,s.battery+(gen-used)*dt/60))
  audit(s,dt)

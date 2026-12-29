@@ -1,3 +1,4 @@
+import {checkRegion} from './region.js'
 import {checkSupply} from './supply.js'
 import {checkMotors} from './motor-line.js'
 import {checkCivil} from './civil.js'
@@ -12,7 +13,7 @@ export function validate(raw){
  const o=data.sim.o
  if(o&&(!Array.isArray(o.buildings)||o.version!==2||o.sites?.length!==3||!Number.isFinite(o.landing)))throw Error('Invalid colony')
  if(o){
-  checkCivil(o.civil);checkMotors(o);checkSupply(o);migrate(o)
+  checkCivil(o.civil);checkMotors(o);checkSupply(o);checkRegion(o);migrate(o)
   // Never replay physical input after a reload. An automatic truck keeps its leg.
   if(o.motors)for(const v of Object.values(o.motors.units))if(v.mode==='manual'){
    v.mode='hold';v.hold='Driver change';v.speed=0

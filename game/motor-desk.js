@@ -29,7 +29,7 @@ const all={...types,...legacy}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const pct=q=>Math.round(100*q)+'%'
 const num=n=>n.toFixed(1)
-const status=v=>v.hold||({manual:'Manual',park:'Parking',idle:'Standby',auto:v.service?'Transferring':v.load?'Loaded':'Outbound',hold:'Paused'}[v.mode])
+const status=v=>v.hold||({manual:'Manual',park:'Parking',idle:'Standby',auto:v.trip?.stage==='return'?'Returning':v.service?'Transferring':v.load?'Loaded':'Outbound',hold:'Paused'}[v.mode])
 const button=(a,label,on=false,off=false)=>'<button data-do="motors.'+a+'" '+(on?'class="primary" ':'')+(off?'disabled':'')+'>'+label+'</button>'
 const cells=(...pairs)=>'<div class="mu-cells">'+pairs.map(([key,val])=>'<div>'+key+'<strong>'+escape(val)+'</strong></div>').join('')+'</div>'
 const tip={
@@ -41,8 +41,12 @@ const tip={
 function chart(el,o,id,h,mini=false){
  const g=el.getContext('2d'),m=o.motors,w=el.width,H=el.height,focus=m.units[id]||legacyPose(o,id,h)
  if(!focus&&mini)return
- const near=mini||id==='digger',span=mini?116:near?62:types[id]?238:368,sc=w/span
- const cx=mini?focus.x:near?125:types[id]?61:8,cz=mini?focus.z:near?-135:types[id]?-58:0
+ const fields=(o.region?.districts||[]).filter(d=>['building','running','paused','depleted'].includes(d.status))
+ // Two fields lie outside the depot corridor. Frame the full survey as
+ // soon as a field opens so a dispatched machine never leaves the chart.
+ const corridor=types[id]&&!fields.length,near=mini||id==='digger'
+ const span=mini?116:near?62:corridor?238:368,sc=w/span
+ const cx=mini?focus.x:near?125:corridor?61:8,cz=mini?focus.z:near?-135:corridor?-58:0
  const x=a=>w/2+(a-cx)*sc,z=a=>H/2+(a-cz)*sc
  const dot=(p,r,fill)=>{g.beginPath();g.arc(x(p.x),z(p.z),r,0,Math.PI*2);g.fillStyle=fill;g.fill()}
  const line=(points,color,width,dash=[])=>{
@@ -77,6 +81,18 @@ function chart(el,o,id,h,mini=false){
    const tx=x(p.x)+(k==='north'||k==='pit'?-g.measureText(title).width-18:16),ty=z(p.z)+(k==='north'?25:k==='pit'?-22:0)
    g.fillStyle='#06101bda';g.fillRect(tx-5,ty-22,g.measureText(title).width+10,30)
    g.fillStyle='#b7edff';g.fillText(title,tx,ty)
+  }
+ }
+ for(const d of fields){
+  const color=d.issue?'#ffb139':'#70ddc0'
+  for(const a of d.items)if(a.state!=='planned'&&a.kind!=='survey')dot(a,mini?4:3,'#96b7c0')
+  dot(d.bay,mini?7:10,color);dot(d.bay,mini?3:5,'#162333')
+  if(!mini&&!near){
+   const title=d.name.toUpperCase()
+   g.font='bold 20px monospace'
+   const size=g.measureText(title).width,tx=x(d.bay.x)-(d.bay.x>cx?size+16:-16),ty=z(d.bay.z)+6
+   g.fillStyle='#06101bda';g.fillRect(tx-5,ty-22,size+10,30)
+   g.fillStyle=color;g.fillText(title,tx,ty)
   }
  }
  for(const v of Object.values(m.units))dot(v,mini?5:9,v.kind===id?'#ffad33':'#56d4b8')
@@ -134,17 +150,18 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   const moving=Object.values(m.units).filter(a=>a.mode==='auto'||a.mode==='park').length
   const links=button('enter',manual?'Return to cab':k==='kite'&&!p?'Launch & pilot':'Take controls',true)+button('auto',k==='grader'&&!o.civil?.jobs.length?'Survey work':k==='kite'&&!p?'Launch auto':k==='kite'?'Hand off':'Dispatch')+
     (p?button('watch','Follow'):'')
-  const extra=k==='utility'&&!available(o)&&!v.goods&&!v.pod?button('pallet',o.sealOnce?'Packing pallet':'Seal one pallet',false,!!o.sealOnce):
+  const extra=k==='utility'&&!v.trip&&!available(o)&&!v.goods&&!v.pod?button('pallet',o.sealOnce?'Packing pallet':'Seal one pallet',false,!!o.sealOnce):
     k==='hauler'&&m.soil<400?button('dig','Start excavator'):''
   const side='<div class="mu-roster"><small>Transport</small>'+Object.keys(types).map(row).join('')+'<small>Site machines</small>'+Object.keys(legacy).filter(i=>!i.startsWith('orbit')||Number(i.at(-1))<=o.bots?.length).map(row).join('')+'</div>'
   const address=v?targetName(v):head[2]
+  const instructions=v?.trip?(k==='utility'?'Load kits at Hab 01, deliver to '+v.trip.name+' and return empty.':'Pump water at '+v.trip.name+' and deliver to Hab 01.')+' Stop at each bay and tap E, or hand off with R.':tip[k]||head[3]
   const r=v?motorSpecs[k]:null
   const overview='<div class="mu-tele"><div class="mu-code">'+head[0]+' &nbsp; / &nbsp; '+escape(choices(m,k))+'</div><h3>'+head[1]+'</h3>'+
-    '<p>'+escape(tip[k]||head[3])+'</p>'+
+    '<p>'+escape(instructions)+'</p>'+
     (v?cells(['Aboard',loadText(v)],['Battery',num(v.charge)+' kWh'],['Returns',v.cycles]):p?cells(['Load',p.payload],['Supply',p.charge==null?'Bus':pct(p.charge)]):'')+
     '<div class="mu-key">'+escape(address)+(p&&next?' · '+Math.round(dist(p,next))+' m':'')+(v?.queue?' · Queue '+v.queue:'')+'</div>'+
     '<div class="mu-buttons">'+links+'</div>'+
-    (v?'<div class="mu-buttons">'+button('pause',v.mode==='hold'?'Resume':'Hold',false,v.mode==='idle')+button('repeat',v.repeat?'Repeat on':'Repeat off')+
+    (v?'<div class="mu-buttons">'+button('pause',v.mode==='hold'?'Resume':'Hold',false,v.mode==='idle')+(v.trip?'':button('repeat',v.repeat?'Repeat on':'Repeat off'))+
      button('charge',v.recharge?'Stop charging':'Recharge',false,v.mode==='idle'&&v.charge>=v.size-.01)+extra+'</div>'+
      '<div class="mu-meta">'+r.mass.toLocaleString('en-US')+' kg empty · '+r.payload.toLocaleString('en-US')+' kg rated · '+r.motor+' kW peak</div>':'')+
     (msg?'<p class="mu-alert">'+escape(msg)+'</p>':'')+'</div>'
@@ -154,7 +171,7 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   show('Surface logistics &nbsp; / &nbsp; 1.7','Fleet operations','<div class="mu-panes">'+side+map+overview+'</div>'+
    '<div class="mu-strip">'+button('convoy','Dispatch convoy',true)+button('group',Object.values(m.units).some(u=>u.savedMode)?'Resume convoy':'Hold convoy')+
    button('service','Service bay')+'<button data-do="motor">Rovers</button><button data-do="roverdesk">Auto freight</button><button data-do="desk">ORBIT</button><button data-do="desk.port">Kite</button></div>'+
-   '<div class="mu-meta">Convoy sends WT-01 and AH-01 to North with EX-01 on repeat. UT-01 joins with a sealed pallet. Close panels to run time.</div>')
+   '<div class="mu-meta">Dispatch available trucks to North with EX-01 on repeat. UT-01 joins with a sealed pallet. District runs keep their assignments.</div>')
   modal.classList.add('motors')
   const a=$('muMap');if(a)chart(a,o,k,h)
   const b=modal.querySelector('.mu-unit[aria-pressed=true]')
@@ -193,7 +210,7 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   if(cmd==='select'&&all[arg]){selected=arg;return showBoard()}
   const k=selected,v=m.units[k]
   if(cmd==='enter')return board(k,true,hand&&id===k?lens:0)
-  if(cmd==='watch')return board(k,false)
+  if(cmd==='watch')return board(types[arg]?arg:k,false)
   if(cmd==='cam'){lens=(lens+1)%3;return}
   if(cmd==='lamps'){if(types[id])motorOrder(o,id,'lamps');else lamps=!lamps;return}
   if(cmd==='exit')return exit(id!=='kite'&&!id.startsWith('orbit'))

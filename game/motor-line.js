@@ -1,5 +1,6 @@
 // Surface fleet. One custody record per machine. Control changes never move
 // inventory. Plant time is compressed, wheel speed and steering use SI seconds.
+import {transferTrip} from './regional-events.js'
 import {motorSpecs,driveMotor,autoMotor} from './motor-drive.js'
 import {routes,bank,extractSoil} from './civil.js'
 import {depotState,available,receive,manifests} from './depot.js'
@@ -29,19 +30,61 @@ export function motorState(o){
  return o.motors??={units:Object.fromEntries(Object.keys(types).map(k=>[k,make(k)])),water:1200,ballast:0,heat:0,benefit:0,draw:0,
   soil:0,spares:0,pumped:0,dug:0,tipped:0,priority:0,charged:0,heater:0,charger:true,loader:true,convoy:false,running:0,clock:0,stamp:0}
 }
+// Regional jobs reserve the real truck from dispatch until it returns.
+// The assignment lives on the vehicle through a tow, a handoff or a reload.
+// The loading bay can be anywhere in the surveyed area.
+const isTruck=k=>k==='utility'||k==='tanker'
+const atDistrict=v=>v.leg==='district'
+const regionalLoad=(k,n)=>n*(k==='utility'?8:1)/motorSpecs[k].payload
+function validTrip(k,a){
+ return isTruck(k)&&!!a&&(a.kind==null||a.kind===k)&&Number.isSafeInteger(a.id)&&a.id>=1&&
+  typeof a.site==='string'&&a.site.length&&typeof a.name==='string'&&a.name.length&&
+  Number.isFinite(a.x)&&Number.isFinite(a.z)&&Math.max(Math.abs(a.x),Math.abs(a.z))<=215&&
+  Number.isFinite(a.amount)&&a.amount>0&&regionalLoad(k,a.amount)<=1&&
+  (k!=='utility'||Number.isSafeInteger(a.amount))
+}
+export function tripBlocked(o,k){
+ if(!isTruck(k)||!o?.crew)return 'No driver link'
+ const v=o.motors?.units[k]
+ if(!v)return ''
+ if(v.trip)return 'Serving '+v.trip.name
+ if(v.pod)return 'Collecting Earth cargo'
+ if(v.goods||v.load||v.service)return 'Moving cargo'
+ if(v.mode==='manual')return 'Driver aboard'
+ if(v.mode==='auto'&&v.hold!=='Seal an ice pallet')return 'On assignment'
+ if(v.mode==='hold'&&v.savedMode)return 'Resume convoy'
+ return ''
+}
+export function bookTrip(o,k,job){
+ if(!validTrip(k,job)||tripBlocked(o,k))return false
+ const d=o.region?.districts.find(d=>d.id===job.site)
+ if(!d||d.name!==job.name||d.bay.x!==job.x||d.bay.z!==job.z)return false
+ const m=motorState(o),v=m.units[k]
+ if(Object.values(m.units).some(w=>w.trip?.id===job.id))return false
+ Object.assign(v,{trip:{...job,kind:k,stage:'load',placed:o.t},leg:k==='utility'?'home':'district',path:[],
+  legIndex:0,delay:0,ticket:0,queue:0,service:0,tool:0,finished:false,repeat:false})
+ return motorOrder(o,k,'dispatch')
+}
 export function loadText(v){
+ if(v.trip){
+  const n=v.trip.amount
+  const label=v.kind==='utility'?n+(n===1?' kit':' kits'):Number(n.toFixed(2))+' L'
+  return v.load?label:v.trip.stage==='return'?'Empty':'Collect '+label
+ }
  if(v.pod)return (v.goods==='pod'?goods[v.pod.id].kg+' kg':'Collect')+' · '+manifests[v.pod.id][0]
  if(v.kind==='utility')return v.goods==='pallet'?'Ice pallet':v.goods==='kits'?'4 kits':'Empty'
  return v.kind==='tanker'?Math.round(400*v.load)+' L':Math.round(cap(v.kind)*1.6*v.load)+' kg'
 }
-export const targetName=v=>v.kind==='utility'&&v.leg==='home'&&!v.goods?'Hab 01 • Collect':v.kind==='digger'&&v.leg==='pit'?'Borrow pit':v.mode==='park'?'Motor pool':bays[v.leg].name
-export const destination=v=>v.mode==='park'?{x:types[v.kind][5][0],z:types[v.kind][5][1]}:bays[v.leg]
+export const targetName=v=>v.trip?(atDistrict(v)?v.trip.name:'Hab 01')+' • '+
+ ({load:'Collect',unload:'Unload',return:'Return'}[v.trip.stage]):v.kind==='utility'&&v.leg==='home'&&!v.goods?'Hab 01 • Collect':v.kind==='digger'&&v.leg==='pit'?'Borrow pit':v.mode==='park'?'Motor pool':bays[v.leg].name
+export const destination=v=>v.mode==='park'?{x:types[v.kind][5][0],z:types[v.kind][5][1]}:atDistrict(v)?v.trip:bays[v.leg]
 export function motorOrder(o,k,cmd){
  const m=motorState(o),v=m.units[k]
  if(cmd==='convoy'){
   m.convoy=true
   for(const [i,key] of ['tanker','hauler','utility','digger'].entries()){
    const unit=m.units[key]
+   if(unit.trip)continue
    if(key==='utility'&&!unit.goods&&!unit.pod&&!available(o))continue
    if(unit.mode==='idle'||unit.mode==='park'||unit.mode==='hold'){unit.delay=key==='digger'||unit.mode==='hold'?0:i*12;motorOrder(o,key,'dispatch')}
    if(key==='digger')unit.repeat=true
@@ -57,7 +100,14 @@ export function motorOrder(o,k,cmd){
  }
  if(cmd==='loader'||cmd==='charger'){m[cmd]=!m[cmd];return true}
  if(!v)return false
- if(cmd==='repeat'){v.repeat=!v.repeat;return true}
+ if(cmd==='recall'){
+  if(v.trip?.stage!=='load'||v.load||v.mode==='manual')return false
+  delete v.trip
+  Object.assign(v,{mode:'park',savedMode:'',leg:k==='utility'?'home':'north',hold:'',
+   path:[],legIndex:0,delay:0,ticket:0,queue:0,service:0,tool:0})
+  return true
+ }
+ if(cmd==='repeat'){if(v.trip)return false;v.repeat=!v.repeat;return true}
  if(cmd==='lamps'){v.lights=!v.lights;return true}
  if(cmd==='charge'){
   v.recharge=!v.recharge;v.hold=''
@@ -71,7 +121,7 @@ export function motorOrder(o,k,cmd){
   return true
  }
  if(cmd==='manual'||cmd==='hold'||cmd==='dispatch'){
-  if(k==='utility'&&!v.pod&&!v.goods&&v.leg!=='home'){v.leg='home';v.path=[]}
+  if(k==='utility'&&!v.trip&&!v.pod&&!v.goods&&v.leg!=='home'){v.leg='home';v.path=[]}
   if(v.mode==='manual'&&cmd==='dispatch')m.handoffs=(m.handoffs||0)+1
   if(v.mode==='park')v.path=[]
   v.mode=cmd==='dispatch'?'auto':cmd;v.savedMode='';v.hold='';v.jammed=0
@@ -83,6 +133,7 @@ export function motorOrder(o,k,cmd){
 }
 export function pathFor(o,v){
  const end=destination(v)
+ if(v.trip)return [end]
  const road=o.civil?.route||routes(2)
  if(v.kind==='digger'||v.mode==='park'||v.leg==='home'&&!v.goods&&v.kind==='utility')return [end]
  // Separate the approach and departure ends of the north loading loop.
@@ -103,10 +154,20 @@ function mapLane(o,v){
    }
   }
  }
- v.route=o.civil?.route?'Graded lane':'Survey trail'
+ v.route=v.trip?v.trip.name:o.civil?.route?'Graded lane':'Survey trail'
+}
+const radii={cassette:2,rack:1.4,solar:1.25,drill:2,plant:2.45,tank:1.95}
+export function districtObstacles(o){
+ const a=[],fields=o.region?.districts||[]
+ const active=fields.some(d=>['building','running','paused','depleted'].includes(d.status))
+ const sites=active&&o.region.hub?[...fields,o.region.hub]:fields
+ for(const d of sites)for(const item of d.items){
+  if(item.state!=='planned'&&Object.hasOwn(radii,item.kind))a.push([item.x,item.z,radii[item.kind]])
+ }
+ return a
 }
 export function motorObstacles(o){
- const a=[...depotObstacles,...powerObstacles(o),...o.buildings.map(p=>[p.x,p.z,p.kind==='solar'?3.1:2])]
+ const a=[...depotObstacles,...powerObstacles(o),...districtObstacles(o),...o.buildings.map(p=>[p.x,p.z,p.kind==='solar'?3.1:2])]
  if(o.pad)a.push([58,-10,6])
  if(o.refinery)a.push([55,-30,4])
  if(o.annex)a.push([o.west?-31:32,-54,6])
@@ -125,7 +186,9 @@ export function heatDraw(o,dt,shadow){
 export const heatCap=m=>m.ballast*4.18*20/3600
 export function loadingHold(o,v){
  const m=o.motors
+ if(v.trip?.stage==='return')return ''
  if(!m.loader)return 'Loading arms on hold'
+ if(v.trip)return ''
  if(v.leg==='pit'&&m.soil>=8000)return 'Hopper full · send AH-01'
  if(v.leg==='north'){
   if(v.kind==='tanker'&&m.water<400)return 'Reservoir transferred'
@@ -140,7 +203,23 @@ function transfer(o,v,record){
  const m=o.motors,k=v.kind,end=v.leg
  if(loadingHold(o,v))return false
  let finish=false,label=''
- if(k==='digger'){
+ if(v.trip){
+  const a=v.trip
+  if(a.stage!=='return'){
+   const why=transferTrip(o,v,a.stage)
+   if(why){v.hold=why;v.service=1;v.tool=0;return false}
+  }
+  if(a.stage==='load'){
+   v.load=regionalLoad(k,a.amount)
+   a.stage='unload';v.leg=k==='utility'?'district':'home'
+  }else if(a.stage==='unload'&&k==='utility'){
+   v.load=0;a.stage='return';v.leg='home'
+  }else{
+   label=a.name+' • '+(k==='utility'?'Service truck returned':loadText(v)+' to Hab 01')
+   v.load=0;v.leg=k==='utility'?'home':'north'
+   delete v.trip;finish=true
+  }
+ }else if(k==='digger'){
   if(end==='pit'){
    const n=extractSoil(o,bays.pit.x,bays.pit.z,400)
    if(!n){v.hold='Pit exhausted or reserved';v.mode='hold';return false}
@@ -233,7 +312,14 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
   const k=v.kind,manual=v.mode==='manual',auto=v.mode==='auto'||v.mode==='park',park=v.mode==='park'
   const dest=destination(v),d=dist(v,dest),prev=v.hold
   const input=controls.id===k?controls:none
-  v.queue=v.ticket?1+all.filter(w=>w.leg===v.leg&&w.ticket&&w.ticket<v.ticket).length:0
+  // If the truck still occupies this bay when given a new job, let it
+  // finish and pull out before the next ticket. A truck waiting outside
+  // must never be directed to park on top of the one already at the pump.
+  v.queue=v.ticket?1+all.filter(w=>{
+   if(!w.ticket||w===v||w.leg!==v.leg||atDistrict(v)&&w.trip.site!==v.trip.site)return false
+   const here=d<10,occupied=dist(w,dest)<10
+   return here===occupied?w.ticket<v.ticket:occupied
+  }).length:0
   v.hold='';v.kw=0
   if(v.mode==='idle')continue
   if(auto&&!park&&v.leg==='north'&&v.kind==='tanker'&&!m.water){v.hold='Reservoir transferred';v.mode='hold';v.speed=0;continue}
@@ -256,7 +342,7 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
   }
   if(!v.path.length)mapLane(o,v)
   const wait=v.queue>1,docked=d<3.6&&Math.abs(v.speed)<.23
-  const working=!park&&docked&&!wait&&(auto||input.work||v.service>0)
+  const working=!park&&docked&&!wait&&(auto||input.work||v.service>0||v.trip?.stage==='return')
   if(wait&&d<12&&(!manual||!input.throttle)){v.hold='Queue '+v.queue+' · '+dest.name;v.speed=0;continue}
   if(working){
    v.stop=v.speed=0
@@ -273,12 +359,26 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
   }else{
    if(park&&docked){v.mode='idle';v.speed=0;v.path=[];v.hold='';continue}
    obstacles??=motorObstacles(o)
+   // A district run crosses the motor pool and often shares the other
+   // truck's outbound route. Check the real footprint of parked units and
+   // any approaching truck on opposing legs, including near the berth.
+   let near=obstacles
+   if(k!=='digger'){
+    near=obstacles.slice()
+    if(auto&&v.trip)for(const w of all)if(v!==w&&w.kind!=='digger'){
+     const [x,z]=types[w.kind][5]
+     near.push([x,z,motorSpecs[w.kind].r])
+    }
+    for(const w of all)if(v!==w&&w.kind!=='digger'&&(
+     w.mode==='idle'||w.mode==='hold'||dist(v,w)<19
+    ))near.push([w.x,w.z,motorSpecs[w.kind].r])
+   }
    if(manual){
-    driveMotor(v,dt,input.throttle||0,input.steer||0,!!input.brake,h,obstacles)
+    driveMotor(v,dt,input.throttle||0,input.steer||0,!!input.brake,h,near)
     if(docked&&!input.throttle)v.hold='E · '+(v.load?'Transfer cargo':'Start loading')
    }else{
     const limit=traffic(v,all)
-    const stopped=autoMotor(v,dt,v.path,h,obstacles,limit,all)
+    const stopped=autoMotor(v,dt,v.path,h,near,limit,all)
     if(stopped)v.speed=0
     if(limit<1)v.hold='Following traffic'
     v.jammed=!docked&&Math.abs(v.speed)<.06&&limit>0?(v.jammed||0)+dt:0
@@ -302,17 +402,27 @@ export function checkMotors(o){
    v.path.some(p=>!Number.isFinite(p.x+p.z)))bad()
  }
  const {hauler,digger,tanker,utility}=m.units
+ const serials=new Set()
+ for(const [k,v] of Object.entries(m.units))if(v.trip){
+  const a=v.trip
+  if(!validTrip(k,a)||a.kind!==k||!Number.isFinite(a.placed)||serials.has(a.id)||v.pod||v.goods||v.mode==='idle'||v.mode==='park'||v.repeat||
+    !['load','unload','return'].includes(a.stage)||a.stage==='return'&&k!=='utility'||
+    v.leg!==((k==='utility'?a.stage==='unload':a.stage==='load')?'district':'home')||
+    v.load!==(a.stage==='unload'?regionalLoad(k,a.amount):0))bad()
+  serials.add(a.id)
+ }
  if(utility.pod){
   if(!Object.hasOwn(manifests,utility.pod.id)||!o.supply?.open.includes(utility.pod.uid))bad()
   if(utility.leg==='north'?utility.goods||utility.load!==0:
      utility.goods!=='pod'||utility.load!==goods[utility.pod.id].kg/motorSpecs.utility.payload)bad()
- }else if(utility.goods==='pallet'?utility.load!==.015||utility.leg!=='north':
-    utility.goods==='kits'?utility.load!==1||utility.leg!=='home':utility.load!==0||utility.goods)bad()
- if(![0,1].includes(tanker.load)||!['north','home'].includes(tanker.leg)||!['north','home'].includes(hauler.leg)||
-    !['north','home'].includes(utility.leg)||!['pit','bin'].includes(digger.leg)||
+ }else if(!utility.trip&&(utility.goods==='pallet'?utility.load!==.015||utility.leg!=='north':
+    utility.goods==='kits'?utility.load!==1||utility.leg!=='home':utility.load!==0||utility.goods))bad()
+ if(!tanker.trip&&(![0,1].includes(tanker.load)||!['north','home'].includes(tanker.leg)))bad()
+ if(!utility.trip&&!['north','home'].includes(utility.leg))bad()
+ if(!['north','home'].includes(hauler.leg)||!['pit','bin'].includes(digger.leg)||
     !!tanker.load!==(tanker.leg==='home')||!!hauler.load!==(hauler.leg==='home')||!!digger.load!==(digger.leg==='bin'))bad()
  if(![m.soil,m.water,m.ballast,m.heat,m.dug,m.tipped].every(n=>Number.isFinite(n)&&n>=0)||
-  m.water+tanker.load*400+m.ballast!==1200||m.heat>heatCap(m)+1e-5||
+  m.water+(tanker.trip?0:tanker.load*400)+m.ballast!==1200||m.heat>heatCap(m)+1e-5||
   m.soil+Math.round(2000*hauler.load+400*digger.load)!==(o.civil?.offsite||0)||
   m.dug-m.tipped!==(o.civil?.offsite||0))bad()
 }

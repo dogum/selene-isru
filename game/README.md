@@ -1,10 +1,26 @@
-# Selene • Supply Windows
+# Selene • The Lunar Economy
 
-A single-player lunar colony game. Release 1.8.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 2.0.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
-From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css and dist/supply.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css and dist/region.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## The Lunar Economy · 2.0 and Industrial Districts · 1.9
+
+Choose **Open colony** or resume a staffed campaign with a connected survey relay. Use **Map (M)**. The clock keeps running here, including while you change orders. Existing pause and speed settings still apply. No new window, menu destination or shortcut is required.
+
+1. Select **Kepler Flats** on the chart. Choose **Build district** for a surveyed site or **Dispatch surveyor** for a new one. Manual radar still works. UT-01 brings four construction kits. The worker sets up the array, drill, purifier and tank in sequence. Use **Watch** to follow construction or **Drive** to visit. Select a visible field label from the drone to focus it and give a contextual order.
+2. Select **Automate freight** for 80 L WT-01 loads and incoming service kits. Select **Assign service** for automatic filter changes. Both are optional. You can send individual loads, reprioritize a waiting job, recall an empty truck or follow the truck and take the wheel. One UT-01 handles both Tern collection and district kits. The priority control switches between **Earth first** and **Fields first**. Already loaded freight finishes its trip.
+3. Read the beacon, the field marker and the hold beneath each truck. Reconnect the relay in Lines or enable loaders in Fleet as needed. A spent filter needs a kit, a worker and local power. Choose **Send kits** and **Replace filter** or leave both policies on. A full Hab tank blocks another water trip. Feed the crew, supply the plant or start a heating run to make space.
+4. After the first tanker delivery choose **Start run** on the Map. Heat enough sealed 40 L water cassettes for the airlock, crew quarters and storm shelter on three consecutive shadows. Two crew need 80, 120 and 160 L. Four crew need 120, 160 and 200 L. **Bank 200 L** charges ahead, **Heat to target** stops at demand, and **Hold heat** frees grid capacity. Hab feed takes precedence. **Hold feed** leaves the cistern for heating.
+5. At dusk charged cassettes become shielding and offset the home heating load. Keep life support continuous through dawn. A shortfall or interruption resets the streak. Unused cassettes, jobs and buildings stay. The Log preserves the best run and useful heat. After a win, keep playing freely or run again.
+
+### Accounting and saves
+
+- Local power comes from 19 kW of sun and a 9 kWh battery. A drill and still need up to 5 and 10 kW. Each surveyed field has a finite industrial deposit scaled by grade. At rated feed 0.8 kg of ice yields 0.64 L of water and 0.16 kg of tailings. Each filter processes 300 L. Existing small sampling bores are separate. Tank capacities are 240 L per field and 480 L at Hab.
+- Each 40 L charge takes 18 shift seconds at 5 kW, or 1.50 kWh on the compressed operating clock. A 30 K temperature rise holds about 1.39 kWh. Each installed cassette can displace 0.65 kW during that crossing, after North ballast and above a minimum base load. Residual energy dissipates at dawn. Installed water stays in the walls and cannot be withdrawn as drinking water.
+- Rules live in districts.js, region.js, regional-events.js and lunar-economy.js. The chart and models read the same records. Existing local v2 saves gain regional data on crew arrival or resume. Freight only changes stock at a physical handoff. Automatic jobs resume across saves. A manual vehicle pauses for a driver change.
 
 ## Supply Windows · 1.8
 

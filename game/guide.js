@@ -100,6 +100,11 @@ const chapters=[
   <p class="fg-note">Remote latch also restores service. Disconnected batteries keep their charge.</p>`],
  ['ice','The ice fields',`
   <p>Build the survey relay and open Map <kbd>M</kbd>. Pick a beacon. Select Drive or choose a course on the map. Steering takes over from autopilot.</p>
+  <h3>Build a district on the live Map</h3>
+  <p>Choose an ice field. Dispatch a surveyor or scan in person. Build district sends UT-01 with four kits. Watch the worker raise the array, drill, purifier and tank. The Map keeps the colony running. Select a marker over the terrain to give orders.</p>
+  <p>Automate freight sends WT-01 for each 80 L and orders spare kits. Assign service lets the worker change a spent filter. For a stalled plant, check the beacon and the truck hold reason. Reconnect a lost relay in Lines, enable the loaders in Fleet, or send one kit and replace a worn filter. Local batteries recharge after sunrise.</p>
+  <h3>Heat Hab 01 through three shadows</h3>
+  <p>After the first delivery, choose Start run on the Map. Each warm cassette needs 40 L and 18 seconds at 5 kW. Bank 200 L builds ahead. Hold heat saves power. Crew and plant draws take water first. At dusk, warm cassettes become permanent water shielding and offset heating. A shortfall or life support interruption resets the streak at dawn. Unused stock stays at Hab.</p>
   <h3>Prospect and drill</h3>
   <p>Stop within 12 m of a beacon. Align the radar with the strongest echo three times. Place a bore on the surveyed site and wait for at least 0.45 kg of ice.</p>
   <h3>Bring it home</h3>

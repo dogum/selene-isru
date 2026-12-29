@@ -209,7 +209,8 @@ function tanker(p,k,d){
  C(arm,steel,-.214,.1,0,.126,.058,'x',8)
  insignia(p,d,-.989,y,.926,1.091)
  return (t,l,v)=>{
-  const level=v.service?(v.leg==='north'?v.service:l*(1-v.service)):l
+  const incoming=v.trip?v.trip.amount/400:1
+  const level=v.service?(v.leg==='home'?l*(1-v.service):incoming*v.service):l
   gauge.visible=level>0
   gauge.scale.y=max(level,.001)
   arm.position.x=-3.064-.4*t
@@ -382,7 +383,7 @@ function utility(p,k,d){
  C(slide,mustard,0,.911,0,.078,.07)
  insignia(p,d,-.912,1.329,1.162,.657)
  return (t,l,v)=>{
-  const frozen=v.goods==='pallet'||(l>0&&l<.1)
+  const frozen=v.goods==='pallet'||(!v.trip&&l>0&&l<.1)
   pod.visible=v.goods==='pod'&&l>0
   if(pod.visible){
    const index=['spares','stores','feed'].indexOf(v.pod.id)

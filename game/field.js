@@ -15,7 +15,7 @@ export function cartography(height){
   }
   ctx.putImageData(im,0,0);return c
  }
- return (canvas,o,rover,goal,full=false)=>{
+ return (canvas,o,rover,goal,full=false,regional=false)=>{
   if(!surface)surface=terrain()
   let g=canvas.getContext('2d'),w=canvas.width,h=canvas.height
   const a=w/2,b=h/2,r=Math.min(w,h)/2-4
@@ -52,7 +52,7 @@ export function cartography(height){
    }
    g.fillStyle=ridge.includes(marker)?'#82daff':marker.x===0?'#b5e9ff':marker.scanned?'#6df3c4':'#ffb143'
    g.beginPath();g.arc(x,z,9,0,7);g.fill();g.strokeStyle='#0e171f';g.lineWidth=2;g.stroke()
-   if(full){
+   if(full&&(!regional||!o.sites.includes(marker))){
     g.textAlign=x>w*.64?'right':x<w*.3?'left':'center'
     const y=z>h*.7||marker===ridge[0]?z-21:z+32
     g.strokeStyle='#06101b';g.lineWidth=7;g.lineJoin='round';g.strokeText(marker.name,x,y);g.fillText(marker.name,x,y)

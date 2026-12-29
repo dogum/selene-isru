@@ -74,7 +74,23 @@ Go outside and do a job by hand. Give a machine the same job. Walk back out at s
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 1.8 Supply Windows
+## Current release • 2.0 The Lunar Economy
+
+**Phase II feature stop.** Start a three-shadow run on the existing Map after returning the first tanker. Use delivered water and measured power to heat 40 L cassettes for three increasing loads. Decide how much to bank while feeding Hab and running the plant. The apron rack shows available and deployed cassettes. The grid credits actual heat delivered after the separate North ballast contribution. A miss or life support interruption gives a reason at sunrise, resets the streak and leaves the colony playable. A win records the result and returns to free play. No currency, new windows, navigation destinations or shortcuts.
+
+- **Verification.** Build and all 51 game suites passed. Two continuous 25-minute scripted shifts on the game terrain visited all three sites by Cruiser. Each delivered 800 L, installed nine cassettes, replaced three filters and finished the third qualifying crossing at 22:46 with no blackout. The older 1.8 campaign endured 51 restores, a relay interruption and 224 seconds short of kits. Manual filter recovery took 31 seconds. Other tests include partial power, joining during shadow, a missed target, an interrupted night, banking, four crew, another rack and a repeat run. The paired approach checks profile JavaScript simulation cost only.
+- **Browser.** The same four-person shift resumed during shadow with 120 L installed, continued at about 2 kW of heat and advanced to the 160 L demand with 40 L banked. Follow switched directly to the loaded WT-01 chase camera. Dispatching a surveyor left the live clock and home economy running. The four-crew browser run finished all three crossings. The Log showed 720 L delivered, 480 L installed, two filter changes and 12.22 kWh of heat supplied. Free play continued. The older rover course list subsequently gained live updates to match the survey marker.
+- **Limits.** The run covers water, crew heating and supply reliability. It is optional. It does not require every field to be built. Sealed mass and useful heat are tracked, with a simplified temperature model and no cumulative radiation model. The full 25-minute runs were automated. A first-time player study and GPU and mobile frame measurements remain open.
+
+## Previous release • 1.9 Industrial Districts
+
+Select a field on **Map (M)**. Send the survey worker or drive and scan. **Build district** orders four kits from Hab on UT-01. **Automate freight** and **Assign service** are independent. Keep the camera on the site or leave the robot working. Aerial labels, warning lamps, running machinery and the local tank show production and shortages. The live chart includes truck paths, inbound orders, holds and the most urgent projected shortage. Estimates at rated throughput can change with sunlight and traffic.
+
+- **Simulation.** Each district holds positioned items with IDs, storage, capacities, inputs, outputs, operating state and progress. It runs its own power, extraction, purification, buffer and filter service. A shared queue sends construction or service kits and collects water. WT-01 and UT-01 use the existing pool, charge, loader queues, manual seats and real transfers. Tern and field pickups contend for the same utility vehicle. The pilot can take over. The new orders function on a moving clock.
+- **Verification.** Regional tests cover all nine paired routes, legacy bore clearance, overlapping arrivals, Earth cargo contention, blocked loaders, relay loss, manual handoffs, recall, repeated restores and mass and energy balances through depletion. Model tests exercise 955 poses including the 2.0 rack. A four-crew 1.8 browser save ordered Kepler construction, showed a kit warning from above, commissioned a working plant, moved water and serviced its filter.
+- **Limits.** There is one player settlement and three predefined industrial sites. The local worker follows a scripted assignment and travel path. A district has its own production and service schedule but no independent colony AI. The first links run between Hab and the fields. The older sample bore and industrial deposit are separate. The Map runs live. Some legacy panels still pause the game.
+
+## Previous release • 1.8 Supply Windows
 
 Earth supplies the settlement. The player decides how early to ask, what fits on this flight and which machine can bring it home. Open **Resupply (9)** after landing. Try **Standing orders → Alloy ingots → 4**. Watch the frame press use the stock, follow **Track Tern**, then check **Shipments**. Reassign the second pod to UT-01 if the rover cannot finish two trips before the deadline.
 
@@ -191,9 +207,16 @@ First Light now feeds a persistent crew, live power priority, two reserves, emer
 
 Verified in the preview through battery and purifier placement, the descent film and crew lift, driving to Kepler, manual radar tuning, bore installation, cargo pickup, reload on the return journey, base unloading, dispatch, cold press, tracking Crawler 01 and accepting the lander EVA. Node covers all three completion paths, overdraw and recovery, camera and wheel checks, saves, all EVA rewards and rerouting. Preview used software graphics. A real GPU frame-rate measurement is outstanding. No claim of full desktop or mobile performance. Use the live frame times in Help when available.
 
-## Next playable milestone
+## Phase II handoff
 
-**1.9 Industrial Districts.** Connect independent production sites through regional freight. Give each district a local store and work queue. Show which site needs a shipment first and how long it can wait. Let local hauls compete with Earth pickups for vehicles and test recovery from a missed transfer through shadow. Retain the Phase II competition target.
+Stop adding systems at 2.0. The proposals above remain unstarted. The next design work is making the existing systems easier to use from the world. Keep First Light playable, trade-space calculations separate and v2 shifts recoverable. Validate the first stalled line with a newcomer and measure the busiest approaches on real hardware before calling the competition build ready.
+
+### What blocks placing any number of buildings anywhere
+
+1. **Identity.** industry.js buildUnit tests o[id] and sets it to true. works.js owns one o.line. motor-line.js keys vehicles by type. A second refinery, second factory or second tanker needs its own ID, inventory, work queue and ports. Save and migrate references by instance before exposing duplicate placement.
+2. **Geometry.** occupation.js placeCheck uses camp reach, named apron exclusions and one well per surveyed beacon. works.js, circuits.js, vehicle destinations and scenery assume particular coordinates. Derive footprint, service approach, connector transforms, rendered model, picking, collisions and route targets from one placed instance. Keep real slope and clearance checks.
+3. **Topology and saves.** saves.js expects exactly three survey sites. districts.js seeds a four-skid layout, region.js expects one hub and field-indexed lanes, and the older controllers assume singleton destinations. Move orders toward source and destination port IDs. Preserve old site IDs on import and test two copies of a building through placement, delivery, removal and reload.
+4. **Interaction.** Keep the existing Map, Log and fleet views. Make additional work selectable in the world and migrate the older paused panels incrementally. A live command must recheck its target before committing stock.
 
 ## Continuity
 

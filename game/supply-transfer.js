@@ -23,6 +23,8 @@ export function carrierHold(o,r,mode){
  if(mode==='kite')return launchHold(o)
  if(mode!=='utility')return r?roadHold(o,r,false):'Rover unavailable'
  const v=o.motors?.units.utility
+ if(v?.trip)return 'UT-01 on a district run'
+ if(o.region?.preference==='field'&&o.motors?.loader&&o.region.queue.some(j=>j.kind==='utility'&&o.parts>=j.amount))return 'District request first'
  if(v?.goods||v?.pod||v?.service)return 'UT-01 handling cargo'
  if(v?.mode==='hold'&&v.savedMode)return 'Resume convoy'
  if(v?.mode==='manual')return 'Release UT-01 controls'

@@ -301,7 +301,12 @@ async function start(){
   const followAfterStep=updateView&&colony.followingGrader
   if(presenting)colony.pose(now/1000)
   else if(updateView&&!followAfterStep)cam.update(check||paused&&cam.mode==='drive'?0:dt,check?(now-check.start)/1000:null)
-  if(!paused&&!modal.open&&!colony.placing&&!document.hidden){
+  const planningLive=modal.open&&modal.classList.contains('field-live')
+  const freeze=paused||modal.open&&!planningLive||document.hidden
+  // The live Map locks manual input. An assisted course still advances
+  // at the same real-time driving rate with its camera out of view.
+  if(planningLive&&!freeze&&cam.mode==='drive'&&cam.rover.autopilot)cam.remoteRover(dt)
+  if(!freeze&&!colony.placing){
    let s=sim
    time+=elapsed*(s.won&&!s.o||s.lost?1:speed)
    lag+=elapsed*speed
@@ -317,8 +322,8 @@ async function start(){
    if(wonAt!==null&&time-wonAt>4.0&&!shown){shown=true;setClean(false);dialog('end')}
   }
   if(followAfterStep)cam.update(dt)
-  colony.update(elapsed,now/1000,paused||modal.open||document.hidden)
-  if(!modal.open)colony.sync(now/1000)
+  colony.update(elapsed,now/1000,freeze)
+  if(!modal.open||planningLive)colony.sync(now/1000)
   if(now>notice)$('toast').hidden=true
   let p=world.camera.position
   let waterPump=0
