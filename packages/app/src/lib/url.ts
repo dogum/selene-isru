@@ -103,6 +103,10 @@ export function parseParams(query: string): Partial<SimParams> {
       if (raw === "cable" || raw === "beam" || raw === "reactor") {
         patch[key] = raw;
       }
+    } else if (key === "landerFuel") {
+      if (raw === "hydrogen" || raw === "methane") {
+        patch[key] = raw;
+      }
     } else if (key === "refuelDemand") {
       if (raw === "none" || raw === "lander") {
         patch[key] = raw;

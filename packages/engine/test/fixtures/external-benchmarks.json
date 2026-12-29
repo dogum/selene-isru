@@ -1143,6 +1143,27 @@
       "sourceUrl": "https://ntrs.nasa.gov/citations/20200001622",
       "sourceLocator": "Reactor siting distances for one, three, and six 10 kWe units",
       "modelSimplification": "Doses add and fall as the square of distance, with no credit for the reactors' own spacing."
+    },
+    {
+      "id": "polsgrove-2015-methane-ascent",
+      "kind": "comparison",
+      "quantity": "First-stage propellant of NASA's LOX/methane Mars ascent vehicle, from its own masses and ascent velocity",
+      "inputs": {
+        "IspMethalox": 360,
+        "mixtureRatioMethalox": 3.5,
+        "ascentMS": 5274,
+        "liftoffKg": 39075,
+        "firstStageKg": 23473,
+        "secondStageUsableKg": 8700
+      },
+      "expected": {
+        "firstStageUsableKg": 19400,
+        "firstStageLoxPerMethane": 3.41
+      },
+      "source": "Polsgrove, Thomas, Sutherlin, Stephens & Rucker 2015, Mars Ascent Vehicle Design for Human Exploration, AIAA 2015-4416",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20160006401",
+      "sourceLocator": "Table 1 (masses at Mars liftoff; loaded 15,681 kg LOX and 4,597 kg LCH4 in the first stage), Table 2 (ascent 5,274 m/s), and Sec. V.A (360 s, O/F 3.5)",
+      "modelSimplification": "Both stages at 360 s. The small thrusters' 340 s share of the second stage is ignored, and loaded tanks also hold residuals and a fuel bias."
     }
   ]
 }

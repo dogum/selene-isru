@@ -1,7 +1,7 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
 import type { HaulPlan, SimParams } from "../types";
 import { launchMassPerMissionKg, payloadPerMissionKg } from "./logistics";
-import { sortiePropellantKg } from "./refuel";
+import { makesLanderFuel, sortiePropellantKg } from "./refuel";
 import { outputDaysBy } from "./trains";
 
 /** Landings hauled one by one, enough for 83 years at the fastest cadence; a near-empty lander can need millions. */
@@ -11,22 +11,22 @@ const MAX_HAULED_LANDINGS = 1000;
  * Delivery by a lander refuelled at the plant. Launch vehicles stop in the
  * staging orbit, and the reusable lander climbs empty, takes a load of cargo,
  * and lands it, all on propellant loaded on the surface. A plant that makes no
- * hydrogen needs it from Earth, landed as part of the cargo.
+ * fuel needs it from Earth, landed as part of the cargo.
  */
 export interface HaulTerms {
   /** launch mass per kg delivered to the staging orbit [kg in LEO/kg] */
   orbitLeoPerKg: number;
-  /** cargo each flight lands, after the hydrogen it brings for the next one [kg] */
+  /** cargo each flight lands, after the fuel it brings for the next one [kg] */
   netCargoKg: number;
   /** [kg] */
   propellantPerFlightKg: number;
-  /** hydrogen from Earth per flight [kg] */
+  /** fuel from Earth per flight [kg] */
   earthFuelPerFlightKg: number;
   /** launch mass per kg of net cargo landed [kg in LEO/kg] */
   leoPerLandedKg: number;
-  /** the plant's oxygen and hydrogen burned per kg of net cargo landed [kg/kg] */
+  /** the plant's oxygen and fuel burned per kg of net cargo landed [kg/kg] */
   o2PerKg: number;
-  h2PerKg: number;
+  fuelPerKg: number;
   /** the lander itself, sent empty with Earth propellant for its first descent [kg in LEO] */
   landerLeoKg: number;
 }
@@ -36,11 +36,11 @@ export interface HaulTerms {
  * expendable landing. The stage that lands `payloadPerMissionKg` for M0leo is
  * the one that stops short, so it needs dvTotal less the landing.
  */
-export function haulTerms(params: SimParams, makesHydrogen: boolean): HaulTerms | null {
+export function haulTerms(params: SimParams): HaulTerms | null {
   const landing = launchMassPerMissionKg(params) / (params.etaPack * payloadPerMissionKg(params));
   if (!(landing > 0)) return null;
   const flight = sortiePropellantKg({ ...params, McargoUp: 0 });
-  const earthFuelPerFlightKg = makesHydrogen ? 0 : flight.fuelKg;
+  const earthFuelPerFlightKg = makesLanderFuel(params) ? 0 : flight.fuelKg;
   const netCargoKg = params.McargoDown - earthFuelPerFlightKg;
   if (netCargoKg <= 0) return null;
   const orbitPayloadKg =
@@ -57,7 +57,7 @@ export function haulTerms(params: SimParams, makesHydrogen: boolean): HaulTerms 
     earthFuelPerFlightKg,
     leoPerLandedKg,
     o2PerKg: flight.oxidizerKg / netCargoKg,
-    h2PerKg: makesHydrogen ? flight.fuelKg / netCargoKg : 0,
+    fuelPerKg: makesLanderFuel(params) ? flight.fuelKg / netCargoKg : 0,
     landerLeoKg: orbitLeoPerKg * (params.MdryReusable + sortiePropellantKg({ ...params, McargoDown: 0 }).descentKg)
   };
 }

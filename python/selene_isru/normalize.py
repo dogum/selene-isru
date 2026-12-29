@@ -78,6 +78,7 @@ def normalize_params(input_params: dict[str, Any] | None = None) -> tuple[dict[s
             "fissionMassBasis": {"megawatt", "nearTerm"},
             "minePower": {"beam", "cable", "reactor"},
             "refuelDemand": {"none", "lander"},
+            "landerFuel": {"hydrogen", "methane"},
             "equatorialProcess": {"mre", "ilmenite"},
             "ilmFeed": {"soil", "basalt"},
             "fissionConverter": {"brayton", "stirling", "thermoelectric"},

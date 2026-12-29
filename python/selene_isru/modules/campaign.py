@@ -56,7 +56,7 @@ def _used_by_sortie(
         return supply * output_by(min(sorties, short)) + need * interval_days * max(0, sorties - short)
 
     return component(demand["supplyO2KgPerDay"], demand["demandO2KgPerDay"]) + component(
-        demand["supplyH2KgPerDay"], demand["demandFuelKgPerDay"]
+        demand["supplyFuelKgPerDay"], demand["demandFuelKgPerDay"]
     )
 
 
@@ -94,8 +94,8 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
     delivered_kg_per_day = flows["productKgPerDay"] * params["plantAvailability"] if deployable else 0
     sortie_interval_days = None if flows["usedKgPerDay"] is None else flows["sortieIntervalDays"]
     # A refuelled delivery lander needs a plant that makes its propellant.
-    haul_possible = params["deliveryLander"] == "refuelled" and flows["makesHydrogen"] is not None and delivered_kg_per_day > 0
-    terms = haul_terms(params, flows["makesHydrogen"]) if haul_possible else None
+    haul_possible = params["deliveryLander"] == "refuelled" and flows["landerSupply"] is not None and delivered_kg_per_day > 0
+    terms = haul_terms(params) if haul_possible else None
     # A demand's lander is already at the plant; otherwise one is sent, and needs spares of its own.
     demand = flows["refuel"]
     plant_spares_kg_per_year = params["sparesFracPerYear"] * basis["totalInfraMassKg"] if deployable else 0
@@ -109,13 +109,16 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
     plan_haulage = None
     haul_saving = product_per_cargo_kg = plant_hauled_kg = supplies_hauled_kg_per_day = lander_leo_kg = 0.0
     if terms is not None:
-        product_per_cargo_kg = terms["o2PerKg"] + terms["h2PerKg"]
+        product_per_cargo_kg = terms["o2PerKg"] + terms["fuelPerKg"]
         if demand is None:
-            streams = [(delivered_kg_per_day, 0.0, product_per_cargo_kg)]
+            supply = flows["landerSupply"]
+            streams = [(supply["o2KgPerDay"] * params["plantAvailability"], 0.0, terms["o2PerKg"])]
+            if terms["fuelPerKg"] > 0:
+                streams.append((supply["fuelKgPerDay"] * params["plantAvailability"], 0.0, terms["fuelPerKg"]))
         else:
             streams = [(demand["supplyO2KgPerDay"], demand["demandO2KgPerDay"], terms["o2PerKg"])]
-            if terms["h2PerKg"] > 0:
-                streams.append((demand["supplyH2KgPerDay"], demand["demandFuelKgPerDay"], terms["h2PerKg"]))
+            if terms["fuelPerKg"] > 0:
+                streams.append((demand["supplyFuelKgPerDay"], demand["demandFuelKgPerDay"], terms["fuelPerKg"]))
 
         def load_kg(index: int) -> float:
             # A dedicated landing is charged whole, so the refuelled lander replaces a whole one.
@@ -244,7 +247,7 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
                 "id": "delivery-lander-no-gain",
                 "severity": "caution",
                 "module": "logistics",
-                "message": "A refuelled delivery lander would land no cargo beyond its own hydrogen, or save no launch mass, so cargo keeps landing the old way.",
+                "message": "A refuelled delivery lander would land no cargo beyond its own fuel, or save no launch mass, so cargo keeps landing the old way.",
                 "value": params["McargoDown"],
                 "limit": 0,
             }

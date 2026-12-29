@@ -5,11 +5,12 @@ import type { CampaignResult, RefuelResult, SimParams, StorageInventory, Warning
 const DAYS_PER_YEAR = 365;
 
 /**
- * Refuelling demand: a reusable LOX/LH2 lander based at the plant flies
+ * Refuelling demand: a reusable lander based at the plant flies
  * `sortiesPerYear` round trips to a staging orbit, loading all its propellant
  * on the surface. It climbs with `McargoUp` and the propellant for its return,
- * then lands with `McargoDown`. The plant's oxygen (and hydrogen, when it
- * makes it) supplies that load at `mixtureRatio`; Earth supplies the rest.
+ * then lands with `McargoDown`. It burns oxygen with hydrogen or methane. The
+ * plant's oxygen, and its fuel where it makes that, supply the load at the
+ * engine's mixture ratio; Earth supplies the rest.
  */
 export interface SortiePropellant {
   /** [kg] */
@@ -24,9 +25,34 @@ export interface SortiePropellant {
   fuelKg: number;
 }
 
+/** The reusable lander's specific impulse [s] and oxygen over fuel [kg/kg]. */
+export function landerEngine(params: SimParams): { isp: number; mixtureRatio: number } {
+  return params.landerFuel === "methane"
+    ? { isp: params.IspMethalox, mixtureRatio: params.mixtureRatioMethalox }
+    : { isp: params.IspReusable, mixtureRatio: params.mixtureRatio };
+}
+
+type LanderPlant = Pick<SimParams, "site" | "landerFuel" | "enableSabatier" | "polarProduct">;
+
+/** Whether the plant makes the lander's fuel: hydrogen in polar propellant mode, methane from the Sabatier loop. */
+export function makesLanderFuel(params: LanderPlant): boolean {
+  if (params.site !== "polar") return false;
+  return params.landerFuel === "methane" ? params.enableSabatier : !params.enableSabatier && params.polarProduct === "propellant";
+}
+
+/**
+ * Whether the plant can supply the lander at all: every soil plant and a polar
+ * plant that splits its water make oxygen. The Sabatier loop spends its
+ * hydrogen, so it serves methane landers only.
+ */
+export function fuelsLander(params: LanderPlant): boolean {
+  return params.site !== "polar" || makesLanderFuel(params) || (!params.enableSabatier && params.polarProduct === "propellant");
+}
+
 /** Ideal rocket equation, two legs, all propellant loaded on the surface. */
 export function sortiePropellantKg(params: SimParams): SortiePropellant {
-  const exhaustVelocity = params.IspReusable * PHYSICAL_CONSTANTS.g0.value;
+  const { isp, mixtureRatio } = landerEngine(params);
+  const exhaustVelocity = isp * PHYSICAL_CONSTANTS.g0.value;
   const descentKg =
     (params.MdryReusable + params.McargoDown) * (Math.exp(params.dvDescent / exhaustVelocity) - 1);
   const ascentKg =
@@ -36,15 +62,18 @@ export function sortiePropellantKg(params: SimParams): SortiePropellant {
     descentKg,
     ascentKg,
     totalKg,
-    oxidizerKg: (totalKg * params.mixtureRatio) / (1 + params.mixtureRatio),
-    fuelKg: totalKg / (1 + params.mixtureRatio)
+    oxidizerKg: (totalKg * mixtureRatio) / (1 + mixtureRatio),
+    fuelKg: totalKg / (1 + mixtureRatio)
   };
 }
 
 /** Product the plant can offer the demand at full availability, after storage losses [kg/day]. */
 export interface RefuelSupply {
   o2KgPerDay: number;
-  h2KgPerDay: number;
+  /** the lander's fuel; 0 where the plant makes none */
+  fuelKgPerDay: number;
+  /** hydrogen or methane this lander does not burn */
+  otherKgPerDay: number;
 }
 
 export function simulateRefuel(
@@ -55,10 +84,10 @@ export function simulateRefuel(
   const demandO2KgPerDay = (sortie.oxidizerKg * params.sortiesPerYear) / DAYS_PER_YEAR;
   const demandFuelKgPerDay = (sortie.fuelKg * params.sortiesPerYear) / DAYS_PER_YEAR;
   const availableO2 = supply.o2KgPerDay * params.plantAvailability;
-  const availableH2 = supply.h2KgPerDay * params.plantAvailability;
+  const availableFuel = supply.fuelKgPerDay * params.plantAvailability;
   // Each component is used up to its own demand; Earth makes up either shortfall.
   const isruO2KgPerDay = Math.min(availableO2, demandO2KgPerDay);
-  const isruFuelKgPerDay = Math.min(availableH2, demandFuelKgPerDay);
+  const isruFuelKgPerDay = Math.min(availableFuel, demandFuelKgPerDay);
   const usedKgPerDay = isruO2KgPerDay + isruFuelKgPerDay;
   const demandKgPerDay = demandO2KgPerDay + demandFuelKgPerDay;
 
@@ -84,14 +113,14 @@ export function simulateRefuel(
       demandO2KgPerDay,
       demandFuelKgPerDay,
       supplyO2KgPerDay: availableO2,
-      supplyH2KgPerDay: availableH2,
+      supplyFuelKgPerDay: availableFuel,
       isruO2KgPerDay,
       isruFuelKgPerDay,
       isruShare: demandKgPerDay > 0 ? usedKgPerDay / demandKgPerDay : 0,
       earthPropellantKgPerYear: (demandKgPerDay - usedKgPerDay) * DAYS_PER_YEAR,
-      surplusKgPerDay: availableO2 + availableH2 - usedKgPerDay,
+      surplusKgPerDay: availableO2 + availableFuel - usedKgPerDay + supply.otherKgPerDay * params.plantAvailability,
       oxidizerSortiesPerYear: sortie.oxidizerKg > 0 ? (availableO2 * DAYS_PER_YEAR) / sortie.oxidizerKg : 0,
-      fuelSortiesPerYear: sortie.fuelKg > 0 ? (availableH2 * DAYS_PER_YEAR) / sortie.fuelKg : 0,
+      fuelSortiesPerYear: sortie.fuelKg > 0 ? (availableFuel * DAYS_PER_YEAR) / sortie.fuelKg : 0,
       usedKgPerDay,
       sortieIntervalDays: DAYS_PER_YEAR / params.sortiesPerYear
     },
@@ -111,8 +140,8 @@ export interface RefuelTimelinePoint {
   tDays: number;
   /** LOX in store [kg] */
   o2Kg: number;
-  /** LH2 in store; 0 when the plant makes none [kg] */
-  h2Kg: number;
+  /** the lander's fuel in store; 0 when the plant makes none [kg] */
+  fuelKg: number;
   /** what happens at this time, or "" */
   event: string;
 }
@@ -133,7 +162,7 @@ export function refuelTimeline(params: SimParams, source: RefuelSource): RefuelT
   const { refuel, campaign } = source;
   if (refuel === null) return [];
   const loads = [refuel.oxidizerPerSortieKg, refuel.fuelPerSortieKg];
-  const rates = [refuel.supplyO2KgPerDay, refuel.supplyH2KgPerDay];
+  const rates = [refuel.supplyO2KgPerDay, refuel.supplyFuelKgPerDay];
   const capacities = storeCapacitiesKg(params, source, loads, rates);
   const interval = refuel.sortieIntervalDays;
   const operatingDays = campaign.campaignEndDay - campaign.firstProductDay;
@@ -142,7 +171,7 @@ export function refuelTimeline(params: SimParams, source: RefuelSource): RefuelT
   const stores = loads.map((load, index) => ({ rate: rates[index] ?? 0, load, capacity: capacities[index] ?? load, level: 0 }));
   const points: RefuelTimelinePoint[] = [];
   const add = (t: number, levels: number[], event: string): void => {
-    points.push({ tDays: campaign.firstProductDay + t, o2Kg: levels[0] ?? 0, h2Kg: levels[1] ?? 0, event });
+    points.push({ tDays: campaign.firstProductDay + t, o2Kg: levels[0] ?? 0, fuelKg: levels[1] ?? 0, event });
   };
   add(0, [0, 0], "production start");
   const first = campaign.firstProductDay;
@@ -182,15 +211,15 @@ export function refuelTimeline(params: SimParams, source: RefuelSource): RefuelT
 }
 
 /**
- * Capacity of the oxygen and hydrogen stores [kg]. Auto storage keeps LOX and
- * LH2 in stores of their own. A one-stream what-if store holds the plant's
+ * Capacity of the oxygen and fuel stores [kg]. Auto storage keeps LOX and
+ * the fuel in stores of their own. A one-stream what-if store holds the plant's
  * whole product, so its capacity is shared between the components the plant
  * makes in proportion to their sortie loads, which keeps each at least one
  * load. Neither is ever less than its load.
  */
 function storeCapacitiesKg(params: SimParams, source: RefuelSource, loads: number[], rates: number[]): number[] {
   if (params.storageStream === "auto") {
-    return (["lox", "lh2"] as const).map((stream, index) => {
+    return (["lox", params.landerFuel === "methane" ? "lch4" : "lh2"] as const).map((stream, index) => {
       const store = source.cryo.inventories.find((inventory) => inventory.role === "product" && inventory.stream === stream);
       return Math.max(loads[index] ?? 0, store === undefined ? 0 : store.reserveInventoryKg);
     });

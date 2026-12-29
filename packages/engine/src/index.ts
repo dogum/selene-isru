@@ -2,7 +2,7 @@ import { DEFAULTS, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOIL
 import { normalizeParams } from "./normalize";
 import { simulateConstruction } from "./modules/construction";
 import { simulateCryo, type StorageDemand } from "./modules/cryo";
-import { simulateRefuel, sortiePropellantKg, type SortiePropellant } from "./modules/refuel";
+import { fuelsLander, makesLanderFuel, simulateRefuel, sortiePropellantKg, type SortiePropellant } from "./modules/refuel";
 import { energyLedger } from "./modules/energyLedger";
 import { simulateElectrolysis } from "./modules/electrolysis";
 import { simulateExcavation } from "./modules/excavation";
@@ -81,7 +81,7 @@ export type { CampaignFlows, CampaignPoint, CampaignSource, CampaignTimelinePoin
 export { launchMassPerMissionKg, payloadPerMissionKg } from "./modules/logistics";
 export { haulTerms } from "./modules/haul";
 export type { HaulTerms } from "./modules/haul";
-export { refuelTimeline, sortiePropellantKg } from "./modules/refuel";
+export { fuelsLander, landerEngine, makesLanderFuel, refuelTimeline, sortiePropellantKg } from "./modules/refuel";
 export type { RefuelSource, RefuelTimelinePoint, SortiePropellant } from "./modules/refuel";
 export type { BraytonCycle, CableDesign } from "./modules/power";
 export type { CableForm, FissionConverter, FissionSiting, PadMethod, RidgeLight, RidgeLocation, MareLocation, MareSite, MareSiteId, MeasuredRidge } from "./types";
@@ -154,6 +154,7 @@ export type {
   FissionMassBasis,
   PolarLayout,
   PolarProduct,
+  LanderFuel,
   RefuelDemand,
   RefuelResult,
   RidgePlantResult,
@@ -211,9 +212,8 @@ export function simulate(
       ? simulateWaterElectrolysis(params, params.targetKgPerDay)
       : null;
   const waterElectrolysis = sabatier ?? propellant;
-  // A refuelling demand applies to plants that make lander propellant: oxygen
-  // at the equator, LOX and LH2 in polar propellant mode.
-  const makesLanderPropellant = params.site !== "polar" || propellant !== null;
+  // A refuelling demand applies to plants that make propellant for its lander.
+  const makesLanderPropellant = fuelsLander(params);
   const refuelSortie =
     params.refuelDemand === "lander" && makesLanderPropellant
       ? sortiePropellantKg(params)
@@ -358,36 +358,37 @@ export function simulate(
     bufferLossKgPerDay > 0 && production.waterKgPerDay > 0
       ? Math.max(0, 1 - bufferLossKgPerDay / production.waterKgPerDay)
       : 1;
-  // Oxygen and hydrogen that reach the vehicle in propellant mode. Only auto
-  // storage keeps LOX and LH2 in stores of their own; a one-stream what-if
-  // store holds the whole product whatever its stream is called, so its loss
-  // takes both gases down in proportion.
+  // Oxygen, hydrogen, and methane that reach the vehicle. Only auto storage
+  // keeps them in stores of their own; a one-stream what-if store holds the
+  // whole product whatever its stream is called, so its loss takes each down
+  // in proportion.
   const ownStore = (inventory: StorageInventory): boolean =>
-    params.storageStream === "auto" && (inventory.stream === "lox" || inventory.stream === "lh2");
+    params.storageStream === "auto" && (inventory.stream === "lox" || inventory.stream === "lh2" || inventory.stream === "lch4");
   const otherProductLossKgPerDay = storageLossKgPerDay((inventory) => isProduct(inventory) && !ownStore(inventory));
   const ownStoreLossKgPerDay = (stream: string): number =>
     storageLossKgPerDay((inventory) => isProduct(inventory) && ownStore(inventory) && inventory.stream === stream);
   const storedO2KgPerDay = Math.max(0, production.o2KgPerDay * loopThroughput - ownStoreLossKgPerDay("lox"));
   const storedH2KgPerDay = Math.max(0, production.h2KgPerDay * loopThroughput - ownStoreLossKgPerDay("lh2"));
+  const storedCh4KgPerDay = Math.max(0, production.ch4KgPerDay * loopThroughput - ownStoreLossKgPerDay("lch4"));
+  const storedKgPerDay = storedO2KgPerDay + storedH2KgPerDay + storedCh4KgPerDay;
   const keptShare =
-    otherProductLossKgPerDay > 0 && storedO2KgPerDay + storedH2KgPerDay > 0
-      ? Math.max(0, 1 - otherProductLossKgPerDay / (storedO2KgPerDay + storedH2KgPerDay))
-      : 1;
+    otherProductLossKgPerDay > 0 && storedKgPerDay > 0 ? Math.max(0, 1 - otherProductLossKgPerDay / storedKgPerDay) : 1;
   const netO2KgPerDay = storedO2KgPerDay * keptShare;
   const netH2KgPerDay = storedH2KgPerDay * keptShare;
+  const netCh4KgPerDay = storedCh4KgPerDay * keptShare;
   const netProductKgPerDay = Math.max(0, productKgPerDay * loopThroughput - storageLossKgPerDay(isProduct));
+  // What the lander can take, and the product it cannot burn. A soil plant's oxygen is its whole product.
+  const madeFuelKgPerDay = !makesLanderFuel(params) ? 0 : params.landerFuel === "methane" ? netCh4KgPerDay : netH2KgPerDay;
+  const landerSupply =
+    waterElectrolysis === null
+      ? { o2KgPerDay: netProductKgPerDay, fuelKgPerDay: 0, otherKgPerDay: 0 }
+      : { o2KgPerDay: netO2KgPerDay, fuelKgPerDay: madeFuelKgPerDay, otherKgPerDay: netH2KgPerDay + netCh4KgPerDay - madeFuelKgPerDay };
   // With a demand, each component is used against its own need and Earth
-  // tops up the other, so all the oxygen and hydrogen made can be useful.
+  // tops up the other, so all the oxygen and fuel made can be useful.
   const refuelOutput =
     refuelSortie === null
       ? null
-      : simulateRefuel(
-          params,
-          refuelSortie,
-          propellant !== null
-            ? { o2KgPerDay: netO2KgPerDay, h2KgPerDay: netH2KgPerDay }
-            : { o2KgPerDay: netProductKgPerDay, h2KgPerDay: 0 }
-        );
+      : simulateRefuel(params, refuelSortie, landerSupply);
   // Landing zones, berms, and habitat cover: before the first product, or on the capacity mining leaves.
   const { warnings: sitePrepWarnings, ...sitePrep } = simulateSitePrep(
     params,
@@ -416,7 +417,7 @@ export function simulate(
       (ridge === null ? 0 : ridge.result.linkMassKg) +
       (power.architecture === "nuclear" ? power.selectedPowerMassKg : 0),
     refuel: refuelOutput === null ? null : refuelOutput.refuel,
-    makesHydrogen: makesLanderPropellant ? propellant !== null : null
+    landerSupply: makesLanderPropellant ? landerSupply : null
   });
   const construction = simulateConstruction(params, production.slagKgPerDay);
   const materials = materialLedger(params, production, ilmenite);
@@ -712,19 +713,20 @@ function productionState(
   };
 }
 
-// A refuelled lander loads a whole sortie at once, so the LOX and LH2 stores
-// must hold at least one sortie's oxidizer and hydrogen. A one-stream
-// storage what-if holds the plant's whole product, whatever its stream:
-// the sortie's oxygen at the equator, its oxygen and hydrogen in propellant mode.
+// A refuelled lander loads a whole sortie at once, so the LOX and fuel stores
+// must hold at least one sortie's oxidizer and fuel. A one-stream storage
+// what-if holds the plant's whole product, whatever its stream: the sortie's
+// oxygen, and its fuel too where the plant makes it.
 function storageDemands(params: SimParams, production: ProductionState, sortie: SortiePropellant | null): StorageDemand[] {
   const demands = baseStorageDemands(params, production);
   if (sortie === null) return demands;
   if (params.storageStream !== "auto") {
-    const productLoadKg = params.site !== "polar" ? sortie.oxidizerKg : sortie.oxidizerKg + sortie.fuelKg;
+    const productLoadKg = makesLanderFuel(params) ? sortie.oxidizerKg + sortie.fuelKg : sortie.oxidizerKg;
     return demands.map((demand) => ({ ...demand, minInventoryKg: productLoadKg }));
   }
+  const fuelStream = params.landerFuel === "methane" ? "lch4" : "lh2";
   return demands.map((demand) =>
-    demand.role === "product" && (demand.stream === "lox" || demand.stream === "lh2")
+    demand.role === "product" && (demand.stream === "lox" || demand.stream === fuelStream)
       ? { ...demand, minInventoryKg: demand.stream === "lox" ? sortie.oxidizerKg : sortie.fuelKg }
       : demand
   );
@@ -1170,13 +1172,14 @@ const SIZING_GRID_STEPS = 64;
  */
 export function sizeToDemand(input: Partial<SimParams>): DemandSizing | null {
   const params = normalizeParams(input).params;
-  type Coverage = Record<DemandSizing["limitedBy"], number>;
+  type Component = "oxygen" | "fuel";
+  type Coverage = Record<Component, number>;
   const coverage = (targetKgPerDay: number): Coverage | null => {
     const refuel = simulate({ ...params, targetKgPerDay }).refuel;
     if (refuel === null) return null;
     return {
       oxygen: refuel.demandO2KgPerDay > 0 ? refuel.supplyO2KgPerDay / refuel.demandO2KgPerDay : 0,
-      hydrogen: refuel.demandFuelKgPerDay > 0 ? refuel.supplyH2KgPerDay / refuel.demandFuelKgPerDay : 0
+      fuel: refuel.demandFuelKgPerDay > 0 ? refuel.supplyFuelKgPerDay / refuel.demandFuelKgPerDay : 0
     };
   };
 
@@ -1184,13 +1187,13 @@ export function sizeToDemand(input: Partial<SimParams>): DemandSizing | null {
   const max: number = PARAM_META.targetKgPerDay.max;
   const lowCover = coverage(min);
   if (lowCover === null) return null;
-  // The components the plant makes, from its mode: oxygen at the equator, both
-  // in polar propellant mode, the only polar plant a demand applies to. Not from
-  // what is delivered: a store that boils off all its hydrogen still owes it.
-  const made: DemandSizing["limitedBy"][] = params.site === "polar" ? ["oxygen", "hydrogen"] : ["oxygen"];
-  const limiting = (cover: Coverage): DemandSizing["limitedBy"] =>
-    made.reduce((last, component) => (cover[component] < cover[last] ? component : last));
-  const covered = (cover: Coverage): number => cover[limiting(cover)];
+  // The components the plant makes, from its mode: always oxygen, and the fuel
+  // where it makes the lander's. Not from what is delivered: a store that boils
+  // off all its hydrogen still owes it.
+  const made: Component[] = makesLanderFuel(params) ? ["oxygen", "fuel"] : ["oxygen"];
+  const scarcer = (cover: Coverage): Component => made.reduce((last, component) => (cover[component] < cover[last] ? component : last));
+  const limiting = (cover: Coverage): DemandSizing["limitedBy"] => (scarcer(cover) === "fuel" ? params.landerFuel : "oxygen");
+  const covered = (cover: Coverage): number => cover[scarcer(cover)];
 
   if (covered(lowCover) >= 1) return { targetKgPerDay: min, limitedBy: limiting(lowCover), bound: "min" };
 

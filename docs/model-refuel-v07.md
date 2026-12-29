@@ -200,7 +200,8 @@ Screenshots: [campaign ledger](screenshots/refuel/refuel-crew-campaign.png),
 
 - **Methalox landers.** The Sabatier loop's LOX and methane could fuel a
   methane lander, at a different mixture ratio and Isp. The demand covers
-  LOX/LH₂ only.
+  LOX/LH₂ only. *(v0.55: done; see
+  [`model-methane-landers-v055.md`](model-methane-landers-v055.md).)*
 - **Propellant export.** A tanker lifting propellant to a depot as cargo would
   turn `McargoUp` into product and credit it at an in-orbit gear ratio.
 - **Delivery-lander reuse.** Refuelling the infrastructure landers themselves

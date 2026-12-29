@@ -3711,6 +3711,34 @@ export const PARAM_META = {
     "description": "Refuelled sorties per year",
     "source": "Chen, Sarton du Jonchay, Hou & Ho 2021 (arXiv:1910.04265), Table 1 one crewed lunar mission a year"
   },
+  "landerFuel": {
+    "value": "hydrogen",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Fuel the reusable lander burns with the plant's oxygen",
+    "source": "model switch; hydrogen as in Chen et al. 2021 (arXiv:1910.04265), methane as in Polsgrove et al. 2015 (NTRS 20160006401)"
+  },
+  "IspMethalox": {
+    "value": 360,
+    "min": 320,
+    "max": 385,
+    "unit": "s",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Methane lander specific impulse",
+    "source": "Polsgrove, Thomas, Sutherlin, Stephens & Rucker 2015, Mars Ascent Vehicle Design for Human Exploration, AIAA 2015-4416 (NTRS 20160006401), pump-fed LOX/methane first-stage engine, 360 s"
+  },
+  "mixtureRatioMethalox": {
+    "value": 3.5,
+    "min": 2.6,
+    "max": 3.9,
+    "unit": "kg/kg",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Methane lander mixture ratio (O/F)",
+    "source": "Polsgrove, Thomas, Sutherlin, Stephens & Rucker 2015, Mars Ascent Vehicle Design for Human Exploration, AIAA 2015-4416 (NTRS 20160006401), pump-fed LOX/methane first-stage engine, O/F 3.5"
+  },
   "MdryReusable": {
     "value": 5917,
     "min": 2000,
@@ -4583,6 +4611,9 @@ export const DEFAULTS = {
   "kPadSinterKgPerKw": 23.5,
   "refuelDemand": "none",
   "sortiesPerYear": 1,
+  "landerFuel": "hydrogen",
+  "IspMethalox": 360,
+  "mixtureRatioMethalox": 3.5,
   "MdryReusable": 5917,
   "MtankReusable": 68040,
   "IspReusable": 420,

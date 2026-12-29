@@ -294,8 +294,8 @@ describe("cargo on lunar propellant (v0.45)", () => {
     const makesHydrogen = haul.earthFuelPerFlightKg === 0;
     // Oxygen, then hydrogen; without a demand the ledger counts one product.
     const o2PerKg = refuel === null ? haul.productPerCargoKg : share(params.mixtureRatio) * (haul.propellantPerFlightKg / haul.netCargoKg);
-    const h2PerKg = refuel === null || !makesHydrogen ? 0 : share(1) * (haul.propellantPerFlightKg / haul.netCargoKg);
-    const rate = refuel === null ? [campaign.deliveredKgPerDay, 0] : [refuel.supplyO2KgPerDay, refuel.supplyH2KgPerDay];
+    const fuelPerKg = refuel === null || !makesHydrogen ? 0 : share(1) * (haul.propellantPerFlightKg / haul.netCargoKg);
+    const rate = refuel === null ? [campaign.deliveredKgPerDay, 0] : [refuel.supplyO2KgPerDay, refuel.supplyFuelKgPerDay];
     const store = [0, 0];
     const sinceSortie = [0, 0];
     const suppliesPerDay = (campaign.resupplyKgPerYear + campaign.feedKgPerYear) / 365;
@@ -307,7 +307,7 @@ describe("cargo on lunar propellant (v0.45)", () => {
     let lowest = 0;
     const burn = (kg: number): void => {
       store[0]! -= kg * o2PerKg;
-      store[1]! -= kg * h2PerKg;
+      store[1]! -= kg * fuelPerKg;
       cargoKg += kg;
       lowest = Math.min(lowest, ...store);
     };
@@ -429,7 +429,7 @@ describe("production trains (v0.44)", () => {
       if (refuel !== null && (hour + 1) * STEP >= nextSortie * campaign.sortieIntervalDays! - 1e-9) {
         usedKg +=
           Math.min(refuel.supplyO2KgPerDay * sinceSortie, refuel.demandO2KgPerDay * campaign.sortieIntervalDays!) +
-          Math.min(refuel.supplyH2KgPerDay * sinceSortie, refuel.demandFuelKgPerDay * campaign.sortieIntervalDays!);
+          Math.min(refuel.supplyFuelKgPerDay * sinceSortie, refuel.demandFuelKgPerDay * campaign.sortieIntervalDays!);
         sinceSortie = 0;
         nextSortie += 1;
       }

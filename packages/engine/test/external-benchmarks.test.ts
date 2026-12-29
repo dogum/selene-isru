@@ -984,6 +984,20 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(DEFAULTS.gearRatio).toBe(expected.leoKgPerLandedKg);
   });
 
+  test("a methane stage burns what NASA's Mars ascent vehicle does", () => {
+    const item = benchmark("polsgrove-2015-methane-ascent");
+    const { ascentMS, liftoffKg, firstStageKg, secondStageUsableKg, ...engine } = item.inputs!;
+    const expected = item.expected as Record<string, number>;
+    const params: SimParams = { ...DEFAULTS, ...engine, landerFuel: "methane", McargoUp: 0, McargoDown: 0, dvDescent: 0 };
+    expect(engine).toEqual({ IspMethalox: DEFAULTS.IspMethalox, mixtureRatioMethalox: DEFAULTS.mixtureRatioMethalox });
+    // The second stage gives what its propellant allows; the first makes up the rest of the ascent.
+    const secondStageKg = liftoffKg! - firstStageKg!;
+    const secondStageMS = engine.IspMethalox! * PHYSICAL_CONSTANTS.g0.value * Math.log(secondStageKg / (secondStageKg - secondStageUsableKg!));
+    const load = sortiePropellantKg({ ...params, MdryReusable: liftoffKg! - expected.firstStageUsableKg!, dvAscent: ascentMS! - secondStageMS });
+    expectRelative2(load.totalKg, expected.firstStageUsableKg!, 0.02);
+    expectRelative2(load.oxidizerKg / load.fuelKg, expected.firstStageLoxPerMethane!, 0.03);
+  });
+
   test("a crater cable weighs what one of NASA's three does, within half", () => {
     const item = benchmark("robertson-2021-crater-cable");
     const { distanceKm, routing, cables, voltageDrop } = item.inputs! as Record<string, number>;

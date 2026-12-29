@@ -187,7 +187,7 @@ describe("ilmenite reduction", () => {
     const lowVoltage = simulate({ ...ILMENITE, Vcell: 3.5, oxideModel: true, oxideSiO2: 0.9 });
     expect(lowVoltage.warnings.filter((warning) => warning.module === "electrolysis")).toEqual([]);
     const refuel = simulate({ ...ILMENITE, refuelDemand: "lander" });
-    expect(refuel.refuel!.supplyH2KgPerDay).toBe(0);
+    expect(refuel.refuel!.supplyFuelKgPerDay).toBe(0);
     expect(refuel.refuel!.supplyO2KgPerDay).toBeGreaterThan(0);
   });
 });

@@ -1,5 +1,6 @@
 import { haulTerms, hauledBy, planHaul, type HaulStream } from "./haul";
 import { launchMassPerMissionKg } from "./logistics";
+import type { RefuelSupply } from "./refuel";
 import { dayAtOutput, outputDaysBy, planTrains } from "./trains";
 import type { CampaignResult, HaulResult, RefuelResult, SimParams, Warning } from "../types";
 
@@ -85,12 +86,12 @@ export interface CampaignFlows {
   sharedMassKg: number;
   /** the demand, whose sorties take less while only some trains run; null without one */
   refuel: DemandRates | null;
-  /** the plant makes hydrogen as well as oxygen; null when it makes no lander propellant */
-  makesHydrogen: boolean | null;
+  /** what the plant offers its lander at full availability; null when it makes no propellant for it [kg/day] */
+  landerSupply: RefuelSupply | null;
 }
 
 /** What the plant offers a demand and what the demand can take, by component. */
-export type DemandRates = Pick<RefuelResult, "supplyO2KgPerDay" | "supplyH2KgPerDay" | "demandO2KgPerDay" | "demandFuelKgPerDay">;
+export type DemandRates = Pick<RefuelResult, "supplyO2KgPerDay" | "supplyFuelKgPerDay" | "demandO2KgPerDay" | "demandFuelKgPerDay">;
 
 /**
  * Product the first `sorties` sorties burned [kg]. Each takes what the trains
@@ -121,7 +122,7 @@ function usedBySortie(
     }
     return supply * outputBy(Math.min(sorties, short)) + need * intervalDays * Math.max(0, sorties - short);
   };
-  return component(demand.supplyO2KgPerDay, demand.demandO2KgPerDay) + component(demand.supplyH2KgPerDay, demand.demandFuelKgPerDay);
+  return component(demand.supplyO2KgPerDay, demand.demandO2KgPerDay) + component(demand.supplyFuelKgPerDay, demand.demandFuelKgPerDay);
 }
 
 function capacityKg(params: SimParams, basis: CampaignBasis): number {
@@ -163,8 +164,8 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
   const sortieIntervalDays = flows.usedKgPerDay === null ? null : flows.sortieIntervalDays;
   // A refuelled delivery lander needs a plant that makes its propellant.
   const terms =
-    params.deliveryLander === "refuelled" && flows.makesHydrogen !== null && deliveredKgPerDay > 0
-      ? haulTerms(params, flows.makesHydrogen)
+    params.deliveryLander === "refuelled" && flows.landerSupply !== null && deliveredKgPerDay > 0
+      ? haulTerms(params)
       : null;
   // A demand's lander is already at the plant; otherwise one is sent, and needs spares of its own.
   const demand = flows.refuel;
@@ -178,11 +179,16 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
     terms === null
       ? []
       : demand === null
-        ? [{ supplyKgPerDay: deliveredKgPerDay, needKgPerDay: 0, perKg: terms.o2PerKg + terms.h2PerKg }]
+        ? [
+            { supplyKgPerDay: (flows.landerSupply?.o2KgPerDay ?? 0) * params.plantAvailability, needKgPerDay: 0, perKg: terms.o2PerKg },
+            ...(terms.fuelPerKg > 0
+              ? [{ supplyKgPerDay: (flows.landerSupply?.fuelKgPerDay ?? 0) * params.plantAvailability, needKgPerDay: 0, perKg: terms.fuelPerKg }]
+              : [])
+          ]
         : [
             { supplyKgPerDay: demand.supplyO2KgPerDay, needKgPerDay: demand.demandO2KgPerDay, perKg: terms.o2PerKg },
-            ...(terms.h2PerKg > 0
-              ? [{ supplyKgPerDay: demand.supplyH2KgPerDay, needKgPerDay: demand.demandFuelKgPerDay, perKg: terms.h2PerKg }]
+            ...(terms.fuelPerKg > 0
+              ? [{ supplyKgPerDay: demand.supplyFuelKgPerDay, needKgPerDay: demand.demandFuelKgPerDay, perKg: terms.fuelPerKg }]
               : [])
           ];
   const haulPlan =
@@ -199,7 +205,7 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
         });
   /** launch mass each hauled kg saves [kg in LEO/kg] */
   const haulSaving = terms === null ? 0 : leoMassPerLandedKg - terms.leoPerLandedKg;
-  const productPerCargoKg = terms === null ? 0 : terms.o2PerKg + terms.h2PerKg;
+  const productPerCargoKg = terms === null ? 0 : terms.o2PerKg + terms.fuelPerKg;
   const plantHauledKg = haulPlan === null ? 0 : hauledBy(haulPlan, basis.nMissions);
   const suppliesHauledKgPerDay = haulPlan === null ? 0 : haulPlan.supplyShare * suppliesKgPerDay;
   const landerLeoKg = terms !== null && demand === null && plantHauledKg + suppliesHauledKgPerDay > 0 ? terms.landerLeoKg : 0;
@@ -210,7 +216,7 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
       ? deliveredKgPerDay
       : haulPlan.supplyShare < 1 && suppliesKgPerDay > 0
         ? 0
-        : deliveredKgPerDay - suppliesHauledKgPerDay * productPerCargoKg;
+        : Math.max(0, deliveredKgPerDay - suppliesHauledKgPerDay * productPerCargoKg);
   const usedKgPerDay = deployable ? (flows.usedKgPerDay ?? spareProductKgPerDay) : 0;
 
   const plantLeoKg =
@@ -300,13 +306,13 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
     });
   }
 
-  if (params.deliveryLander === "refuelled" && flows.makesHydrogen !== null && deliveredKgPerDay > 0) {
+  if (params.deliveryLander === "refuelled" && flows.landerSupply !== null && deliveredKgPerDay > 0) {
     if (terms === null) {
       warnings.push({
         id: "delivery-lander-no-gain",
         severity: "caution",
         module: "logistics",
-        message: "A refuelled delivery lander would land no cargo beyond its own hydrogen, or save no launch mass, so cargo keeps landing the old way.",
+        message: "A refuelled delivery lander would land no cargo beyond its own fuel, or save no launch mass, so cargo keeps landing the old way.",
         value: params.McargoDown,
         limit: 0
       });
