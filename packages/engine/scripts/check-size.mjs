@@ -50,7 +50,10 @@ const dist = fileURLToPath(new URL("../dist", import.meta.url));
 // land, and cargo hauled down from orbit on the plant's own propellant, both
 // carried through the ledger, its timeline, and the refuelling sorties. Still
 // zero runtime dependencies.
-const limitBytes = 320 * 1024;
+// 320 -> 336 KiB (v0.46-v0.47 measured ground): three named soils with their
+// oxides, melts, and yields, and Diviner's temperatures at each named ridge,
+// every value with its citation. Still zero runtime dependencies.
+const limitBytes = 336 * 1024;
 
 function jsSize(dir) {
   let total = 0;

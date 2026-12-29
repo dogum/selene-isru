@@ -52,7 +52,7 @@ const OPTIONS: UncertaintyOption[] = [
   { key: "eIlmBeneficiation", label: "Beneficiation energy", rel: 0.3, site: "equatorial", process: "ilmenite", feed: "soil" },
   { key: "eIlmComminution", label: "Crushing and grinding energy", rel: 0.3, site: "equatorial", process: "ilmenite", feed: "basalt" },
   { key: "chiIce", label: "Polar ice fraction", rel: 0.25, site: "polar" },
-  { key: "cpRegCold", label: "Cold heat capacity", rel: 0.12, site: "polar" },
+  { key: "etaSubHeater", label: "Heater-to-ice efficiency", rel: 0.25, site: "polar" },
   { key: "rPore", label: "Representative pore radius", rel: 0.3, site: "polar" },
   { key: "overburdenRatio", label: "Overburden per kg mined", rel: 0.5, site: "polar" }
 ];
@@ -78,7 +78,7 @@ export function UncertaintyPanel(): React.JSX.Element {
     !(option.key === "xO2" && params.oxideModel)
   );
   const defaultKeys: Array<keyof SimParams> = params.site === "polar"
-    ? ["targetKgPerDay", "chiIce", "cpRegCold"]
+    ? ["targetKgPerDay", "chiIce", "etaSubHeater"]
     : reducesIlmenite(params)
       ? ["targetKgPerDay", ilmeniteGradeKey(params), "ilmConcentrateGrade"]
       : ["targetKgPerDay", "etaCurrent", "Vcell"];

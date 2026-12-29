@@ -108,7 +108,7 @@ def test_co2_storage_what_if_is_feed_only_with_sabatier() -> None:
 
 
 def test_sabatier_buffer_loss_slows_the_loop() -> None:
-    params, result = run({"site": "polar", "enableSabatier": True, "cryoControlMode": "passive"})
+    params, result = run({"site": "polar", "polarLayout": "ridge", "enableSabatier": True, "cryoControlMode": "passive"})
     production, inventories = result["production"], result["cryo"]["inventories"]
     buffer_lost = next(i["actualLossKgPerDay"] for i in inventories if i["role"] == "buffer")
     product_lost = sum(i["actualLossKgPerDay"] for i in inventories if i["role"] == "product")
@@ -158,7 +158,7 @@ def test_payback_during_the_ramp_counts() -> None:
             "sparesFracPerYear": 0.3, "gearRatio": 10,
         }
     )
-    assert_rel(result["campaign"]["paybackDays"], 8120.833333333334, 1e-9)
+    assert_rel(result["campaign"]["paybackDays"], 8060, 1e-9)
     assert result["campaign"]["paysBackInCampaign"]
 
 

@@ -85,8 +85,10 @@ function pendingInventory(
   const radiusM = (3 * volumeM3 / (4 * Math.PI)) ** (1 / 3);
   const areaM2 = 4 * Math.PI * radiusM ** 2;
   const projectedAreaM2 = Math.PI * radiusM ** 2;
-  const illumination = params.site !== "equatorial" ? profile.averageIllumination : 1;
-  const surfaceTemperatureK = params.site !== "equatorial" ? profile.maximumSurfaceTemperatureK : params.Tsurface;
+  // A crater plant keeps its tanks beside its mine, in permanent shadow.
+  const shadowed = params.site === "polar" && params.polarLayout === "crater";
+  const illumination = shadowed ? 0 : params.site !== "equatorial" ? profile.averageIllumination : 1;
+  const surfaceTemperatureK = shadowed ? params.Tpsr : profile.maximumSurfaceTemperatureK;
   const qSolarW = params.alphaTank * PHYSICAL_CONSTANTS.ISOLAR.value * projectedAreaM2 * illumination;
   const qAlbedoW = params.alphaTank * PHYSICAL_CONSTANTS.ISOLAR.value * PC.albedoLunar.value * params.Fview * areaM2 * illumination;
   const qIrW = params.epsTank * PHYSICAL_CONSTANTS.sigma.value * surfaceTemperatureK ** 4 * params.Fview * areaM2;

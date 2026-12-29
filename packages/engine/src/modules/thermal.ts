@@ -1,5 +1,6 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
 import type { SimParams } from "../types";
+import { coldSoilMeanCpJPerKgK } from "./soil";
 
 export interface ThermalOutput {
   /** heat delivered to the feed per kg of captured water [J/kg] */
@@ -27,7 +28,7 @@ export function secSubJPerKg(chiIce: number, cpRegCold: number, Tpsr: number, Ts
  * efficiency.
  */
 export function secSubDeliveredJPerKg(params: SimParams): number {
-  return secSubJPerKg(params.chiIce, params.cpRegCold, params.Tpsr, params.Tsub) / params.etaIceCapture;
+  return secSubJPerKg(params.chiIce, coldSoilMeanCpJPerKgK(params.Tpsr, params.Tsub), params.Tpsr, params.Tsub) / params.etaIceCapture;
 }
 
 export function simulateThermal(params: SimParams): ThermalOutput {

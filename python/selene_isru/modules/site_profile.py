@@ -18,6 +18,27 @@ RIDGE_SUNLIGHT = {
 }
 
 
+# Diviner within 1 km of each named ridge: mean at 2 cm, warmest, and coldest surface [K].
+RIDGE_TEMPERATURES = {
+    "connecting-ridge": (c("TmeanConnectingRidge"), c("TmaxConnectingRidge"), c("TminConnectingRidge")),
+    "shackleton-rim": (c("TmeanShackletonRim"), c("TmaxShackletonRim"), c("TminShackletonRim")),
+    "peak-near-shackleton": (c("TmeanPeakNearShackleton"), c("TmaxPeakNearShackleton"), c("TminPeakNearShackleton")),
+    "de-gerlache-rim": (c("TmeanDeGerlacheRim"), c("TmaxDeGerlacheRim"), c("TminDeGerlacheRim")),
+    "leibnitz-beta": (c("TmeanLeibnitzBeta"), c("TmaxLeibnitzBeta"), c("TminLeibnitzBeta")),
+    "malapert-massif": (c("TmeanMalapertMassif"), c("TmaxMalapertMassif"), c("TminMalapertMassif")),
+}
+
+
+def ground_temperatures(params: dict[str, Any]) -> tuple[float, float, float]:
+    """Mean, warmest, and coldest ground [K] where a case's reactors dig and its arrays stand."""
+    if params["site"] == "ridge" and params["ridgeLocation"] != "manual":
+        return RIDGE_TEMPERATURES[params["ridgeLocation"]]
+    rim = RIDGE_TEMPERATURES["shackleton-rim"]
+    if params["site"] == "polar":
+        return rim
+    return params["Tambient"], params["Tsurface"], rim[2] if params["site"] == "ridge" else c("TnightEquator")
+
+
 def polar_light(params: dict[str, Any]) -> tuple[float, float]:
     """The light a polar site runs on when no profile is imported: a named ridge's own, or the two inputs."""
     if params["site"] == "ridge" and params["ridgeLocation"] != "manual":
@@ -28,6 +49,7 @@ def polar_light(params: dict[str, Any]) -> tuple[float, float]:
 def _scalar_profile(params: dict[str, Any]) -> dict[str, Any]:
     equatorial = params["site"] == "equatorial"
     fraction, shadow = (0.5, c("tNight")) if equatorial else polar_light(params)
+    _, warmest, coldest = ground_temperatures(params)
     day = shadow * fraction / (1 - fraction)
     cycle = day + shadow
     transition = min(1e-6, shadow / 1000)
@@ -40,13 +62,13 @@ def _scalar_profile(params: dict[str, Any]) -> dict[str, Any]:
         "averageDeliveredFraction": fraction,
         "longestShadowHours": shadow,
         "longestReceiverOutageHours": shadow,
-        "minimumSurfaceTemperatureK": params["Tpsr"],
-        "maximumSurfaceTemperatureK": params["Tsurface"],
+        "minimumSurfaceTemperatureK": coldest,
+        "maximumSurfaceTemperatureK": warmest,
         "points": [
-            {"hour": 0, "illumination": 1, "receiverVisibility": 1, "surfaceTemperatureK": params["Tsurface"]},
-            {"hour": day, "illumination": 1, "receiverVisibility": 1, "surfaceTemperatureK": params["Tsurface"]},
-            {"hour": day + transition, "illumination": 0, "receiverVisibility": 1, "surfaceTemperatureK": params["Tpsr"]},
-            {"hour": cycle, "illumination": 0, "receiverVisibility": 1, "surfaceTemperatureK": params["Tpsr"]},
+            {"hour": 0, "illumination": 1, "receiverVisibility": 1, "surfaceTemperatureK": warmest},
+            {"hour": day, "illumination": 1, "receiverVisibility": 1, "surfaceTemperatureK": warmest},
+            {"hour": day + transition, "illumination": 0, "receiverVisibility": 1, "surfaceTemperatureK": coldest},
+            {"hour": cycle, "illumination": 0, "receiverVisibility": 1, "surfaceTemperatureK": coldest},
         ],
     }
 
@@ -112,7 +134,7 @@ def _parse_imported(params: dict[str, Any]) -> dict[str, Any] | None:
         # A plant on a ridge sits beside its arrays: a receiver only counts where power is beamed into the crater.
         beamed = params["site"] == "polar" and (params["polarLayout"] == "crater" or params["minePower"] == "beam")
         visibility = raw.get("receiverVisibility", 1) if beamed else 1
-        temperature = raw.get("surfaceTemperatureK", params["Tsurface"])
+        temperature = raw.get("surfaceTemperatureK", ground_temperatures(params)[1])
         values = (hour, illumination, visibility, temperature)
         if any(not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) for value in values):
             return None

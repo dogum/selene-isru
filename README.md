@@ -34,7 +34,7 @@ Each line is the current model at its default settings unless it says otherwise.
 Follow a link and change anything.
 
 - **Oxygen from soil is mostly a power problem.** A tonne a day at the
-  [equator](https://dogum.github.io/selene-isru/) draws 1032 kW, and the power
+  [equator](https://dogum.github.io/selene-isru/) draws 1031 kW, and the power
   plant is 31.9 t of the 51.8 t landed.
 - **Night decides the power source.** For that load, fission weighs 31.9 t.
   Solar with storage weighs 883 t at the equator and 265 t on the
@@ -43,7 +43,7 @@ Follow a link and change anything.
   [Connecting ridge](https://dogum.github.io/selene-isru/?site=ridge) is sunlit
   93% of the time and the
   [Leibnitz beta plateau](https://dogum.github.io/selene-isru/?site=ridge&ridgeLocation=leibnitz-beta)
-  78%, so the same solar plant weighs 265 t on one and 764 t on the other.
+  78%, so the same solar plant weighs 265 t on one and 765 t on the other.
   ([how](docs/model-ridge-sites-v039.md))
 - **Small molten-soil plants waste most of their heat.** One 10 kg/day reactor
   needs 46 kWh per kilogram of oxygen, twice what 55 kg/day reactors need.
@@ -59,14 +59,14 @@ Follow a link and change anything.
   ([how](docs/model-terrain-shield-v041.md))
 - **Less power does not mean less mass.**
   [Ilmenite](https://dogum.github.io/selene-isru/?equatorialProcess=ilmenite)
-  needs 854 kW but lands 94.7 t and a second lander, so its payback slips from
+  needs 853 kW but lands 94.7 t and a second lander, so its payback slips from
   day 241 to day 586.
-- **Ice grade rules the pole.** A tonne of water a day takes 196 kW where the
+- **Ice grade rules the pole.** A tonne of water a day takes 215 kW where the
   soil is [10% ice](https://dogum.github.io/selene-isru/?site=polar&chiIce=0.1)
-  and 863 kW where it is [1%](https://dogum.github.io/selene-isru/?site=polar&chiIce=0.01).
+  and 700 kW where it is [1%](https://dogum.github.io/selene-isru/?site=polar&chiIce=0.01).
 - **On sunlight alone, leave the crater.** A plant
   [on the ridge](https://dogum.github.io/selene-isru/?site=polar&polarLayout=ridge), with
-  tankers hauling its water up, needs 96 t of solar power against 314 t beamed to the
+  tankers hauling its water up, needs 96 t of solar power against 313 t beamed to the
   crater floor. Allow a reactor in the crater and staying down is lighter, 23.1 t to
   35.4 t. ([how](docs/model-ridge-tankers-v043.md))
 - **Landings dust solar arrays more than the Moon does.** Two bare-ground
@@ -189,6 +189,8 @@ stays out. Later notes correct earlier ones.
 | v0.43 | A polar plant on the sunlit ridge, fed by water tankers | [read](docs/model-ridge-tankers-v043.md) |
 | v0.44 | Production that starts as the plant lands, train by train | [read](docs/model-production-trains-v044.md) |
 | v0.45 | Spares and later cargo hauled down from orbit on the plant's own propellant | [read](docs/model-refuelled-delivery-v045.md) |
+| v0.46 | A soil for each site, highlands at the Moon Base | [read](docs/model-highland-soil-v046.md) |
+| v0.47 | Ground temperatures from NASA's Diviner, and crater tanks in shadow | [read](docs/model-measured-temperatures-v047.md) |
 
 </details>
 
@@ -206,7 +208,7 @@ stays out. Later notes correct earlier ones.
   study's and its solar option 1.9 times heavier
   ([why](docs/model-moon-base-v038.md)). Tests pin misses like that one so they
   cannot drift unnoticed.
-- **Not every input has a source.** 80 of the 281 are design assumptions.
+- **Not every input has a source.** 76 of the 280 are design assumptions.
   The default plant's reactor now follows a published study, but of a reactor
   nobody has built at that size. Treat its results as comparisons between
   designs, not predictions.

@@ -21,7 +21,7 @@ from .modules.sabatier import simulate_sabatier, simulate_water_electrolysis
 from .modules.landing_pads import landing_pad_design, landing_pad_warnings
 from .modules.ridge_plant import plant_on_ridge, simulate_ridge_plant, tanker_fleet, tanker_power_w
 from .modules.site_prep import simulate_site_prep
-from .modules.site_profile import resolve_polar_profile, sample_polar_profile
+from .modules.site_profile import ground_temperatures, resolve_polar_profile, sample_polar_profile
 from .modules.soil import OXIDE_KEYS, feed_soil
 from .modules.thermal import simulate_thermal
 from .normalize import normalize_params
@@ -593,6 +593,7 @@ def simulate_timeseries(
     )
     points: list[dict[str, Any]] = []
     delivered_wh = 0.0
+    _, warmest, coldest = ground_temperatures(params)
     battery_soc = 1.0
     tank_fill_kg = 0.0
     storage_capacity_wh = max(1e-9, load_nominal_w * t_night / (params["DoD"] * params["etaDischarge"]))
@@ -604,7 +605,7 @@ def simulate_timeseries(
         if params["site"] != "equatorial":
             profile_point = sample_polar_profile(result["power"]["siteProfile"], in_cycle)
         else:
-            profile_point = {"hour": in_cycle, "illumination": 1 if in_cycle < t_day else 0, "receiverVisibility": 1, "surfaceTemperatureK": params["Tsurface"] if in_cycle < t_day else params["Tpsr"]}
+            profile_point = {"hour": in_cycle, "illumination": 1 if in_cycle < t_day else 0, "receiverVisibility": 1, "surfaceTemperatureK": warmest if in_cycle < t_day else coldest}
         daylight = profile_point["illumination"] > 0.05
         solar_output_w = 0.0
         load_w = load_nominal_w

@@ -15,6 +15,8 @@ import {
   fissionScaleFactor,
   lineEfficiency,
   nuclearMassAtKwe,
+  coldSoilMeanCpJPerKgK,
+  normalizeParams,
   meltHeatJPerKg,
   oxideModelYield,
   payloadPerMissionKg,
@@ -29,6 +31,8 @@ import {
   shieldRefKwe,
   simulate,
   sizeToDemand,
+  RIDGE_TEMPERATURES,
+  simulateTimeseries,
   SOILS,
   soilCpJPerKgK,
   soilSensibleHeatJPerKg
@@ -109,7 +113,8 @@ describe("regression anchors", () => {
     // v0.46: the easiest oxide goes first, so a mare melt gives up its iron, titanium, and most of its silicon.
     expect(result.electrolysis.oxideYield.filter((row) => row.decomposed).map((row) => row.oxide)).toEqual(["SiO2", "TiO2", "FeO"]);
     // v0.46 moved this from 2.577 MJ/kg: heat capacity from Apollo soils when cold and Schreiner's model when hot.
-    expectRel(meltHeatJPerKg(DEFAULTS), 2907782.14686, 1e-9);
+    // v0.47 moved it from 2,907,782 J/kg: the cold fit that also holds below 90 K (Hayne et al. 2017).
+    expectRel(meltHeatJPerKg(DEFAULTS), 2908666.40802, 1e-9);
     // v0.46 moved these from 24.69 and 1,029 kW: mare soil at its own heat, yield, and oxide order.
     // v0.40 moved these from 23.76 and 990 kW: whole reactors with their own shell loss, near 2,200 K.
     // v0.6 moved these from 24.78 kWh/kg and 1,032 kW: LOX conditioning is now
@@ -144,8 +149,8 @@ describe("regression anchors", () => {
     const polar = simulate({ site: "polar" });
     expect(polar.production.regolithKgPerDay).toBeCloseTo(1000 / (0.05 * 0.75), 9);
     expectRel(polar.thermal.extractorMassKg, 4800, 1e-9);
-    expectRel(polar.thermal.secSub_JPerKg! / J_PER_KWH, 1.78 / 0.75, 0.01);
-    expectRel(polar.energy.secTotal_kWhPerKg, 6.478, 0.001);
+    expectRel(polar.thermal.secSub_JPerKg! / J_PER_KWH, 1.306 / 0.75, 0.001); // v0.47: from 1.78, soil at its measured heat capacity
+    expectRel(polar.energy.secTotal_kWhPerKg, 6.455, 0.001);
     expectRel(polar.logistics.totalInfraMassKg / 1000, 23.07, 0.001);  // v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     expect(polar.materials.maxAbsResidualKgPerDay).toBe(0);
   });
@@ -185,21 +190,21 @@ describe("regression anchors", () => {
     expect(cryo.inventories.map((item) => item.stream)).toEqual(["water-ice", "lox", "lh2"]);
     expectRel(cryo.inventories[2]!.liquefierMassKg, 233 * production.h2KgPerDay, 1e-12);
     // v0.9 moved these from 20.78 kWh/kg, 82.35 t and day 311.3.
-    expectRel(energy.secTotal_kWhPerKg, 20.62, 0.001);  // v0.14: electrolysis balance of plant
-    expectRel(logistics.totalInfraMassKg / 1000, 74.83, 0.001);  // v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(energy.secTotal_kWhPerKg, 19.87, 0.001);  // v0.14: electrolysis balance of plant
+    expectRel(logistics.totalInfraMassKg / 1000, 74.04, 0.001);  // v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     expectRel(campaign.paybackDays!, 309.4, 0.001);  // v0.14: electrolysis balance of plant
     // Leverage and throughput days are measured against usable propellant,
     // not the water processed (deliberately moved from 133x and 82.4 days;
     // v0.9 then moved leverage from 103.4x).
     expect(logistics.productKgPerDay).toBe(production.propellantKgPerDay);
     expectRel(logistics.plantMassThroughputDays, logistics.totalInfraMassKg / production.propellantKgPerDay, 1e-12);
-    expectRel(logistics.leverageL, 113.8, 0.001);  // v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(logistics.leverageL, 115.0, 0.001);  // v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     // The Sabatier loop is measured against its products, imported carbon included.
     const sabatier = simulate({ site: "polar", enableSabatier: true });
     const p = sabatier.production;
     expect(sabatier.logistics.productKgPerDay).toBe(p.o2KgPerDay + p.ch4KgPerDay + p.h2KgPerDay);
     // v0.13 moved it from 213.4x: the loop no longer borrows the MRE reactor mass.
-    expectRel(sabatier.logistics.leverageL, 218.1, 0.001);  // v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(sabatier.logistics.leverageL, 219.1, 0.001);  // v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     expect(propellant.materials.maxAbsResidualKgPerDay).toBe(0);
     expect(energy.maxAbsResidualW).toBe(0);
   });
@@ -256,7 +261,7 @@ describe("regression anchors", () => {
     expectRel(polar.excavation.soilMovedKgPerDay, 1.667 * ore, 1e-12);
     expect(polar.excavation.fleetMassKg).toBe(1122);
     // A lean deposit no longer pays 120 kJ per kg of soil: 24.54 -> 20.72 kWh/kg.
-    expectRel(simulate({ site: "polar", chiIce: 0.01 }).energy.secTotal_kWhPerKg, 20.72, 0.001);
+    expectRel(simulate({ site: "polar", chiIce: 0.01 }).energy.secTotal_kWhPerKg, 16.80, 0.001);
   });
 
   test("whole excavators sized from RASSOR kinematics (v0.12)", () => {
@@ -294,7 +299,7 @@ describe("regression anchors", () => {
     const plant = sabatier.logistics.manifest.find((row) => row.subsystem === "reactor/plant")!.massKg;
     expectRel(sabatier.production.ch4KgPerDay, 211.1, 0.001);
     expectRel(plant / 1000, 13.23, 0.001);
-    expectRel(sabatier.logistics.totalInfraMassKg / 1000, 55.49, 0.001);  // v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(sabatier.logistics.totalInfraMassKg / 1000, 55.24, 0.001);  // v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     // MRE and polar water plants do not move.
     expectRel(simulate({}).logistics.totalInfraMassKg / 1000, 51.75, 0.001);  // v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
   });
@@ -515,7 +520,7 @@ describe("regression anchors", () => {
     expectRel(landed({ fissionSiting: "terrain", dSeparationKm: 0.7 }), 49.36, 0.001);
     expectRel(landed({ fissionSiting: "buried", dSeparationKm: 0.1 }), 51.20, 0.001);
     expectRel(landed({ site: "polar", fissionSiting: "terrain", dSeparationKm: 0.35 }), 21.40, 0.001);
-    expectRel(landed({ site: "polar", dSeparationKm: 1.9 }), 22.55, 0.001);
+    expectRel(landed({ site: "polar", dSeparationKm: 1.9 }), 22.53, 0.001);
     expectRel(landed({ targetKgPerDay: 10000, fissionSiting: "buried", dSeparationKm: 0.1 }), 446.0, 0.001);
     // Closer than the terrain alone allows, the crew still needs a shield, never more than a surface one.
     const near = simulate({ fissionSiting: "terrain", dSeparationKm: 0.3 });
@@ -884,8 +889,8 @@ describe("regression anchors", () => {
     expect(polarSize.limitedBy).toBe("hydrogen");
     expectRel(polarSize.targetKgPerDay, 166.71, 0.001);
     const polarSized = simulate({ ...polar, targetKgPerDay: polarSize.targetKgPerDay });
-    expectRel(polarSized.logistics.totalInfraMassKg / 1000, 23.99, 0.001);  // v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    expectRel(polarSized.campaign.returnRatio, 1.0198, 0.001);  // v0.21: shield scales with power; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.31: four power strings, each with its fixed mass
+    expectRel(polarSized.logistics.totalInfraMassKg / 1000, 22.64, 0.001);  // v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(polarSized.campaign.returnRatio, 1.0263, 0.001);  // v0.21: shield scales with power; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.31: four power strings, each with its fixed mass
     expect(polarSized.campaign.paybackDays).toBe(polarSized.campaign.campaignEndDay);
     expect(simulate(polar).campaign.paysBackInCampaign).toBe(false);
     // Twenty sorties a year need 3.3 t/day: three landings and a lower return, but more saved.
@@ -893,7 +898,7 @@ describe("regression anchors", () => {
     const busySized = simulate({ ...busy, targetKgPerDay: sizeToDemand(busy)!.targetKgPerDay });
     expectRel(busySized.production.targetKgPerDay, 3334.3, 0.001);
     expect(busySized.logistics.nMissions).toBe(3);
-    expectRel(busySized.campaign.returnRatio, 5.309, 0.001);  // v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost
+    expectRel(busySized.campaign.returnRatio, 5.323, 0.001);  // v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost
     expect(busySized.campaign.netLeoMassKg).toBeGreaterThan(simulate(busy).campaign.netLeoMassKg);
   });
 
@@ -1023,7 +1028,7 @@ describe("regression anchors", () => {
     const polar = simulate({ site: "polar" });
     expectRel(polar.power.arrayDustMgCm2, 5 * 0.0214, 1e-9);
     expectRel(polar.power.arrayDustTransmittance, 0.9585, 0.001);
-    expectRel(polar.power.solarMassKg / 1000, 313.7, 0.001);
+    expectRel(polar.power.solarMassKg / 1000, 312.6, 0.001);
     expectRel(simulate({}).power.solarMassKg / 1000, 883.2, 0.001);
     // The landed plant runs on fission and does not move.
     expect(polar.logistics.totalInfraMassKg).toBe(simulate({ site: "polar", dustNaturalMgCm2Yr: 0 }).logistics.totalInfraMassKg);
@@ -1051,16 +1056,16 @@ describe("regression anchors", () => {
     expect(equatorial.power.beamHardwareKg).toBe(0);
     expect(equatorial.power.beamLinks).toBe(0);
     const polar = simulate({ ...clean, site: "polar" });
-    expectRel(polar.power.solarMassKg / 1000, 310.8, 0.001);
-    expectRel(polar.power.beamHardwareKg / 1000, 175.5, 0.001);
-    expect(polar.power.beamLinks).toBe(551);
+    expectRel(polar.power.solarMassKg / 1000, 309.7, 0.001);
+    expectRel(polar.power.beamHardwareKg / 1000, 174.9, 0.001);
+    expect(polar.power.beamLinks).toBe(549);
     // The landed plant runs on fission at both sites and does not move.
-    expectRel(polar.power.nuclearMassKg / 1000, 11.16, 0.001);
+    expectRel(polar.power.nuclearMassKg / 1000, 11.14, 0.001);
     // The smallest polar plant changes hands: solar was the lighter before the lasers were charged.
     const pilot = simulate({ ...clean, site: "polar", targetKgPerDay: 10 });
     expect(pilot.power.architecture).toBe("nuclear");
-    expectRel(pilot.power.solarMassKg, 3233, 0.001);
-    expectRel(pilot.power.nuclearMassKg, 2799, 0.001);
+    expectRel(pilot.power.solarMassKg, 3097, 0.001);
+    expectRel(pilot.power.nuclearMassKg, 2795, 0.001);
     // A solar plant is told how many of NASA's beams it needs; its floor still gets its load.
     const beamed = simulate({ site: "polar", targetKgPerDay: 10, kLaserKgPerKw: 5 });
     expect(beamed.power.architecture).toBe("solar");
@@ -1148,13 +1153,52 @@ describe("regression anchors", () => {
     }
   });
 
+  test("the ground at each site is as warm as Diviner measured it (v0.47)", () => {
+    // New and deliberate: ridge soil starts 110-134 K colder than the equator's, and crater tanks sit in shadow.
+    const heat = (input: Partial<SimParams>) => meltHeatJPerKg(normalizeParams(input).params);
+    for (const [ridgeLocation, ground] of Object.entries(RIDGE_TEMPERATURES)) {
+      const site = { site: "ridge", ridgeLocation } as Partial<SimParams>;
+      expect(ground.coldestK).toBeLessThan(ground.meanK);
+      expect(ground.meanK).toBeLessThan(ground.warmestK);
+      expectRel(heat(site), heat({ site: "ridge", ridgeLocation: "manual", Tambient: ground.meanK }), 1e-12);
+      // A named ridge answers to its measurements alone.
+      expect(simulate({ ...site, Tambient: 390, Tsurface: 100 }).energy).toEqual(simulate(site).energy);
+      const { siteProfile } = simulate(site).power;
+      expect([siteProfile.minimumSurfaceTemperatureK, siteProfile.maximumSurfaceTemperatureK]).toEqual([ground.coldestK, ground.warmestK]);
+    }
+    expectRel(simulate({ site: "ridge" }).energy.secTotal_kWhPerKg, 24.98, 0.0005); // 24.96 on 250 K soil
+    // The equator's night is 95 K, not the crater's 40 K, and the crater's temperature no longer reaches it.
+    const night = Math.min(...simulateTimeseries({}).points.map((point) => point.surfaceTemperatureK));
+    expect(night).toBe(95);
+    expect(simulate({ Tpsr: 100 }).energy).toEqual(simulate({}).energy);
+    // Tanks beside a crater mine see neither the Sun nor warm ground: only their supports leak.
+    const leakW = (input: Partial<SimParams>) => simulate({ site: "polar", polarProduct: "propellant", ...input }).cryo.inventories.map((tank) => tank.qLeakW);
+    const [, lox, lh2] = leakW({});
+    expect(lox).toBe(DEFAULTS.qStrutW);
+    expectRel(lh2!, 5.8, 0.02);
+    expect(leakW({ polarLayout: "ridge" })[2]).toBeGreaterThan(30 * lh2!);
+    expect(leakW({ alphaTank: 0.9 })).toEqual(leakW({}));
+  });
+
+  test("icy soil warms on the heat capacity measured for Apollo soil (v0.47)", () => {
+    // v0.47 replaced a fixed 800 J/(kg*K) and refitted the heater from 40% to 29% on the same NASA case.
+    expectRel(coldSoilMeanCpJPerKgK(40, 263), 419.86, 1e-4);
+    const thermal = (input: Partial<SimParams>) => simulate({ site: "polar", ...input }).thermal;
+    const supplied = (input: Partial<SimParams>) => thermal(input).secSub_JPerKg! + thermal(input).heaterLoss_JPerKg!;
+    expectRel(supplied({}) / J_PER_KWH, 6.006, 0.001);
+    // Refitted at 5% ice, so lean ice is where the change shows.
+    expectRel(supplied({ chiIce: 0.01 }) / J_PER_KWH, 15.57, 0.001);
+    // Warmer shadow, such as buried ice outside a crater, needs less heat.
+    expect(supplied({ Tpsr: 100 })).toBeLessThan(supplied({}));
+  });
+
   test("cargo hauled down on lunar propellant (v0.45)", () => {
     // New and deliberate: landers used once are the default, and nothing about them moves.
     const hauled = { site: "ridge" as const, landerPayloadKg: 12_000, nPlantTrains: 8, deliveryLander: "refuelled" as const };
     const alone = simulate(hauled);
     expectRel(alone.haul!.leoPerLandedKg, 5.988, 0.001);
     expectRel(alone.haul!.leoSavedPerProductKg, 4.878, 0.001);
-    expectRel(alone.haul!.netLeoGainKg, -170_100, 0.001);
+    expectRel(alone.haul!.netLeoGainKg, -170_280, 0.001);
     const crew = simulate({ ...hauled, refuelDemand: "lander" });
     expect(simulate({ ...hauled, refuelDemand: "lander", deliveryLander: "expendable" }).campaign.paysBackInCampaign).toBe(false);
     expect(crew.campaign.paysBackInCampaign).toBe(true);
@@ -1193,12 +1237,12 @@ describe("regression anchors", () => {
     const beam = simulate({ ...base, minePower: "beam" });
     expect(cable.ridgePlant!.tankerCount).toBe(3);
     expectRel(cable.ridgePlant!.tankerMassKg, 896.3, 0.001);
-    expectRel(crater.logistics.totalInfraMassKg / 1000, 23.09, 0.001);
+    expectRel(crater.logistics.totalInfraMassKg / 1000, 23.06, 0.001);
     expectRel(cable.logistics.totalInfraMassKg / 1000, 35.39, 0.001);
     expectRel(reactor.logistics.totalInfraMassKg / 1000, 28.76, 0.001);
-    expectRel(beam.logistics.totalInfraMassKg / 1000, 136.4, 0.001);
+    expectRel(beam.logistics.totalInfraMassKg / 1000, 136.8, 0.001);
     // The reason to go up: sunlight without beaming the whole plant's power.
-    expectRel(crater.power.solarMassKg / 1000, 313.7, 0.001);
+    expectRel(crater.power.solarMassKg / 1000, 312.6, 0.001);
     expectRel(cable.power.solarMassKg / 1000, 95.72, 0.001);
     // Every load is on one side or the other, and the ridge bus carries the link's loss.
     for (const { ridgePlant: plant, energy } of [cable, reactor, beam]) {

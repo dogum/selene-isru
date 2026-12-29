@@ -303,27 +303,28 @@ describe("sizing the plant to its demand", () => {
     expect(heavy).toEqual({ targetKgPerDay: PARAM_META.targetKgPerDay.max, limitedBy: "oxygen", bound: "unmet" });
     // Passive stores with the thinnest blanket boil off all the hydrogen at any
     // size: the demand cannot be met, so the target holds at its maximum.
-    const thin = { ...PROPELLANT, cryoControlMode: "passive", Nmli: 5 } as const;
+    const thin = { ...PROPELLANT, polarLayout: "ridge", cryoControlMode: "passive", Nmli: 5 } as const;
     expect(simulate({ ...thin, targetKgPerDay: PARAM_META.targetKgPerDay.max }).refuel!.supplyH2KgPerDay).toBe(0);
     expect(sizeToDemand(thin)).toEqual({ targetKgPerDay: PARAM_META.targetKgPerDay.max, limitedBy: "hydrogen", bound: "unmet" });
   });
 
-  const COOLED = { ...PROPELLANT, cryoControlMode: "capacity-limited", Nmli: 10, coolerCapacityW: 3000, reserveDays: 120 } as const;
+  // v0.47: tanks beside a crater mine are in shadow, so the tanks that boil off stand on the ridge.
+  const COOLED = { ...PROPELLANT, polarLayout: "ridge", cryoControlMode: "capacity-limited", Nmli: 5, coolerCapacityW: 5000, reserveDays: 120 } as const;
   const coveredAt = (input: Partial<SimParams>, targetKgPerDay: number): number => {
     const refuel = simulate({ ...input, targetKgPerDay }).refuel!;
     return Math.min(refuel.supplyO2KgPerDay / refuel.demandO2KgPerDay, refuel.supplyH2KgPerDay / refuel.demandFuelKgPerDay);
   };
 
   test("a window narrower than a grid step: the peak between grid sizes is searched", () => {
-    // Coverage meets the demand only from about 195 to 200 kg/day, where the
+    // Coverage meets the demand only from about 287 to 288 kg/day, where the
     // stores reach the cooler's capacity; the grid sizes either side fall short.
-    const narrow = { ...COOLED, sortiesPerYear: 1.17 };
-    expect(coveredAt(narrow, 194.74)).toBeLessThan(1);
-    expect(coveredAt(narrow, 219.3)).toBeLessThan(1);
+    const narrow = { ...COOLED, sortiesPerYear: 1.72 };
+    expect(coveredAt(narrow, 278.1)).toBeLessThan(1);
+    expect(coveredAt(narrow, 313.2)).toBeLessThan(1);
     const sizing = sizeToDemand(narrow)!;
     expect(sizing.bound).toBe("within");
     expect(sizing.limitedBy).toBe("hydrogen");
-    expectRel(sizing.targetKgPerDay, 195.06, 0.001);
+    expectRel(sizing.targetKgPerDay, 286.75, 0.001);
     expectRel(coveredAt(narrow, sizing.targetKgPerDay), 1, 1e-9);
     expect(coveredAt(narrow, sizing.targetKgPerDay * 0.99)).toBeLessThan(1);
   });
@@ -335,7 +336,7 @@ describe("sizing the plant to its demand", () => {
     const sizing = sizeToDemand(short)!;
     expect(sizing.bound).toBe("unmet");
     expect(sizing.limitedBy).toBe("hydrogen");
-    expectRel(sizing.targetKgPerDay, 197.26, 0.001);
+    expectRel(sizing.targetKgPerDay, 287.92, 0.001);
     const closest = coveredAt(short, sizing.targetKgPerDay);
     expect(closest).toBeLessThan(1);
     for (const scale of [0.98, 1.02]) expect(coveredAt(short, sizing.targetKgPerDay * scale)).toBeLessThan(closest);
@@ -345,7 +346,7 @@ describe("sizing the plant to its demand", () => {
   test("a capacity-limited cooler: the smallest plant that meets the demand, not the largest", () => {
     // Above about 200 kg/day the stores outgrow a 3 kW cooler and boil off all
     // their hydrogen, so the largest plant meets nothing while a small one does.
-    const cooled = { ...PROPELLANT, sortiesPerYear: 0.5, cryoControlMode: "capacity-limited", Nmli: 10, coolerCapacityW: 3000, reserveDays: 120 } as const;
+    const cooled = { ...PROPELLANT, polarLayout: "ridge", sortiesPerYear: 0.5, cryoControlMode: "capacity-limited", Nmli: 10, coolerCapacityW: 3000, reserveDays: 120 } as const;
     expect(simulate({ ...cooled, targetKgPerDay: PARAM_META.targetKgPerDay.max }).refuel!.supplyH2KgPerDay).toBe(0);
     const sizing = sizeToDemand(cooled)!;
     expect(sizing.bound).toBe("within");

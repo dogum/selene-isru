@@ -59,11 +59,16 @@ import { DEFAULTS } from "@selene-isru/engine";
  * soil; one that only holds the old mare defaults drops them and takes the
  * site's soil. `cpRegMelt` scaled a heat capacity the soils now carry, so it
  * has no equivalent.
+ *
+ * v0.47 warms icy soil on the heat capacity measured on Apollo soils, which
+ * changes with temperature, so `cpRegCold` (one value for all of them) has no
+ * equivalent. It is dropped, and with it the old defaults of the two inputs
+ * recalibrated beside it (`etaSubHeater`, `Tsurface`).
  */
 const RENAMED: Readonly<Record<string, string>> = {
   eIlmMining: "eMining"
 };
-const RETIRED: readonly string[] = ["kExcFleet", "fIlmConversion", "kIlmReactorMass", "kMiningMass", "kIlmMiningMass", "alphaSpecific", "etaMech", "rpBrayton", "fParasitic", "dTGasCoolerK", "kRadiatorKgPerM2", "cpRegMelt"];
+const RETIRED: readonly string[] = ["kExcFleet", "fIlmConversion", "kIlmReactorMass", "kMiningMass", "kIlmMiningMass", "alphaSpecific", "etaMech", "rpBrayton", "fParasitic", "dTGasCoolerK", "kRadiatorKgPerM2", "cpRegMelt", "cpRegCold"];
 
 /** The soil inputs' defaults before v0.46, and the efficiency that went with them. */
 const OLD_SOIL: Readonly<Record<string, number>> = {
@@ -107,6 +112,10 @@ export function upgradeLegacyParams<T extends object>(raw: T): T {
     delete next[key];
   }
   for (const key of retired) delete next[key];
+  if ("cpRegCold" in raw) {
+    if (Number(next.etaSubHeater) === 0.4) delete next.etaSubHeater;
+    if (Number(next.Tsurface) === 400) delete next.Tsurface;
+  }
   if (unplaced) next.ridgeLocation = "manual";
   if (unsoiled) upgradeSoil(next);
   return next as T;

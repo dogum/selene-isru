@@ -1,4 +1,4 @@
-import { PHYSICAL_CONSTANTS, RIDGE_SUNLIGHT, type RidgeLocation, type SimParams } from "@selene-isru/engine";
+import { PHYSICAL_CONSTANTS, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, type RidgeLocation, type SimParams } from "@selene-isru/engine";
 
 export type MeasuredRidge = Exclude<RidgeLocation, "manual">;
 
@@ -37,4 +37,10 @@ export function ridgePosition(ridge: MeasuredRidge): string {
 export function ridgeLightText(ridge: MeasuredRidge): string {
   const light = RIDGE_SUNLIGHT[ridge];
   return `sunlit ${Math.round(light.fraction * 100)}%, longest shadow ${light.longestShadowHours} h`;
+}
+
+/** "65 to 231 K through the year, 129 K just below" from the engine's table. */
+export function ridgeGroundText(ridge: MeasuredRidge): string {
+  const { meanK, warmestK, coldestK } = RIDGE_TEMPERATURES[ridge];
+  return `${Math.round(coldestK)} to ${Math.round(warmestK)} K through the year, ${Math.round(meanK)} K just below`;
 }

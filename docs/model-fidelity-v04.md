@@ -56,6 +56,10 @@ Water*, AIAA 2020-4042 ([NTRS PDF](https://ntrs.nasa.gov/api/citations/202050079
 > 40 K and leaves warmer than 263 K, and the hopper and motor are left out. NASA stopped the
 > project before analysing its thermal test, so it is one model against another. The 40% default stays.
 
+> **v0.47 refits `etaSubHeater` to 0.29.** The soil's heat capacity is now measured
+> rather than a fixed 800 J/(kg K), so the same 16.7 kW implies a leakier heater. See
+> [`model-measured-temperatures-v047.md`](model-measured-temperatures-v047.md).
+
 `secSubJPerKg` is unchanged and still the pure thermodynamic minimum, so its
 external anchors (1.78 and 10.7 kWh/kg) still hold. `secSubDeliveredJPerKg` is
 exported beside it.

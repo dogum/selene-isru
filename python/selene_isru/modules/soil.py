@@ -53,6 +53,11 @@ def _cold_soil_heat(t: float) -> float:
     return sum(c(f"cpSoilCold{power}") * t ** (power + 1) / (power + 1) for power in range(5))
 
 
+def cold_soil_mean_cp(start: float, end: float) -> float:
+    """Average heat capacity of soil warmed between two temperatures below 350 K [J/(kg*K)]."""
+    return (_cold_soil_heat(end) - _cold_soil_heat(start)) / (end - start)
+
+
 def soil_cp_j_per_kg_k(soil: dict[str, Any], t: float) -> float:
     """The Apollo fit when cold, the silicate model when hot, constant once molten."""
     if t <= c("TcpSoilColdMax"):

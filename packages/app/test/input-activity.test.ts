@@ -48,6 +48,22 @@ describe("input activity", () => {
     expect(inputActivity({ ...polar, enableSabatier: true }, "fConversion").activity).toBe("drives-results");
   });
 
+  it("hides the temperatures and tank inputs a measured or shadowed site ignores", () => {
+    const shown = (params: SimParams) => GROUPS.flatMap((group) => railParamsForGroup(group, params)).map((def) => def.key);
+    const propellant: SimParams = { ...polar, polarProduct: "propellant" };
+    for (const [params, keys] of [[ridge, ["Tambient", "Tsurface"]], [propellant, ["Tambient", "Tsurface", "alphaTank", "epsTank"]]] as const) {
+      for (const key of keys) {
+        expect(shown(params), key).not.toContain(key);
+        expect(inputActivity(params, key).activity, key).toBe("no-effect");
+      }
+    }
+    // Set by hand, or with its tanks on the ridge, a case reads them again.
+    expect(shown({ ...ridge, ridgeLocation: "manual" })).toEqual(expect.arrayContaining(["Tambient", "Tsurface"]));
+    const onRidge: SimParams = { ...propellant, polarLayout: "ridge" };
+    expect(shown(onRidge)).toEqual(expect.arrayContaining(["alphaTank", "epsTank"]));
+    expect(inputActivity(onRidge, "alphaTank").activity).not.toBe("no-effect");
+  });
+
   it("ignores result fields that only echo the input", () => {
     // shieldDesignM is echoed into construction.shieldDesignM; that alone is not an effect.
     const shield = inputActivity(equatorial, "shieldDesignM");
