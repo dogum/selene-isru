@@ -15,7 +15,7 @@ import { ControlGroups } from "../src/components/ControlRail";
 import { placeSankeyLabels } from "../src/components/panels/EnergySankey";
 import { FrontierExplorer } from "../src/components/panels/FrontierExplorer";
 import { UncertaintyPanel } from "../src/components/panels/UncertaintyPanel";
-import { GROUPS, railModeParamsForGroup, railParamsForGroup } from "../src/controls/manifest";
+import { GROUPS, METAL_INPUTS, railModeParamsForGroup, railParamsForGroup } from "../src/controls/manifest";
 import { evidenceForParam } from "../src/controls/evidence";
 import { parseParams, serializeParams } from "../src/lib/url";
 import { PRESETS } from "../src/presets";
@@ -75,11 +75,12 @@ describe("oxygen process rail", () => {
     }
     // MRE and slag construction inputs leave the ilmenite plant's results alone.
     expect(shown("extraction-mre", ilmenite)).toEqual([]);
-    expect(shown("construction", ilmenite)).toEqual([]);
+    // Its iron can still be cast into parts.
+    expect(shown("construction", ilmenite)).toEqual(["metalUsedKgPerYear"]);
     const hidden = [
       ...railParamsForGroup(group("extraction-mre"), mre),
       ...railParamsForGroup(group("construction"), mre)
-    ].map((def) => def.key).filter((key) => key !== "Tambient");
+    ].map((def) => def.key).filter((key) => key !== "Tambient" && !METAL_INPUTS.has(key));
     for (const key of hidden) {
       expect(inputActivity(ilmenite, key).activity, String(key)).not.toBe("drives-results");
     }
@@ -117,7 +118,7 @@ describe("oxygen process rail", () => {
     expect(useStore.getState().params.equatorialProcess).toBe("ilmenite");
     expect(useStore.getState().result.ilmenite).not.toBeNull();
     expect(groupLabels()).not.toContain("Extraction — MRE");
-    expect(groupLabels()).not.toContain("Construction");
+    expect(groupLabels()).toContain("Construction");
     expect(document.querySelectorAll(".param-row").length).toBeGreaterThanOrEqual(17);
   });
 });

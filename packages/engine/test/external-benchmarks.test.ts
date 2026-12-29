@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { depotFlight, beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableLink, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nightStore, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, sortiePropellantKg, terrainClearKm } from "../src/index";
+import { depotFlight, beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableLink, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nightStore, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, soilOxygenKgPerKg, sortiePropellantKg, terrainClearKm } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -996,6 +996,32 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const load = sortiePropellantKg({ ...params, MdryReusable: liftoffKg! - expected.firstStageUsableKg!, dvAscent: ascentMS! - secondStageMS });
     expectRelative2(load.totalKg, expected.firstStageUsableKg!, 0.02);
     expectRelative2(load.oxidizerKg / load.fuelKg, expected.firstStageLoxPerMethane!, 0.03);
+  });
+
+  test("a mare melt leaves the metal Colson & Haskin work out", () => {
+    const { inputs, expected } = benchmark("colson-haskin-1993-melt-metals");
+    const { tonnesOxygen, ...oxides } = inputs as Record<string, number>;
+    const run = (fExtract: number) => simulate({ ...oxides, soilType: "custom", fExtract, metalUsedKgPerYear: 0 });
+    const oxygenShare = 1 / (expected as Record<string, number>).feedTonnes!;
+    // Stop the melt where theirs stops: at the oxygen it takes to use 6.0 t of feed per tonne.
+    const total = run(1).electrolysis.oxideYield.length > 0 ? soilOxygenKgPerKg({ ...feedSoil({ ...DEFAULTS, ...oxides, soilType: "custom" }) }) : 0;
+    const result = run(oxygenShare / total);
+    const perTonne = (metal: string): number =>
+      ((result.metal.byMetal.find((flow) => flow.metal === metal)?.kgPerDay ?? 0) / result.production.o2KgPerDay) * tonnesOxygen!;
+    const want = expected as Record<string, number>;
+    expect(Math.abs(perTonne("Fe") / want.ironTonnes! - 1)).toBeLessThan(0.02);
+    expect(Math.abs(perTonne("Si") / want.siliconTonnes! - 1)).toBeLessThan(0.06);
+    expect(perTonne("Ti")).toBeCloseTo(2 * want.titaniumTonnes!, 2);
+    expect(Math.abs(result.metal.madeKgPerDay / result.production.o2KgPerDay / want.metalTonnes! - 1)).toBeLessThan(0.03);
+  });
+
+  test("a highland plant leaves about the metal Guerrero-Gonzalez & Zabel's does", () => {
+    const { expected } = benchmark("guerrero-zabel-2023-ferrosilicon");
+    const { metalTonnesPerYear, oxygenTonnesPerYear, plantKg } = expected as Record<string, number>;
+    const { metal, production } = simulate({ site: "ridge" });
+    expect(Math.abs(metal.madeKgPerDay / production.o2KgPerDay / (metalTonnesPerYear! / oxygenTonnesPerYear!) - 1)).toBeLessThan(0.02);
+    // Their whole plant per kg/day of metal bounds the casting shop from above.
+    expect(PARAM_META.kMetalShopMass.max).toBeCloseTo(plantKg! / ((metalTonnesPerYear! * 1000) / 365), -1);
   });
 
   test("depot tankers burn what NASA's two do, within 4%", () => {

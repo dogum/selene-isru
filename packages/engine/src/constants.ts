@@ -3535,6 +3535,14 @@ export const PARAM_META = {
     "description": "Site works before the first product, or alongside production on the fleet's spare capacity",
     "source": "model switch"
   },
+  "fillSource": {
+    "value": "regolith",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "What fills berms and habitat cover alongside production: dug regolith, or the plant's tailings first",
+    "source": "model switch"
+  },
   "nLandingZones": {
     "value": 0,
     "min": 0,
@@ -4195,6 +4203,36 @@ export const PARAM_META = {
     "description": "Design shielding depth",
     "source": "spec"
   },
+  "metalUsedKgPerYear": {
+    "value": 0,
+    "min": 0,
+    "max": 200000,
+    "unit": "kg/yr",
+    "kind": "parameter",
+    "group": "construction",
+    "description": "Metal the site can use each year",
+    "source": "model switch"
+  },
+  "fMetalSubstitution": {
+    "value": 0.25,
+    "min": 0.05,
+    "max": 1.5,
+    "unit": "kg/kg",
+    "kind": "parameter",
+    "group": "construction",
+    "description": "Landed parts each kg of plant metal replaces",
+    "source": "assumption: iron at 200 MPa and 7,870 kg/m^3 carries a quarter of the tension per kilogram that 6061-T6 aluminium at 276 MPa and 2,700 kg/m^3 does; the two are equally stiff per kilogram, which would give 1"
+  },
+  "kMetalShopMass": {
+    "value": 10,
+    "min": 0,
+    "max": 100,
+    "unit": "kg/(kg/day)",
+    "kind": "parameter",
+    "group": "construction",
+    "description": "Casting shop mass per kg/day of metal worked",
+    "source": "assumption; Guerrero-Gonzalez & Zabel 2023, Acta Astronautica 203:187-201 (doi:10.1016/j.actaastro.2022.11.050), whole ferrosilicon and oxygen plant at 6,776 kg for 25 t/yr of metal, 99 kg per kg/day, bounds it from above"
+  },
   "areaHabRoof": {
     "value": 200,
     "min": 50,
@@ -4633,6 +4671,7 @@ export const DEFAULTS = {
   "sparesFracPerYear": 0.1,
   "deploymentManifest": "dedicated",
   "sitePrepTiming": "before",
+  "fillSource": "regolith",
   "nLandingZones": 0,
   "dLanderM": 5,
   "aLandingM": 5,
@@ -4700,6 +4739,9 @@ export const DEFAULTS = {
   "dPad": 30,
   "tPad": 0.3,
   "shieldDesignM": 2.5,
+  "metalUsedKgPerYear": 0,
+  "fMetalSubstitution": 0.25,
+  "kMetalShopMass": 10,
   "areaHabRoof": 200,
   "fDistill": 0.1,
   "etaIceCapture": 0.75,

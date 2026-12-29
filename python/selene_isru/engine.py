@@ -11,12 +11,13 @@ from .modules.construction import simulate_construction
 from .modules.cryo import simulate_cryo
 from .modules.energy_ledger import energy_ledger
 from .modules.depot import depot_load
-from .modules.electrolysis import simulate_electrolysis
+from .modules.electrolysis import metal_yield, simulate_electrolysis
 from .modules.excavation import simulate_excavation
 from .modules.ilmenite import reduces_ilmenite, simulate_ilmenite
 from .modules.light import HOURS_IN_LUNAR_DAY, RIDGE_SPANS, mean_light, profile_spans, ridge_sun_from_earth_deg, walk_store
 from .modules.logistics import simulate_logistics
 from .modules.materials import material_ledger
+from .modules.metal import simulate_metal
 from .modules.power import night_store, simulate_power
 from .modules.refuel import fuels_lander, lander_engine, makes_lander_fuel, simulate_refuel, sortie_propellant_kg
 from .modules.sabatier import simulate_sabatier, simulate_water_electrolysis
@@ -126,6 +127,16 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         product_kg_per_day = production["o2KgPerDay"] + production["ch4KgPerDay"] + production["h2KgPerDay"]
     else:
         product_kg_per_day = production["waterKgPerDay"]
+    made: list[dict[str, Any]] = []
+    if ilmenite is not None:
+        made = [{"metal": "Fe", "kgPerDay": ilmenite["ironKgPerDay"]}]
+    elif mre:
+        made = [
+            {"metal": row["metal"], "kgPerDay": row["kgPerKg"] * production["regolithKgPerDay"]}
+            for row in metal_yield(electrolysis["oxideYield"])
+        ]
+    metal = simulate_metal(params, made)
+    shop_kg_per_day = metal["usedKgPerYear"] / 365 / params["plantAvailability"]
     pad = landing_pad_design(params)
     logistics = simulate_logistics(
         params,
@@ -137,6 +148,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         product_kg_per_day,
         pad["massKg"],
         ridge_plant,
+        metal["shopMassKg"],
     )
     # What the plant delivers: O2 at the equator, water at the pole, propellant
     # usable at the vehicle mixture ratio, or the Sabatier products, whose
@@ -242,8 +254,19 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             net_o2_kg_per_day, net_h2_kg_per_day, params["mixtureRatio"]
         )
     # Landing zones, berms, and habitat cover: before the first product, or on the capacity mining leaves.
+    # Molten regolith leaves slag, which is cast; ilmenite reduction and ice extraction leave loose grains.
+    # A plant on the ridge leaves its grains down at the mine.
+    if ilmenite is not None:
+        tailings = ilmenite["tailingsKgPerDay"] + ilmenite["spentSolidsKgPerDay"] - shop_kg_per_day
+    else:
+        tailings = production["regolithKgPerDay"] * (1 - params["chiIce"]) if params["site"] == "polar" and not plant_on_ridge(params) else 0
     site_prep = simulate_site_prep(
-        params, excavation["groundworkKgPerDay"], excavation["soilMovedKgPerDay"], logistics["nMissions"], pad
+        params,
+        excavation["groundworkKgPerDay"],
+        excavation["soilMovedKgPerDay"],
+        logistics["nMissions"],
+        pad,
+        tailings * params["plantAvailability"],
     )
     site_prep_warnings = site_prep.pop("warnings")
     campaign = simulate_campaign(
@@ -265,14 +288,15 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             + (0 if ridge_plant is None else ridge_plant["linkMassKg"])
             + (power["selectedPowerMassKg"] if power["architecture"] == "nuclear" else 0),
             "refuel": refuel,
+            "metalLandedSavedKgPerYear": metal["landedSavedKgPerYear"],
             "landerSupply": lander_supply if makes_lander_propellant else None,
         },
     )
     campaign_warnings = campaign.pop("warnings")
     haul = campaign.pop("haul")
     depot = campaign.pop("depot")
-    construction = simulate_construction(params, production["slagKgPerDay"])
-    materials = material_ledger(params, production, ilmenite)
+    construction = simulate_construction(params, max(0, production["slagKgPerDay"] - shop_kg_per_day))
+    materials = material_ledger(params, production, ilmenite, shop_kg_per_day)
     warnings = [
         *param_warnings,
         *site_profile["warnings"],
@@ -421,6 +445,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         "logistics": logistics,
         "campaign": campaign,
         "refuel": refuel,
+        "metal": metal,
         "depot": depot,
         "haul": haul,
         "ilmenite": ilmenite,

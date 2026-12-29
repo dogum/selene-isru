@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from "react";
 import { fedSoilType, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, fuelsLander, makesLanderFuel, nearTermFission, reactorFleet, simulate, sizeToDemand } from "@selene-isru/engine";
 import type { DemandSizing, RefuelResult, SimParams, Warning } from "@selene-isru/engine";
 import {
+  heapsTailings,
+  METAL_INPUTS,
   groupsForSite,
   isChangedFromDefault,
   isModeChanged,
@@ -57,18 +59,18 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
 
-  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, landerFuel, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType } = params;
-  // Custom Site plans the MRE plant and the crater plant only, so its rail has no process or layout switch.
+  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, landerFuel, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType, metalUsedKgPerYear } = params;
+  // Custom Site plans the MRE plant and the crater plant only, so its rail has no process or layout switch, nor a casting shop.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
   const groups = useMemo(() => {
-    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, landerFuel, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType };
+    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, landerFuel, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType, metalUsedKgPerYear };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
       .filter((group) => !(customWorkspace && (group.id === "oxygen-process" || group.id === "layout")))
-      .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams) }));
-  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, landerFuel, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType, customWorkspace, streamKey]);
+      .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams).filter((def) => !(customWorkspace && METAL_INPUTS.has(def.key))) }));
+  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, landerFuel, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType, metalUsedKgPerYear, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.
@@ -276,8 +278,9 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
               delivery={showMode("deliveryLander") && refuelsLanders}
             />
           )}
-          {group.id === "site-prep" && (showMode("sitePrepTiming") || showMode("padMethod")) && (
-            <SitePrepControls timing={showMode("sitePrepTiming")} pad={showMode("padMethod")} />
+          {group.id === "construction" && defs.some((def) => def.key === "metalUsedKgPerYear") && <MetalNote />}
+          {group.id === "site-prep" && (showMode("sitePrepTiming") || showMode("fillSource") || showMode("padMethod")) && (
+            <SitePrepControls timing={showMode("sitePrepTiming")} fill={showMode("fillSource")} pad={showMode("padMethod")} />
           )}
           {group.id === "refuel" && (showMode("refuelDemand") || showMode("landerFuel")) && (
             <RefuelModeControls demand={showMode("refuelDemand")} fuel={showMode("landerFuel")} />
@@ -748,7 +751,29 @@ function CampaignModeControls({ manifest: showManifest, delivery: showDelivery }
   );
 }
 
-function SitePrepControls({ timing: showTiming, pad: showPad }: { timing: boolean; pad: boolean }): React.JSX.Element {
+/** Names of the metals a plant can leave. */
+const METAL_NAMES: Record<string, string> = { Si: "silicon", Ti: "titanium", Al: "aluminium", Fe: "iron", Mg: "magnesium", Ca: "calcium" };
+
+function MetalNote(): React.JSX.Element {
+  const metal = useStore((s) => s.result.metal);
+  const wanted = useStore((s) => s.params.metalUsedKgPerYear);
+  const mix = [...metal.byMetal].sort((a, b) => b.kgPerDay - a.kgPerDay);
+  const share = (kgPerDay: number): string => `${Math.round((100 * kgPerDay) / metal.madeKgPerDay)}%`;
+  return (
+    <p className="rail-mode-note">
+      Making oxygen leaves {formatQtyProse(metal.madeKgPerDay, "kg/day")} of metal
+      {mix.length > 1 ? `: ${mix.map((flow) => `${METAL_NAMES[flow.metal] ?? flow.metal} ${share(flow.kgPerDay)}`).join(", ")}` : `, all of it ${METAL_NAMES[mix[0]?.metal ?? "Fe"]}`}.{" "}
+      {wanted === 0
+        ? "It saves nothing until the site has a use for it."
+        : `The site uses ${formatQtyProse(metal.usedKgPerYear, "kg/yr")}${metal.usedKgPerYear < wanted ? ", all of it," : ""} in place of ${formatQtyProse(metal.landedSavedKgPerYear, "kg/yr")} of parts from Earth.`}
+    </p>
+  );
+}
+
+function SitePrepControls({ timing: showTiming, fill: showFill, pad: showPad }: { timing: boolean; fill: boolean; pad: boolean }): React.JSX.Element {
+  const fill = useStore((s) => s.params.fillSource);
+  const canHeap = useStore((s) => heapsTailings(s.params));
+  const tailingsKg = useStore((s) => s.result.sitePrep.tailingsFillKg);
   const timing = useStore((s) => s.params.sitePrepTiming);
   const method = useStore((s) => s.params.padMethod);
   const pads = useStore((s) => s.result.sitePrep.landingPads);
@@ -763,6 +788,13 @@ function SitePrepControls({ timing: showTiming, pad: showPad }: { timing: boolea
           <option value="alongside">ALONGSIDE PRODUCTION</option>
         </select>
       </label>}
+      {showFill && canHeap && <label>
+        <span>BERM AND COVER FILL</span>
+        <select value={fill} onChange={(event) => setParam("fillSource", event.target.value as typeof fill)}>
+          <option value="regolith">DUG REGOLITH</option>
+          <option value="tailings">PLANT TAILINGS FIRST</option>
+        </select>
+      </label>}
       {showPad && <label>
         <span>LANDING PAD OUTER RING</span>
         <select value={method} onChange={(event) => setParam("padMethod", event.target.value as typeof method)}>
@@ -774,6 +806,9 @@ function SitePrepControls({ timing: showTiming, pad: showPad }: { timing: boolea
       {showTiming && <p className="rail-mode-note">
         The plant&apos;s own excavators cut landing zones, heap berms against rocket ejecta, and pile raw regolith over the
         habitat. {timing === "before" ? "Production waits for them if they outlast commissioning." : "They use only the capacity mining leaves."}
+      </p>}
+      {showFill && canHeap && tailingsKg > 0 && <p className="rail-mode-note">
+        {formatQtyProse(tailingsKg, "kg")} of the fill is tailings the excavators already haul from the plant, so nobody digs it twice.
       </p>}
       {showPad && pads > 0 && <p className="rail-mode-note">
         A reusable pad&apos;s inner disc is sintered with microwaves. {

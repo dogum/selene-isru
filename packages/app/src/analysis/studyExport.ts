@@ -354,6 +354,9 @@ const HAUL_COLUMNS: Array<Exclude<keyof HaulResult, "landingKg">> = [
   "netLeoGainKg"
 ];
 
+/** Metal made beside the oxygen; zeros where the plant leaves none. */
+const METAL_COLUMNS = ["madeKgPerDay", "usedKgPerYear", "landedSavedKgPerYear", "shopMassKg"] as const;
+
 /** Propellant sold to an orbiting depot; empty for cases without one. */
 const DEPOT_COLUMNS: Array<keyof DepotResult> = [
   "leoSavedPerProductKg",
@@ -439,6 +442,12 @@ export function scenariosCsv(scenarios: StudyScenario[], exportedAt: Date = new 
       header: `haul.${key}`,
       value: (row: CsvCaseRow) => row.result.haul?.[key] ?? ""
     })),
+    ...METAL_COLUMNS.map((key) => ({
+      header: `metal.${key}`,
+      value: (row: CsvCaseRow) => row.result.metal[key]
+    })),
+    { header: "campaign.metalLeoSavedKgPerYear", value: (row) => row.result.campaign.metalLeoSavedKgPerYear },
+    { header: "sitePrep.tailingsFillKg", value: (row) => row.result.sitePrep.tailingsFillKg },
     ...DEPOT_COLUMNS.map((key) => ({
       header: `depot.${key}`,
       value: (row: CsvCaseRow) => row.result.depot?.[key] ?? ""

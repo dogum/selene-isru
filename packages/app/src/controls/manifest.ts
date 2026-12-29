@@ -136,7 +136,8 @@ export const GROUPS: GroupDef[] = [
     label: "Construction",
     engineGroup: "construction",
     sites: ["equatorial", "ridge"],
-    readout: (r) => ({ value: r.construction.slagPerYearT, unit: "t/yr" })
+    // Slag to cast, or on the ilmenite route, which leaves none, the iron put to use.
+    readout: (r) => ({ value: r.ilmenite === null ? r.construction.slagPerYearT : r.metal.usedKgPerYear / 1000, unit: "t/yr" })
   }
 ];
 
@@ -256,6 +257,7 @@ export type RailVisibilityParams = Pick<
   | "nLandingPads"
   | "nDustLandingsPerYear"
   | "padMethod"
+  | "metalUsedKgPerYear"
   | "ridgeLocation"
   | "mareLocation"
   | "polarLayout"
@@ -394,7 +396,19 @@ function needsMethaneLander(params: Pick<SimParams, "site" | "landerFuel" | "ena
 
 const HYDROGEN_LANDER = new Set<keyof SimParams>(["IspReusable"]);
 const DEPOT_TANKER = new Set<keyof SimParams>(["depotLoadKg", "fDepotTank", "depotFlightsPerTanker", "fDepotLoss"]);
+/** Metal parts have no planner equipment, so the custom workspace leaves these out too. */
+export const METAL_INPUTS = new Set<keyof SimParams>(["metalUsedKgPerYear", "fMetalSubstitution", "kMetalShopMass"]);
 const METHANE_LANDER = new Set<keyof SimParams>(["IspMethalox", "mixtureRatioMethalox"]);
+
+/** Whether the plant leaves metal the model can name: iron from ilmenite, or what the melt's oxides give up. */
+export function makesMetal(params: Pick<SimParams, "site" | "oxideModel" | "equatorialProcess">): boolean {
+  return minesSoil(params.site) && (reducesIlmenite(params) || params.oxideModel);
+}
+
+/** Whether tailings are at hand to heap: loose solids beside the plant, once it runs. */
+export function heapsTailings(params: Pick<SimParams, "site" | "equatorialProcess" | "polarLayout" | "sitePrepTiming">): boolean {
+  return params.sitePrepTiming === "alongside" && (reducesIlmenite(params) || (params.site === "polar" && !plantOnRidge(params)));
+}
 
 /** Liquefier mass input for each liquefied product stream. */
 export const LIQUEFIER_PARAM: Record<string, keyof SimParams> = {
@@ -457,7 +471,14 @@ export function railParamsForGroup(
   }
   // The MRE inputs and the slag construction inputs have nothing to act on
   // while the plant reduces ilmenite.
-  if ((group.id === "extraction-mre" || group.id === "construction") && reducesIlmenite(params)) return [];
+  if (group.id === "extraction-mre" && reducesIlmenite(params)) return [];
+  if (group.id === "construction") {
+    return all.filter((def) => {
+      if (!METAL_INPUTS.has(def.key)) return !reducesIlmenite(params);
+      // Metal needs a route that says what it leaves, and a use before its shop matters.
+      return makesMetal(params) && (def.key === "metalUsedKgPerYear" || params.metalUsedKgPerYear > 0);
+    });
+  }
   if (group.id === "refuel") {
     if (!fuelsLander(params) || (params.refuelDemand === "none" && params.deliveryLander !== "refuelled")) return [];
     // The demand splits at the vehicle mixture ratio, which the propellant
@@ -545,7 +566,7 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
   power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings", "fissionMassBasis", "storageType"],
   sabatier: ["enableSabatier"],
   campaign: ["deploymentManifest", "deliveryLander"],
-  "site-prep": ["sitePrepTiming", "padMethod"],
+  "site-prep": ["sitePrepTiming", "fillSource", "padMethod"],
   refuel: ["refuelDemand", "landerFuel"]
 };
 

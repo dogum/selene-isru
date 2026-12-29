@@ -3509,6 +3509,448 @@
       ]
     },
     {
+      "name": "ridge-metal-timeline",
+      "params": {
+        "site": "ridge",
+        "metalUsedKgPerYear": 30000,
+        "landerPayloadKg": 12000,
+        "nPlantTrains": 4
+      },
+      "stepDays": 90,
+      "result": [
+        {
+          "tDays": 0.0,
+          "landers": 1,
+          "landedMassKg": 10200.0,
+          "productKg": 0.0,
+          "usedKg": 0.0,
+          "leoMassSpentKg": 130743.52340379,
+          "leoMassSavedKg": 0.0,
+          "event": "landing 1"
+        },
+        {
+          "tDays": 90.0,
+          "landers": 1,
+          "landedMassKg": 10200.0,
+          "productKg": 0.0,
+          "usedKg": 0.0,
+          "leoMassSpentKg": 130743.52340379,
+          "leoMassSavedKg": 0.0,
+          "event": ""
+        },
+        {
+          "tDays": 121.66666666667,
+          "landers": 1,
+          "landedMassKg": 10200.0,
+          "productKg": 0.0,
+          "usedKg": 0.0,
+          "leoMassSpentKg": 130743.52340379,
+          "leoMassSavedKg": 0.0,
+          "event": "before landing 2"
+        },
+        {
+          "tDays": 121.66666666667,
+          "landers": 2,
+          "landedMassKg": 20400.0,
+          "productKg": 0.0,
+          "usedKg": 0.0,
+          "leoMassSpentKg": 261487.04680758,
+          "leoMassSavedKg": 0.0,
+          "event": "landing 2"
+        },
+        {
+          "tDays": 180.0,
+          "landers": 2,
+          "landedMassKg": 20400.0,
+          "productKg": 0.0,
+          "usedKg": 0.0,
+          "leoMassSpentKg": 261487.04680758,
+          "leoMassSavedKg": 0.0,
+          "event": ""
+        },
+        {
+          "tDays": 243.33333333333,
+          "landers": 2,
+          "landedMassKg": 20400.0,
+          "productKg": 0.0,
+          "usedKg": 0.0,
+          "leoMassSpentKg": 261487.04680758,
+          "leoMassSavedKg": 0.0,
+          "event": "before landing 3"
+        },
+        {
+          "tDays": 243.33333333333,
+          "landers": 3,
+          "landedMassKg": 30600.0,
+          "productKg": 0.0,
+          "usedKg": 0.0,
+          "leoMassSpentKg": 392230.57021137,
+          "leoMassSavedKg": 0.0,
+          "event": "landing 3"
+        },
+        {
+          "tDays": 270.0,
+          "landers": 3,
+          "landedMassKg": 30600.0,
+          "productKg": 0.0,
+          "usedKg": 0.0,
+          "leoMassSpentKg": 392230.57021137,
+          "leoMassSavedKg": 0.0,
+          "event": ""
+        },
+        {
+          "tDays": 360.0,
+          "landers": 3,
+          "landedMassKg": 30600.0,
+          "productKg": 0.0,
+          "usedKg": 0.0,
+          "leoMassSpentKg": 392230.57021137,
+          "leoMassSavedKg": 0.0,
+          "event": ""
+        },
+        {
+          "tDays": 365.0,
+          "landers": 3,
+          "landedMassKg": 30600.0,
+          "productKg": 0.0,
+          "usedKg": 0.0,
+          "leoMassSpentKg": 392230.57021137,
+          "leoMassSavedKg": 0.0,
+          "event": "before landing 4"
+        },
+        {
+          "tDays": 365.0,
+          "landers": 4,
+          "landedMassKg": 40800.0,
+          "productKg": 0.0,
+          "usedKg": 0.0,
+          "leoMassSpentKg": 522974.09361516,
+          "leoMassSavedKg": 0.0,
+          "event": "landing 4"
+        },
+        {
+          "tDays": 395.0,
+          "landers": 4,
+          "landedMassKg": 40800.0,
+          "productKg": 0.0,
+          "usedKg": 0.0,
+          "leoMassSpentKg": 522974.09361516,
+          "leoMassSavedKg": 0.0,
+          "event": "production start"
+        },
+        {
+          "tDays": 450.0,
+          "landers": 4,
+          "landedMassKg": 41001.830478134,
+          "productKg": 12375.0,
+          "usedKg": 12375.0,
+          "leoMassSpentKg": 525561.15516826,
+          "leoMassSavedKg": 77871.521850931,
+          "event": ""
+        },
+        {
+          "tDays": 486.66666666667,
+          "landers": 4,
+          "landedMassKg": 41136.384130224,
+          "productKg": 20625.0,
+          "usedKg": 20625.0,
+          "leoMassSpentKg": 527285.86287032,
+          "leoMassSavedKg": 129785.86975155,
+          "event": "before landing 5"
+        },
+        {
+          "tDays": 486.66666666667,
+          "landers": 5,
+          "landedMassKg": 51336.384130224,
+          "productKg": 20625.0,
+          "usedKg": 20625.0,
+          "leoMassSpentKg": 658029.38627411,
+          "leoMassSavedKg": 129785.86975155,
+          "event": "landing 5"
+        },
+        {
+          "tDays": 516.66666666667,
+          "landers": 5,
+          "landedMassKg": 51446.473481933,
+          "productKg": 27375.0,
+          "usedKg": 27375.0,
+          "leoMassSpentKg": 659440.51075761,
+          "leoMassSavedKg": 172261.2453066,
+          "event": "train 2 starts"
+        },
+        {
+          "tDays": 540.0,
+          "landers": 5,
+          "landedMassKg": 51703.348635922,
+          "productKg": 43125.0,
+          "usedKg": 43125.0,
+          "leoMassSpentKg": 662733.13455245,
+          "leoMassSavedKg": 271370.45493506,
+          "event": ""
+        },
+        {
+          "tDays": 608.33333333333,
+          "landers": 5,
+          "landedMassKg": 52455.625872604,
+          "productKg": 89250.0,
+          "usedKg": 89250.0,
+          "leoMassSpentKg": 672375.81852307,
+          "leoMassSavedKg": 561618.85456126,
+          "event": "before landing 6"
+        },
+        {
+          "tDays": 608.33333333333,
+          "landers": 6,
+          "landedMassKg": 55032.443704576,
+          "productKg": 89250.0,
+          "usedKg": 89250.0,
+          "leoMassSpentKg": 803119.34192686,
+          "leoMassSavedKg": 561618.85456126,
+          "event": "landing 6"
+        },
+        {
+          "tDays": 630.0,
+          "landers": 6,
+          "landedMassKg": 55270.97063328,
+          "productKg": 103875.0,
+          "usedKg": 103875.0,
+          "leoMassSpentKg": 806176.77830778,
+          "leoMassSavedKg": 653648.83493054,
+          "event": ""
+        },
+        {
+          "tDays": 638.33333333333,
+          "landers": 6,
+          "landedMassKg": 55362.711759705,
+          "productKg": 109500.0,
+          "usedKg": 109500.0,
+          "leoMassSpentKg": 807352.71537737,
+          "leoMassSavedKg": 689044.98122642,
+          "event": "train 4 starts"
+        },
+        {
+          "tDays": 659.94113045561,
+          "landers": 6,
+          "landedMassKg": 55679.883543313,
+          "productKg": 128947.01741005,
+          "usedKg": 128947.01741005,
+          "leoMassSpentKg": 811418.22091788,
+          "leoMassSavedKg": 811418.22091788,
+          "event": "payback"
+        },
+        {
+          "tDays": 720.0,
+          "landers": 6,
+          "landedMassKg": 56561.46247832,
+          "productKg": 183000.0,
+          "usedKg": 183000.0,
+          "leoMassSpentKg": 822718.29308664,
+          "leoMassSavedKg": 1151554.6261592,
+          "event": ""
+        },
+        {
+          "tDays": 810.0,
+          "landers": 6,
+          "landedMassKg": 57882.534698834,
+          "productKg": 264000.0,
+          "usedKg": 264000.0,
+          "leoMassSpentKg": 839651.78688869,
+          "leoMassSavedKg": 1661259.1328199,
+          "event": ""
+        },
+        {
+          "tDays": 900.0,
+          "landers": 6,
+          "landedMassKg": 59203.606919348,
+          "productKg": 345000.0,
+          "usedKg": 345000.0,
+          "leoMassSpentKg": 856585.28069074,
+          "leoMassSavedKg": 2170963.6394805,
+          "event": ""
+        },
+        {
+          "tDays": 990.0,
+          "landers": 6,
+          "landedMassKg": 60524.679139863,
+          "productKg": 426000.0,
+          "usedKg": 426000.0,
+          "leoMassSpentKg": 873518.77449279,
+          "leoMassSavedKg": 2680668.1461411,
+          "event": ""
+        },
+        {
+          "tDays": 1080.0,
+          "landers": 6,
+          "landedMassKg": 61845.751360377,
+          "productKg": 507000.0,
+          "usedKg": 507000.0,
+          "leoMassSpentKg": 890452.26829484,
+          "leoMassSavedKg": 3190372.6528018,
+          "event": ""
+        },
+        {
+          "tDays": 1170.0,
+          "landers": 6,
+          "landedMassKg": 63166.823580892,
+          "productKg": 588000.0,
+          "usedKg": 588000.0,
+          "leoMassSpentKg": 907385.7620969,
+          "leoMassSavedKg": 3700077.1594624,
+          "event": ""
+        },
+        {
+          "tDays": 1260.0,
+          "landers": 6,
+          "landedMassKg": 64487.895801406,
+          "productKg": 669000.0,
+          "usedKg": 669000.0,
+          "leoMassSpentKg": 924319.25589895,
+          "leoMassSavedKg": 4209781.6661231,
+          "event": ""
+        },
+        {
+          "tDays": 1350.0,
+          "landers": 6,
+          "landedMassKg": 65808.96802192,
+          "productKg": 750000.0,
+          "usedKg": 750000.0,
+          "leoMassSpentKg": 941252.749701,
+          "leoMassSavedKg": 4719486.1727837,
+          "event": ""
+        },
+        {
+          "tDays": 1440.0,
+          "landers": 6,
+          "landedMassKg": 67130.040242435,
+          "productKg": 831000.0,
+          "usedKg": 831000.0,
+          "leoMassSpentKg": 958186.24350305,
+          "leoMassSavedKg": 5229190.6794443,
+          "event": ""
+        },
+        {
+          "tDays": 1530.0,
+          "landers": 6,
+          "landedMassKg": 68451.112462949,
+          "productKg": 912000.0,
+          "usedKg": 912000.0,
+          "leoMassSpentKg": 975119.7373051,
+          "leoMassSavedKg": 5738895.186105,
+          "event": ""
+        },
+        {
+          "tDays": 1620.0,
+          "landers": 6,
+          "landedMassKg": 69772.184683464,
+          "productKg": 993000.0,
+          "usedKg": 993000.0,
+          "leoMassSpentKg": 992053.23110715,
+          "leoMassSavedKg": 6248599.6927656,
+          "event": ""
+        },
+        {
+          "tDays": 1710.0,
+          "landers": 6,
+          "landedMassKg": 71093.256903978,
+          "productKg": 1074000.0,
+          "usedKg": 1074000.0,
+          "leoMassSpentKg": 1008986.7249092,
+          "leoMassSavedKg": 6758304.1994262,
+          "event": ""
+        },
+        {
+          "tDays": 1800.0,
+          "landers": 6,
+          "landedMassKg": 72414.329124492,
+          "productKg": 1155000.0,
+          "usedKg": 1155000.0,
+          "leoMassSpentKg": 1025920.2187113,
+          "leoMassSavedKg": 7268008.7060869,
+          "event": ""
+        },
+        {
+          "tDays": 1890.0,
+          "landers": 6,
+          "landedMassKg": 73735.401345007,
+          "productKg": 1236000.0,
+          "usedKg": 1236000.0,
+          "leoMassSpentKg": 1042853.7125133,
+          "leoMassSavedKg": 7777713.2127475,
+          "event": ""
+        },
+        {
+          "tDays": 1980.0,
+          "landers": 6,
+          "landedMassKg": 75056.473565521,
+          "productKg": 1317000.0,
+          "usedKg": 1317000.0,
+          "leoMassSpentKg": 1059787.2063154,
+          "leoMassSavedKg": 8287417.7194082,
+          "event": ""
+        },
+        {
+          "tDays": 2070.0,
+          "landers": 6,
+          "landedMassKg": 76377.545786036,
+          "productKg": 1398000.0,
+          "usedKg": 1398000.0,
+          "leoMassSpentKg": 1076720.7001174,
+          "leoMassSavedKg": 8797122.2260688,
+          "event": ""
+        },
+        {
+          "tDays": 2160.0,
+          "landers": 6,
+          "landedMassKg": 77698.61800655,
+          "productKg": 1479000.0,
+          "usedKg": 1479000.0,
+          "leoMassSpentKg": 1093654.1939195,
+          "leoMassSavedKg": 9306826.7327294,
+          "event": ""
+        },
+        {
+          "tDays": 2250.0,
+          "landers": 6,
+          "landedMassKg": 79019.690227064,
+          "productKg": 1560000.0,
+          "usedKg": 1560000.0,
+          "leoMassSpentKg": 1110587.6877215,
+          "leoMassSavedKg": 9816531.2393901,
+          "event": ""
+        },
+        {
+          "tDays": 2340.0,
+          "landers": 6,
+          "landedMassKg": 80340.762447579,
+          "productKg": 1641000.0,
+          "usedKg": 1641000.0,
+          "leoMassSpentKg": 1127521.1815236,
+          "leoMassSavedKg": 10326235.746051,
+          "event": ""
+        },
+        {
+          "tDays": 2430.0,
+          "landers": 6,
+          "landedMassKg": 81661.834668093,
+          "productKg": 1722000.0,
+          "usedKg": 1722000.0,
+          "leoMassSpentKg": 1144454.6753256,
+          "leoMassSavedKg": 10835940.252711,
+          "event": ""
+        },
+        {
+          "tDays": 2463.3333333333,
+          "landers": 6,
+          "landedMassKg": 82151.120675691,
+          "productKg": 1752000.0,
+          "usedKg": 1752000.0,
+          "leoMassSpentKg": 1150726.3396967,
+          "leoMassSavedKg": 11024719.699623,
+          "event": "campaign end"
+        }
+      ]
+    },
+    {
       "name": "ridge-depot-timeline",
       "params": {
         "site": "ridge",

@@ -31,7 +31,7 @@ packages/engine              TypeScript physics engine (zero runtime deps, pure 
   src/site-design/             Custom Site: schema, catalog, connections, placement,
                                validate, evaluate (TS-only screening layer)
   scripts/gen-constants.ts     codegen + `--check` mode used by CI
-  scripts/check-size.mjs       368 KiB ratchet on built JS output (see below)
+  scripts/check-size.mjs       384 KiB ratchet on built JS output (see below)
   test/                        parity, conservation, regression, benchmarks, site-design
 packages/app                 React 18 + Three.js frontend (Vite)
   src/state/store.ts           zustand store: setParam → simulate() → render + URL sync
@@ -164,7 +164,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (268 vectors) plus
+`packages/engine/test/golden_vectors.json` (272 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -249,7 +249,7 @@ shows at both.
 
 - Zero runtime dependencies, pure ESM, strict TS (`exactOptionalPropertyTypes`,
   `noUncheckedIndexedAccess`).
-- `scripts/check-size.mjs` enforces a **368 KiB** comment/whitespace-stripped JS
+- `scripts/check-size.mjs` enforces a **384 KiB** comment/whitespace-stripped JS
   budget. See [Size budget](#the-size-budget-is-a-ratchet-not-a-ceiling) — it is
   a tripwire against accidental bulk, not a load-time target.
 - **Units are mixed and explicitly annotated — there is no SI invariant, not
@@ -278,7 +278,7 @@ shows at both.
 #### The size budget is a ratchet, not a ceiling
 
 `limitBytes` in `check-size.mjs` is not derived from a load-time target or any
-measurement. It has been raised eighteen times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 → 288 → 304 → 320 → 336 → 352 → 368 KiB —
+measurement. It has been raised nineteen times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 → 288 → 304 → 320 → 336 → 352 → 368 → 384 KiB —
 each time to a round number just above what the engine then weighed, with a
 comment naming the feature that caused the growth. Nothing breaks one KiB over;
 `three.js` alone is roughly 9× the whole engine, so the engine has never been
@@ -289,7 +289,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~372 KB of ~377 KB. A ratchet
+The current build sits at ~378 KB of ~393 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -331,7 +331,8 @@ When changing it:
   `equatorialProcess` to `mre`, and `compileSiteDesign` raises an info finding
   when a design asks for ilmenite; the rail hides the switch in this workspace.
   Planning an ilmenite plant needs its own catalog kinds, not a param change.
-  `polarLayout` is pinned to `crater` the same way: tankers have no catalog kind.
+  `polarLayout` is pinned to `crater` the same way: tankers have no catalog kind. So is
+  `metalUsedKgPerYear` to 0: the casting shop has none either.
 
 Spec: [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md).
 Evidence: [`docs/custom-site-release.md`](docs/custom-site-release.md).
@@ -529,7 +530,8 @@ in `assets/ASSET_LICENSES.md`.
 | Crew on foot, their rovers and landers: counts, late loading, joints, walk, fallback when a model is missing | `surface-crew.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
 | Methane landers: engine by fuel, fuel from Earth, Sabatier plants serving methane landers only, sizing by methane, rail, NASA's Mars ascent masses | v0.55 tests in `refuel.test.ts` / `test_refuel.py`, `polsgrove-2015-methane-ascent` in `external-benchmarks.test.ts`, `methane-lander.test.tsx` |
-| Propellant sold to an orbiting depot: a flight that closes, what a kilogram is worth, tankers, timeline against totals, no sale, rail, NASA's two tankers | v0.56 tests in `refuel.test.ts` / `test_refuel.py`, `borowski-2020-depot-tankers` in `external-benchmarks.test.ts`, `depot.test.tsx` |
+| Propellant sold to an orbiting depot: a flight that closes, what a kilogram is worth, tankers and the cargo they haul, timeline against totals, no sale, rail, NASA's two tankers | v0.56 tests in `refuel.test.ts` / `test_refuel.py`, `borowski-2020-depot-tankers` in `external-benchmarks.test.ts`, `depot.test.tsx` |
+| Metal by plant and soil, its credit with sorties, trains, and hauling, the casting shop, tailings as fill, rail, billets, two published metal yields | v0.57 anchors in `regression.test.ts` / `test_regression.py`, `colson-haskin-1993-melt-metals` and `guerrero-zabel-2023-ferrosilicon` in `external-benchmarks.test.ts`, `metal.test.tsx` |
 | Several reactors and spares, power left after a failure, doses that add, near-term masses against NASA's ten systems and splits, Stirling converter count, rail, extra reactors in the scene | v0.54 anchors in `regression.test.ts` / `test_regression.py`, `mason-2025-system-masses` and `colozza-2020-reactor-distance` in `external-benchmarks.test.ts`, `reactor-fleet.test.tsx` |
 | Night store: fuel cell stacks per kW and tanks per kWh against NASA's pole and equator designs, batteries, the crossover against NASA's 10–18 h, retired `SEstorage` | v0.53 anchors in `regression.test.ts` / `test_regression.py`, `smith-2022-regenerative-fuel-cell` and `jakupca-2024-battery-crossover` in `external-benchmarks.test.ts`, `night-store.test.tsx` |
 | Crater plant's solar power by cable or laser, its length and loss, crossover with a fixed cable mass, saved beam cases kept, rail, scene, NASA's 2021 cable and laser comparison | v0.52 anchors in `regression.test.ts` / `test_regression.py`, `robertson-2021-crater-cable` in `external-benchmarks.test.ts`, `power-slopes.test.ts`, `ridge-tankers.test.tsx`, `legacy-params.test.ts` |
@@ -657,7 +659,8 @@ script run on a clean checkout at all.
   `model-batteries-v053.md` →
   `model-reactor-fleet-v054.md` →
   `model-methane-landers-v055.md` →
-  `model-depot-export-v056.md`) is
+  `model-depot-export-v056.md` →
+  `model-metal-tailings-v057.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -834,6 +837,8 @@ script run on a clean checkout at all.
   burns methane, and why making methane on the Moon costs more than landing it.
 - [`docs/model-depot-export-v056.md`](docs/model-depot-export-v056.md) — tankers that sell the
   plant's propellant to a depot in orbit, and why most of it is burned on the way.
+- [`docs/model-metal-tailings-v057.md`](docs/model-metal-tailings-v057.md) — the metal left by
+  making oxygen cast into parts, tailings heaped as berms, and why demand limits both.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

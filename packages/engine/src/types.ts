@@ -21,6 +21,7 @@ export type EquatorialProcess = "mre" | "ilmenite";
 export type IlmeniteFeed = "soil" | "basalt";
 export type FissionConverter = "brayton" | "stirling" | "thermoelectric";
 /** Site works before the first product, or alongside production on the fleet's spare capacity. */
+export type FillSource = "regolith" | "tailings";
 export type SitePrepTiming = "before" | "alongside";
 /** Outer ring of a reusable landing pad; the inner disc is always sintered. */
 export type PadMethod = "sintered" | "polymer" | "gravel";
@@ -657,6 +658,8 @@ export interface SimParams {
   deploymentManifest: DeploymentManifest;
   deliveryLander: DeliveryLander;
   sitePrepTiming: SitePrepTiming;
+  /** tailings the excavators already haul away can fill berms and cover, once the plant runs */
+  fillSource: FillSource;
   /** [1] */
   nLandingZones: number;
   /** [m] */
@@ -779,6 +782,12 @@ export interface SimParams {
   /** [m] */
   shieldDesignM: number;
   /** [m^2] */
+  /** [kg/yr] */
+  metalUsedKgPerYear: number;
+  /** [kg/kg] */
+  fMetalSubstitution: number;
+  /** [kg per kg/day] */
+  kMetalShopMass: number;
   areaHabRoof: number;
   fDistill: number;
   /** captured / mobilized ice [1] */
@@ -808,6 +817,8 @@ export interface CampaignResult {
   campaignEndDay: number;
   /** average product delivered at full output, after downtime: O2, water, propellant, or the Sabatier products [kg/day] */
   deliveredKgPerDay: number;
+  /** launch mass the plant's metal saves by replacing landed parts [kg in LEO/yr] */
+  metalLeoSavedKgPerYear: number;
   /** launch mass each kg of used product saves: `gearRatio`, or what a depot's tankers leave in orbit [kg in LEO/kg] */
   creditPerProductKg: number;
   /** delivered product that a demand uses at full output, which the ledger credits; without a demand, all that hauling spares leaves [kg/day] */
@@ -850,6 +861,20 @@ export interface HaulPlan {
 }
 
 /** Delivery by a reusable lander refuelled at the plant, instead of landers used once. */
+/** Metal made beside the oxygen, and what the site uses of it. */
+export interface MetalResult {
+  /** at full output; empty at the pole, and for a hand-set yield with no oxides */
+  byMetal: { metal: string; kgPerDay: number }[];
+  /** [kg/day] */
+  madeKgPerDay: number;
+  /** the site's need, or everything the plant makes if that is less [kg/yr] */
+  usedKgPerYear: number;
+  /** parts from Earth it replaces [kg/yr] */
+  landedSavedKgPerYear: number;
+  /** casting shop, zero when no metal is used [kg] */
+  shopMassKg: number;
+}
+
 /** Tankers lifting the plant's propellant to a depot in the staging orbit. */
 export interface DepotResult {
   /** in the depot, after losses [kg] */
@@ -1265,6 +1290,7 @@ export interface SimResult {
   campaign: CampaignResult;
   /** null unless a refuelling demand is set and the plant makes propellant for its lander */
   refuel: RefuelResult | null;
+  metal: MetalResult;
   /** null unless the plant sells to an orbiting depot, and each flight leaves something there */
   depot: DepotResult | null;
   /** the refuelled delivery lander; null when landers are used once, or it cannot help */
@@ -1314,7 +1340,9 @@ export interface SitePrepResult {
   landingBermKg: number;
   /** [kg] */
   habitatCoverKg: number;
-  /** the larger of cut and fill, which the fleet moves [kg] */
+  /** plant tailings heaped as fill, which the fleet does not dig [kg] */
+  tailingsFillKg: number;
+  /** the larger of cut and fill, less any tailings, which the fleet moves [kg] */
   movedKg: number;
   /** [day]; null when alongside production leaves the fleet no spare capacity */
   days: number | null;

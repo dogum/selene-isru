@@ -288,6 +288,16 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
       continue;
     }
 
+    if (key === "fillSource") {
+      if (raw === "regolith" || raw === "tailings") {
+        assign("fillSource", raw);
+      } else {
+        assign("fillSource", DEFAULTS.fillSource);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
     if (key === "sitePrepTiming") {
       if (raw === "before" || raw === "alongside") {
         assign("sitePrepTiming", raw);

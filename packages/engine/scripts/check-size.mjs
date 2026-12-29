@@ -60,7 +60,10 @@ const dist = fileURLToPath(new URL("../dist", import.meta.url));
 // stacks and tanks, several reactors sharing a load with spares, and NASA's
 // near-term reactor masses, every value with its citation. Still zero runtime
 // dependencies.
-const limitBytes = 368 * 1024;
+// 368 -> 384 KiB (v0.55-v0.57 landers and coproducts): methane landers, tankers to
+// an orbiting depot, and the plant's metal and tailings put to use, with their
+// sourced inputs carried through the ledger. Still zero runtime dependencies.
+const limitBytes = 384 * 1024;
 
 function jsSize(dir) {
   let total = 0;

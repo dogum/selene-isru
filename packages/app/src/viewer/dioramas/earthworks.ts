@@ -2,7 +2,7 @@ import type { PadMethod } from "@selene-isru/engine";
 import * as THREE from "three";
 import { Simplex2 } from "../simplex";
 import { surfaceColors } from "./geology";
-import { copyUvToAo, impacts, makeLander, makeScuffedRegolith, materialMaps, pbrMat } from "./shared";
+import { copyUvToAo, flatMat, impacts, makeLander, makeScuffedRegolith, materialMaps, pbrMat, roundedBox } from "./shared";
 
 export interface BermOptions {
   /** centre of the ring in scene coordinates */
@@ -108,6 +108,66 @@ export class Berm {
       copyUvToAo(this.mesh.geometry);
     }
     this.mesh.geometry.computeBoundingSphere();
+  }
+}
+
+/** Cast billets on skids: a row of low stacks, rows of five in each, alternate layers turned across each other. */
+const BILLETS_PER_STACK = 15;
+const STACK_SPACING_M = 2.3;
+
+export class BilletStack {
+  readonly group = new THREE.Group();
+  private readonly billets: THREE.InstancedMesh;
+  private readonly skids: THREE.Group[] = [];
+
+  /** The first stack's place; the rest stand along +x, each on its own ground. */
+  constructor(cap: number, detail: number, x: number, z: number, sampleHeight: (x: number, z: number) => number) {
+    this.group.position.set(x, 0, z);
+    const ground = (stack: number): number => sampleHeight(x + stack * STACK_SPACING_M, z);
+    this.billets = new THREE.InstancedMesh(
+      roundedBox(1.7, 0.2, 0.26, 0.035, 1),
+      flatMat(0xb4b6ba, { roughness: 0.5, metalness: 0.55, envMapIntensity: 1 }),
+      cap
+    );
+    const m = new THREE.Matrix4();
+    const turned = new THREE.Matrix4().makeRotationY(Math.PI / 2);
+    for (let i = 0; i < cap; i++) {
+      const stack = Math.floor(i / BILLETS_PER_STACK);
+      const layer = Math.floor((i % BILLETS_PER_STACK) / 5);
+      const across = ((i % 5) - 2) * 0.35;
+      m.makeTranslation(0, 0.24 + layer * 0.205, across);
+      if (layer % 2 === 1) m.premultiply(turned);
+      m.elements[12] += stack * STACK_SPACING_M;
+      m.elements[13] += ground(stack);
+      this.billets.setMatrixAt(i, m);
+    }
+    this.billets.computeBoundingSphere();
+    this.billets.castShadow = this.billets.receiveShadow = true;
+    const skidMat = flatMat(0x3c4046, { roughness: 0.7, metalness: 0.5 });
+    for (let stack = 0; stack < cap / BILLETS_PER_STACK; stack++) {
+      const skid = new THREE.Group();
+      for (const side of [-0.6, 0.6]) {
+        const runner = new THREE.Mesh(roundedBox(0.16, 0.14, 1.9, 0.03, 1), skidMat);
+        runner.position.set(side, 0.07, 0);
+        runner.castShadow = detail > 1;
+        skid.add(runner);
+      }
+      skid.position.set(stack * STACK_SPACING_M, ground(stack), 0);
+      this.skids.push(skid);
+      this.group.add(skid);
+    }
+    this.group.add(this.billets);
+    this.setCount(0);
+  }
+
+  setCount(count: number): void {
+    this.billets.count = Math.round(count);
+    this.group.visible = this.billets.count > 0;
+    this.skids.forEach((skid, stack) => (skid.visible = stack * BILLETS_PER_STACK < this.billets.count));
+  }
+
+  dispose(): void {
+    this.billets.dispose();
   }
 }
 

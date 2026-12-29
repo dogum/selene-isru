@@ -166,6 +166,14 @@ function oxygenByOxide(soil: FeedSoil): number[] {
   return OXIDES.map((oxide, i) => (fractions[i]! / scale) * oxideO2KgPerKg(oxide.oxygens, oxide.molarMassKgPerMol));
 }
 
+/** Metal left at the cathode by the oxygen each oxide gave [kg per kg of regolith]. */
+export function metalYield(rows: readonly OxideYield[]): { metal: string; kgPerKg: number }[] {
+  return OXIDES.map((oxide, i) => ({
+    metal: oxide.oxide.replace(/\d*O\d*$/, ""),
+    kgPerKg: (rows[i]?.o2KgPerKg ?? 0) * (1 / oxideO2KgPerKg(oxide.oxygens, oxide.molarMassKgPerMol) - 1)
+  }));
+}
+
 /** All the oxygen in a soil's oxides [kg/kg]. */
 export function soilOxygenKgPerKg(soil: FeedSoil): number {
   return oxygenByOxide(soil).reduce((total, value) => total + value, 0);

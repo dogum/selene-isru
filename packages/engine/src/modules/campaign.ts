@@ -88,6 +88,8 @@ export interface CampaignFlows {
   sharedMassKg: number;
   /** the demand, whose sorties take less while only some trains run; null without one */
   refuel: DemandRates | null;
+  /** parts from Earth the plant's metal replaces [kg/yr] */
+  metalLandedSavedKgPerYear: number;
   /** what the plant offers its lander at full availability; null when it makes no propellant for it [kg/day] */
   landerSupply: RefuelSupply | null;
 }
@@ -252,6 +254,13 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
       : basis.nMissions * launchMassPerMissionKg(params);
   const infraLeoKg = (haulPlan === null ? plantLeoKg : plantLeoKg - haulSaving * plantHauledKg + landerLeoKg) + tankersLeoKg;
   const savedPerDay = creditPerProductKg * usedKgPerDay;
+  // Metal replaces landed parts, worth what landing the next kilogram costs.
+  const metalLeoPerDay =
+    !deployable || flows.metalLandedSavedKgPerYear === 0
+      ? 0
+      : ((haulPlan !== null && terms !== null && haulPlan.supplyShare >= 1 ? terms.leoPerLandedKg : leoMassPerLandedKg) *
+          flows.metalLandedSavedKgPerYear) /
+        DAYS_PER_YEAR;
   const expendableLeoPerDay = (leoMassPerLandedKg * (resupplyKgPerYear + feedKgPerYear)) / DAYS_PER_YEAR;
   /** at full output, once the refuelled lander brings its share [kg in LEO/day] */
   const resupplyLeoPerDay = haulPlan === null ? expendableLeoPerDay : expendableLeoPerDay - haulSaving * suppliesHauledKgPerDay;
@@ -272,11 +281,11 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
     const burnedKg = productPerCargoKg * plantHauledKg;
     const owedKg = haulPlan === null ? infraLeoKg : infraLeoKg + creditPerProductKg * burnedKg;
     cumulativeUsedKg = haulPlan === null ? usedKgPerDay * operatingDays : usedKgPerDay * operatingDays - burnedKg;
-    leoMassSavedKg = haulPlan === null ? savedPerDay * operatingDays : creditPerProductKg * cumulativeUsedKg;
+    leoMassSavedKg = (haulPlan === null ? savedPerDay * operatingDays : creditPerProductKg * cumulativeUsedKg) + metalLeoPerDay * operatingDays;
     // Trains can earn before the last lander is paid for, but payback is on the whole plant.
     paybackDays =
-      savedPerDay > resupplyLeoPerDay
-        ? Math.max(deploymentDays, dayAtOutput(startDays, owedKg / (savedPerDay - resupplyLeoPerDay)))
+      savedPerDay + metalLeoPerDay > resupplyLeoPerDay
+        ? Math.max(deploymentDays, dayAtOutput(startDays, owedKg / (savedPerDay + metalLeoPerDay - resupplyLeoPerDay)))
         : null;
   } else {
     // Saved launch mass arrives a sortie at a time, while spares accrue
@@ -284,10 +293,12 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
     const usedPerSortieKg = usedKgPerDay * sortieIntervalDays;
     const usedBy = (sorties: number): number => usedBySortie(sorties, sortieIntervalDays, startDays, usedKgPerDay, flows.refuel);
     cumulativeUsedKg = deployable ? usedBy(sortiesBy(campaignEndDay - firstProductDay, sortieIntervalDays)) : 0;
-    leoMassSavedKg = creditPerProductKg * cumulativeUsedKg;
-    const netPerSortieKg = creditPerProductKg * usedPerSortieKg - resupplyLeoPerDay * sortieIntervalDays;
-    const netBy = (sorties: number): number =>
-      creditPerProductKg * usedBy(sorties) - resupplyLeoBy(outputDaysBy(startDays, firstProductDay + sorties * sortieIntervalDays));
+    leoMassSavedKg = creditPerProductKg * cumulativeUsedKg + (deployable ? metalLeoPerDay * operatingDays : 0);
+    const netPerSortieKg = creditPerProductKg * usedPerSortieKg - (resupplyLeoPerDay - metalLeoPerDay) * sortieIntervalDays;
+    const netBy = (sorties: number): number => {
+      const outputDays = outputDaysBy(startDays, firstProductDay + sorties * sortieIntervalDays);
+      return creditPerProductKg * usedBy(sorties) + metalLeoPerDay * outputDays - resupplyLeoBy(outputDays);
+    };
     const rampDays = fullProductionDay - firstProductDay;
     const steadyFrom = rampDays > 0 && deployable ? Math.ceil(rampDays / sortieIntervalDays) : 0;
     const landed = Math.max(1, Math.ceil((deploymentDays - firstProductDay) / sortieIntervalDays - 1e-9));
@@ -419,6 +430,7 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
   return {
     haul,
     depot,
+    metalLeoSavedKgPerYear: metalLeoPerDay * DAYS_PER_YEAR,
     creditPerProductKg,
     leoMassPerLandedKg,
     deploymentDays,
@@ -517,7 +529,7 @@ function ledgerAt(
     productKg,
     usedKg,
     leoMassSpentKg,
-    leoMassSavedKg: campaign.creditPerProductKg * usedKg
+    leoMassSavedKg: campaign.creditPerProductKg * usedKg + (campaign.metalLeoSavedKgPerYear / DAYS_PER_YEAR) * operatingDays
   };
 }
 

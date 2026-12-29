@@ -1326,6 +1326,29 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     validity: "Before: the fleet finishes the site works, then any reactor groundwork and overburden strip, and the first product waits if that outlasts commissioning. Alongside: production starts without waiting and the fleet works with what mining leaves of its capacity, so the days shown run from the first product. Digging energy is reported but not charged to the power plant: before production the grid is idle, and alongside it is a few hundred watts.",
     applicability: "Every site · site preparation"
   },
+  fillSource: {
+    maturity: "DESIGN ASSUMPTION",
+    validity: "Tailings the excavators already haul from the plant are dumped on the berms and the habitat instead of a heap, so only the zones' cuts and any shortfall are dug. They are taken at the berm's own density and need no extra trip: a berm much farther away than the heap would. Only loose solids count, from ilmenite reduction or a crater ice plant with its mine beside it. Molten regolith leaves cast slag, and a plant on the ridge leaves its tailings down at the mine.",
+    applicability: "Ilmenite and crater ice plants · site works alongside production"
+  },
+  metalUsedKgPerYear: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "Zero, the default, credits nothing. A 1,000 kg/day plant leaves several hundred tonnes a year, far more than any published base plan uses, so the need sets the saving rather than the supply.",
+    validity: "What the site would otherwise have landed in parts each year. Molten regolith leaves the metals its oxygen came from, easiest first: Colson & Haskin's 0.81 t of iron and 0.65 t of silicon per tonne of oxygen come out within 5%. Ilmenite reduction leaves iron. No alloy, purity, or part is modelled, and iron still has to be separated from spent solids, or silicon from iron. Melting a tonne of iron takes about 0.4 MWh, which is not charged: 20 t a year is under 1 kW.",
+    applicability: "Soil plants that model their oxides, and ilmenite plants"
+  },
+  fMetalSubstitution: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "From a brittle casting made thick to replace a light part, to more than its own mass where a plain weight, rail, or anchor would do.",
+    validity: "Kilograms of landed parts each kilogram of plant metal replaces. A quarter is plain iron against aluminium alloy for the same tension; for stiffness the two are equal, near 1. It scales the saving directly.",
+    defaultUncertainty: 0.6
+  },
+  kMetalShopMass: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "Up to 100, a published plant's whole mass per kg/day of metal, reactors, power, and all.",
+    validity: "Tapping, separating, casting, and cutting equipment, sized on the metal used rather than all that is made. No study in hand breaks this equipment out; NASA's 2024 molten regolith plant model stops at the reactor because metal handling has no mature model.",
+    defaultUncertainty: 0.7
+  },
   nLandingZones: {
     maturity: "DESIGN ASSUMPTION",
     rangeRationale: "None to twelve; NASA's site plan prepares six in its first phase, one per lander, because a bare regolith zone is not reused.",

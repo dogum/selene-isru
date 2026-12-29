@@ -278,6 +278,14 @@ export function brickCount(slagPerYearT: number, cap = BRICK_CAP_DESKTOP): numbe
   return clamp(Math.round(slagPerYearT / BRICK_TONNES_EACH), 0, cap);
 }
 
+export const METAL_BILLET_CAP = 60;
+
+/** Billets stacked by the process yard: one for each tonne of metal the site uses in a year. */
+export function metalBilletCount(result: SimResult): number {
+  const tonnes = result.metal.usedKgPerYear / 1000;
+  return tonnes > 0 ? clamp(Math.round(tonnes), 1, METAL_BILLET_CAP) : 0;
+}
+
 export const TANK_VOLUME_M3 = 120;
 export const TANK_CAP = 8;
 

@@ -1145,6 +1145,48 @@
       "modelSimplification": "Doses add and fall as the square of distance, with no credit for the reactors' own spacing."
     },
     {
+      "id": "colson-haskin-1993-melt-metals",
+      "kind": "comparison",
+      "quantity": "Metal left per tonne of oxygen when a mare melt gives up its iron and half its silicon and titanium",
+      "inputs": {
+        "oxideSiO2": 0.462,
+        "oxideTiO2": 0.028,
+        "oxideAl2O3": 0.126,
+        "oxideFeO": 0.174,
+        "oxideMgO": 0.104,
+        "oxideCaO": 0.106,
+        "tonnesOxygen": 1
+      },
+      "expected": {
+        "ironTonnes": 0.81,
+        "siliconTonnes": 0.65,
+        "titaniumTonnes": 0.05,
+        "metalTonnes": 1.51,
+        "feedTonnes": 6.0
+      },
+      "source": "Colson & Haskin 1993, Producing Oxygen by Silicate Melt Electrolysis, in Resources of Near-Earth Space",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/19930004791",
+      "sourceLocator": "Text beside Figs. 15 and 18: the six-component melt like Apollo 12 soil 12001, and the products of reducing half its Si(IV) and Ti(IV)",
+      "modelSimplification": "The model takes titanium whole before silicon, so its metal has twice the titanium and a little less silicon."
+    },
+    {
+      "id": "guerrero-zabel-2023-ferrosilicon",
+      "kind": "comparison",
+      "quantity": "Metal and oxygen from a published molten regolith plant on highland soil",
+      "inputs": {
+        "site": "ridge"
+      },
+      "expected": {
+        "metalTonnesPerYear": 25,
+        "oxygenTonnesPerYear": 23.9,
+        "plantKg": 6776
+      },
+      "source": "Guerrero-Gonzalez & Zabel 2023, Acta Astronautica 203:187-201",
+      "sourceUrl": "https://doi.org/10.1016/j.actaastro.2022.11.050",
+      "sourceLocator": "Abstract",
+      "modelSimplification": "Their product is ferrosilicon; the model's highland melt also gives up part of its aluminium, and no separation is modelled."
+    },
+    {
       "id": "borowski-2020-depot-tankers",
       "kind": "comparison",
       "quantity": "Propellant two NASA tankers burn per round trip from the Moon to a depot in low lunar orbit",

@@ -35,7 +35,9 @@ function balance(id: string, label: string, massInKgPerDay: number, massOutKgPer
 export function materialLedger(
   params: SimParams,
   production: ProductionLedger,
-  ilmenite: IlmeniteResult | null = null
+  ilmenite: IlmeniteResult | null = null,
+  /** metal sent to the casting shop [kg/day] */
+  metalKgPerDay = 0
 ): MaterialLedger {
   const flows: MaterialFlow[] = [];
   const balances: ProcessBalance[] = [];
@@ -55,7 +57,8 @@ export function materialLedger(
       { material: "ilmenite-concentrate", from: "beneficiation", to: "reduction", kgPerDay: ilmenite.concentrateKgPerDay },
       { material: "hydrogen", from: "electrolysis", to: "reduction", kgPerDay: ilmenite.hydrogenRecycleKgPerDay },
       { material: "water", from: "reduction", to: "electrolysis", kgPerDay: ilmenite.waterKgPerDay },
-      { material: "spent-solids", from: "reduction", to: "tailings", kgPerDay: ilmenite.spentSolidsKgPerDay },
+      { material: "spent-solids", from: "reduction", to: "tailings", kgPerDay: ilmenite.spentSolidsKgPerDay - metalKgPerDay },
+      ...(metalKgPerDay > 0 ? [{ material: "metal", from: "reduction", to: "metal-shop", kgPerDay: metalKgPerDay }] : []),
       { material: "oxygen", from: "electrolysis", to: "product-storage", kgPerDay: production.o2KgPerDay }
     );
     balances.push(
@@ -77,7 +80,8 @@ export function materialLedger(
     flows.push(
       { material: "regolith", from: "terrain", to: "mre", kgPerDay: production.regolithKgPerDay },
       { material: "oxygen", from: "mre", to: "product-storage", kgPerDay: production.o2KgPerDay },
-      { material: "deoxygenated-regolith", from: "mre", to: "construction", kgPerDay: production.slagKgPerDay }
+      { material: "deoxygenated-regolith", from: "mre", to: "construction", kgPerDay: production.slagKgPerDay - metalKgPerDay },
+      ...(metalKgPerDay > 0 ? [{ material: "metal", from: "mre", to: "metal-shop", kgPerDay: metalKgPerDay }] : [])
     );
     balances.push(
       balance(
