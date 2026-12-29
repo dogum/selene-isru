@@ -280,3 +280,12 @@ def test_only_a_methane_lander_can_use_a_sabatier_plant() -> None:
     sizing = size_to_demand(SABATIER)
     assert sizing["limitedBy"] == "methane"
     assert_rel(sizing["targetKgPerDay"], 566.9, 0.001)
+
+
+def test_oxygen_left_over_when_hauling_runs_out_of_methane_is_credited() -> None:
+    result = simulate({"site": "polar", "enableSabatier": True, "deliveryLander": "refuelled", "landerFuel": "methane"})
+    campaign, haul = result["campaign"], result["haul"]
+    assert 0 < haul["supplyShare"] < 1
+    made = campaign["cumulativeUsedKg"] / campaign["usedKgPerDay"] * campaign["deliveredKgPerDay"]
+    assert campaign["cumulativeUsedKg"] == pytest.approx(255_500, rel=1e-3)
+    assert campaign["cumulativeUsedKg"] + haul["productBurnedKg"] == pytest.approx(made, rel=1e-9)

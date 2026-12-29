@@ -430,4 +430,19 @@ describe("methane landers (v0.55)", () => {
     expect(loop.earthFuelPerFlightKg).toBe(0);
     expect(simulate({ site: "polar", enableSabatier: true, deliveryLander: "refuelled" }).haul).toBeNull();
   });
+
+  test("oxygen left over when hauling runs out of methane is still credited", () => {
+    const { campaign, haul } = simulate({ site: "polar", enableSabatier: true, deliveryLander: "refuelled", landerFuel: "methane" });
+    expect(haul!.supplyShare).toBeGreaterThan(0);
+    expect(haul!.supplyShare).toBeLessThan(1);
+    const made = (campaign.cumulativeUsedKg / campaign.usedKgPerDay) * campaign.deliveredKgPerDay;
+    expectRel(campaign.cumulativeUsedKg, 255_500, 1e-3);
+    expectRel(campaign.cumulativeUsedKg + haul!.productBurnedKg, made, 1e-9);
+    // Oxygen alone, or both components in the engine's ratio, leave nothing.
+    for (const params of [{}, { site: "polar" as const, polarProduct: "propellant" as const }]) {
+      const all = simulate({ ...params, deliveryLander: "refuelled", sparesFracPerYear: 0.3, targetKgPerDay: 20 });
+      expect(all.haul!.supplyShare).toBeLessThan(1);
+      expect(all.campaign.usedKgPerDay).toBe(0);
+    }
+  });
 });

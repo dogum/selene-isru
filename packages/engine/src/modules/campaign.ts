@@ -210,13 +210,9 @@ export function simulateCampaign(params: SimParams, basis: CampaignBasis, flows:
   const suppliesHauledKgPerDay = haulPlan === null ? 0 : haulPlan.supplyShare * suppliesKgPerDay;
   const landerLeoKg = terms !== null && demand === null && plantHauledKg + suppliesHauledKgPerDay > 0 ? terms.landerLeoKg : 0;
   // Only product something uses saves launch mass; without a demand, hauling takes its propellant from the credited product.
-  // Spares that outrun the plant's product leave none to credit.
-  const spareProductKgPerDay =
-    haulPlan === null
-      ? deliveredKgPerDay
-      : haulPlan.supplyShare < 1 && suppliesKgPerDay > 0
-        ? 0
-        : Math.max(0, deliveredKgPerDay - suppliesHauledKgPerDay * productPerCargoKg);
+  // Spares that take one component whole can still leave some of the other; a remainder the size of rounding is none.
+  const leftKgPerDay = deliveredKgPerDay - suppliesHauledKgPerDay * productPerCargoKg;
+  const spareProductKgPerDay = leftKgPerDay > 1e-9 * deliveredKgPerDay ? leftKgPerDay : 0;
   const usedKgPerDay = deployable ? (flows.usedKgPerDay ?? spareProductKgPerDay) : 0;
 
   const plantLeoKg =

@@ -35,6 +35,8 @@ year from the crater:
 
 Hauling cargo down from orbit follows the same pattern. At the equator each flight nets
 18.5 t on methane against 24.3 t on hydrogen, because its fuel comes down as cargo.
+When a crater Sabatier plant runs short of methane for hauling, the oxygen left over is still
+credited.
 
 ![A methane lander at the equator](screenshots/methane-lander/equator.jpg)
 

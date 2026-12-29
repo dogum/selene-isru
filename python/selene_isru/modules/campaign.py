@@ -137,13 +137,10 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
         used_kg_per_day = 0
     elif flows["usedKgPerDay"] is not None:
         used_kg_per_day = flows["usedKgPerDay"]
-    elif plan_haulage is None:
-        used_kg_per_day = delivered_kg_per_day
-    elif plan_haulage["supplyShare"] < 1 and supplies_kg_per_day > 0:
-        # Spares that outrun the plant's product leave none to credit.
-        used_kg_per_day = 0
     else:
-        used_kg_per_day = delivered_kg_per_day - supplies_hauled_kg_per_day * product_per_cargo_kg
+        # Spares that take one component whole can still leave some of the other; a remainder the size of rounding is none.
+        left_kg_per_day = delivered_kg_per_day - supplies_hauled_kg_per_day * product_per_cargo_kg
+        used_kg_per_day = left_kg_per_day if left_kg_per_day > 1e-9 * delivered_kg_per_day else 0
 
     if params["deploymentManifest"] == "shared":
         plant_leo_kg = leo_mass_per_landed_kg * basis["totalInfraMassKg"]
