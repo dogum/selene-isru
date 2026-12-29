@@ -98,7 +98,6 @@ export class SurfaceCrew {
       })
     ]);
     this.setCount(this.count, this.camp);
-    this.tick(this.time);
   }
 
   /** The model, or null when it fails to load or the scene has gone; the site reads without it. */
@@ -126,6 +125,8 @@ export class SurfaceCrew {
     });
     const pressurized = this.rovers.get("pressurizedRover");
     if (pressurized !== undefined) pressurized.visible = camp;
+    // Reduced motion never ticks, so anyone just shown takes a post here.
+    this.tick(this.time);
   }
 
   tick(t: number): void {
