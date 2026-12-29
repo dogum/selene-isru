@@ -973,11 +973,11 @@ describe("regression anchors", () => {
     // Deliberate: the Moon Base default moves from hand-set light to Connecting ridge's.
     const base = simulate({ site: "ridge" });
     const manual = simulate({ site: "ridge", ridgeLocation: "manual" });
-    expect(base.power.siteProfile.averageIllumination).toBe(0.9258);
+    expect(base.power.siteProfile.averageIllumination).toBe(0.9252);
     expect(base.power.siteProfile.longestShadowHours).toBe(101);
     expectRel(manual.power.solarMassKg / 1000, 322.5, 0.001);
-    expectRel(base.power.solarMassKg / 1000, 339.5, 0.001); // v0.48: from 264.9, the real order of its shadows
-    expectRel(simulate({ site: "ridge", ridgeLocation: "leibnitz-beta" }).power.solarMassKg / 1000, 889.6, 0.001); // v0.48: from 763.8
+    expectRel(base.power.solarMassKg / 1000, 340.8, 0.001); // v0.48: from 264.9, the real order of its shadows; v0.50: from 339.5, sharper ground
+    expectRel(simulate({ site: "ridge", ridgeLocation: "leibnitz-beta" }).power.solarMassKg / 1000, 876.6, 0.001); // v0.48: from 763.8; v0.50: from 889.6
     // The default plant runs on fission, so its landed mass barely moves.
     expectRel(base.logistics.totalInfraMassKg, manual.logistics.totalInfraMassKg, 0.001);
     // v0.40: a pilot plant's small reactor needs twice the power, so fission now wins
@@ -1161,7 +1161,7 @@ describe("regression anchors", () => {
   test("a named ridge's shadows come in their real order (v0.48)", () => {
     // Deliberate: solar storage has to ride out a real winter, not one average shadow.
     const solar = (ridgeLocation: SimParams["ridgeLocation"]) => simulate({ site: "ridge", ridgeLocation }).power;
-    const expected = { "connecting-ridge": 339.5, "shackleton-rim": 294.6, "peak-near-shackleton": 588.4, "de-gerlache-rim": 639.3, "leibnitz-beta": 889.6, "malapert-massif": 690.8 } as const;
+    const expected = { "connecting-ridge": 340.8, "shackleton-rim": 294.6, "peak-near-shackleton": 588.3, "de-gerlache-rim": 637.2, "leibnitz-beta": 876.6, "malapert-massif": 690.3 } as const;
     for (const [ridge, tonnes] of Object.entries(expected) as Array<[MeasuredRidge, number]>) {
       const power = solar(ridge);
       expectRel(power.solarMassKg / 1000, tonnes, 0.001);
@@ -1180,7 +1180,7 @@ describe("regression anchors", () => {
       for (let ratio = 1.1; ratio < 20; ratio += 0.1) expect(at(ratio)).toBeGreaterThanOrEqual(at(power.solarArrayRatio) * (1 - 1e-9));
     }
     // One average cycle's array and store would have run dry: Connecting ridge's needs four times the storage.
-    const average = 1 + (101 * (1 - 0.9258)) / (0.9258 * 101 * DEFAULTS.etaRoundTrip);
+    const average = 1 + (101 * (1 - 0.9252)) / (0.9252 * 101 * DEFAULTS.etaRoundTrip);
     expect(walkStore(ridgeLightSpans("connecting-ridge"), average, DEFAULTS.etaRoundTrip).depthHours).toBeGreaterThan(3.5 * 101);
     // One light and one dark spell, imported, still give the closed form.
     const cycle = JSON.stringify({ points: [{ hour: 0, illumination: 1 }, { hour: 600, illumination: 1 }, { hour: 600.001, illumination: 0 }, { hour: 700, illumination: 0 }] });

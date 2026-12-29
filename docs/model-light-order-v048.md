@@ -33,6 +33,9 @@ needs about 440 hours of storage. The old plant would have gone dark.
 
 Solar option for the default Moon Base, a tonne of oxygen a day plus the camp:
 
+> [v0.50](model-sharper-ground-v050.md) re-traces these on sharper ground: Connecting
+> ridge 341 t, de Gerlache rim 637 t, Leibnitz beta 877 t.
+
 | Ridge | Before | After | Array over load | Storage |
 |---|---|---|---|---|
 | Connecting ridge | 265 t | 340 t | 4.6× | 99 h |

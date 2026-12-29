@@ -103,7 +103,7 @@ carry only the results.
 
 ## What stays out
 
-- **Uncertainty in the ground.** About 90% of the 5 m pixels are interpolated
+- **Uncertainty in the ground** (partly answered in [v0.50](model-sharper-ground-v050.md)). About 90% of the 5 m pixels are interpolated
   between laser tracks, and picking the brightest spot favours lucky errors. NASA
   gives no error map for Malapert.
 - **The real order of light and shadow** (done in [v0.48](model-light-order-v048.md)). Many short shadows and one long winter
