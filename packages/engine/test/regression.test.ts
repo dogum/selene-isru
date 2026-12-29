@@ -37,6 +37,7 @@ import {
   SOILS,
   soilCpJPerKgK,
   soilSensibleHeatJPerKg,
+  MARE_SITES,
   RIDGE_LIGHT,
   PHYSICAL_CONSTANTS,
 } from "../src/index";
@@ -1156,6 +1157,35 @@ describe("regression anchors", () => {
       for (let T = 100.5; T < 2200; T++) sum += soilCpJPerKgK(soil, T);
       expectRel(soilSensibleHeatJPerKg(soil, 100, 2200), sum, 1e-4);
     }
+  });
+
+  test("the mare near four Apollo landings brings its own soil and night (v0.51)", () => {
+    // Deliberate: what was measured there decides an ilmenite plant and barely moves a molten one.
+    const expected = {
+      "apollo-11": { night: 355, soil: "highTiMare", mreT: 52.1, ilmeniteT: 86.2, solarT: 896.3 },
+      "apollo-12": { night: 355, soil: "lowTiMare", mreT: 51.8, ilmeniteT: 218.7, solarT: 885.6 },
+      "apollo-15": { night: 380, soil: "lowTiMare", mreT: 51.8, ilmeniteT: 227.3, solarT: 951.3 },
+      "apollo-17": { night: 384, soil: "highTiMare", mreT: 52.1, ilmeniteT: 73.3, solarT: 973.5 }
+    } as const;
+    expect(Object.keys(MARE_SITES).sort()).toEqual(Object.keys(expected));
+    for (const [id, want] of Object.entries(expected) as Array<[keyof typeof expected, (typeof expected)[keyof typeof expected]]>) {
+      const molten = simulate({ mareLocation: id });
+      expect(molten.electrolysis.soil).toBe(want.soil);
+      expect(molten.power.siteNightHours).toBe(want.night);
+      expect(molten.power.siteDayHours + molten.power.siteNightHours).toBe(708);
+      expectRel(molten.logistics.totalInfraMassKg / 1000, want.mreT, 0.001);
+      expectRel(molten.power.solarMassKg / 1000, want.solarT, 0.001);
+      const ilmenite = simulate({ mareLocation: id, equatorialProcess: "ilmenite", fIlmenite: MARE_SITES[id].fIlmenite });
+      expectRel(ilmenite.logistics.totalInfraMassKg / 1000, want.ilmeniteT, 0.001);
+      // Out of the equator's reach a location changes nothing.
+      expect(simulate({ site: "ridge", mareLocation: id })).toEqual(simulate({ site: "ridge" }));
+      expect(simulate({ site: "polar", mareLocation: id })).toEqual(simulate({ site: "polar" }));
+    }
+    // A soil chosen by hand still wins, and a name nobody knows is reported.
+    expect(simulate({ mareLocation: "apollo-17", soilType: "lowTiMare" }).electrolysis.soil).toBe("lowTiMare");
+    const reset = simulate({ mareLocation: "toString" } as unknown as Partial<SimParams>);
+    expect(reset.warnings.map((warning) => warning.id)).toContain("param-clamped");
+    expect(reset.power).toEqual(simulate({}).power);
   });
 
   test("a named ridge's shadows come in their real order (v0.48)", () => {

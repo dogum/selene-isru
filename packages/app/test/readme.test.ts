@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { PARAM_META, simulate, type SimParams } from "@selene-isru/engine";
+import { MARE_SITES, PARAM_META, simulate, type SimParams } from "@selene-isru/engine";
 import { describe, expect, it } from "vitest";
 
 const root = new URL("../../../", import.meta.url);
@@ -30,6 +30,10 @@ describe("README", () => {
     ]) {
       expect(readme).toContain(claim);
     }
+    const near = (mareLocation: "apollo-15" | "apollo-17") =>
+      tonnes(run({ mareLocation, equatorialProcess: "ilmenite", fIlmenite: MARE_SITES[mareLocation].fIlmenite }).logistics.totalInfraMassKg);
+    expect(readme).toContain(`lands ${near("apollo-17")} near`);
+    expect(readme).toContain(`and ${near("apollo-15")} near Apollo 15`);
     const crater = run({ site: "polar" });
     const tankers = run({ site: "polar", polarLayout: "ridge" });
     expect(readme).toContain(`needs ${Math.round(tankers.power.solarMassKg / 1000)} t of solar power against ${tonnes(crater.power.solarMassKg)} beamed`);

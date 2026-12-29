@@ -1,11 +1,16 @@
 import { DEFAULTS, PHYSICAL_CONSTANTS, SOILS } from "../constants";
 import type { NamedSoil, SimParams, SoilType } from "../types";
+import { mareSite } from "./siteProfile";
 
 export type FedSoilType = Exclude<SoilType, "site">;
 
-/** The soil a case feeds its reactors: "site" is highlands on the polar ridges and low-titanium mare elsewhere. */
-export function fedSoilType(params: Pick<SimParams, "site" | "soilType">): FedSoilType {
-  return params.soilType === "site" ? (params.site === "ridge" ? "highlands" : "lowTiMare") : params.soilType;
+/**
+ * The soil a case feeds its reactors: "site" is highlands on the polar ridges, what Apollo brought home
+ * near a named landing, and low-titanium mare elsewhere.
+ */
+export function fedSoilType(params: Pick<SimParams, "site" | "soilType" | "mareLocation">): FedSoilType {
+  if (params.soilType !== "site") return params.soilType;
+  return params.site === "ridge" ? "highlands" : mareSite(params)?.soil ?? "lowTiMare";
 }
 
 /** Straight lines between [x, y] points, level beyond the ends. */

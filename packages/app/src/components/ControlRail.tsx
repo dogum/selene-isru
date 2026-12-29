@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { fedSoilType, PARAM_META, PHYSICAL_CONSTANTS, sizeToDemand } from "@selene-isru/engine";
+import { fedSoilType, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, sizeToDemand } from "@selene-isru/engine";
 import type { DemandSizing, RefuelResult, SimParams, Warning } from "@selene-isru/engine";
 import {
   groupsForSite,
@@ -18,6 +18,7 @@ import { GROUP_CAMERA } from "../viewer/bindings";
 import { formatQtyProse, formatQtyText } from "../lib/format";
 import { canonicalProfileJson, parseSiteProfileText, SAMPLE_POLAR_PROFILE } from "../lib/siteProfile";
 import { ICE_RANGE, icePercent, iceRangeResults } from "../lib/ice";
+import { MARE_IDS, marePatch, marePosition, percentText } from "../lib/mareSites";
 import { NAMED_SOILS, soilName } from "../lib/soil";
 import { useStore } from "../state/store";
 import { ParamRow } from "./ParamRow";
@@ -56,18 +57,18 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
 
-  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, deliveryLander, soilType } = params;
+  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, deliveryLander, soilType } = params;
   // Custom Site plans the MRE plant and the crater plant only, so its rail has no process or layout switch.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
   const groups = useMemo(() => {
-    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, deliveryLander, soilType };
+    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, deliveryLander, soilType };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
       .filter((group) => !(customWorkspace && (group.id === "oxygen-process" || group.id === "layout")))
       .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams) }));
-  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, deliveryLander, soilType, customWorkspace, streamKey]);
+  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, deliveryLander, soilType, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.
@@ -256,6 +257,7 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
       {open && !gatedOff && (
         <div className="rail-group-body">
           {group.id === "mission" && site === "ridge" && showMode("ridgeLocation") && <RidgeLocationControls />}
+          {group.id === "mission" && site === "equatorial" && showMode("mareLocation") && <MareLocationControls />}
           {group.id === "oxygen-process" && (showMode("equatorialProcess") || showMode("ilmFeed")) && (
             <OxygenProcessControls process={showMode("equatorialProcess")} feed={showMode("ilmFeed")} />
           )}
@@ -333,6 +335,43 @@ function RidgeLocationControls(): React.JSX.Element {
   );
 }
 
+function MareLocationControls(): React.JSX.Element | null {
+  const planning = useStore((s) => s.workspaceMode === "custom");
+  const location = useStore((s) => s.params.mareLocation);
+  const grade = useStore((s) => s.params.fIlmenite);
+  const basalt = useStore((s) => s.params.equatorialProcess === "ilmenite" && s.params.ilmFeed === "basalt");
+  const applyPatch = useStore((s) => s.applyPatch);
+  const site = location === "manual" ? null : MARE_SITES[location];
+  // The planner draws its own flat ground.
+  if (planning) return null;
+
+  return (
+    <div className="rail-mode-grid">
+      <label>
+        <span>LOCATION</span>
+        <select value={location} onChange={(event) => applyPatch(marePatch(event.target.value as typeof location))}>
+          <option value="manual">TYPICAL MARE</option>
+          {MARE_IDS.map((id) => (
+            <option key={id} value={id}>{MARE_SITES[id].label.toUpperCase()}</option>
+          ))}
+        </select>
+      </label>
+      {location === "manual" || site === null ? (
+        <p className="rail-mode-note">An illustrated mare, not a real place. Pick an Apollo landing area for its real ground, soil, and night.</p>
+      ) : (
+        <p className="rail-mode-note">
+          {marePosition(location)}, {site.fromLanderKm} km from the Apollo lander, outside NASA's 2 km keep-out. Soil brought home
+          holds {percentText(site.fIlmenite)} ilmenite{grade === site.fIlmenite ? "" : `; this case uses ${percentText(grade)}`} and{" "}
+          {site.tiO2SoilPct}% titanium dioxide{site.tiO2MapPct < 2 ? ", too little to see from orbit" : `; from orbit this spot reads ${site.tiO2MapPct}%`}.
+          The longest night is {site.nightHours} h{site.nightHours > PHYSICAL_CONSTANTS.tNight.value + 5 ? ", stretched by the mountains around it" : ""}.
+          Ground from NASA photographs; detail finer than 5 m is generated.
+          {basalt && site.fIlmBasalt === null && " No high-titanium basalt was found here, so the crushed basalt feed is hypothetical."}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function IceRangeNote(): React.JSX.Element {
   const params = useStore((s) => s.params);
   const output = useStore((s) => s.result.excavation.leanIceOutputFraction);
@@ -353,6 +392,7 @@ function IceRangeNote(): React.JSX.Element {
 function SoilControls(): React.JSX.Element {
   const type = useStore((s) => s.params.soilType);
   const site = useStore((s) => s.params.site);
+  const mareLocation = useStore((s) => s.params.mareLocation);
   const fed = useStore((s) => s.result.electrolysis.soil);
   const setParam = useStore((s) => s.setParam);
 
@@ -361,7 +401,7 @@ function SoilControls(): React.JSX.Element {
       <label>
         <span>SOIL</span>
         <select value={type} onChange={(event) => setParam("soilType", event.target.value as typeof type)}>
-          <option value="site">SITE'S OWN: {soilName(fedSoilType({ site, soilType: "site" })).toUpperCase()}</option>
+          <option value="site">SITE'S OWN: {soilName(fedSoilType({ site, soilType: "site", mareLocation })).toUpperCase()}</option>
           {NAMED_SOILS.map((soil) => (
             <option key={soil} value={soil}>{soilName(soil).toUpperCase()}</option>
           ))}

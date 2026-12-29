@@ -1,5 +1,5 @@
-import { PHYSICAL_CONSTANTS, RIDGE_LIGHT } from "../constants";
-import type { MeasuredRidge, PolarProfilePoint, PolarProfileSummary, SimParams, Warning } from "../types";
+import { MARE_SITES, PHYSICAL_CONSTANTS, RIDGE_LIGHT } from "../constants";
+import type { MareSite, MeasuredRidge, PolarProfilePoint, PolarProfileSummary, SimParams, Warning } from "../types";
 
 /** Average sunlight [1] and longest shadow [h] a mast sees at each named ridge. */
 export const RIDGE_SUNLIGHT: Record<MeasuredRidge, PolarLight> = {
@@ -29,6 +29,18 @@ export function polarLight(params: SimParams): PolarLight {
   return ridge !== null
     ? RIDGE_SUNLIGHT[ridge]
     : { fraction: params.polarIlluminationFraction, longestShadowHours: params.polarLongestShadowHours };
+}
+
+/** The Apollo ground an equatorial case stands on, or null for a typical mare or another site. */
+export function mareSite(params: Pick<SimParams, "site" | "mareLocation">): MareSite | null {
+  return params.site === "equatorial" && params.mareLocation !== "manual" ? MARE_SITES[params.mareLocation] : null;
+}
+
+/** Daylight and darkness at the equatorial site [h]; mountains around a named site lengthen its night. */
+export function mareCycle(params: Pick<SimParams, "site" | "mareLocation">): { dayHours: number; nightHours: number } {
+  const night = PHYSICAL_CONSTANTS.tNight.value;
+  const nightHours = mareSite(params)?.nightHours ?? night;
+  return { dayHours: PHYSICAL_CONSTANTS.tDay.value + night - nightHours, nightHours };
 }
 
 export interface GroundTemperatures {
@@ -85,7 +97,10 @@ export interface SiteProfileResult {
 
 function scalarProfile(params: SimParams): PolarProfileSummary {
   const equatorial = params.site === "equatorial";
-  const light = equatorial ? { fraction: 0.5, longestShadowHours: PHYSICAL_CONSTANTS.tNight.value } : polarLight(params);
+  const mare = mareCycle(params);
+  const light = equatorial
+    ? { fraction: mare.dayHours / (mare.dayHours + mare.nightHours), longestShadowHours: mare.nightHours }
+    : polarLight(params);
   const { fraction, longestShadowHours: shadow } = light;
   const { warmestK, coldestK } = groundTemperatures(params);
   const ridge = measuredRidge(params);

@@ -453,6 +453,11 @@ export const CAMERA_POSES: Record<SiteMode, Record<string, CameraPose>> = {
   }
 };
 
+/** A named mare site opens lower and looks higher, so the real hills around it stand in the picture. */
+export function towardHills({ position: [x, y, z], target: [tx, ty, tz] }: CameraPose): CameraPose {
+  return { position: [x, y * 0.62, z], target: [tx, ty + 7, tz] };
+}
+
 /** Views of the polar site when its plant stands on the western rim. */
 const RIDGE_PLANT_POSES: Record<string, CameraPose> = {
   overview: { position: [47, 47, 55], target: [-11, 4.5, -16] },
@@ -494,6 +499,30 @@ export const RIDGE_ARRAY_CAP = 12;
 export function ridgeArrayCount(result: SimResult): number {
   if (result.power.architecture !== "solar") return 0;
   return clamp(Math.round(2 + 10 * logNorm(result.power.solarArrayM2, 30, 5_000)), 2, RIDGE_ARRAY_CAP);
+}
+
+/** True east at a named mare site, where its Sun rises, as a bearing from the scene's -z toward +x [deg]. */
+const MARE_EAST_DEG = 45;
+
+/**
+ * Which way Earth hangs, as a scene vector. A pole keeps it on the horizon at
+ * SCENE_EARTH_DEG; a named mare site has it where it really stands, nearly
+ * overhead near the middle of the near side. The illustrated mare keeps it low,
+ * in the picture.
+ */
+export function earthDirection(site: SiteMode, mare: { latitudeDeg: number; longitudeEDeg: number } | null): [number, number, number] {
+  if (site !== "equatorial") return [-0.74, 0.155, -1];
+  if (mare === null) return [-0.29, 0.122, -1];
+  const lat = (mare.latitudeDeg * Math.PI) / 180, lon = (mare.longitudeEDeg * Math.PI) / 180;
+  // Earth stands over 0, 0; its parts along the site's own east, north, and up.
+  const east = -Math.sin(lon), north = -Math.sin(lat) * Math.cos(lon), up = Math.cos(lat) * Math.cos(lon);
+  const turn = (MARE_EAST_DEG * Math.PI) / 180;
+  // East points along (sin, -cos) of its bearing; north stands 90 degrees counter-clockwise of it.
+  return [
+    east * Math.sin(turn) - north * Math.cos(turn),
+    up,
+    -east * Math.cos(turn) - north * Math.sin(turn)
+  ];
 }
 
 /** Where the sky draws Earth at the polar sites, as a bearing from the scene's -z toward +x [deg]. */

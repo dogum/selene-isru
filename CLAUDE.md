@@ -147,7 +147,7 @@ pnpm asset:audit               # check bounds, pivots, budgets (--adopt records 
 
 Every shared value, unit, slider bound, description, and citation lives there.
 Entries are `kind: "physical"` (→ `PHYSICAL_CONSTANTS`), `kind: "parameter"`
-(→ `PARAM_META` + `DEFAULTS`), `kind: "soil"` (→ `SOILS`), or `kind: "light"` (→ `RIDGE_LIGHT`).
+(→ `PARAM_META` + `DEFAULTS`), `kind: "soil"` (→ `SOILS`), `kind: "light"` (→ `RIDGE_LIGHT`), or `kind: "mare"` (→ `MARE_SITES`).
 
 - `packages/engine/src/constants.ts` is **generated**. Its header says so.
   Edit the JSON and run `pnpm --filter @selene-isru/engine gen:constants`.
@@ -189,7 +189,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`, `groundTemperatures`, `RIDGE_TEMPERATURES`, `RIDGE_LIGHT`, `measuredRidge`). If a UI
+`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`, `groundTemperatures`, `RIDGE_TEMPERATURES`, `RIDGE_LIGHT`, `measuredRidge`, `MARE_SITES`, `mareSite`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -239,7 +239,9 @@ the polar plant has moved up to the ridge (`polarLayout`), leaving its mine in t
 that is a layout of the `polar` site, not the `ridge` site. Custom Site has no ridge
 environment (`SiteEnvironment` excludes it). `ridgeLocation` names a real ridge,
 whose light `polarLight()` and ground temperatures `groundTemperatures()` return, or `manual`,
-which reads the inputs. `RidgeDiorama` extends
+which reads the inputs. `mareLocation` does the same at the equator: `mareSite()` returns a named
+Apollo area, whose soil and night the engine applies itself, while the rail's `marePatch` sets
+the two ilmenite inputs so they stay free to move. `RidgeDiorama` extends
 `EquatorialDiorama` with a `SoilSiteLayout`, so a change to the shared plant
 shows at both.
 
@@ -492,7 +494,7 @@ Hero equipment is generated reproducibly from checked-in Blender/Python
 (`assets/blender/*/generate_*.py`) and exported to optimized GLB in
 `packages/app/src/assets/models/`. Regolith PBR, starfield, Earth, and
 environment lighting stay procedural/seeded math at runtime, and so does terrain,
-except at the Moon Base's named ridges: `python/tools/ridge_sites.py` writes their
+except at the Moon Base's named ridges and the four named mare sites (`python/tools/mare_sites.py`): `python/tools/ridge_sites.py` writes their
 ground (`src/assets/terrain/*.bin`) and their sunlight constants from NASA
 elevation, and must be re-run for both together.
 `python/tools/ridge_temperatures.py` does the same for their temperatures, from NASA's Diviner. Every authored
@@ -523,6 +525,8 @@ in `assets/ASSET_LICENSES.md`.
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
 | README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
+| Named mare sites: soil, ilmenite, and night by Apollo landing, terrain files, Earth overhead, rail, link | v0.51 anchors in `regression.test.ts` / `test_regression.py`, `mare-sites.test.tsx`, `readme.test.ts` |
+| Sharper ridge ground: sunlight and solar mass re-traced on shape-from-shading maps | v0.39 and v0.48 anchors in `regression.test.ts` / `test_regression.py`, `ridge-terrain.test.tsx` |
 | Crater ice from LCROSS with its error, output on lean ice, cover and mined layer as depths, Brief holding the ground's grade | v0.49 anchors in `regression.test.ts` / `test_regression.py`, `ice.test.tsx`, `legacy-params.test.ts` |
 | Real order of light and dark: storage walked through each ridge's hardest year, lightest array and store, timeline's hardest lunar day, the Sun's true bearing | v0.48 anchors in `regression.test.ts` / `test_regression.py`, `ridge-terrain.test.tsx`, `bindings.test.ts`, timeseries in `dynamics_vectors.json` |
 | Ground temperatures by site, crater tanks in shadow, icy soil's heat, Diviner's seasonal readings, retired `cpRegCold` | v0.47 anchors in `regression.test.ts` / `test_regression.py`, `diviner-seasonal-ridge-check` in `external-benchmarks.test.ts`, `soil.test.tsx`, `legacy-params.test.ts` |
@@ -639,7 +643,8 @@ script run on a clean checkout at all.
   `model-measured-temperatures-v047.md` →
   `model-light-order-v048.md` →
   `model-ice-grade-v049.md` →
-  `model-sharper-ground-v050.md`) is
+  `model-sharper-ground-v050.md` →
+  `model-mare-sites-v051.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -802,6 +807,8 @@ script run on a clean checkout at all.
   LCROSS with its error, what a plant makes if the ice is lean, and the cover as depths.
 - [`docs/model-sharper-ground-v050.md`](docs/model-sharper-ground-v050.md) — five ridges on
   shape-from-shading ground, and how little the sunlight moves.
+- [`docs/model-mare-sites-v051.md`](docs/model-mare-sites-v051.md) — four Apollo landing areas
+  at the equator, with their terrain, returned soil, and night, and why only ilmenite cares.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

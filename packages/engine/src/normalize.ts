@@ -1,4 +1,4 @@
-import { DEFAULTS, PARAM_META } from "./constants";
+import { DEFAULTS, MARE_SITES, PARAM_META } from "./constants";
 import { POWER_STRINGS } from "./modules/power";
 import { RIDGE_SUNLIGHT } from "./modules/siteProfile";
 import type { SimParams, Warning } from "./types";
@@ -173,6 +173,16 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
         assign("ridgeLocation", raw as SimParams["ridgeLocation"]);
       } else {
         assign("ridgeLocation", DEFAULTS.ridgeLocation);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
+    if (key === "mareLocation") {
+      if (raw === "manual" || (typeof raw === "string" && Object.prototype.hasOwnProperty.call(MARE_SITES, raw))) {
+        assign("mareLocation", raw as SimParams["mareLocation"]);
+      } else {
+        assign("mareLocation", DEFAULTS.mareLocation);
         warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
       }
       continue;

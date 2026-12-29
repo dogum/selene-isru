@@ -1,4 +1,5 @@
 import type { SimParams } from "@selene-isru/engine";
+import { marePatch } from "./lib/mareSites";
 
 export interface Preset {
   id: string;
@@ -17,6 +18,12 @@ export const PRESETS: Preset[] = [
     id: "ilmenite-mare",
     label: "Ilmenite Reduction (Mare Soil)",
     patch: { equatorialProcess: "ilmenite" }
+  },
+  {
+    // Real ground 4 km from the Apollo 17 lander, whose returned soils average 13.4 wt% ilmenite.
+    id: "taurus-littrow",
+    label: "Ilmenite at Taurus-Littrow (Apollo 17)",
+    patch: { equatorialProcess: "ilmenite", ...marePatch("apollo-17") }
   },
   {
     // High-Ti mare soil near the top of the lunar range (about 15 wt%).

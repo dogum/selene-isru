@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-sharper-ground-v050.md`](model-sharper-ground-v050.md)), plus the
+[`model-mare-sites-v051.md`](model-mare-sites-v051.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -49,6 +49,7 @@ Empty. Pick from the tables below.
 | Water electrolysis cell voltage from a polarization curve, trading stack mass against power | M | v0.14 |
 | Ilmenite stage count as a design input (Eagle's single-stage case) | S | v0.10 |
 | Reduction of TiO₂ and of FeO in other minerals | M | v0.8, v0.10 |
+| Named mare sites: ground temperature by latitude, the Sun's real height through the day, more places than four, and the planner on real ground | S | v0.51 |
 | Iron and tailings credit (iron product, bagged or bermed tailings as shielding) | M | v0.8 |
 | Economy of scale in liquefaction and in the ilmenite bed and gas loop | M | v0.6, v0.10 |
 | Time-varying spares (infant mortality, wear-out) and probabilistic losses | M | v0.5, v0.3 |

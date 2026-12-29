@@ -1,4 +1,4 @@
-import { DEFAULTS, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOILS } from "./constants";
+import { DEFAULTS, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOILS } from "./constants";
 import { normalizeParams } from "./normalize";
 import { simulateConstruction } from "./modules/construction";
 import { simulateCryo, type StorageDemand } from "./modules/cryo";
@@ -53,7 +53,7 @@ import type {
 const J_PER_KWH = 3_600_000;
 const SECONDS_PER_DAY = 86_400;
 
-export { DEFAULTS, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOILS };
+export { DEFAULTS, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOILS };
 export { normalizeParams } from "./normalize";
 export type { NormalizedParams } from "./normalize";
 export { shieldFullBalanceM } from "./modules/construction";
@@ -84,7 +84,7 @@ export type { HaulTerms } from "./modules/haul";
 export { refuelTimeline, sortiePropellantKg } from "./modules/refuel";
 export type { RefuelSource, RefuelTimelinePoint, SortiePropellant } from "./modules/refuel";
 export type { BraytonCycle, CableDesign } from "./modules/power";
-export type { CableForm, FissionConverter, FissionSiting, PadMethod, RidgeLight, RidgeLocation, MeasuredRidge } from "./types";
+export type { CableForm, FissionConverter, FissionSiting, PadMethod, RidgeLight, RidgeLocation, MareLocation, MareSite, MareSiteId, MeasuredRidge } from "./types";
 export {
   beamCapture,
   beamEfficiency,
@@ -127,7 +127,7 @@ export { landingPadDesign } from "./modules/landingPads";
 export { plantOnRidge } from "./modules/ridgePlant";
 export { habitatCoverKg, landingZoneGeometry } from "./modules/sitePrep";
 export { sabatierKp } from "./modules/sabatier";
-export { groundTemperatures, measuredRidge, polarLight, resolvePolarProfile, samplePolarProfile, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES } from "./modules/siteProfile";
+export { groundTemperatures, mareSite, measuredRidge, polarLight, resolvePolarProfile, samplePolarProfile, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES } from "./modules/siteProfile";
 export { coldSoilMeanCpJPerKgK, fedSoilType, feedSoil, soilCpJPerKgK, soilSensibleHeatJPerKg } from "./modules/soil";
 export type { FedSoilType, FeedSoil } from "./modules/soil";
 export { secSubDeliveredJPerKg, secSubJPerKg } from "./modules/thermal";

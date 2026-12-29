@@ -73,17 +73,19 @@ describe("measured ridges (v0.39)", () => {
   });
 
   it("does not call a ridge shown while its terrain is still on the way", async () => {
-    expect(groundToBuild(null)).toEqual({ ridge: null, terrain: null });
-    expect(groundToBuild("leibnitz-beta")).toEqual({ ridge: undefined, terrain: null });
+    expect(groundToBuild(null)).toEqual({ place: null, terrain: null });
+    expect(groundToBuild("leibnitz-beta")).toEqual({ place: undefined, terrain: null });
     vi.stubGlobal("fetch", vi.fn(async () => new Response(bytes("leibnitz-beta"))));
     await loadTerrain("leibnitz-beta");
-    expect(groundToBuild("leibnitz-beta")).toEqual({ ridge: "leibnitz-beta", terrain: terrainFor("leibnitz-beta") });
+    expect(groundToBuild("leibnitz-beta")).toEqual({ place: "leibnitz-beta", terrain: terrainFor("leibnitz-beta") });
   });
 
   it("picks a location from the rail, at the Moon Base only", () => {
     useStore.getState().applyPatch({ ...DEFAULTS });
     const view = render(<ControlGroups />);
-    expect(screen.queryByLabelText("LOCATION")).toBeNull();
+    // The equator has its own list, of mare sites.
+    expect(screen.getByLabelText<HTMLSelectElement>("LOCATION").value).toBe("manual");
+    expect(screen.queryByText("SHACKLETON RIM")).toBeNull();
     view.unmount();
     useStore.getState().applyPatch({ ...DEFAULTS, site: "ridge" });
     render(<ControlGroups />);
