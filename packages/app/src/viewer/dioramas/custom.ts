@@ -329,6 +329,7 @@ export class CustomSiteDiorama implements Diorama {
       );
       runtime.root.rotation.y = THREE.MathUtils.degToRad(-asset.transform.headingDeg);
       runtime.model.setEnabled(asset.enabled);
+      runtime.model.setMilling(design.params.ilmFeed === "basalt");
       const assetEvaluation = evaluation?.assetEvaluations.find((item) =>
         item.assetId === asset.id
       );

@@ -32,12 +32,13 @@ surface:
 
 <img src="screenshots/custom-site/reference-mobile-review.png" width="390" alt="Mobile Custom Site review with an inspect-only notice, selected equipment, metrics, and no precision placement tools">
 
-Two versioned, importable designs make the review repeatable:
+Three versioned, importable designs make the review repeatable:
 
 - [Equatorial First Camp](examples/custom-equatorial-first-camp.v1.json)
+- [Mare Ilmenite Plant](examples/custom-mare-ilmenite-plant.v1.json)
 - [Shackleton Ice Camp](examples/custom-shackleton-ice-camp.v1.json)
 
-Both samples pass the version-one parser, canonical serialization,
+All three samples pass the version-one parser, canonical serialization,
 environment/port/graph validation, topology gate, and non-zero evaluation
 tests.
 
@@ -78,19 +79,18 @@ the current six-asset versus eight-asset staged topology behavior.
 ## Measured release sample
 
 The [browser sample](performance/custom-site-release.json) was captured on
-2026-12-12 UTC in headless Chromium 158 at 1600×900 with SwiftShader during
-the hardware and landscape pass. These single-run values describe software
+2026-12-29 UTC in headless Chrome 159 at 1600×900 with SwiftShader. These single-run values describe software
 rendering on a shared host. They are sensitive to concurrent load.
 
 | Measure | Result |
 |---|---:|
-| First canvas placement commit | 610.3 ms |
-| Import, validate, evaluate, and render | 1,285.6 ms |
-| Settled animation-frame median / p95 / max, 90 frames | 16.7 / 33.3 / 50.0 ms |
+| First canvas placement commit | 1,560.8 ms |
+| Import, validate, evaluate, and render | 1,960.9 ms |
+| Settled animation-frame median / p95 / max, 90 frames | 16.7 / 16.8 / 16.8 ms |
 | Settled reference design | 8 assets / 8 connections |
-| JavaScript heap / DOM nodes | 18.49 MB / 1,034 |
-| Production JavaScript / CSS at capture | 1,666,611 / 91,049 bytes |
-| Mobile review load under SwiftShader | 20,168.5 ms |
+| JavaScript heap / DOM nodes | 19.95 MB / 1,104 |
+| Production JavaScript / CSS at capture | 1,849,873 / 91,177 bytes |
+| Mobile review load under SwiftShader | 12,891.5 ms |
 
 The browser check skips forced GPU context loss on SwiftShader. Video
 replacement uses a separate reviewed workflow.
@@ -136,6 +136,9 @@ The inputs are a 70 mm² conductor area, `ρ = 2.82e-8 Ω·m`, aluminum density
 length drives the calculation. Terrain-following length, voltage conversion,
 switchgear, thermal derating, redundancy, protection, and detailed installation
 design are excluded.
+
+A source divides its output equally over its cables. An ilmenite plant's hub divides it by load
+instead: see [v0.60](model-planner-ilmenite-v060.md).
 
 ### Granular-haul screening
 

@@ -9,6 +9,8 @@ const URLS: Record<string, string> = {
   "equatorial.excavator": MODEL_URLS.excavator,
   "equatorial.hauler": MODEL_URLS.hauler,
   "equatorial.mre-reactor": MODEL_URLS.mreReactor,
+  "equatorial.ilmenite-separator": MODEL_URLS.ilmeniteBeneficiation,
+  "equatorial.ilmenite-reactor": MODEL_URLS.ilmeniteReduction,
   "equatorial.casting-yard": MODEL_URLS.castingYard,
   "equatorial.cryo-farm": MODEL_URLS.cryogenicFarm,
   "equatorial.power-hub": MODEL_URLS.powerHub,
@@ -128,6 +130,7 @@ export class CustomAssetModel {
   private status: CustomAssetRenderStatus;
   private disposed = false;
   private enabled = true;
+  private milling = false;
 
   constructor(
     kind: string,
@@ -187,6 +190,7 @@ export class CustomAssetModel {
       finishEquipment(scene, detailLevel);
       this.removePlaceholder();
       this.group.add(scene);
+      this.setMilling(this.milling);
       this.setStatus("loaded");
       this.applyEnabled();
       onReady();
@@ -195,6 +199,15 @@ export class CustomAssetModel {
 
   get renderStatus(): CustomAssetRenderStatus {
     return this.status;
+  }
+
+  /** The separation plant carries a mill only when it is fed crushed rock. */
+  setMilling(milling: boolean): void {
+    this.milling = milling;
+    const mill = this.group.getObjectByName("ILM_MillRoot");
+    if (mill !== undefined) {
+      mill.visible = milling;
+    }
   }
 
   setEnabled(enabled: boolean): void {

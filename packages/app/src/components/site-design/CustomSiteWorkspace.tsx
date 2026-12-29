@@ -1,6 +1,7 @@
 import {
   siteAssetDefinition,
   siteAssetsForEnvironment,
+  siteSoilProcess,
   siteConnectionLengthM,
   siteConnectionRoutePoints,
   serializeSiteDesign
@@ -441,6 +442,9 @@ export function CustomSiteWorkspace(): React.JSX.Element {
             <div className="custom-seed-actions">
               <button onClick={() => seedCustomDesign("equatorial")}>
                 START FROM EQUATORIAL REFERENCE
+              </button>
+              <button onClick={() => seedCustomDesign("equatorial", "ilmenite")}>
+                START FROM ILMENITE REFERENCE
               </button>
               <button onClick={() => seedCustomDesign("polar")}>
                 START FROM POLAR REFERENCE
@@ -1521,10 +1525,10 @@ export function CustomSiteWorkspace(): React.JSX.Element {
                       "Replace this project with the authored reference layout?"
                     )
                   ) {
-                    seedCustomDesign(design.environment);
+                    seedCustomDesign(design.environment, siteSoilProcess(design));
                   }
                 }}>
-                  SEED {design.environment.toUpperCase()} REFERENCE
+                  SEED {siteSoilProcess(design) === "ilmenite" ? "ILMENITE" : design.environment.toUpperCase()} REFERENCE
                 </button>
               )}
             </div>

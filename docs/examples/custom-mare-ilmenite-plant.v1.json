@@ -1,0 +1,187 @@
+{
+  "schema": "selene-site-design",
+  "version": 1,
+  "id": "example-mare-ilmenite-plant",
+  "name": "Mare Ilmenite Plant",
+  "environment": "equatorial",
+  "params": {
+    "site": "equatorial",
+    "equatorialProcess": "ilmenite",
+    "targetKgPerDay": 1000
+  },
+  "assets": [
+    {
+      "id": "il-excavator-1",
+      "kind": "equatorial.excavator",
+      "name": "Excavation rover EX-01",
+      "transform": { "xM": -48, "zM": 0, "headingDeg": 0 },
+      "enabled": true,
+      "configuration": {}
+    },
+    {
+      "id": "il-hauler-1",
+      "kind": "equatorial.hauler",
+      "name": "Regolith hauler HV-01",
+      "transform": { "xM": -38, "zM": 3, "headingDeg": 0 },
+      "enabled": true,
+      "configuration": {}
+    },
+    {
+      "id": "il-separator-1",
+      "kind": "equatorial.ilmenite-separator",
+      "name": "Separation plant ISP-01",
+      "transform": { "xM": -22, "zM": 0, "headingDeg": 0 },
+      "enabled": true,
+      "configuration": {}
+    },
+    {
+      "id": "il-reactor-1",
+      "kind": "equatorial.ilmenite-reactor",
+      "name": "Reduction plant IRP-01",
+      "transform": { "xM": -2, "zM": 10, "headingDeg": 0 },
+      "enabled": true,
+      "configuration": {}
+    },
+    {
+      "id": "il-storage-1",
+      "kind": "equatorial.cryo-farm",
+      "name": "Cryogenic farm CR-01",
+      "transform": { "xM": 2, "zM": -18, "headingDeg": 0 },
+      "enabled": true,
+      "configuration": {}
+    },
+    {
+      "id": "il-power-1",
+      "kind": "equatorial.power-hub",
+      "name": "Power hub PW-01",
+      "transform": { "xM": -32, "zM": -28, "headingDeg": 0 },
+      "enabled": true,
+      "configuration": {}
+    },
+    {
+      "id": "il-landing-1",
+      "kind": "equatorial.landing-system",
+      "name": "Landing system LP-01",
+      "transform": { "xM": 48, "zM": -8, "headingDeg": 0 },
+      "enabled": true,
+      "configuration": {}
+    },
+    {
+      "id": "il-habitat-1",
+      "kind": "equatorial.habitat",
+      "name": "Surface habitat HAB-01",
+      "transform": { "xM": 20, "zM": 34, "headingDeg": 0 },
+      "enabled": true,
+      "configuration": {}
+    }
+  ],
+  "connections": [
+    {
+      "id": "il-regolith-pickup",
+      "kind": "material",
+      "from": { "assetId": "il-excavator-1", "portId": "regolith-out" },
+      "to": { "assetId": "il-hauler-1", "portId": "regolith-in" },
+      "route": [
+        { "xM": -48, "zM": 0 },
+        { "xM": -38, "zM": 3 }
+      ],
+      "configuration": {}
+    },
+    {
+      "id": "il-separator-feed",
+      "kind": "material",
+      "from": { "assetId": "il-hauler-1", "portId": "regolith-out" },
+      "to": { "assetId": "il-separator-1", "portId": "regolith-in" },
+      "route": [
+        { "xM": -38, "zM": 3 },
+        { "xM": -22, "zM": 0 }
+      ],
+      "configuration": {}
+    },
+    {
+      "id": "il-concentrate",
+      "kind": "material",
+      "from": { "assetId": "il-separator-1", "portId": "concentrate-out" },
+      "to": { "assetId": "il-reactor-1", "portId": "concentrate-in" },
+      "route": [
+        { "xM": -22, "zM": 0 },
+        { "xM": -2, "zM": 10 }
+      ],
+      "configuration": {}
+    },
+    {
+      "id": "il-separator-power",
+      "kind": "power",
+      "from": { "assetId": "il-power-1", "portId": "grid-out" },
+      "to": { "assetId": "il-separator-1", "portId": "power-in" },
+      "route": [
+        { "xM": -32, "zM": -28 },
+        { "xM": -22, "zM": 0 }
+      ],
+      "configuration": {}
+    },
+    {
+      "id": "il-reactor-power",
+      "kind": "power",
+      "from": { "assetId": "il-power-1", "portId": "grid-out" },
+      "to": { "assetId": "il-reactor-1", "portId": "power-in" },
+      "route": [
+        { "xM": -32, "zM": -28 },
+        { "xM": -2, "zM": 10 }
+      ],
+      "configuration": {}
+    },
+    {
+      "id": "il-oxygen-storage",
+      "kind": "material",
+      "from": { "assetId": "il-reactor-1", "portId": "oxygen-out" },
+      "to": { "assetId": "il-storage-1", "portId": "product-in" },
+      "route": [
+        { "xM": -2, "zM": 10 },
+        { "xM": 2, "zM": -18 }
+      ],
+      "configuration": {}
+    },
+    {
+      "id": "il-tailings-cover",
+      "kind": "construction",
+      "from": { "assetId": "il-separator-1", "portId": "tailings-out" },
+      "to": { "assetId": "il-habitat-1", "portId": "shield-in" },
+      "route": [
+        { "xM": -22, "zM": 0 },
+        { "xM": 20, "zM": 34 }
+      ],
+      "configuration": {}
+    },
+    {
+      "id": "il-product-logistics",
+      "kind": "logistics",
+      "from": { "assetId": "il-storage-1", "portId": "reserve-out" },
+      "to": { "assetId": "il-landing-1", "portId": "reserve-in" },
+      "route": [
+        { "xM": 2, "zM": -18 },
+        { "xM": 48, "zM": -8 }
+      ],
+      "configuration": {}
+    },
+    {
+      "id": "il-landed-infra",
+      "kind": "logistics",
+      "from": { "assetId": "il-landing-1", "portId": "infra-out" },
+      "to": { "assetId": "il-habitat-1", "portId": "infra-in" },
+      "route": [
+        { "xM": 48, "zM": -8 },
+        { "xM": 20, "zM": 34 }
+      ],
+      "configuration": {}
+    }
+  ],
+  "planner": {
+    "gridSnapM": 5,
+    "rotationSnapDeg": 15,
+    "northDeg": 0,
+    "annotations": []
+  },
+  "createdAt": "2026-12-29T00:00:00.000Z",
+  "updatedAt": "2026-12-29T00:00:00.000Z"
+}

@@ -2,7 +2,9 @@ import type {
   SiteAssetCapacityModel,
   SiteAssetDefinition,
   SiteConnectionKind,
-  SiteEnvironment
+  SiteDesignDocument,
+  SiteEnvironment,
+  SiteSoilProcess
 } from "./types";
 
 function asset(definition: SiteAssetDefinition): SiteAssetDefinition {
@@ -124,6 +126,7 @@ export const SITE_ASSET_CATALOG: readonly SiteAssetDefinition[] = [
     compatibleEnvironments: ["equatorial"],
     footprint: { widthM: 13, depthM: 11, clearanceM: 4 },
     multiplicity: "multiple",
+    process: "mre",
     capacityModel: throughputCapacity(
       "equatorial-mre",
       "MRE processing",
@@ -159,6 +162,95 @@ export const SITE_ASSET_CATALOG: readonly SiteAssetDefinition[] = [
         kind: "construction",
         direction: "output",
         streams: ["slag"]
+      }
+    ]
+  }),
+  asset({
+    kind: "equatorial.ilmenite-separator",
+    label: "Ilmenite separation plant",
+    category: "Processing",
+    purpose: "Size mare soil and separate its ilmenite into a concentrate, leaving tailings.",
+    modelMaturity: "SIMPLIFIED CORRELATION",
+    compatibleEnvironments: ["equatorial"],
+    footprint: { widthM: 12, depthM: 11, clearanceM: 4 },
+    multiplicity: "multiple",
+    process: "ilmenite",
+    capacityModel: throughputCapacity(
+      "equatorial-ilmenite-separation",
+      "Ilmenite separation",
+      ["regolith-in", "power-in", "concentrate-out"]
+    ),
+    ports: [
+      {
+        id: "regolith-in",
+        label: "Mare soil feed",
+        kind: "material",
+        direction: "input",
+        streams: ["regolith"],
+        maxConnections: 1
+      },
+      {
+        id: "power-in",
+        label: "Electrical power",
+        kind: "power",
+        direction: "input",
+        streams: ["electricity"],
+        maxConnections: 1
+      },
+      {
+        id: "concentrate-out",
+        label: "Ilmenite concentrate",
+        kind: "material",
+        direction: "output",
+        streams: ["ilmenite-concentrate"]
+      },
+      {
+        id: "tailings-out",
+        label: "Tailings",
+        kind: "construction",
+        direction: "output",
+        streams: ["tailings"]
+      }
+    ]
+  }),
+  asset({
+    kind: "equatorial.ilmenite-reactor",
+    label: "Ilmenite reduction plant",
+    category: "Processing",
+    purpose: "Reduce ilmenite with hydrogen, then split the water for oxygen.",
+    modelMaturity: "SIMPLIFIED CORRELATION",
+    compatibleEnvironments: ["equatorial"],
+    footprint: { widthM: 12, depthM: 10, clearanceM: 4 },
+    multiplicity: "multiple",
+    process: "ilmenite",
+    capacityModel: throughputCapacity(
+      "equatorial-ilmenite-reduction",
+      "Ilmenite reduction",
+      ["concentrate-in", "power-in", "oxygen-out"]
+    ),
+    ports: [
+      {
+        id: "concentrate-in",
+        label: "Ilmenite concentrate",
+        kind: "material",
+        direction: "input",
+        streams: ["ilmenite-concentrate"],
+        maxConnections: 1
+      },
+      {
+        id: "power-in",
+        label: "Electrical power",
+        kind: "power",
+        direction: "input",
+        streams: ["electricity"],
+        maxConnections: 1
+      },
+      {
+        id: "oxygen-out",
+        label: "Oxygen product",
+        kind: "material",
+        direction: "output",
+        streams: ["oxygen"]
       }
     ]
   }),
@@ -286,7 +378,7 @@ export const SITE_ASSET_CATALOG: readonly SiteAssetDefinition[] = [
         label: "Shielding feed",
         kind: "construction",
         direction: "input",
-        streams: ["shielding"],
+        streams: ["shielding", "tailings"],
         maxConnections: 1
       },
       {
@@ -513,6 +605,27 @@ export function siteAssetsForEnvironment(
   );
 }
 
+const ILMENITE_KINDS = new Set(
+  SITE_ASSET_CATALOG.filter((definition) => definition.process === "ilmenite").map((definition) => definition.kind)
+);
+
+/**
+ * The oxygen process a design's enabled equipment belongs to. Ilmenite takes
+ * its own equipment and no molten regolith reactor; anything else, a blank
+ * design included, is a molten regolith plant, as every design saved before
+ * the ilmenite equipment existed was.
+ */
+export function siteSoilProcess(
+  design: Pick<SiteDesignDocument, "environment" | "assets">
+): SiteSoilProcess {
+  const enabled = design.assets.filter((item) => item.enabled);
+  return design.environment === "equatorial" &&
+    enabled.some((item) => ILMENITE_KINDS.has(item.kind)) &&
+    !enabled.some((item) => item.kind === "equatorial.mre-reactor")
+    ? "ilmenite"
+    : "mre";
+}
+
 export interface RequiredSiteConnection {
   id: string;
   label: string;
@@ -604,3 +717,69 @@ export const REQUIRED_SITE_CONNECTIONS: Record<
     }
   ]
 };
+
+const ILMENITE_SITE_CONNECTIONS: readonly RequiredSiteConnection[] = [
+  {
+    id: "equatorial-excavate-haul",
+    label: "Excavator to regolith hauler",
+    kind: "material",
+    fromKinds: ["equatorial.excavator"],
+    fromPortId: "regolith-out",
+    toKinds: ["equatorial.hauler"],
+    toPortId: "regolith-in"
+  },
+  {
+    id: "ilmenite-haul-separate",
+    label: "Regolith hauler to ilmenite separation plant",
+    kind: "material",
+    fromKinds: ["equatorial.hauler"],
+    fromPortId: "regolith-out",
+    toKinds: ["equatorial.ilmenite-separator"],
+    toPortId: "regolith-in"
+  },
+  {
+    id: "ilmenite-separate-reduce",
+    label: "Concentrate to ilmenite reduction plant",
+    kind: "material",
+    fromKinds: ["equatorial.ilmenite-separator"],
+    fromPortId: "concentrate-out",
+    toKinds: ["equatorial.ilmenite-reactor"],
+    toPortId: "concentrate-in"
+  },
+  {
+    id: "ilmenite-power-separate",
+    label: "Power hub to ilmenite separation plant",
+    kind: "power",
+    fromKinds: ["equatorial.power-hub"],
+    fromPortId: "grid-out",
+    toKinds: ["equatorial.ilmenite-separator"],
+    toPortId: "power-in"
+  },
+  {
+    id: "ilmenite-power-reduce",
+    label: "Power hub to ilmenite reduction plant",
+    kind: "power",
+    fromKinds: ["equatorial.power-hub"],
+    fromPortId: "grid-out",
+    toKinds: ["equatorial.ilmenite-reactor"],
+    toPortId: "power-in"
+  },
+  {
+    id: "ilmenite-product-storage",
+    label: "Ilmenite oxygen product to storage",
+    kind: "material",
+    fromKinds: ["equatorial.ilmenite-reactor"],
+    fromPortId: "oxygen-out",
+    toKinds: ["equatorial.cryo-farm"],
+    toPortId: "product-in"
+  }
+];
+
+/** The process steps a design has to connect, for the process its equipment runs. */
+export function requiredSiteConnections(
+  design: Pick<SiteDesignDocument, "environment" | "assets">
+): readonly RequiredSiteConnection[] {
+  return siteSoilProcess(design) === "ilmenite"
+    ? ILMENITE_SITE_CONNECTIONS
+    : REQUIRED_SITE_CONNECTIONS[design.environment];
+}

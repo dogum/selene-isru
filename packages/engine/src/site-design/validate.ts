@@ -1,5 +1,5 @@
 import {
-  REQUIRED_SITE_CONNECTIONS,
+  requiredSiteConnections,
   siteAssetDefinition
 } from "./catalog";
 import type { RequiredSiteConnection } from "./catalog";
@@ -149,6 +149,23 @@ export function validateSiteDesign(document: SiteDesignDocument): SiteDesignFind
     }
   }
 
+  const processes = new Map<string, string[]>();
+  for (const asset of document.assets) {
+    const process = asset.enabled ? siteAssetDefinition(asset.kind)?.process : undefined;
+    if (process !== undefined) {
+      processes.set(process, [...(processes.get(process) ?? []), asset.id]);
+    }
+  }
+  if (processes.size > 1) {
+    findings.push(finding(
+      "topology.process-conflict",
+      "error",
+      "Molten regolith and ilmenite equipment are both enabled, but one site runs one oxygen process.",
+      [...processes.values()].flat(),
+      "Disable or remove the equipment of one process."
+    ));
+  }
+
   const portUse = new Map<string, number>();
   const validConnectionIds = new Set<string>();
   for (const connection of document.connections) {
@@ -219,7 +236,7 @@ export function validateSiteDesign(document: SiteDesignDocument): SiteDesignFind
   const validConnections = document.connections.filter((connection) =>
     validConnectionIds.has(connection.id)
   );
-  for (const required of REQUIRED_SITE_CONNECTIONS[document.environment]) {
+  for (const required of requiredSiteConnections(document)) {
     if (!validConnections.some((connection) =>
       validatesRequiredConnection(document, connection, required, assetsById)
     )) {

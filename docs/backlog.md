@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-haul-roads-v059.md`](model-haul-roads-v059.md)), plus the
+[`model-planner-ilmenite-v060.md`](model-planner-ilmenite-v060.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -75,8 +75,8 @@ Empty. Pick from the tables below.
 
 | Item | Note | From |
 |---|---|---|
-| Ilmenite catalog kinds for Custom Site | the equipment models exist; needs kinds, ports, and ratings | CLAUDE.md §5 |
 | Automatic routing and layout optimization, detailed network solvers, terrain and site-profile map layers, construction scheduling and reliability | deliberately future-facing | Custom Site spec |
 | Experimental mixed-environment equipment, user-authored equipment definitions, collaborative and cloud projects | deliberately future-facing | Custom Site spec |
+| Planner haul distance from the drawn route, in place of the rolling-resistance term added on top of the engine's own driving energy | changes saved designs' power and excavator count | v0.60 |
 | Planner footprints that follow the ground: today's flat slabs (`footprintMesh`) are cut by terrain bumps, most visibly under the landing pad | fixing it changes the Custom Site films | video showcase |
 | Close-range shadow banding; a real-device GPU and browser matrix | | visual milestone |

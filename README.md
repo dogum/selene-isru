@@ -127,7 +127,8 @@ with what the layout can deliver, and holds back output that is not connected.
 |---|---|
 | ![A connected custom site in the top-down planner](docs/screenshots/custom-site/reference-planner-desktop.png) | ![The same custom site in 3D](docs/screenshots/custom-site/reference-explore-desktop.png) |
 
-Try importing the [Equatorial First Camp](docs/examples/custom-equatorial-first-camp.v1.json)
+Try importing the [Equatorial First Camp](docs/examples/custom-equatorial-first-camp.v1.json),
+the [Mare Ilmenite Plant](docs/examples/custom-mare-ilmenite-plant.v1.json),
 or the [Shackleton Ice Camp](docs/examples/custom-shackleton-ice-camp.v1.json).
 Editing needs a desktop; phones can review a design. Details are in the
 [specification](docs/custom-site-sandbox-spec.md) and
@@ -227,6 +228,7 @@ stays out. Later notes correct earlier ones.
 | v0.57 | Metal cast into parts, tailings heaped as berms | [read](docs/model-metal-tailings-v057.md) |
 | v0.58 | Radiation dose behind a habitat's regolith cover | [read](docs/model-cover-dose-v058.md) |
 | v0.59 | Mining energy by haul distance, haul roads, and wheel dust | [read](docs/model-haul-roads-v059.md) |
+| v0.60 | Ilmenite equipment in Custom Site | [read](docs/model-planner-ilmenite-v060.md) |
 
 </details>
 

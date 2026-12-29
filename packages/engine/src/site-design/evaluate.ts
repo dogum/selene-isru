@@ -5,7 +5,8 @@ import type {
 } from "../types";
 import {
   siteAssetDefinition,
-  siteAssetsForEnvironment
+  siteAssetsForEnvironment,
+  siteSoilProcess
 } from "./catalog";
 import {
   resolveSitePort,
@@ -28,6 +29,8 @@ import type {
   SiteSpatialEvaluation
 } from "./types";
 import { validateSiteDesign } from "./validate";
+
+const EXCAVATOR_KINDS = new Set(["equatorial.excavator", "polar.ice-excavator"]);
 
 const SEVERITY_ORDER = {
   error: 0,
@@ -194,7 +197,10 @@ function granularHaulRoute(
     to.port.streams.includes(stream)
   );
   return (
-    to.asset.kind === "equatorial.mre-reactor" &&
+    (
+      to.asset.kind === "equatorial.mre-reactor" ||
+      to.asset.kind === "equatorial.ilmenite-separator"
+    ) &&
     sharedStreams.includes("regolith")
   ) || (
     to.asset.kind === "polar.sublimation-camp" &&
@@ -273,16 +279,50 @@ function actualPowerRouteState(
   }));
 }
 
+/**
+ * How a source's output divides over its power routes. Every route carries an
+ * equal share, except in an ilmenite plant, whose separation and reduction
+ * plants draw their own parts of the load the engine finds for this design.
+ */
+function powerRouteWeights(
+  compiled: CompiledSiteDesign,
+  requiredResult: SimResult
+): Map<string, number> {
+  const { normalizedDesign } = compiled;
+  const kindOf = new Map(normalizedDesign.assets.map((asset) => [asset.id, asset.kind]));
+  const routes = normalizedDesign.connections.filter((connection) =>
+    connection.kind === "power" && compiled.activeConnectionIds.has(connection.id)
+  );
+  const separators = routes.filter((route) =>
+    kindOf.get(route.to.assetId) === "equatorial.ilmenite-separator"
+  ).length;
+  const separationShare = requiredResult.ilmenite === null
+    ? 0
+    : requiredResult.ilmenite.secBeneficiation_JPerKg /
+      (requiredResult.energy.secTotal_kWhPerKg * 3_600_000);
+  return new Map(routes.map((route) => {
+    if (separators === 0 || separators === routes.length || separationShare === 0) {
+      return [route.id, 1];
+    }
+    return [
+      route.id,
+      kindOf.get(route.to.assetId) === "equatorial.ilmenite-separator"
+        ? separationShare / separators
+        : (1 - separationShare) / (routes.length - separators)
+    ];
+  }));
+}
+
 export function compileSiteDesign(
   design: SiteDesignDocument
 ): CompiledSiteDesign {
   const normalizedDesign = canonicalSiteDesign(design);
   const findings = validateSiteDesign(normalizedDesign);
-  if (design.environment === "equatorial" && design.params.equatorialProcess !== "mre") {
+  if (design.environment === "equatorial" && design.params.equatorialProcess === "ilmenite" && siteSoilProcess(design) === "mre") {
     findings.push({
       id: "params.equatorial-process",
       severity: "info",
-      message: "Custom Site plans the MRE plant; ilmenite reduction has no planner equipment, so this design is evaluated as MRE.",
+      message: "The inputs ask for ilmenite reduction, but the equipment placed decides the process, and none of it is ilmenite equipment. This design is evaluated as a molten regolith plant.",
       entityIds: []
     });
   }
@@ -425,15 +465,14 @@ export function evaluateSiteInstallation(
     topologyValid
   } = compiled;
   const findings = [...compiled.findings];
-  const powerConnectionsBySource = new Map<string, number>();
+  const routeWeight = powerRouteWeights(compiled, requiredResult);
+  const weightBySource = new Map<string, number>();
   for (const connection of normalizedDesign.connections) {
-    if (
-      compiled.activeConnectionIds.has(connection.id) &&
-      connection.kind === "power"
-    ) {
-      powerConnectionsBySource.set(
+    const weight = routeWeight.get(connection.id);
+    if (weight !== undefined) {
+      weightBySource.set(
         connection.from.assetId,
-        (powerConnectionsBySource.get(connection.from.assetId) ?? 0) + 1
+        (weightBySource.get(connection.from.assetId) ?? 0) + weight
       );
     }
   }
@@ -459,9 +498,10 @@ export function evaluateSiteInstallation(
     ) {
       continue;
     }
-    const routeCount = powerConnectionsBySource.get(source.id) ?? 1;
+    const share = (routeWeight.get(connection.id) ?? 1) /
+      (weightBySource.get(source.id) ?? 1);
     const ratingShareW =
-      model.rating * capacityQuantity(source, model) / routeCount;
+      model.rating * capacityQuantity(source, model) * share;
     const lengthM = siteConnectionLengthM(normalizedDesign, connection);
     const resistanceOhm = cableResistanceOhm(lengthM);
     powerRoutes.push({
@@ -524,10 +564,12 @@ export function evaluateSiteInstallation(
     0
   );
 
+  const process = siteSoilProcess(normalizedDesign);
   const groupModels = new Map(
     siteAssetsForEnvironment(normalizedDesign.environment)
       .flatMap((definition) =>
-        definition.capacityModel === undefined
+        definition.capacityModel === undefined ||
+        (definition.process !== undefined && definition.process !== process)
           ? []
           : [[definition.capacityModel.groupId, definition.capacityModel] as const]
       )
@@ -671,6 +713,24 @@ export function evaluateSiteInstallation(
         "Use a terrain and dispatch model when slopes, trafficability, or fleet scheduling are known.",
       modelMaturity: "DESIGN ASSUMPTION",
       evidence: GRANULAR_HAUL_EVIDENCE
+    });
+  }
+  const placedExcavators = normalizedDesign.assets.filter((asset) =>
+    asset.enabled && EXCAVATOR_KINDS.has(asset.kind)
+  );
+  const { excavatorCount } = requiredResult.excavation;
+  if (topologyValid && excavatorCount > placedExcavators.length) {
+    findings.push({
+      id: "capacity.excavator-fleet",
+      severity: "info",
+      message:
+        `Each placed excavator and hauler stands for its train's whole fleet. The planned target needs ${excavatorCount} excavators, ` +
+        `moving ${Math.round(requiredResult.excavation.soilMovedKgPerDay).toLocaleString("en-US")} kg of soil a day.`,
+      entityIds: placedExcavators.map((asset) => asset.id),
+      suggestedAction:
+        "Leave room around the mine for the fleet; its queues and traffic are not modeled.",
+      modelMaturity: "SIMPLIFIED CORRELATION",
+      evidence: "Whole RASSOR-class excavators sized by the engine (Guerrero-Gonzalez & Zabel 2023)."
     });
   }
   const measuredOnlyConnectionIds = normalizedDesign.connections

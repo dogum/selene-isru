@@ -31,7 +31,7 @@ packages/engine              TypeScript physics engine (zero runtime deps, pure 
   src/site-design/             Custom Site: schema, catalog, connections, placement,
                                validate, evaluate (TS-only screening layer)
   scripts/gen-constants.ts     codegen + `--check` mode used by CI
-  scripts/check-size.mjs       384 KiB ratchet on built JS output (see below)
+  scripts/check-size.mjs       400 KiB ratchet on built JS output (see below)
   test/                        parity, conservation, regression, benchmarks, site-design
 packages/app                 React 18 + Three.js frontend (Vite)
   src/state/store.ts           zustand store: setParam → simulate() → render + URL sync
@@ -249,7 +249,7 @@ shows at both.
 
 - Zero runtime dependencies, pure ESM, strict TS (`exactOptionalPropertyTypes`,
   `noUncheckedIndexedAccess`).
-- `scripts/check-size.mjs` enforces a **384 KiB** comment/whitespace-stripped JS
+- `scripts/check-size.mjs` enforces a **400 KiB** comment/whitespace-stripped JS
   budget. See [Size budget](#the-size-budget-is-a-ratchet-not-a-ceiling) — it is
   a tripwire against accidental bulk, not a load-time target.
 - **Units are mixed and explicitly annotated — there is no SI invariant, not
@@ -278,7 +278,7 @@ shows at both.
 #### The size budget is a ratchet, not a ceiling
 
 `limitBytes` in `check-size.mjs` is not derived from a load-time target or any
-measurement. It has been raised nineteen times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 → 288 → 304 → 320 → 336 → 352 → 368 → 384 KiB —
+measurement. It has been raised twenty times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 → 288 → 304 → 320 → 336 → 352 → 368 → 384 → 400 KiB —
 each time to a round number just above what the engine then weighed, with a
 comment naming the feature that caused the growth. Nothing breaks one KiB over;
 `three.js` alone is roughly 9× the whole engine, so the engine has never been
@@ -289,7 +289,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~387 KB of ~393 KB. A ratchet
+The current build sits at ~396 KB of ~410 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -327,12 +327,14 @@ When changing it:
 - Run `pnpm smoke:custom` against a production preview.
 - Design Check must keep incomplete, dangling, or incompatible topology from
   reporting nominal output — planned vs. achievable output stays distinct.
-- The equatorial catalog is the MRE plant. `canonicalSiteDesign` pins
-  `equatorialProcess` to `mre`, and `compileSiteDesign` raises an info finding
-  when a design asks for ilmenite; the rail hides the switch in this workspace.
-  Planning an ilmenite plant needs its own catalog kinds, not a param change.
-  `polarLayout` is pinned to `crater` the same way: tankers have no catalog kind. So is
-  `metalUsedKgPerYear` to 0: the casting shop has none either.
+- At the equator the equipment placed decides the process: `siteSoilProcess(design)` is
+  `ilmenite` when ilmenite equipment is enabled and no MRE reactor is, else `mre`, and
+  `canonicalSiteDesign` sets `equatorialProcess` to it. Enabling both is an error. Kinds that
+  belong to one process carry `process` in the catalog, and `requiredSiteConnections(design)`
+  gives that process's steps.
+- `canonicalSiteDesign` pins `polarLayout` to `crater` and `metalUsedKgPerYear` to 0: tankers and
+  the casting shop have no catalog kind. Every input the planner fixes is in
+  `PLANNER_FIXED_INPUTS`, which its rail hides.
 
 Spec: [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md).
 Evidence: [`docs/custom-site-release.md`](docs/custom-site-release.md).
@@ -579,6 +581,7 @@ in `assets/ASSET_LICENSES.md`.
 | Campaign panel, status wording, CSV, URL | `campaign-panel.test.tsx` |
 | Polar propellant mode, liquefaction calibration | v0.6 anchors in `regression.test.ts`, `kleinhenz-paz-2020-polar-propellant` in `external-benchmarks.test.ts` |
 | Store clamping invariant, URL round-trip, export | `store.test.ts`, `url.test.ts`, `study-export.test.ts` |
+| Ilmenite plant in Custom Site: process from equipment, required steps, power by load, both processes refused, seed, rail | `site-design-evaluation.test.ts`, `custom-site-workspace.test.tsx`, `custom-site-examples.test.ts` |
 | Custom Site UI/editor/perf | `custom-site-*.test.*` |
 | Input activity tags, hidden-input guard | `input-activity.test.ts` |
 | Analysis grids inside engine bounds, sensitivity clamping, delta tone | `analysis-tools.test.ts` |
@@ -664,7 +667,8 @@ script run on a clean checkout at all.
   `model-depot-export-v056.md` →
   `model-metal-tailings-v057.md` →
   `model-cover-dose-v058.md` →
-  `model-haul-roads-v059.md`) is
+  `model-haul-roads-v059.md` →
+  `model-planner-ilmenite-v060.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -847,6 +851,8 @@ script run on a clean checkout at all.
   behind the habitat's cover, and why a little stops storms but only metres stop cosmic rays.
 - [`docs/model-haul-roads-v059.md`](docs/model-haul-roads-v059.md) — mining energy that grows
   with the haul, a graded road that rarely pays for its machinery, and how far wheels throw dust.
+- [`docs/model-planner-ilmenite-v060.md`](docs/model-planner-ilmenite-v060.md) — an ilmenite plant in
+  Custom Site, its process decided by the equipment placed, and power shared by load.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),
