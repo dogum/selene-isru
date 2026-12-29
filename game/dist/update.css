@@ -5,7 +5,7 @@
 #guideview #stock{color:var(--ice);margin-bottom:6px;position:relative;background:#08151fe0;border-color:#8ae0f954}
 #stock span{position:absolute;right:calc(100% + 8px);padding:6px 9px;color:#edf7ff;letter-spacing:.02em;font-size:13px;font-weight:500;background:#030913d9;border-radius:6px;border:1px solid #bddbec40}
 #views #viewData{justify-content:flex-end;gap:7px;margin-bottom:9px}
-#viewData #droneAlt{padding:5px 9px;border:1px solid #81c8da42;background:#040d18bb;border-radius:5px;font:600 12px/1.2 monospace;color:#bbecf9;letter-spacing:.04em}
+#viewData #droneAlt{padding:5px 9px;border:1px solid #81c8da42;background:#040d18bb;border-radius:5px;font:600 12px/1.2 var(--label-face);color:#bbecf9;letter-spacing:.04em}
 body #views #viewData button{min-height:26px;width:28px;padding:0;font-size:15px;flex:none}
 #actions [data-do=free]{background:#0b1b23d9;border-color:#92dbe375;color:#bef5ff}
 #modal.desk{width:min(94vw,605px)}
@@ -77,6 +77,6 @@ body.placing #stock{display:none}
  #modal .motor p{font-size:13px;margin:4px 0 8px}
  #modal .motor button{min-height:36px;font-size:14px}
 }
-#navhud #roverID{font:600 11px/1.25 monospace;letter-spacing:.13em;text-transform:uppercase;color:#bde7f7;text-shadow:0 1px 4px black}
+#navhud #roverID{font:600 11px/1.25 var(--label-face);letter-spacing:.13em;text-transform:uppercase;color:#bde7f7;text-shadow:0 1px 4px black}
 #navhud #kph{white-space:nowrap;font-size:14px}
 @media(max-width:940px),(max-height:660px){#navhud #kph{font-size:12px}#navhud #roverID{display:none}}

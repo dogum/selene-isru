@@ -11,9 +11,9 @@
 .ex-cols section{padding:12px 0;border-top:1px solid #b6d1ee29}
 .ex-cols section:first-child{border:0}
 .exchange section h3{font-size:1.08rem;margin:0}
-.exchange h3 small{float:right;font:600 .93rem monospace;color:var(--mint)}
+.exchange h3 small{float:right;font:600 .93rem var(--label-face);color:var(--mint)}
 #modal .ex-cols p{color:#c5d2df;font-size:.94rem;line-height:1.45;margin:6px 0 10px}
-.ex-cap,.ex-label{display:flex;justify-content:space-between;color:var(--ice);font:600 .84rem/1.4 monospace;letter-spacing:.025em}
+.ex-cap,.ex-label{display:flex;justify-content:space-between;color:var(--ice);font:600 .84rem/1.4 var(--label-face);letter-spacing:.025em}
 .ex-label{text-transform:uppercase;color:#ffbd57;margin-bottom:14px}
 .ex-cap{margin-top:12px}
 .ex-bar{height:5px;border-radius:4px;background:#45556977;overflow:hidden;margin:6px 0 12px}

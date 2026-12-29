@@ -2,7 +2,7 @@
  width:min(1160px,95vw);max-width:none;height:min(806px,93dvh);max-height:none;
  padding:0;overflow:hidden;background:#080e16;border-color:#a1c6e742;
  box-shadow:0 32px 100px #000b;--inv-line:1px solid #b6d7f426;
- --inv-mono:600 12px/1.32 'Courier New',monospace
+ --inv-mono:600 12px/1.32 var(--label-face)
 }
 #modal.inventory::backdrop{background:#020509ae;backdrop-filter:blur(6px)}
 .inventory #panel{height:100%}

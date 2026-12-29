@@ -1,3 +1,4 @@
+import {edgeKeys} from './edge-keys.js'
 import {campaign} from './campaign.js'
 import {interaction} from './interact.js'
 import {overviewLabels} from './overview-labels.js'
@@ -23,7 +24,7 @@ function setPause(newval){
  $('pause').classList.toggle('active',paused)
  if(paused)notify('Paused',1e6);else $('toast').hidden=true
 }
-let colony,cameras,use
+let colony,cameras,use,edges
 let monitor=false,monitorTimes=[],updateAt=0
 let check=null,quality="auto",adjusted=false
 function beginBench(){
@@ -271,6 +272,7 @@ function bind(){
   }
   let k=e.key.toLowerCase()
   if(!check&&k==='i'){monitor=!monitor;monitorTimes=[];updateAt=0;$('benchmark').hidden=!monitor;return}
+  if(!check&&edges.key(e))return
   if(!check&&use.key(k))return
   if(!check&&colony.keydown(k))return
   if(k==='v'&&!check){
@@ -293,6 +295,7 @@ async function start(){
   notify,help:()=>dialog('guide'),restart:()=>replay(false)
  })
  use=interaction({world,cam,colony,audio,modal,notify,command,pace:n=>{speed=n;txt('speed',n+'×')},state:()=>sim})
+ edges=edgeKeys({cam,colony,modal})
  bind();colony.launch()
  let last=performance.now(),lastUi=-1,age=0,slow=0,lastRender=-1,lastPose=""
  function frame(now){
@@ -368,6 +371,7 @@ async function start(){
   }
   const field=use.update(now)
   labels(sim,cam,field)
+  edges.update()
   if(age>4&&quality==="auto"&&adjusted!==true&&sim.started&&!check&&!paused){
    slow=elapsed>.06?slow+1:Math.max(0,slow-1)
    if(slow>7){

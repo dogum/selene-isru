@@ -16,7 +16,17 @@ export function clearSight(camera,point,height){
  }
  return true
 }
-export function surfacePick(camera,items,height,px,py,width,screenHeight,boots=false,touch=false){
+// A free-pointer click through an open part of a large machine (panels,
+// ladders, bucket wheels) should still reach the sky or terrain. Only
+// refine actual clicks, leaving forgiving reticle and touch targets intact.
+function visibleHit(cast,root){
+ return cast.intersectObject(root,true).find(({object})=>{
+  if(!object.isMesh||!object.material.visible)return false
+  for(let p=object;p;p=p.parent)if(!p.visible)return false
+  return true
+ })
+}
+export function surfacePick(camera,items,height,px,py,width,screenHeight,boots=false,touch=false,roots=null){
  const cast=new Raycaster()
  cast.setFromCamera(new Vector2(2*px/width-1,1-2*py/screenHeight),camera)
  const {ray}=cast,box=new Box3(),point=new Vector3(),a=new Vector3(),b=new Vector3(),near=new Vector3()
@@ -29,8 +39,10 @@ export function surfacePick(camera,items,height,px,py,width,screenHeight,boots=f
   box.min.set(p.x-p.w/2-slack,base-.06,p.z-p.d/2-slack)
   box.max.set(p.x+p.w/2+slack,base+p.h+slack,p.z+p.d/2+slack)
   if(ray.intersectBox(box,point)){
-   const score=ray.origin.distanceTo(point)
-   if(score<best&&(!boots||clearSight(camera,point,height))){best=score;found=p}
+   const root=roots?.[p.id]
+   const hit=root?visibleHit(cast,root)?.point:point
+   const score=hit?ray.origin.distanceTo(hit):Infinity
+   if(score<best&&(!boots||clearSight(camera,hit,height))){best=score;found=p}
   }
   if(!p.path)continue
   for(let i=1;i<p.path.length;i++){

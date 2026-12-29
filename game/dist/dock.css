@@ -44,7 +44,7 @@ body:has(#modal[open]:not(:modal):is(.desk,.field-guide)) :is(#guideview,#views,
  border-bottom:1px solid #b0d7ec25
 }
 .dk-top b{font-weight:600;font-size:18px;letter-spacing:-.02em}
-.dk-time{display:inline-flex;align-items:center;gap:6px;color:var(--mint);font:600 11px/1.2 monospace;letter-spacing:.07em;text-transform:uppercase}
+.dk-time{display:inline-flex;align-items:center;gap:6px;color:var(--mint);font:600 11px/1.2 var(--label-face);letter-spacing:.07em;text-transform:uppercase}
 .dk-time:before{content:"";background:currentColor;width:6px;height:6px;border-radius:50%}
 .dk-time[data-paused]{color:#ffc064}
 #modal.desk .dk-top button.closebtn{

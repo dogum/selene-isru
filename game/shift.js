@@ -40,7 +40,7 @@ import {cutRig} from './cut-rig.js'
 import {ridge,terminal,near,startField,drain,swap,aimAt,strength,modes,capture,fileReport,yieldRate} from './ridge.js'
 import {frontier} from './frontier.js'
 import {running,online,channels,connected,socket,path,measure,setLine,undoLine,reseat,gaps} from './circuits.js'
-import {trips,progress,destination,takeTrip,deliver,heading} from './sorties.js'
+import {trips,progress,takeTrip,activeSortie,sortieGoal,stepSortie,heading} from './sorties.js'
 import * as T from 'three'
 import {makeInfrastructure} from './infrastructure'
 import {makeArrival} from './arrival'
@@ -283,9 +283,9 @@ export function shift(world,cam,audio,api){
  function jobs(){
   const e=progress(o)
   show('Surface crew &nbsp; / &nbsp; optional work','Airlock sorties',
-   '<p>Accept a job and step outside Hab 01. Walk to the marker and press E to pick up the part. Carry it to its destination while your plant runs.</p>'+
+   '<p>Follow the gold marker on foot or use the route button. Pick up the part, then carry it to the next marker and deliver it.</p>'+
    trips.map((j,i)=>tile(j.name,j.note+' '+j.reward+'.',e.done.includes(i)?'<span class="good">Done</span>':claimed(o,i)?'<span class="good">ORBIT</span>':btn('sortie.'+i,'Accept',e.id<0,e.id>=0),'helmet')).join('')+
-   row(btn('desk','Delegate'),e.id>=0?btn('abort','Return part'):'',btn('close','Back to site')))
+   row(btn('desk','Delegate'),e.id>=0?btn('abort','Cancel job'):'',btn('close','Back to site')))
  }
  function waypoint(){
   const e=o?.eva,tag=$('waymark')
@@ -300,7 +300,6 @@ export function shift(world,cam,audio,api){
    }
    return
   }
-  const [x,z,name]=destination(o);mark(x,z,name)
  }
  function mark(x,z,name){
   const tag=$('waymark'),p=new T.Vector3(x,world.height(x,z)+1.25,z).project(world.camera)
@@ -367,7 +366,7 @@ export function shift(world,cam,audio,api){
    c.fillStyle=sh>.1?'#40597b66':'#d69e4526';c.fillRect(x,0,1,126)
    let y=17+85*sh;c.fillStyle=sh>.1?'#88cfee':'#ffbd59';c.fillRect(x,y,1,4)
   }
-  c.fillStyle='white';c.fillRect(68,6,3,114);c.font='18px monospace';c.fillText('NOW',78,74);c.fillText('+6 MIN',857,74)
+  c.fillStyle='white';c.fillRect(68,6,3,114);c.font='18px SeleneLabel, Space, sans-serif';c.fillText('NOW',78,74);c.fillText('+6 MIN',857,74)
  }
  const commands={smelt:'Separate alloy',dig:'Scoop 80 kg',haul:'Haul to mill',tip:'Tip load',mill:'Form footings',blanket:'Pack skirt',back:'Return empty'}
  function quarry(){
@@ -1076,18 +1075,20 @@ export function shift(world,cam,audio,api){
    case 'jobs':jobs();break
    case 'sortie':
     if(o.depot?.road){api.notify('Finish the surface haul first');economy();break}
-    if(!claimed(o,i)&&takeTrip(o,i)){
-     close();api.speed(1);api.play();cam.suitAt(10.1,7.7,-.17)
+    if(allowed(s,'jobs')&&!claimed(o,i)&&takeTrip(o,i)){
+     close();api.speed(1);api.play();key=''
+     if(cam.mode==='orbit'||cam.mode==='fly')cam.suit()
      record(o,trips[i].name,trips[i].note);write()
     }
     break
-   case 'resumeEVA':cam.suitAt(10.1,7.7,0);api.speed(1);break
    case 'abort':
-    o.eva.id=-1;o.eva.carry=false;close();write();api.notify('Kit returned to its rack');break
+   case 'walkEVA':
    case 'reach':{
-    let job=trips[progress(o).id]
-    if(!job||cam.mode!=='suit')break
-    const result=deliver(s,...cam.getPosition())
+    const job=trips[o.eva?.id],result=stepSortie(s,cam,str)
+    if(!result)break
+    if(result==='aborted'){close();api.notify('Surface job cancelled')}
+    if(result==='blocked'){api.notify('No clear path · Move closer on foot');break}
+    if(result==='walking')api.notify('Walking to '+sortieGoal(s,cam).name+' · WASD to steer')
     if(result==='picked'){api.notify('Secured • '+job.item);audio.event('build')}
     if(result==='done'){
      audio.event('win');api.notify(job.reward,5);record(o,job.name,job.reward)
@@ -1178,6 +1179,12 @@ export function shift(world,cam,audio,api){
   const task=(title,text,id,label,alt='',altName='')=>({title,text,id,label,alt,altName})
   if(plan?.k)return task(lineName(plan.k)+'   /   '+fixed(plan.length)+' of '+plan.budget+' m',plan.error||'Tap ground to add up to five stakes. Drag to adjust the newest.','install',plan.k==='dc'?'Latch power':'Seal hose','unpin','Undo stake')
   if(plan)return task(plans[plan.kind].name+'   /   '+plans[plan.kind].cost+' kits',plan.error||('Drag to position. '+(plan.kind==='solar'?Math.round(3.5+100*sunlight(plan.x))+'% output in shadow.':plan.kind==='well'?'Self-powered.':s.story&&plan.kind==='water'?'E to install. Latch the water hose on foot.':'E to install with automatic lines.')),'install','Install','rotate','Rotate')
+  const leg=sortieGoal(s,cam)
+  if(leg&&!motors.active){
+   const bearing=cam.mode==='suit'&&!leg.near?heading(world.camera,leg.x,leg.z)+' · ':''
+   const range=leg.near?'Within reach':Math.ceil(leg.distance)+' m'
+   return task(leg.name+'   /   '+bearing+range,leg.objective+'.',leg.cmd,leg.label,'abort','Cancel job')
+  }
   if(s.story&&!motors.active)return task('','','','')
   if(civil.following)return civil.current(task)
   if(watching())return cutPrompt(task)
@@ -1213,13 +1220,6 @@ export function shift(world,cam,audio,api){
   }
   const prompt=desk.prompt(s,task)
   if(prompt)return prompt
-  if(o.eva&&o.eva.id>=0){
-   const e=o.eva,job=trips[e.id]
-   if(cam.mode!=='suit')return task('EVA  /  '+job.name,'Resume at the airlock to finish this job.','resumeEVA','Resume on foot','abort','Cancel job')
-   const [x,z,name]=destination(o),[u,v]=cam.getPosition(),d=Math.hypot(x-u,z-v)
-   const text=d<=3.6?name+'   /   Within reach':heading(world.camera,x,z)+'   ·   '+Math.ceil(d)+' m to '+name
-   return task('EVA   /   '+job.name,text+'   ·   '+(e.carry?'Deliver the ':'Collect the ')+job.item+'.',d<=3.6?'reach':'jobs',d<=3.6?(e.carry?'Connect':'Pick up'):'Job details','abort','Cancel')
-  }
   const f=fault()
   if(f){
    const {b,i,k}=f,port=socket(b,k),[x,z]=cam.getPosition(),d=Math.hypot(port.x-x,port.z-z)
@@ -1312,7 +1312,8 @@ export function shift(world,cam,audio,api){
   $('charge').style.color=s.battery<s.cap*.22?'var(--amber)':'white'
   $('air').style.color=s.oxygen<.4?'var(--amber)':'white'
   $('water').style.color=o.water<.7?'var(--amber)':'white'
-  const outside=o.eva?.id>=0&&!plan
+  const outside=activeSortie(s)&&!plan&&!motors.active
+  if(outside)$('level').parentElement.hidden=false
   txt('episode',outside?'EVA   /   '+(o.eva.done.length+1)+' of 3':plan?'Construction   /   '+o.parts+' kits':['02  /  First occupation','03  /  First shift','04  /  The ice fields','05  /  Automation','06  /  Survey','07  /  Self-sufficient','08  /  Permanent base'][stage])
   txt('goal',outside?trips[o.eva.id].name:plan?.k?lineName(plan.k):plan?plans[plan.kind].name:['Prepare for landing','Establish a link','Beyond the ridge','Teach the crawler','Map the deposits','Keep the lights on','Habitat secure'][stage])
   const jobs=[o.trips>=2,o.crates>=3,o.cycles>=3,o.fullNights>=1,o.stability>=90&&o.water>=2&&s.oxygen>=.72]
@@ -1400,7 +1401,7 @@ export function shift(world,cam,audio,api){
   txt('forecast',(w.phase?'Sunrise in ':'Shadow in ')+time(w.left)+'  ·  '+(w.phase?(o.cell?.kw?'Stack '+fixed(o.cell.kw)+' kW':'On storage'):windowAt(o.t+w.left+.001).duration+'s crossing'))
   txt('prompt',active.title);txt('desc',active.text)
   let id=[plan?.kind,!!plan?.error,active.id,active.label,active.alt].join('/')
-  if((!s.story||plan||motors.active)&&key!==id){
+  if((!s.story||outside||plan||motors.active)&&key!==id){
    key=id;$('actions').innerHTML=btn(active.id,active.label,true,!!plan?.error)+(active.alt?btn(active.alt,active.altName):'')+(plan?.k?btn('direct','Straight')+btn('cancel','Cancel'):plan?((!s.story||s.story.chapter>=4)&&plan.kind!=='well'?btn('manualwire','Wire by hand',false,!!plan.error):'')+btn('suggest','Suggest')+btn('cancel','Cancel'):'')
   }
   $('navhud').hidden=!drive

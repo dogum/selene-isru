@@ -77,7 +77,7 @@ function chart(el,o,id,h,mini=false){
   dot(p,mini?7:10,'#7dd8e8');dot(p,mini?3:5,'#162333')
   if(!mini&&(near||['home','north'].includes(k))){
    const title={home:'HAB 01',north:'NORTH DEPOT',pit:'BORROW',bin:'HOPPER'}[k]
-   g.font='bold 21px monospace'
+   g.font='bold 21px SeleneLabel, Space, sans-serif'
    const tx=x(p.x)+(k==='north'||k==='pit'?-g.measureText(title).width-18:16),ty=z(p.z)+(k==='north'?25:k==='pit'?-22:0)
    g.fillStyle='#06101bda';g.fillRect(tx-5,ty-22,g.measureText(title).width+10,30)
    g.fillStyle='#b7edff';g.fillText(title,tx,ty)
@@ -89,7 +89,7 @@ function chart(el,o,id,h,mini=false){
   dot(d.bay,mini?7:10,color);dot(d.bay,mini?3:5,'#162333')
   if(!mini&&!near){
    const title=d.name.toUpperCase()
-   g.font='bold 20px monospace'
+   g.font='bold 20px SeleneLabel, Space, sans-serif'
    const size=g.measureText(title).width,tx=x(d.bay.x)-(d.bay.x>cx?size+16:-16),ty=z(d.bay.z)+6
    g.fillStyle='#06101bda';g.fillRect(tx-5,ty-22,size+10,30)
    g.fillStyle=color;g.fillText(title,tx,ty)
@@ -100,7 +100,7 @@ function chart(el,o,id,h,mini=false){
   g.save();g.translate(x(focus.x),z(focus.z));g.rotate(-focus.yaw)
   g.beginPath();g.moveTo(16,0);g.lineTo(-10,10);g.lineTo(-6,0);g.lineTo(-10,-10);g.closePath();g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=3;g.stroke();g.fill();g.restore()
  }
- g.fillStyle='#b9d5dc';g.font='bold 20px monospace';g.fillText('↑ N',mini?w*.44:18,mini?33:34)
+ g.fillStyle='#b9d5dc';g.font='bold 20px SeleneLabel, Space, sans-serif';g.fillText('↑ N',mini?w*.44:18,mini?33:34)
  if(mini&&focus){
   const end=types[id]?destination(focus):focus.target
   if(end&&dist(focus,end)>44){const t=44/dist(focus,end);dot({x:focus.x+(end.x-focus.x)*t,z:focus.z+(end.z-focus.z)*t},9,'#ffb139')}

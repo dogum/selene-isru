@@ -10,7 +10,7 @@
 .nw-grid section:first-child{padding-right:24px}
 .nw-grid section+section{border-left:var(--border);padding-left:24px}
 .nw-grid h3{margin:0;font-size:21px;letter-spacing:-.04em}
-.nw-line strong{font:600 15px monospace;color:var(--ice)}
+.nw-line strong{font:600 15px var(--label-face);color:var(--ice)}
 .nw-meter{position:relative;background:#263443;border-radius:3px;margin:10px 0 6px;overflow:hidden;height:9px}
 .nw-meter div{height:100%;background:linear-gradient(90deg,#3998c4,#9ceaf8)}
 .nw-meter:after{content:'';position:absolute;left:50%;inset-block:0;width:2px;background:#060d14}
@@ -21,7 +21,7 @@
 .nw-grid button,.nw-links button{padding:0 11px;min-height:37px}
 .nw-grid button[aria-pressed=true]{background:#194059;border-color:#8ae3ff;color:#cceffc}
 .nw-choices{gap:6px}
-.nw-grid h4,.nw-grid label,.nw-note{margin:14px 0 8px;color:var(--ice);font:600 13px monospace;letter-spacing:.1em;text-transform:uppercase}
+.nw-grid h4,.nw-grid label,.nw-note{margin:14px 0 8px;color:var(--ice);font:600 13px var(--label-face);letter-spacing:.1em;text-transform:uppercase}
 .nw-grid ul{list-style:none;margin:0;padding:0}
 .nw-grid li{align-items:flex-start;padding:9px 0}
 .nw-grid li>span{color:#91a4b3}

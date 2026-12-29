@@ -42,13 +42,13 @@
 .fg-shell p:last-child{margin-bottom:0}
 .fg-shell kbd{
  display:inline-block;padding:2px 5px;color:#c8e8fa;line-height:1.15;vertical-align:1px;
- font:600 13px/1.12 'Courier New',monospace;background:#93ccff0e;border:1px solid #aad1f43b;border-radius:5px
+ font:600 13px/1.12 var(--label-face);background:#93ccff0e;border:1px solid #aad1f43b;border-radius:5px
 }
 .fg-shell b{font-size:inherit}
 .fg-actions{gap:8px;flex-wrap:wrap;margin-top:16px}
 .fg-actions button{white-space:normal;min-height:41px;padding:8px 15px}
 .fg-shell .fg-note{margin-top:21px;border-top:var(--fg-rule);padding-top:17px;color:#adbfce;font-size:14px}
-.fg-kicker{font:600 12px/1.4 'Courier New',monospace;text-transform:uppercase;color:var(--amber);letter-spacing:.13em}
+.fg-kicker{font:600 12px/1.4 var(--label-face);text-transform:uppercase;color:var(--amber);letter-spacing:.13em}
 .fg-orbit{
  position:relative;isolation:isolate;overflow:hidden;margin-bottom:20px;padding:22px 24px;
  border-radius:12px;border:var(--fg-rule);background:linear-gradient(97deg,#112336,#07101e 63%,#030507)

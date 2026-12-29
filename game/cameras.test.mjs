@@ -41,10 +41,10 @@ for(const [w,h] of [[390,844],[1920,1080],[1280,800],[750,368]]){
  }
 }
 size(1600,900)
-const handlers={},pointer={},stage={setPointerCapture(){},requestPointerLock(){document.pointerLockElement=this}},
+const handlers={},pointer={},stage={setPointerCapture(){},requestPointerLock(){document.pointerLockElement=this;pointer.pointerlockchange()}},
  pad={firstElementChild:{style:{}}}
 globalThis.window={addEventListener:(name,cb)=>handlers[name]=cb}
-globalThis.document={createElement:()=>({getContext:()=>({fillText(){},fillRect(){}})}),body:{dataset:{}},addEventListener:(name,cb)=>pointer[name]=cb,exitPointerLock(){this.pointerLockElement=null}}
+globalThis.document={createElement:()=>({getContext:()=>({fillText(){},fillRect(){}})}),body:{dataset:{}},addEventListener:(name,cb)=>pointer[name]=cb,exitPointerLock(){this.pointerLockElement=null;pointer.pointerlockchange()}}
 globalThis.matchMedia=()=>({matches:false})
 const cam=controls(world,k=>({stage,pad})[k],{event(){}})
 const frame=(n=1,paused=false)=>{while(n--)cam.update(1/60,null,paused)}
@@ -54,14 +54,41 @@ const wheel=(n,x=800,y=450)=>stage.onwheel({...at(x,y),deltaY:n,deltaMode:0,prev
 const click=(x,y)=>{stage.onpointerdown(at(x,y));stage.onpointerup(at(x,y))}
 cam.suitAt(40,40);frame(65)
 const heading=cam.heading
-stage.onpointermove(at(100,200));stage.onpointermove(at(185,218));frame()
+const pose=camera.quaternion.clone()
+stage.onpointermove(at(100,200));stage.onpointermove(at(1550,20));frame()
+assert.equal(cam.heading,heading)
+assert(pose.angleTo(camera.quaternion)<1e-6)
+stage.onpointerdown(at(101,205));stage.onpointermove(at(102,208))
+stage.onpointercancel(at(102,208));frame()
+assert.equal(cam.heading,heading)
+stage.onpointerdown(at(100,200));stage.onpointermove(at(185,218));stage.onpointerup(at(185,218));frame()
 assert.notEqual(cam.heading,heading)
+assert(!cam.mouseLocked)
 const newHeading=cam.heading
-stage.onpointermove({...at(505,100),altKey:true});frame()
-assert.equal(cam.heading,newHeading)
+world.pointUse=()=>true
+click(500,200);assert(!cam.mouseLocked)
+delete world.pointUse
 click(500,200);assert.ok(cam.mouseLocked)
 pointer.mousemove({movementX:-45,movementY:18});frame()
 assert.notEqual(cam.heading,newHeading)
+const lockedHeading=cam.heading
+world.cardOpen=true;cam.syncPointer()
+assert(!cam.mouseLocked)
+pointer.mousemove({movementX:180,movementY:100});stage.onpointermove(at(1200,42));frame()
+assert.equal(cam.heading,lockedHeading)
+world.cardOpen=false;cam.syncPointer();cam.locked=true
+await Promise.resolve()
+assert(!cam.mouseLocked)
+cam.survey();cam.locked=false;cam.endSurvey('suit')
+await Promise.resolve()
+assert(cam.mouseLocked)
+key('Tab');assert(!cam.mouseLocked)
+cam.locked=true;cam.locked=false;await Promise.resolve()
+assert(!cam.mouseLocked)
+key('Tab');assert(cam.mouseLocked)
+handlers.blur();assert(!cam.mouseLocked)
+key('Tab');assert(cam.mouseLocked)
+frame(65)
 const range=cam.snapshot().range
 wheel(100);frame()
 const actual=camera.position.distanceTo(world.operator)

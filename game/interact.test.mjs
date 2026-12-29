@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {PerspectiveCamera,Vector3} from 'three'
+import {PerspectiveCamera,Vector3,Mesh,BoxGeometry} from 'three'
 import {openColony} from './sandbox.js'
 import {motorState} from './motor-line.js'
 import {stations,stationAction} from './stations.js'
@@ -32,6 +32,13 @@ assert(list.some(a=>a.id==='WT-01'&&a.interactive))
 camera.position.set(-12.7,1.7,11);camera.up.set(0,1,0);camera.lookAt(-12.7,2,0);camera.updateMatrixWorld()
 const aim=h=>surfacePick(camera,all,h,800,500,1600,1000,true)
 assert.equal(aim(flat).id,'miner')
+const rig=new Mesh(new BoxGeometry(1,1,1))
+const hit=()=>surfacePick(camera,all.filter(p=>p.id==='miner'),flat,800,500,1600,1000,true,false,{miner:rig})
+rig.position.set(-12.7,2,0);rig.updateMatrixWorld()
+assert.equal(hit().id,'miner')
+rig.position.x+=2;rig.updateMatrixWorld()
+assert(!hit(),'click through the air inside a machine bounding box')
+assert.equal(aim(flat).id,'miner','reticle retains the forgiving target')
 assert(!aim((x,z)=>z>5&&z<7?7:0))
 assert.equal(fieldLabels(s,{...cam,mode:'suit'},{items:all,target:'miner'},16,camera,flat).find(a=>a.id==='miner').aimed,true)
 const alarm=alerts()

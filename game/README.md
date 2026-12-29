@@ -1,10 +1,20 @@
 # Selene • From Ice to Orbit
 
-A single-player lunar colony game. Release 2.3.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 2.3.1 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
-From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css, dist/interact.css and dist/story.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css, dist/interact.css, dist/story.css, dist/mouse.css and dist/edge-keys.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Boots controls · 2.3.1
+
+Start in **Pointing**. Move the pointer freely, click a label or machine for its card, or drag the scene to turn. Click open ground or press **Tab** for **Looking**. The centre dot appears when the browser captures the mouse. Press **Tab** again to point. A card, dock or placement temporarily frees the pointer. Close it to return. **Esc** can also release capture. If the browser declines, drag to turn or press Tab again after a moment.
+
+On foot, **Enter** takes the highlighted step and **E** uses the thing in sight or the card’s first order. The other buttons show their keys. Try **G** for Colony, **7** for speed, **8** for sound and **/** for help. Placement uses a steady overhead view. Drag the frame, rotate with **R**, then use **Enter** to install or **Esc** to cancel.
+
+In **Open colony**, choose **Missions → Sorties → Lander salvage**. Follow the gold arrow or use Walk to. Pick up the spare cell at Argo and deliver it at the plant socket to add 3 kWh. All three jobs check your position at each handoff. You can still walk the entire route yourself.
+
+Mouse capture lives in mouse.js. The HUD shortcuts in edge-keys.js invoke the live buttons. The label font ships locally with tabular figures and subscript digits. See dist/font.txt and make-labels.py for the licence and optional regeneration steps.
 
 ## From Ice to Orbit · 2.3
 
@@ -20,7 +30,7 @@ From the game directory, serve dist/ over HTTP with a WebGL 2 browser and Decomp
 
 ## Surface Operations · 2.2
 
-**In Boots**, press **E** to start the harvester. Aim at a machine and press **E** to inspect it. The card releases the mouse. Press **E** for the highlighted order, select another action, or expand **Details**. **Esc** closes the card. Hold Alt for the pointer. **V** lifts you to **Overview**, where you can click equipment, a line or its name. Clear ground still sends your astronaut there. On touch, tap the equipment.
+**In Boots**, press **E** to start the harvester. Aim at a machine and press **E** to inspect it. The card releases the mouse. Press **E** for the highlighted order, select another action, or expand **Details**. **Esc** closes the card. Press Tab for the pointer. **V** lifts you to **Overview**, where you can click equipment, a line or its name. Clear ground still sends your astronaut there. On touch, tap the equipment.
 
 **Try it in Open colony.** Press **0** to frame the base. Zoom out and find WT-01 southeast of the habitat. Dispatch it, then open **Colony** and watch the road while Grid updates. **P** pauses the shift even while planning. Watch the status words under equipment names. Select an alert to move the camera to the cause.
 
@@ -41,7 +51,7 @@ The shift runs through all four docks, placement and the gallery. Orders are che
 
 Try **Open colony**. Walk a few steps, press **R** to drive and **V** to rise above the parked rover. Point at a distant array and scroll in. Click clear ground beside it. The amber **You** marker starts moving. Press **V** again to come down mid-stride. Your first movement input takes over.
 
-- **Boots.** Move the mouse to look. Click the terrain for unrestricted turning if your browser allows it. Esc releases the cursor. Hold Alt to reach the controls without turning. Scroll from inside the helmet through the shoulder view to 13 m back. The camera pulls in at a wall and eases back out in the clear. **C** recalls your outside view or returns to helmet.
+- **Boots.** Press Tab to switch between mouse look and a free pointer. Drag to turn while pointing. Scroll from inside the helmet through the shoulder view to 13 m back. The camera pulls in at a wall and eases back out in the clear. **C** recalls your outside view or returns to helmet.
 - **Overview.** North stays up. Drag or use WASD to pan, hold Shift for speed. Scroll toward the pointer. **0** frames the base. The helmet button finds you. Coral labels flag trouble. Click open ground to walk around equipment. If the route fails, try a wider approach.
 - **Touch.** Drag to look in Boots or pan in Overview. Pinch to zoom. Tap open ground from above to walk there. The Overview and Boots buttons make the same trip as **V**.
 - **Photo.** The camera icon opens free flight and Flyby. Drag to orbit, right-drag to pan and fly with WASD. Return restores your working view.
@@ -232,7 +242,7 @@ The arm uses inverse kinematics, the wheels sample ground height and the dischar
 
 ## Controls
 
-Move the mouse to look in Boots. Press V for Overview or to get back on foot. Wheel or pinch zooms within the current view. WASD, arrows or touch drive and walk. Space jumps on foot and brakes in either rover. Shift runs. C cycles chase, hood and cabin. F switches work lamps. R enters or exits the active rover when the crew is on the ground. E activates the current action. B builds, N inspects lines, G controls power, M opens the field map, L opens the log. H hides the HUD, P pauses, 0 returns to the base, 1–4 inspect. Help includes graphics presets, a live frame-time display and a separate 36-second flyby test with production continuing unless paused. The sound button enables synthesized suit, machine, rover and landing effects.
+In Boots, click open ground to look and press Tab to switch between Looking and Pointing. Press V for Overview or to get back on foot. Wheel or pinch zooms within the current view. WASD, arrows or touch drive and walk. Space jumps on foot and brakes in either rover. Shift runs. C cycles chase, hood and cabin. F switches work lamps. R enters or exits the active rover when the crew is on the ground. E activates the current action. B builds, N inspects lines, G controls power, M opens the field map, L opens the log. H hides the HUD, P pauses, 0 returns to the base, 1–4 inspect. Help includes graphics presets, a live frame-time display and a separate 36-second flyby test with production continuing unless paused. The sound button enables synthesized suit, machine, rover and landing effects.
 
 ## State and model limits
 

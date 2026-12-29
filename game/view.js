@@ -1,3 +1,4 @@
+import {bootsMouse} from './mouse.js'
 import {clvDrive} from './clv.js'
 import {boots} from './boots.js'
 import {shoulder} from './shoulder.js'
@@ -42,8 +43,14 @@ export function controls(w,$,audio,notify=()=>{}){
  let heading=0,touchRun=false,placed=false,photoReturn=''
  let previous='',duration=.72,spanAtLift=56,groundReturn=null
  const over=()=>mode==='overview'
- const captured=()=>document.pointerLockElement===canvas
- function releaseMouse(){if(captured())document.exitPointerLock?.()}
+ let throughDock=false
+ const free=()=>mode==='suit'&&!locked&&!w.cardOpen&&!throughDock
+ const mouse=bootsMouse(canvas,free,mouseTurn,notify)
+ const {captured}=mouse
+ function mouseTurn(dx,dy){
+  if(dx||dy)walkingTo=null
+  turn(dx,dy)
+ }
  function turn(dx,dy){
   az-=dx*.00335;look=clamp(look-dy*.003,-1.26,1.35)
  }
@@ -66,7 +73,7 @@ export function controls(w,$,audio,notify=()=>{}){
   if(!(over()&&md==='suit')&&!(onFoot&&md==='overview'&&feet.destination))feet.cancel()
   touchRun=false
   tracker=null;mode=md;marker=-1;moving=false;clear()
-  document.body.dataset.cam=md
+  document.body.dataset.cam=md;mouse.sync()
  }
  function drive(){
   prepare('drive');cruiser.begin()
@@ -279,34 +286,18 @@ export function controls(w,$,audio,notify=()=>{}){
   at.y=w.height(at.x,at.z)+1.9;marker=-1
  }
  canvas.oncontextmenu=e=>e.preventDefault()
- let pressedUnit=''
+ let pressedUnit='',downX=0,downY=0
  canvas.onpointerdown=e=>{
   if(locked||captured()||touch.size>=2)return
+  downX=e.clientX;downY=e.clientY
   pressedUnit=e.target?.closest?.('[data-unit]')?.dataset.unit||''
   canvas.setPointerCapture(e.pointerId);touch.set(e.pointerId,[e.clientX,e.clientY]);drag=0;pointer=e.button
   if(touch.size===2){drag=100;let [a,b]=touch.values();pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}
  }
- // Mouse look works without a held button. Click terrain for unlimited
- // relative input. Alt, Esc, mode changes and blur release the mouse.
- document.addEventListener?.('mousemove',e=>{
-  if(captured()&&mode==='suit'&&!locked&&!e.altKey)turn(e.movementX,e.movementY)
- })
- document.addEventListener?.('pointerlockchange',()=>{
-  cursor=null
-  if(locked||w.cardOpen||mode!=='suit')releaseMouse()
- })
- let cursor=null
- canvas.onpointerleave=()=>{cursor=null}
  canvas.onpointermove=e=>{
-  if(locked||captured())return
-  if(!touch.has(e.pointerId)){
-   if(mode==='suit'&&e.pointerType==='mouse'&&!w.cardOpen){
-    if(cursor&&!e.altKey&&!keys.has('alt'))turn(e.clientX-cursor[0],e.clientY-cursor[1])
-    cursor=[e.clientX,e.clientY]
-   }
-   return
-  }
+  if(locked||captured()||!touch.has(e.pointerId))return
   let [x,y]=touch.get(e.pointerId),dx=e.clientX-x,dy=e.clientY-y
+  const started=drag>=5
   touch.set(e.pointerId,[e.clientX,e.clientY]);drag+=Math.abs(dx)+Math.abs(dy)
   if(touch.size>1){
    const [a,b]=touch.values(),d=Math.hypot(a[0]-b[0],a[1]-b[1])
@@ -314,6 +305,13 @@ export function controls(w,$,audio,notify=()=>{}){
    if(over())map.pan(-dx*.5,-dy*.5)
    if(d>8&&pinch>8)zoom(Math.log(pinch/d),(a[0]+b[0])/2,(a[1]+b[1])/2)
    pinch=d;drag=100;return
+  }
+  if(mode==='suit'&&e.pointerType==='mouse'&&!started){
+   // Click jitter never turns the view. Include the first few pixels of
+   // a real drag, even when the browser delivers many tiny events.
+   dx=e.clientX-downX;dy=e.clientY-downY
+   drag=Math.hypot(dx,dy)
+   if(drag<5)return
   }
   if(over()){
    if(drag>=5)map.pan(-dx,-dy)
@@ -323,22 +321,26 @@ export function controls(w,$,audio,notify=()=>{}){
     const next=clamp(el+dy*.004,-.1,1.49)
     yawLag+=dx*.005;az-=dx*.005;pitchLag+=el-next;el=next
    }
-  }else if(mode==='drive'){cruiser.drag(dx,dy)}else if(mode==='suit'){turn(dx*1.22,dy*1.22)}
+  }else if(mode==='drive'){cruiser.drag(dx,dy)}else if(mode==='suit'){
+   const rotate=e.pointerType==='mouse'?mouseTurn:turn
+   rotate(dx*1.22,dy*1.22)
+  }
+ }
+ function endPress(){
+  if(throughDock){throughDock=false;mouse.sync()}
  }
  canvas.onpointerup=e=>{
-  cursor=null
+  endPress()
   if(touch.has(e.pointerId)&&touch.size===1&&pointer===0&&drag<5&&!locked){
    if(pressedUnit){
     touch.delete(e.pointerId)
     w.selectUnit?.(pressedUnit)
     return
    }
-   if((mode==='suit'||over())&&w.pointUse?.(e.clientX,e.clientY,e.pointerType,e.altKey)){
+   if((mode==='suit'||over())&&w.pointUse?.(e.clientX,e.clientY,e.pointerType)){
     touch.delete(e.pointerId);return
    }
-   if(mode==='suit'&&e.pointerType==='mouse'&&!e.altKey&&canvas.requestPointerLock){
-    try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
-   }
+   if(mode==='suit'&&e.pointerType==='mouse')mouse.look()
    if(over()&&transition<.2){
     const p=map.ground(e.clientX,e.clientY)
     if(Math.max(Math.abs(p.x),Math.abs(p.z))>215||!feet.send(p.x,p.z))notify('No clear route • Choose open ground')
@@ -359,14 +361,14 @@ export function controls(w,$,audio,notify=()=>{}){
   }
   touch.delete(e.pointerId)
  }
- canvas.onpointercancel=canvas.onlostpointercapture=e=>touch.delete(e.pointerId)
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{touch.delete(e.pointerId);endPress()}
  function clear(){
-  cursor=null;keys.clear();touch.clear();panDX=panDY=0;releasePad();releaseMouse()
+  throughDock=false;keys.clear();touch.clear();panDX=panDY=0;releasePad()
  }
- window.addEventListener('blur',clear)
+ window.addEventListener('blur',()=>{clear();mouse.point()})
  window.addEventListener('keydown',e=>{
-  if(e.key==='Alt')releaseMouse()
   if(e.target?.matches?.('input,textarea,select,[contenteditable]'))return
+  if(mouse.key(e)){if(!mouse.preferred)walkingTo=null;return}
   if(locked||mode==='fly'||e.altKey||e.ctrlKey||e.metaKey)return
   let k=e.key.toLowerCase()
   if((mode==='orbit'&&['pageup','pagedown'].includes(k))||[' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
@@ -408,8 +410,8 @@ export function controls(w,$,audio,notify=()=>{}){
    moving=Math.abs(rover.speed)>.05
   }else if(mode==='suit'){
    feet.step(paused?0:dt,paused?0:dx,paused?0:dz,keys.has('shift')||touchRun,az,look,lens.third)
-   if(dx||dz)walkingTo=null
-   if(walkingTo){
+   if(dx||dz||!feet.destination&&!free())walkingTo=null
+   if(walkingTo&&free()){
     const dir=Math.atan2(eye.x-walkingTo.x,eye.z-walkingTo.z)-az
     az+=Math.atan2(Math.sin(dir),Math.cos(dir))*Math.min(1,dt*6)
     look*=Math.max(0,1-dt*6)
@@ -468,11 +470,11 @@ export function controls(w,$,audio,notify=()=>{}){
   }
   c.fov=fov;c.updateProjectionMatrix();c.updateMatrixWorld()
  }
- return {spawn,walkNear,get hiking(){return !!feet.destination},endSurvey,photo,exitPhoto,releaseCursor(){cursor=null;releaseMouse()},restore,snapshot,get mouseLocked(){return captured()},
+ return {spawn,walkNear,cancelWalk(){feet.cancel();walkingTo=null},deferLook(){throughDock=true},get hiking(){return !!feet.destination},endSurvey,photo,exitPhoto,syncPointer:mouse.sync,get wantsLook(){return mouse.preferred},get freeLook(){return free()},restore,snapshot,get mouseLocked(){return mouse.looking()},
  get destination(){return feet.destination},get overviewSpan(){return map.span},setCenter:enterMap,
  get framing(){return over()?map.centerPoint:getPosition()},get transitioning(){return transition>0},invite,changePerspective,ascend,lift,get inAnnex(){return insideCabin()},get thirdPerson(){return lens.third&&!insideCabin()&&!feet.onDeck},
  get droneHeight(){return c.position.y-w.height(c.position.x,c.position.z)},
  get heading(){if(over())return 0;return ((Math.round(-az*180/PI)%360)+360)%360},
  remoteRover(dt){cruiser.run(dt,0,0,false,true)},get roverInput(){return roverInput},
- tracking:fn=>tracker===fn,viewName:()=>cruiser.view,changeView:()=>cruiser.change(),lights:()=>cruiser.lights(),drive,leave,dismountAt,suitAt,survey,track,getPosition,get rover(){return rover},get roverName(){return cruiser===light?"CLV-1":"Lunar Cruiser"},swapRover,restoreRover,resetRover(keep=false){placed=false;spanAtLift=56;groundReturn=null;photoReturn='';feet.cancel();hero?.clear();restoreRover(keep?{vehicle:rover.vehicle}:null)},pickupView,carryView(){suitAt(1.55,10.75,-.085,-.1)},high(){ascend()},home,focus,suit,zoom,jump,update,tour(){if(mode==='suit'||over())photoReturn=mode;prepare('fly');film=0;transition=0},get mode(){return mode},get marker(){return marker},get moving(){return moving},get distant(){return mode==='orbit'&&r>19},set locked(b){locked=b;if(b)clear()}}
+ tracking:fn=>tracker===fn,viewName:()=>cruiser.view,changeView:()=>cruiser.change(),lights:()=>cruiser.lights(),drive,leave,dismountAt,suitAt,survey,track,getPosition,get rover(){return rover},get roverName(){return cruiser===light?"CLV-1":"Lunar Cruiser"},swapRover,restoreRover,resetRover(keep=false){mouse.point();walkingTo=null;placed=false;spanAtLift=56;groundReturn=null;photoReturn='';feet.cancel();hero?.clear();restoreRover(keep?{vehicle:rover.vehicle}:null)},pickupView,carryView(){suitAt(1.55,10.75,-.085,-.1)},high(){ascend()},home,focus,suit,zoom,jump,update,tour(){if(mode==='suit'||over())photoReturn=mode;prepare('fly');film=0;transition=0},get mode(){return mode},get marker(){return marker},get moving(){return moving},get distant(){return mode==='orbit'&&r>19},set locked(b){locked=b;if(b)clear();mouse.sync()}}
 }

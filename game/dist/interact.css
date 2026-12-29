@@ -16,7 +16,7 @@ body:is(.clean,.landing,.welcoming,.placing) #surface-ui{display:none}
  background:#08111dee;border-radius:8px;text-shadow:0 1px 4px #03070c8a
 }
 #surface-ui kbd{
- font:650 12px/18px Space,Arial;display:inline-block;min-width:21px;height:20px;
+ font:650 12px/18px var(--label-face);display:inline-block;min-width:21px;height:20px;
  border-radius:4px;color:var(--amber);border:1px solid #ffc06288;background:#ffbe591a
 }
 #surface-ui #use-hint{

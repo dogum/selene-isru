@@ -20,12 +20,12 @@ body.operating #navhud #bearing{overflow:visible;white-space:nowrap}
 .mu-panes{display:grid;grid-template-columns:1fr 1.24fr 1.38fr;gap:clamp(12px,1.5vw,24px);border-block:1px solid #abcceb33;padding-block:16px}
 .mu-panes>*{min-width:0}
 .mu-roster{position:relative;max-height:clamp(309px,49vh,446px);overflow-y:auto;overflow-x:hidden;scrollbar-color:#344459 transparent;scrollbar-width:thin;padding-right:7px}
-.mu-roster>small,.mu-meta,.mu-cells>div,.mu-code,.mu-key{font:600 .83rem/1.35 monospace;letter-spacing:.015em;color:#a4b7ca}
+.mu-roster>small,.mu-meta,.mu-cells>div,.mu-code,.mu-key{font:600 .83rem/1.35 var(--label-face);letter-spacing:.015em;color:#a4b7ca}
 .mu-roster>small,.mu-code,.mu-key{text-transform:uppercase;letter-spacing:.07em}
 .mu-roster>small{display:block;padding:8px 0}
 .mu-roster>small:first-child{padding-top:0}
 #modal.motors button.mu-unit{display:grid;width:100%;grid-template-columns:55px minmax(0,1fr);align-items:center;text-align:left;gap:5px;border:1px solid transparent;border-bottom-color:#a7c8e51c;background:transparent;border-radius:6px;padding:11px 8px;margin:0 0 3px}
-#modal.motors .mu-unit span{font:600 .8rem/1.2 monospace;color:#b8c9d9}
+#modal.motors .mu-unit span{font:600 .8rem/1.2 var(--label-face);color:#b8c9d9}
 #modal.motors .mu-unit small{grid-column:2;font-size:.84rem;color:#afc6d4;line-height:1.28}
 #modal.motors .mu-unit:hover{background:#29384687}
 #modal.motors .mu-unit[aria-pressed=true]{background:#ffb34013;border-color:#ffb3408a}

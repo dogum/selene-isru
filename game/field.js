@@ -42,7 +42,7 @@ export function cartography(height){
   for(let block of o.buildings){
    g.fillStyle='#dfebf8';g.fillRect(px(block.x)-3,pz(block.z)-3,7,7)
   }
-  g.font='bold 20px monospace';g.textAlign='center';g.fillStyle='#dce3ea'
+  g.font='bold 20px SeleneLabel, Space, sans-serif';g.textAlign='center';g.fillStyle='#dce3ea'
   if(!full)g.fillText('N',a,30)
   for(let marker of [{x:0,z:0,name:'Hab 01',scanned:true},...o.sites,...ridge,north]){
    let x=px(marker.x),z=pz(marker.z),d=Math.hypot(x-a,z-b)

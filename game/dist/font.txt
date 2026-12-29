@@ -1,5 +1,9 @@
 Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
 
+type.woff2 is Space Grotesk. labels.woff2 is Selene Label, a modified
+weight 630 instance with tabular digits and lowered denominator glyphs
+for subscript digits. Both fonts are covered by the license below.
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 http://scripts.sil.org/OFL

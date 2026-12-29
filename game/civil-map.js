@@ -40,7 +40,7 @@ export function surveyChart(canvas,height,o,plan,mark){
   else {ctx.fillStyle=color;ctx.fill()}
  }
  function caption(x,z,t,color='#fff'){
-  ctx.font='bold 20px monospace'
+  ctx.font='bold 20px SeleneLabel, Space, sans-serif'
   const w=ctx.measureText(t).width+16,px=clamp(X(x)+12,4,W-w-4),py=clamp(Y(z)-7,27,H-12)
   ctx.fillStyle='#040d1be5';ctx.fillRect(px,py-21,w,29)
   ctx.fillStyle=color;ctx.fillText(t,px+8,py)
@@ -78,7 +78,7 @@ export function surveyChart(canvas,height,o,plan,mark){
  }
  if(!fixed){caption(0,0,'HAB 01');if(road)caption(135,-133,'NORTH DEPOT',mint)}
  if(c.pose){circle(c.pose,6,mint);if(!road&&!fixed&&Math.abs(Y(c.pose.z)-Y(plan.z))>30&&Math.abs(Y(c.pose.z)-H/2)<H/2)caption(c.pose.x,c.pose.z,'GR-01',mint)}
- ctx.fillStyle='#04101dd6';ctx.fillRect(12,12,128,41);ctx.fillStyle='#eef7ff';ctx.font='bold 21px monospace';ctx.fillText('↑ N',26,40)
+ ctx.fillStyle='#04101dd6';ctx.fillRect(12,12,128,41);ctx.fillStyle='#eef7ff';ctx.font='bold 21px SeleneLabel, Space, sans-serif';ctx.fillText('↑ N',26,40)
  ctx.fillText(span<180?'10 m':'25 m',78,40)
  ctx.fillRect(21,57,(span<180?10:25)*sc,3)
  canvas.onclick=fixed?null:e=>{

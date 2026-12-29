@@ -40,7 +40,8 @@ const camera=n=>`
   <p>In Boots, aim at equipment and press <kbd>E</kbd>. In Overview, select the machine or its label. Read the cause on the card and use its controls. Details shows live readings. Select an alert to find its source.</p>
   ${n>=7?'<p>Build covers construction and the quarry. Map covers districts, exploration and vehicles. Colony covers power, lines, dispatch, economy, night watch and supplies. Missions holds the log, sorties and saves.</p>':'<p>The gold marker follows the next job. Open the card on that object to use it. Select an alert to find a fault.</p>'}
   <h3>Boots</h3>
-  <p>Move the mouse to look. Click terrain for continuous mouse look, then press Esc to release the cursor. Hold Alt to reach a button without turning. On touch, drag to look. Scroll or pinch between helmet, shoulder and a wide view of your work. <kbd>C</kbd> toggles helmet.</p>
+  <p><kbd>Enter</kbd> takes the highlighted step. <kbd>E</kbd> uses the machine in sight or the first order on its card.</p>
+  <p>Click open ground or press <kbd>Tab</kbd> to look with the mouse. Press <kbd>Tab</kbd> again to point. Click a machine or drag to turn. Cards, panels and placement borrow the pointer. Close them to return. Esc releases mouse look. On touch, drag to look. Scroll or pinch between helmet, shoulder and a wide view of your work. <kbd>C</kbd> toggles helmet.</p>
   <p>Move with <kbd>WASD</kbd>, arrows or the stick. Hold <kbd>Shift</kbd> or push the stick to its edge to run. Jump with <kbd>Space</kbd>. Takeoff speed carries you through the arc.</p>
   <h3>Overview</h3>
   <p><kbd>V</kbd> lifts straight up. North stays at the top. Drag or use WASD to pan, Shift to pan faster. Scroll at a machine to zoom there. Click open ground to send your astronaut. Press V again to return and move to take over. The helmet marker in the side controls finds you. <kbd>0</kbd> frames the base.</p>

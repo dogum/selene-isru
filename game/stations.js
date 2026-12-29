@@ -15,7 +15,7 @@ import {next,stages,order,location,trained} from './quarry.js'
 import {configure} from './night.js'
 import {powerSites,authorityAction} from './authority.js'
 import {works,reason,lineAction} from './works.js'
-import {trips} from './sorties.js'
+import {trips,markSortie} from './sorties.js'
 import {goods,modes} from './supply.js'
 import {sendPod,transferHold} from './supply-transfer.js'
 
@@ -513,15 +513,7 @@ export function stations(s,cam,world){
    w?.active?field(i,'Bank heat','bank'):region.received>=40&&field(i,'Begin night run','begin'),
    field(i,'Supply crew','crew'),field(i,'Feed plant','plant'),field(i,'Keep reserve','reserve')],true)
  }
- // Let suited players make handoffs by looking at the actual target.
- const e=o.eva,trip=trips[e?.id]
- if(trip){
-  const [x,z]=e.carry?trip.to:trip.from
-  const target=e.carry?[['socket','plant'],['west'],['hab']]:[['argo','person0','person1'],['bench'],['miner']]
-  if(nearBoots(cam,{x,z},3.6))for(const p of list){
-   if(target[e.id].includes(p.id))p.actions.unshift(action((e.carry?'Deliver ':'Pick up ')+trip.item,'reach'))
-  }
- }
+ markSortie(s,cam,list)
  // A held control is a discrete order. Avoid duplicate actions when two
  // remedies point to the same backup pack or charge controller.
  return list.map(p=>{

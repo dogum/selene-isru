@@ -9,9 +9,11 @@
 <link rel="stylesheet" href="overview-labels.css"><link rel="stylesheet" href="cameras.css">
 <link rel="stylesheet" href="dock.css"><link rel="stylesheet" href="interact.css">
 <link rel="stylesheet" href="story.css">
+<link rel="preload" as="font" href="labels.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="mouse.css"><link rel="stylesheet" href="edge-keys.css">
 </head>
 <body data-cam="orbit">
-<canvas id="stage" aria-label="Interactive three dimensional lunar colony"></canvas>
+<canvas id="stage" tabindex="-1" aria-label="Interactive three dimensional lunar colony"></canvas>
 <div class="shade"></div>
 <header>
 <div class="brand"><svg width="39" height="39" viewBox="0 0 48 48" fill="none"><path d="M42 25A18 18 0 1 1 23 6C8 12 12 40 33 33Q39 31 42 25" fill="currentColor"/><path d="M8 41 40 7" stroke="currentColor" stroke-width="1.8"/><circle cx="35" cy="12" r="4" fill="#ffb344"/></svg>SELENE</div>
@@ -62,6 +64,7 @@
 <div id="bottom">
 <div id="task"><div id="prompt" class="eyebrow"></div><div id="desc"></div><div id="actions" class="row"></div><div id="muActions"><button id="muTransfer" class="primary" data-do="motors.swap">Take controls</button><button data-do="motors">Fleet</button><button data-do="motorOverview" aria-label="Overview" title="Overview (V)" data-i="map"></button><button id="muExit" data-do="motors.exit">Exit</button><button data-do="motors.home" title="Colony view (0)" aria-label="Colony view" data-i="home"></button></div></div>
 <div id="views">
+<div id="mouse-status" role="status"><strong></strong><kbd>Tab</kbd><span></span></div>
 <div id="ruler"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M7 0 L13 14 L7 10 L1 14Z" fill="#ffb341"/></svg>N <span></span><output></output></div>
 <div id="viewData" class="row"><button id="down" aria-label="Descend" title="Descend (Page Down)">−</button><span id="droneAlt"></span><button id="up" aria-label="Ascend" title="Ascend (Page Up)">+</button></div><div id="tip">Drag to orbit &nbsp; · &nbsp; Scroll to zoom</div>
 <div class="row"><button id="perspective" hidden title="Switch suit camera (C)" aria-label="Switch suit camera"><i data-i="helmet"></i><span>Helmet</span></button><button id="drive" hidden><i data-i="drive"></i><span>Drive</span><kbd>R</kbd></button><button id="walk"><i data-i="map"></i><span>Overview</span><kbd>V</kbd></button><button id="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg><span>Photo</span></button><button hidden id="fly"><i data-i="film"></i>Flyby</button><button id="clean" title="Hide controls (H)" data-i="frame" aria-label="Hide controls"></button></div>

@@ -6,7 +6,7 @@ body[data-cam=suit]:not(.clean,.landing,.placing,.welcoming) #sight{
  position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);border-radius:50%;
  pointer-events:none;background:#fffc;box-shadow:0 0 1px 1px #0009,0 1px 5px #0009
 }
-#ruler{display:none;color:#fbfdff;font:600 12px/1.1 monospace;align-items:center;
+#ruler{display:none;color:#fbfdff;font:600 12px/1.1 var(--label-face);align-items:center;
  justify-content:flex-end;gap:6px;margin-bottom:10px;text-shadow:0 1px 4px black}
 #ruler span{margin-left:8px;border:1px solid #fffe;border-top:0;height:6px;filter:drop-shadow(0 1px 2px #000)}
 @media(min-width:820px) and (min-height:590px){body[data-cam=overview] #ruler{display:flex}}

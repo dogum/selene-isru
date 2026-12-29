@@ -1,0 +1,49 @@
+/* Keycaps survive icon and text refreshes without changing button names. */
+button[data-edge-key]::after{content:attr(data-edge-key);content:attr(data-edge-key) / ""}
+button[data-edge-key]::after,#views button[data-edge-key] kbd{
+ font:600 11px/17px var(--label-face);letter-spacing:0;text-align:center;
+ flex:none;min-width:19px;padding:0 4px;border-radius:4px;
+ color:#d6e3ef;border:1px solid #c6dfff4a;background:#18334b47;
+ text-shadow:none
+}
+#views :is(#walk,#drive)[data-edge-key]::after{content:none}
+#views button[data-edge-key] kbd{display:inline-block}
+#actions .primary[data-edge-key]::after{
+ color:#3b2606;background:#fff2;border-color:#5b320967
+}
+#actions:has([data-edge-key]){flex-wrap:wrap}
+body #actions button[data-edge-key]{gap:7px;padding-inline:12px}
+body #ops button[data-edge-key]{gap:5px;padding-inline:4px}
+@media(max-width:1520px){body #ops button[data-edge-key] i{display:none}}
+#incident[data-edge-key] svg{display:none}
+
+/* Keep icon controls compact without crowding the resource gauges. */
+#tools button[data-edge-key]{min-height:41px;flex-direction:column;gap:2px}
+#tools button[data-edge-key]::after{
+ border:0;background:none;line-height:12px;color:#b7c9dc
+}
+#views :is(#photo,#clean)[data-edge-key]{position:relative}
+#views :is(#photo,#clean)[data-edge-key]::after,
+#jump[data-edge-key]::after{
+ position:absolute;top:-6px;right:-4px;line-height:15px;min-width:17px;background:#111c29
+}
+@media(max-width:1100px){
+ #views #perspective[data-edge-key]{position:relative}
+ #views #perspective[data-edge-key]::after{
+  position:absolute;top:-6px;right:-4px;line-height:15px;min-width:17px;background:#111c29
+ }
+ #tools button[data-edge-key]{min-height:35px}
+ #tools button[data-edge-key] svg{width:16px;height:16px}
+ body #actions button[data-edge-key]{padding-inline:8px;gap:5px}
+ body #ops button[data-edge-key]{gap:3px;padding-inline:1px}
+}
+@media(max-width:805px){
+ body #ops button[data-edge-key]{flex-direction:column;gap:0}
+ body #ops button[data-edge-key]::after{
+  border:0;background:none;line-height:13px;color:#b7c9dc
+ }
+}
+@media(max-width:690px) and (min-height:541px),(max-width:585px) and (max-height:540px){
+ body #ops button[data-edge-key] i{display:inline-flex}
+ #views button[data-edge-key] kbd{min-width:14px;padding:0 2px}
+}

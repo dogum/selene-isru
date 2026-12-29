@@ -284,11 +284,12 @@ export function fieldLabels(sim,cam,field,ppm,camera,height){
  const points=[],mark=new Map(list.map(p=>[p.id,p])),v=new Vector3(),minor=[]
  if(!boots)for(const p of list)if(p.id==='you'||p.id==='goal')points.push(p)
  for(const a of field.items){
-  if(a.id===field.selected||drive&&!a.objective)continue
+  if(a.id===field.selected&&!a.sortie||drive&&!a.objective)continue
   const match=mark.get(a.id),fault=flag(a),aimed=a.id===field.target
   const cross=a.path||a.id==='pipe'||a.id==='belt'
   const priority=a.objective?130:aimed?98:fault?90:match?.priority??(cross?12:25)
-  const data={id:a.id,name:a.name,symbol:a.icon,x:a.x,z:a.z,r:match?.r||Math.min(2.7,a.w*.42),
+  const target=a.sortie||a
+  const data={id:a.id,name:target.name,symbol:a.icon,x:target.x,z:target.z,r:match?.r||Math.min(2.7,a.w*.42),
    priority,interactive:!drive,state:a.state,fault,aimed,status:a.status,objective:a.objective}
   if(boots||drive){
    const distance=camera.position.distanceTo(v.set(a.x,baseHeight(a,height)+a.h*.8,a.z))
@@ -299,7 +300,7 @@ export function fieldLabels(sim,cam,field,ppm,camera,height){
     data.priority+=Math.max(0,18-distance)
    }else{
     const [x,z]=drive?[cam.rover.x,cam.rover.z]:cam.getPosition()
-    data.caption=a.name+' · '+Math.ceil(Math.hypot(x-a.x,z-a.z))+' m'
+    data.caption=target.name+' · '+Math.ceil(Math.hypot(x-target.x,z-target.z))+' m'
    }
    data.r=1.25
   }else if(!a.objective&&!fault&&!match&&ppm<(cross?33:14)){
@@ -417,7 +418,7 @@ export function overviewLabels(w,$){
   const boots=cam.mode==='suit',dialog=$('modal')
   const local=boots||cam.mode==='drive'
   arrows.clear()
-  w.selectUnit=(id,locate=false)=>field?.select?.(id,locate||arrows.has(id))
+  w.selectUnit=(id,locate=false)=>field?.select?.(id,locate||!local&&arrows.has(id),arrows.has(id))
   picker(cam.mode==='overview'?field:null,innerHeight/cam.overviewSpan)
   const active=field&&(!dialog.open||!dialog.matches(':modal'))&&(!local||!cam.transitioning)
   if(!active){
@@ -425,9 +426,9 @@ export function overviewLabels(w,$){
    return
   }
   const width=innerWidth,height=innerHeight,ppm=local?14:height/cam.overviewSpan
-  const view=[width,height,document.body.className].join()
+  const view=[width,height,document.body.className,dialog.open].join()
   if(dirty||stamp!==view){
-   guards=hud.map(a=>a.getBoundingClientRect()).filter(r=>r.width&&r.height)
+   guards=hud.filter(a=>a!==dialog||dialog.open).map(a=>a.getBoundingClientRect()).filter(r=>r.width&&r.height)
    dirty=false
   }
   if(!stamp)layer.style.display='block'
@@ -439,7 +440,7 @@ export function overviewLabels(w,$){
   const objects=new Map(field.items.map(a=>[a.id,a]))
   for(const p of fieldLabels(sim,cam,field,ppm,w.camera,w.height)){
    const a=objects.get(p.id)
-   const y=a?baseHeight(a,w.height)+(local?.78*a.h:0):w.height(p.x,p.z)
+   const y=a?.sortie?w.height(p.x,p.z)+(local?1.25:0):a?baseHeight(a,w.height)+(local?.78*a.h:0):w.height(p.x,p.z)
    if(projectLabel(p,scenePoint.set(p.x,y,p.z),w.camera,width,height))points.push(p)
   }
   const protectedAreas=guards.slice()
@@ -452,7 +453,7 @@ export function overviewLabels(w,$){
   if(boots)visible.splice(width<700?2:4)
   sides.clear()
   for(const p of visible){
-   if(!local&&p.objective&&p.bearing!=null)arrows.add(p.id)
+   if(p.objective&&p.bearing!=null)arrows.add(p.id)
    if(!tags.has(p.id))tags.set(p.id,makeTag(layer))
    place(tags.get(p.id),p);sides.set(p.id,p.side)
   }

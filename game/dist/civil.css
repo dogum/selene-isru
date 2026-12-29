@@ -17,7 +17,7 @@
 .cv-grid>*{min-width:0}
 #cvMap{display:block;width:100%;height:auto;border-radius:8px;cursor:crosshair;border:1px solid #bfd8f530;background:#1b2937}
 .cv-grid svg{display:block;width:100%;max-height:63px;margin-top:6px}
-.cv-grid small,.cv-stat span,.cv-caption{font:600 .82rem/1.4 monospace;color:#acbdca;letter-spacing:.02em}
+.cv-grid small,.cv-stat span,.cv-caption{font:600 .82rem/1.4 var(--label-face);color:#acbdca;letter-spacing:.02em}
 .cv-caption{color:var(--ice);text-transform:uppercase}
 .cv-grid .cv-pair{font-size:.9rem}
 #modal.civil .cv-grid p{margin:9px 0;font-size:.98rem;line-height:1.42;color:#c8d5e3}

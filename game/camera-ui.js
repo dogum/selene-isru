@@ -4,6 +4,7 @@ import {icon} from './icons.js'
 // Photo tools take over this strip only while a free camera is in use.
 export function cameraUI(cam,$,setClean){
  const toggle=$('walk'),data=$('viewData'),photo=$('photo'),fly=$('fly'),tip=$('tip')
+ const mouse=$('mouse-status')
  const touch=matchMedia('(pointer:coarse)')
  const ruler=$('ruler'),bar=ruler.querySelector('span'),units=ruler.querySelector('output')
  const lens=$('perspective'),ride=$('drive')
@@ -26,9 +27,16 @@ export function cameraUI(cam,$,setClean){
   if(motors)return
   const mode=cam.mode,suit=mode==='suit',drive=mode==='drive',over=mode==='overview',drone=mode==='orbit'
   const short=touch.matches
-  const key=[mode,short,cam.thirdPerson,cam.inAnnex,cam.mouseLocked,ride.hidden].join()
+  const key=[mode,short,cam.thirdPerson,cam.inAnnex,cam.mouseLocked,cam.freeLook,cam.wantsLook,ride.hidden].join()
   if(last!==key){
    last=key
+   if(suit&&!short){
+    const looking=cam.mouseLocked
+    mouse.querySelector('strong').textContent=looking?'Looking':'Pointing'
+    mouse.querySelector('kbd').hidden=!cam.freeLook
+    mouse.querySelector('span').textContent=cam.freeLook?(looking?'to point':'to look · Drag to turn'):
+     cam.wantsLook?'Close to resume looking':'Close to return'
+   }
    lens.hidden=!suit||cam.inAnnex
    label(lens,cam.thirdPerson?'Helmet':'Shoulder','C')
    toggle.querySelector('i').innerHTML=icon(over?'helmet':'map')
@@ -51,7 +59,7 @@ export function cameraUI(cam,$,setClean){
   }
   if(drone)$('droneAlt').textContent='PHOTO   /   '+Math.max(0,Math.round(cam.droneHeight))+' m  ·  '+String(Math.round(cam.heading)%360).padStart(3,'0')+'°'
   const hint=over?(short?'Drag to pan · Tap to walk':'Drag or WASD to pan · Click ground to walk'):
-   suit?(short?'Drag to look · Pinch to zoom':cam.mouseLocked?'Shift run · Space jump · Esc cursor':'WASD move · Shift run · Click for mouse lock'):
+   suit?(short?'Drag to look · Pinch to zoom':'WASD move · Shift run · Space jump'):
    drive?'WASD steer · C camera · F lights':
    drone?'Drag to orbit · WASD fly · Scroll to zoom':''
   if(tip.textContent!==hint)tip.textContent=hint

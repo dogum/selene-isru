@@ -95,7 +95,16 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 2.3 From Ice to Orbit
+## Current release • 2.3.1 Boots controls
+
+A controls pass between the campaign and open construction. The next milestone is still Build anything anywhere.
+
+- Boots starts in Pointing. Tab switches between pointer and mouse look. The dot requires browser capture. Click open ground to look, drag to turn, click equipment to inspect. Cards, docks and the existing overhead placement view return the previous state when closed. If lock fails, the cursor stays free.
+- On foot the control strip shows live keys. Enter runs the highlighted step, E stays with the target. Selene Label ships with the game, derived from the bundled Space Grotesk with tabular digits and subscripts.
+- All three optional sorties use the same gold bearings as the campaign. The next order walks to the actual pickup or delivery point and becomes a separate handoff inside 3.6 m. Accepting a job leaves the operator in place. No save format changes.
+- Browser checks covered fresh First Light, a saved Open colony, Lander salvage through the 3 kWh reward, a second route and cancellation, equipment cards, Colony and a storage skid preview. The managed browser declined pointer lock. Capture, restoration and Esc are covered by simulated browser events. Confirm feel and native capture on desktop hardware.
+
+## 2.3 From Ice to Orbit
 
 **Phase III · 3 of 10.** One continuous shift from a 45 g sample to the Orbit invitation. First Light, Boots Down, The Long Haul, Made Here, Kite, Night Watch and Open for Business are playable. The original design goal stays in view. Kite flies a surface route. Orbital design and flight belong to the Rockets milestone.
 

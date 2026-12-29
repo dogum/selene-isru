@@ -125,6 +125,7 @@ export async function setup(canvas){
  ground.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
  crew.suit.traverse(m=>{if(m.isMesh)m.userData.heroDetail=true})
  const objects=[miner,plant,hab,belt,pipe,a1,a2]
+ const pickRoots={miner:miner.root,plant:plant.root,hab:hab.root,west:a1.root,east:a2.root}
  a1.update(1)
  objects.forEach(({root},i)=>{
   root.position.set([-12,0,12,-8.7,3,-11,2][i],0,i>4?-12:0)
@@ -243,5 +244,5 @@ export async function setup(canvas){
   renderer.setDrawingBufferSize(w,h,ratio)
  }
  resize();window.addEventListener('resize',resize)
- return {scene,camera,height,draw,economy,get soft(){return soft},objects,crew,clv,renderer,battery}
+ return {scene,camera,height,draw,economy,get soft(){return soft},objects,pickRoots,crew,clv,renderer,battery}
 }

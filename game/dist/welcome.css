@@ -28,7 +28,7 @@ body.welcoming > :is(header,.shade,#bottom,#mission,#guideview,#tags,#weather,#o
 }
 .intro-identity svg{width:1.13em;height:1.13em;flex:none}
 .intro-sub{
- display:flex;align-items:center;gap:1em;font:600 clamp(13px,1.16vw,16px)/1.3 'Courier New',monospace;
+ display:flex;align-items:center;gap:1em;font:600 clamp(13px,1.16vw,16px)/1.3 var(--label-face);
  text-transform:uppercase;letter-spacing:.23em;color:var(--amber)
 }
 .intro-sub:before{display:block;content:'';height:2px;width:2.8em;background:currentColor}
