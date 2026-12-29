@@ -74,39 +74,46 @@ export function walker(w){
   return {side,leg,shin,foot,arm,fore}
  })
  const prints=soles(scene,height)
- let yaw=0,phase=0,blend=0,clock=0,shadow=0,flex=0,air=0
+ let yaw=0,phase=0,blend=0,clock=0,shadow=0,flex=0,air=0,bound=0,bank=0
  scene.add(body);body.visible=false
  function show(on){
   if(!on)prints.hide()
   if(body.visible!==on){body.visible=on;w.renderer.shadowMap.needsUpdate=true}
  }
  function reset(az){
-  yaw=az-PI/2;phase=blend=flex=shadow=air=0
+  yaw=az-PI/2;phase=blend=flex=shadow=air=bound=bank=0
  }
  function pose(dt,x,z,dx,dz,az,pitch,hip,velocity,landed,visible){
   show(visible)
   const ground=height(x,z),dist=hypot(dx,dz),speed=dt?dist/dt:0
   const airborne=hip>0||velocity>0
   const target=dist>.0001?atan2(dz,-dx):yaw
-  yaw+=angle(target-yaw)*(1-exp(-dt*13))
+  const turn=angle(target-yaw)
+  yaw+=turn*(1-exp(-dt*13))
+  bank+=(clamp(turn,-.65,.65)*clamp(speed/4)-bank)*(1-exp(-dt*8))
   clock+=dt
   blend+=(clamp(speed/1.9)-blend)*(1-exp(-dt*13))
   air+=(+airborne-air)*(1-exp(-dt*10))
   flex=landed?.115:flex*exp(-dt*9)
-  const sprint=clamp((speed-2.7)/2),last=phase
-  if(!airborne)phase+=dist*(2.65-.64*sprint)
-  const walk=blend*(1-air),swing=sin(phase),stride=.365+sprint*.084
-  const lean=(.075+sprint*.095)*walk+flex*.88
-  const rise=(.106+.033*cos(2*phase))*walk+.151*(1-walk)-flex
+  // Stretch the stride and let both boots float between contacts at a
+  // run. This is a visual bound only. Only a deliberate jump clears a
+  // collision, so a sprint cannot vault pipes or defeat a pressure wall.
+  bound+=(clamp((speed-2.78)/1.92)-bound)*(1-exp(-dt*10))
+  const last=phase
+  if(!airborne)phase+=dist*(2.65-.95*bound)
+  const walk=blend*(1-air),swing=sin(phase),stride=.365+bound*.22
+  const float=swing*swing
+  const lean=(.075+bound*(.094-.042*float))*walk+flex*.88
+  const rise=(.139-.066*float+bound*(.171*float-.067))*walk+.151*(1-walk)-flex
   const u=cos(yaw),v=sin(yaw)
   body.position.set(x,ground+hip+rise,z)
-  body.rotation.set(.026*swing*walk,yaw,lean,'YXZ')
+  body.rotation.set((.026*swing+.16*bank)*walk,yaw,lean,'YXZ')
   head.rotation.set(0,clamp(angle(az-PI/2-yaw),-.64,.64)*.54,clamp(-pitch*.45-lean,-.53,.56))
   for(const {side,leg,shin,foot,arm,fore} of limbs){
    // Two-link inverse kinematics. Heel strikes and toe-off are measured
    // from distance travelled so acceleration never cycles a stationary foot.
    const sweep=swing*side*walk
-   const lift=Math.max(0,-side*cos(phase))**2*(.235+.085*sprint)*walk
+   const lift=(Math.max(0,-side*cos(phase))**2*(.235+.095*bound)+.09*bound*float)*walk
    const forward=stride*sweep+air*(.11-.24*side)
    const X=x+u*forward+v*leg.position.z,Z=z-v*forward+u*leg.position.z
    const down=clamp(.88+rise-.157-(height(X,Z)-ground)*(1-air)-lift-air*(.16+.075*side),.37,.899)
@@ -115,14 +122,14 @@ export function walker(w){
    leg.rotation.set(-side*.038,0,thigh-lean)
    shin.rotation.z=knee
    foot.rotation.z=-thigh-knee+lift*.74+air*.22
-   arm.rotation.set(-side*(.176+.225*air),0,.12-(.48+.09*sprint)*sweep+air*(.12+side*.32))
+   arm.rotation.set(-side*(.176+.225*air),0,.12-(.48+.14*bound)*sweep+air*(.12+side*.32))
    fore.rotation.z=-.48-.36*walk-.41*air+.09*side+.03*cos(clock*1.74)
-   const strike=side===1?-.5:.5
-   if(landed||Math.floor((phase/PI-strike)/2)>Math.floor((last/PI-strike)/2)){
+   const strike=(side===1?0:PI)-Math.acos(.78*bound)
+   if(landed||Math.floor((phase-strike)/(2*PI))>Math.floor((last-strike)/(2*PI))){
     prints.stamp(X-u*.04,Z+v*.04,yaw)
    }
   }
-  if(visible)prints.shade(x,z,hip)
+  if(visible)prints.shade(x,z,hip+.12*bound*float*walk)
   if(airborne||blend>.02||flex>.01)shadow=Math.min(shadow,w.soft?.3:.071)
   if(visible&&(shadow-=dt)<=0){
    w.renderer.shadowMap.needsUpdate=true

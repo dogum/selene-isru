@@ -1,0 +1,15 @@
+/* These are annotations on the world. All input passes to the terrain. */
+#overview-labels{
+ position:fixed;inset:0;display:none;width:100%;height:100%;pointer-events:none;
+ font-family:Space,Arial,sans-serif;font-weight:600;user-select:none;
+}
+#overview-labels .ov-site{--ink:#f4f7fc;--tint:#b7e4f4;--plate:#091019ef;--rim:#cedef371}
+#overview-labels .ov-hero{--ink:#171008;--tint:#ffbc4c;--plate:var(--amber);--rim:#ffdc96}
+#overview-labels .ov-alert{--ink:#260c08;--tint:#ff9683;--plate:#ff9280;--rim:#ffc1ac}
+#overview-labels rect{fill:var(--plate);stroke:var(--rim);stroke-width:1}
+#overview-labels text{fill:var(--ink)}
+#overview-labels .ov-reason{font-size:12px;font-weight:500}
+#overview-labels svg{color:var(--ink)}
+#overview-labels .ov-site svg{color:var(--tint)}
+#overview-labels .ov-lead{stroke:var(--tint);stroke-width:1.25;stroke-opacity:.87}
+#overview-labels :is(circle,.ov-bearing){fill:var(--tint);stroke:#091019;stroke-width:1.4}

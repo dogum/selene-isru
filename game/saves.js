@@ -3,9 +3,11 @@ import {checkSupply} from './supply.js'
 import {checkMotors} from './motor-line.js'
 import {checkCivil} from './civil.js'
 import {migrate} from './circuits.js'
-const prefix='selene.occupation.v2.'
+// Keep the v2 simulation codec. Camera-era shifts have their own storage
+// namespace so neither autosave nor a manual save can mutate an original.
+const original='selene.occupation.v2.',prefix='selene.occupation.v3.'
 export function snapshot(sim,cam,goal){
- return JSON.stringify({version:2,saved:Date.now(),sim,rover:cam.rover,mode:cam.mode,pos:cam.getPosition(),goal})
+ return JSON.stringify({version:2,saved:Date.now(),sim,rover:cam.rover,mode:cam.mode,pos:cam.getPosition(),camera:cam.snapshot?.(),goal})
 }
 export function validate(raw){
  const data=JSON.parse(raw)
@@ -21,8 +23,28 @@ export function validate(raw){
  }
  return data
 }
+function legacy(slot){
+ try{
+  const data=validate(localStorage.getItem(original+slot))
+  data.legacy=slot
+  // A shift before First Breath still needs the intro to create a colony.
+  if(data.sim.o)data.sim.sandbox=data.sim.o.free=true
+  return data
+ }catch{return null}
+}
 export function read(slot){
- try{return validate(localStorage.getItem(prefix+slot))}catch{return null}
+ try{
+  if(slot.startsWith('legacy-'))return legacy(slot.slice(7))
+  const raw=localStorage.getItem(prefix+slot)
+  if(raw!==null)return raw==='null'?null:validate(raw)
+  // Keep the last occupied shift visible on the title screen. Every old
+  // slot remains individually accessible from Saves, even after a restart.
+  if(slot!=='auto'&&slot!=='free')return null
+  const campaign=legacy('auto')
+  if(slot==='auto')return campaign?.sim.o?null:campaign
+  const free=legacy('free')
+  return campaign?.sim.o&&(!free||campaign.saved>free.saved)?campaign:free
+ }catch{return null}
 }
 export function put(slot,sim,cam,goal){
  try{
@@ -30,4 +52,10 @@ export function put(slot,sim,cam,goal){
   validate(raw);localStorage.setItem(prefix+slot,raw);return true
  }catch{return false}
 }
-export function remove(slot){try{localStorage.removeItem(prefix+slot)}catch{}}
+export function remove(slot){
+ try{
+  // An explicit restart must not resurrect an old autosave on refresh.
+  if(slot==='auto'||slot==='free')localStorage.setItem(prefix+slot,'null')
+  else localStorage.removeItem(prefix+slot)
+ }catch{}
+}

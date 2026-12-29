@@ -1,3 +1,5 @@
+import {overviewLabels} from './overview-labels.js'
+import {cameraUI} from './camera-ui.js'
 import {stackSite} from './stack.js'
 import {guideMarkup,bindGuide} from './guide.js'
 import {online} from './circuits.js'
@@ -19,7 +21,7 @@ function setPause(newval){
  $('pause').classList.toggle('active',paused)
  if(paused)notify('Paused',1e6);else $('toast').hidden=true
 }
-let colony
+let colony,cameras
 let monitor=false,monitorTimes=[],updateAt=0
 let check=null,quality="auto",adjusted=false
 function beginBench(){
@@ -59,11 +61,11 @@ function sample(now){
 function setClean(b,fly=false){
  if(!b&&check)endBench(false)
  document.body.classList.toggle('clean',b);$('show').querySelector('span').textContent=fly?'Exit flyby':'Show controls'
- if(!b&&cam.mode==='fly')cam.home()
+ if(!b&&cam.mode==='fly')cam.exitPhoto()
 }
 function replay(hard){
  modal.close();sim=initial(hard);colony.clear();wonAt=null;shown=false;speed=1;txt('speed','1×');time=lag=0
- cam.home();lastKey='';setPause(false);setClean(false);refresh()
+ cam.spawn();lastKey='';setPause(false);setClean(false);refresh()
 }
 function dialog(type){
  const end=type==='end',s=sim
@@ -121,10 +123,10 @@ function command(key){
  colony.write()
  if(paused)setPause(false)
  audio.event(key==='start'?'start':['solar','cell','pipe','belt'].includes(key)?'build':'select')
- if(key==='start'){notify('Excavator online');if(cam.mode==='orbit')cam.high()}
+ if(key==='start'){notify('Excavator online')}
  if(key==='belt')notify('Ice transfer linked')
  if(key==='pipe')notify('Oxygen line connected')
- if(key==='solar'){notify('Deploying solar wings');if(cam.mode==='orbit')cam.high()}
+ if(key==='solar'){notify('Deploying solar wings')}
  if(key==='cell')notify('Reserve battery connected')
  refresh()
 }
@@ -139,6 +141,7 @@ const tags=[['Harvester',-12,4.51,0],['O₂ plant',0,6.65,0],['Habitat',12,5.95,
  audio.event('select');cam.focus(j)};$('tags').append(a);return {label,p:new T.Vector3(x,y,z),a}
 })
 function positionTags(){
+ if(cam.mode!=='orbit')return
  const vec=new T.Vector3(),w=innerWidth,h=innerHeight,small=w<720||h<565,t=sim,top=cam.distant&&world.camera.position.y>25
  if(t.o)tags[3].p.set(cam.rover.x,cam.rover.vehicle==="clv"?world.clv.position.y+2.97:world.crew.car.position.y+5,cam.rover.z)
  else tags[3].p.set(6.7,5,12.9)
@@ -197,12 +200,7 @@ function eva(action=false){
 }
 
 function refresh(){
- const suit=cam.mode==='suit'
- $('perspective').hidden=!suit||cam.inAnnex
- $('perspective').querySelector('span').textContent=cam.thirdPerson?'Helmet':'Third person'
- if($('walk').dataset.pov!==cam.mode){$('walk').dataset.pov=cam.mode;$('walk').querySelector('i').innerHTML=icon(suit?'drone':'helmet')}
- $('viewData').hidden=cam.mode!=='orbit'
- txt('droneAlt','DRONE  /  '+Math.max(0,Math.round(cam.droneHeight))+' m  ·  '+String(Math.round(cam.heading)%360).padStart(3,'0')+'°')
+ cameras(colony.motorActive)
  if(sim.o){colony.hud();positionTags();return}
  const s=sim,stage=s.won||s.lost?5:!s.started?0:!s.builtB?1:!s.builtP?2:!s.kit?3:4
  const key=stage+'/'+s.hard
@@ -236,32 +234,27 @@ function refresh(){
   txt('prompt',(s.shade?'Shadow  ·  ':'Power  ·  ')+Math.round(s.gen)+' kW in  /  '+Math.round(s.draw)+' kW used')
   $('actions').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.act===s.mode))
  }
- let walk=cam.mode==='suit'
- $('walk').classList.toggle('active',walk)
- $('walk').querySelector('span').textContent=walk?'Drone':'Walk'
- txt('tip',walk?'Shift run · Drag to look · Space jump · C camera':cam.marker>=0?'Drag to orbit  ·  Walk to step down':'Drag to orbit  ·  Scroll to zoom')
  eva()
  positionTags()
 }
 function bind(){
- $('up').onclick=()=>cam.lift(6);$('down').onclick=()=>cam.lift(-6)
- $('perspective').onclick=()=>cam.changePerspective()
+ cameras=cameraUI(cam,$,setClean)
  $('entry').onclick=()=>eva(true)
  $('pause').onclick=()=>setPause(!paused)
  $('speed').onclick=()=>{speed=speed===1?2:speed===2?4:1;txt('speed',speed+'×')}
  $('sound').onclick=()=>{let enabled=audio.toggle();$('sound').innerHTML=icon(enabled?'sound':'mute');$('sound').classList.toggle('active',enabled);audio.event('select')}
  $('guide').onclick=()=>dialog('guide')
- $('walk').onclick=()=>cam.mode==='suit'?cam.ascend():cam.suit()
  $('jump').onclick=()=>cam.jump()
- $('home').onclick=()=>cam.home();$('high').onclick=()=>cam.high();$('plus').onclick=()=>cam.zoom(-.35);$('minus').onclick=()=>cam.zoom(.35)
  $('clean').onclick=()=>setClean(true);$('show').onclick=()=>setClean(false)
- $('fly').onclick=()=>{cam.tour();setClean(true,true)}
  window.addEventListener('keydown',e=>{
   if(e.repeat||modal.open||e.ctrlKey||e.metaKey)return
   let k=e.key.toLowerCase()
   if(!check&&k==='i'){monitor=!monitor;monitorTimes=[];updateAt=0;$('benchmark').hidden=!monitor;return}
   if(!check&&colony.keydown(k))return
-  if(cam.mode!=='fly'&&k==='v')setClean(false)
+  if(k==='v'&&!check){
+   if(cam.mode==='fly')cam.ascend()
+   setClean(false)
+  }
   if(k==='h')setClean(!document.body.classList.contains('clean'))
   if(check&&!['h','escape'].includes(k))return
   if(!sim.o&&k==='e'&&!document.body.classList.contains('clean'))eva(true)
@@ -271,7 +264,8 @@ function bind(){
  window.addEventListener('visibilitychange',()=>{if(document.hidden&&check)setClean(false);if(document.hidden&&sim.started&&(!sim.won||sim.o)&&!sim.lost&&!colony.film())setPause(true)})
 }
 async function start(){
- world=await setup($('stage'));cam=controls(world,$,audio)
+ world=await setup($('stage'));cam=controls(world,$,audio,notify)
+ const labels=overviewLabels(world,$)
  colony=shift(world,cam,audio,{
   state:()=>sim,replace:data=>{sim=data;wonAt=null;shown=false;lag=0;lastKey='';time=sim.t;speed=1;txt('speed','1×');setPause(false)},
   play:()=>{if(paused)setPause(false)},speed:n=>{speed=n;txt('speed',n+'×')},
@@ -300,7 +294,7 @@ async function start(){
   // final pose for this frame, while keeping driver inputs before physics.
   const followAfterStep=updateView&&colony.followingGrader
   if(presenting)colony.pose(now/1000)
-  else if(updateView&&!followAfterStep)cam.update(check||paused&&cam.mode==='drive'?0:dt,check?(now-check.start)/1000:null)
+  else if(updateView&&!followAfterStep)cam.update(check||paused&&cam.mode==='drive'?0:dt,check?(now-check.start)/1000:null,paused)
   const planningLive=modal.open&&modal.classList.contains('field-live')
   const freeze=paused||modal.open&&!planningLive||document.hidden
   // The live Map locks manual input. An assisted course still advances
@@ -340,8 +334,9 @@ async function start(){
   const grader=gr&&gr.action!=='idle'?local(gr.x,gr.z)*(gr.action==='drive'?.35:1):0
   audio.update({...sim,grader,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:colony.motorSpeed,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:paused||colony.placing||modal.open&&!colony.scanning,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
   if(!modal.open){
-   if(now-lastUi>90){refresh();lastUi=now}else positionTags()
+   if(now-lastUi>90){refresh();lastUi=now}else if(cam.mode==='orbit')positionTags()
   }
+  labels(sim,cam)
   if(age>4&&quality==="auto"&&adjusted!==true&&sim.started&&!check&&!modal.open&&!paused){
    slow=elapsed>.06?slow+1:Math.max(0,slow-1)
    if(slow>7){

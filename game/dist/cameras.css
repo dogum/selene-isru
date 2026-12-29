@@ -1,0 +1,42 @@
+body:not([data-cam=orbit]) #tags,body[data-cam=overview] :is(#waymark,#high),body[data-cam=orbit] #high{display:none}
+body[data-cam=overview] #stage{cursor:crosshair}
+body[data-cam=overview] #stage:active{cursor:grabbing}
+body[data-cam=suit] #stage{cursor:default}
+body[data-cam=suit]:not(.clean,.landing,.placing,.welcoming) #sight{
+ position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);border-radius:50%;
+ pointer-events:none;background:#fffc;box-shadow:0 0 1px 1px #0009,0 1px 5px #0009
+}
+#ruler{display:none;color:#fbfdff;font:600 12px/1.1 monospace;align-items:center;
+ justify-content:flex-end;gap:6px;margin-bottom:10px;text-shadow:0 1px 4px black}
+#ruler span{margin-left:8px;border:1px solid #fffe;border-top:0;height:6px;filter:drop-shadow(0 1px 2px #000)}
+@media(min-width:820px) and (min-height:590px){body[data-cam=overview] #ruler{display:flex}}
+body.operating #muActions{flex-wrap:wrap}
+#views>.row{justify-content:flex-end}
+#views kbd{font:600 12px/18px Space,Arial;text-align:center;border:1px solid #ffffff4d;
+ min-width:20px;border-radius:4px;opacity:.88}
+#views #walk{color:#f2f8ff;border-color:#97bbd981;background:#07121de6}
+#views #walk.active{color:#ffd490;border-color:#ffb341b3;background:#241b0ef0}
+#views #photo:not(.active) span{display:none}
+#views #photo:not(.active){width:40px;padding:0}
+#views #tip{letter-spacing:.005em;text-shadow:0 1px 4px #000,0 1px 8px #000}
+body[data-cam=orbit] #views #fly{font-size:14px;gap:6px}
+body[data-cam=overview] #guideview #locate{color:var(--amber)}
+@media(pointer:coarse),(max-width:1090px){#views kbd{display:none}}
+@media(min-width:691px) and (max-width:1100px){
+ #views .row{gap:5px}
+ body #views button{padding:0 9px;font-size:13px;gap:6px}
+ #views #perspective span,#views #photo span{display:none}
+ #views #perspective,#views #photo{width:36px;flex:none;padding:0}
+ #views #clean{display:none}
+}
+@media(max-width:690px){
+ #views .row{gap:5px}
+ #views #photo span,#views #perspective span,#views #clean{display:none}
+ #views #perspective,#views #photo{flex:none;padding:0;width:37px}
+ body[data-cam=orbit] #views #fly{font-size:12px}
+ body.occupied[data-cam=overview] #guideview{top:46%}
+}
+@media(max-width:378px),(max-height:510px){
+ #views button i{display:none}
+ #views #perspective i{display:inline-flex}
+}

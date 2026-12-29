@@ -36,13 +36,15 @@ function overview(s,title=false){
 const chapters=[
  ['home','Shifts & saves',overview],
  ['drone','Camera & controls',`
-  <p>Drag to look around. Use the wheel or pinch to zoom. Select a machine to inspect it.</p>
-  <h3>Survey camera</h3><p>Drone is a free observation view. Use the CLV-1 for a surface survey or follow the grader to see its mast feed.</p>
-  <p>Move with <kbd>WASD</kbd>. Use <kbd>Page Up</kbd> and <kbd>Page Down</kbd> for altitude. Right-drag or hold <kbd>Shift</kbd> and drag to pan. Press <kbd>0</kbd> to return to base.</p>
-  <h3>On foot</h3>
-  <p><kbd>V</kbd> switches between drone and suit. Walk with <kbd>WASD</kbd>, arrows or the thumbstick. Hold <kbd>Shift</kbd> to run or push the stick to its edge. Jump with <kbd>Space</kbd>. Tap <kbd>C</kbd> outdoors to switch between helmet and third person.</p>
+  <h3>Boots</h3>
+  <p>Move the mouse to look. Click terrain for continuous mouse look, then press Esc to release the cursor. Hold Alt to reach a button without turning. On touch, drag to look. Scroll or pinch between helmet, shoulder and a wide view of your work. <kbd>C</kbd> toggles helmet.</p>
+  <p>Move with <kbd>WASD</kbd>, arrows or the stick. Hold <kbd>Shift</kbd> or push the stick to its edge to run. Jump with <kbd>Space</kbd>. Takeoff speed carries you through the arc.</p>
+  <h3>Overview</h3>
+  <p><kbd>V</kbd> lifts straight up. North stays at the top. Drag or use WASD to pan, Shift to pan faster. Scroll at a machine to zoom there. Click open ground to send your astronaut. Press V again to return and move to take over. The helmet marker in the side controls finds you. <kbd>0</kbd> frames the base.</p>
+  <h3>Photo</h3>
+  <p>Select Photo for the free drone and Flyby. Drag to orbit, right-drag to pan, fly with WASD and use Page Up or Page Down for altitude. Return restores your working view.</p>
   <h3>Cruiser and CLV-1</h3>
-  <p>After the crew arrives, park at Hab 01 and open Motor pool <kbd>J</kbd> to swap the Lunar Cruiser and CLV-1. Press <kbd>R</kbd> to enter or exit. Steer with <kbd>WASD</kbd>, arrows or touch. <kbd>Space</kbd> brakes. <kbd>V</kbd> steps out.</p>
+  <p>After the crew arrives, park at Hab 01 and open Motor pool <kbd>J</kbd> to swap the Lunar Cruiser and CLV-1. Press <kbd>R</kbd> to enter or exit. Steer with <kbd>WASD</kbd>, arrows or touch. <kbd>Space</kbd> brakes. <kbd>V</kbd> parks and lifts you to Overview.</p>
   <p>Press <kbd>C</kbd> for Chase, Hood or the driving position (Cabin on the Cruiser, Driver on CLV-1). <kbd>F</kbd> toggles lamps.</p>
   <p class="fg-note"><kbd>E</kbd> Main action &nbsp; <kbd>P</kbd> Pause &nbsp; <kbd>H</kbd> Hide controls &nbsp; <kbd>K</kbd> 3D inventory</p>`],
  ['supply','Resupply',`
@@ -56,7 +58,7 @@ const chapters=[
   <p>Check Standing orders for demand, local options and reserve targets. Count on a buffer for grid holds and traffic. Direct resupply replaces routine depot refills. Give a pod to North for the exchange rack, or restore routine refills once all jobs and rules are clear.</p>`],
  ['fleet','Fleet operations',`
   <h3>Take a shift on South arc</h3>
-  <p>Open Fleet with <kbd>O</kbd> after crew landing. Select a machine and Take controls or Dispatch. Follow watches an existing job. From outside, walk close to a stopped vehicle and press <kbd>E</kbd>. Exit with <kbd>V</kbd> or return home with <kbd>0</kbd>.</p>
+  <p>Open Fleet with <kbd>O</kbd> after crew landing. Select a machine and Take controls or Dispatch. Follow watches an existing job. From outside, walk close to a stopped vehicle and press <kbd>E</kbd>. Select Exit to dismount or use <kbd>V</kbd> for Overview or return home with <kbd>0</kbd>.</p>
   <p>Use <kbd>WASD</kbd> for throttle and steering, Space for brakes, <kbd>E</kbd> at a bay and <kbd>R</kbd> for handoff. Steering also takes control while following. Cycle chase, cab and tool views with <kbd>C</kbd>. Toggle lights with <kbd>F</kbd>. Watch your stopping distance on descents.</p>
   <h3>Choose the work</h3>
   <p>Dispatch convoy starts a North run. EX-01 excavates 400 L per bucket. AH-01 hauls up to 2 m³ to the Earthworks bank. WT-01 brings water for heat storage. A sealed pallet lets UT-01 join for four kits. Select Repeat to keep one route running. Trucks use the road selected at departure.</p>

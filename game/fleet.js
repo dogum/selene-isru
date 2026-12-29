@@ -13,7 +13,9 @@ export function fleet(o){
  if(!o.second)o.second={route:-1,freight:0,pending:0,leg:'out',n:1,loads:0}
  return [o,o.second]
 }
-export function vehicle(o,n){return n?{...o.second,sites:o.sites,t:o.t}:o}
+// The second rig can outlive a shift. Show it as parked until this
+// colony dispatches it, without creating a second crawler in the sim.
+export function vehicle(o,n){return n?{...o.second,route:o.second?.route??-1,sites:o.sites,t:o.t}:o}
 export function program(o,i,x,z){
  if(!o.sites[i]?.well||!Number.isFinite(x+z)||Math.abs(x)>175||z< -135||z>155||x*Math.sign(o.sites[i].x)<46)return false
  const f=o.sites[i],end={x:f.x,z:f.z+6},a={x:f.x<0?-35:43,z:27}

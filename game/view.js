@@ -1,5 +1,8 @@
 import {clvDrive} from './clv.js'
-import {inCabin,cabinBlock,deckHeight} from './annex.js'
+import {boots} from './boots.js'
+import {shoulder} from './shoulder.js'
+import {overview} from './overview.js'
+import {inCabin,cabinBlock} from './annex.js'
 import {walker} from './hero.js'
 import * as T from 'three'
 import {clamp,smooth} from './assets.js'
@@ -7,9 +10,9 @@ import {expeditionDrive} from './rover.js'
 const V=T.Vector3,PI=Math.PI
 // Reuse the static collision bounds for every sample along the EVA camera boom.
 const fixtures=[[-13,0,4.8,2.27,6],[0,0,3.33,2.66,7],[12,0,4.31,3.26,7],[10.1,3.8,1.2,1,2],[-11,-12,1.6,1,6],[2,-12,3.4,2,5],[-4.8,10.6,.53,.53,2.1],[-5.9,0,3.2,.88,1.37],[5.5,0,2.8,.5,.91],[-12.5,3.7,1.2,.81,.85],[15,4.8,.6,.9,.85],[2.33,2.44,.73,.56,1.32],[-7,-4.7,.64,.84,1],[-3.8,-5.1,.64,.84,1],[14,-5.5,.64,.84,1]]
-export function controls(w,$,audio){
+export function controls(w,$,audio,notify=()=>{}){
  const c=w.camera,canvas=$('stage'),keys=new Set(),touch=new Map(),pad=$('pad')
- let at=new V(),eye=new V(),az=0,el=.21,r=36,look=0,hip=0,v=0,bob=0,panX=0,panY=0,moving=false
+ let at=new V(),eye=new V(),az=0,el=.21,r=36,look=0,panX=0,panY=0,moving=false
  let tracker=null
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  // Orbit inputs update the target immediately. Decay only the visual offset
@@ -35,20 +38,33 @@ export function controls(w,$,audio){
   drive()
  }
  const hero=walker(w)
- let vx=0,vz=0,third=true,boom=4.5,returnPoint=null,touchRun=false
- const focusPoint=new V(),boomAxis=new V()
+ const feet=boots(w,eye,block,cabin,audio,hero),lens=shoulder(w,eye,block),map=overview(w)
+ let heading=0,touchRun=false,placed=false,photoReturn=''
+ let previous='',duration=.72,spanAtLift=56,groundReturn=null
+ const over=()=>mode==='overview'
+ const captured=()=>document.pointerLockElement===canvas
+ function releaseMouse(){if(captured())document.exitPointerLock?.()}
+ function turn(dx,dy){
+  az-=dx*.00335;look=clamp(look-dy*.003,-1.26,1.35)
+ }
  const targets=[[-12,2,0,11,.41],[0,2.86,0,12.65,-.37],[12,2.32,0,12.8,.42],[6.7,2.3,12.9,13,-.89],[-11,2.85,-12,14.5,-.83],[-5.85,1.1,0,6,-.2],[5.5,.75,0,6,.23],[-4.8,1.16,10.6,4.2,2.61],[2,2.9,-12,15,.94]]
  function cabin(extra=w.obstacles?.()){return extra?.find(t=>t[3]?.annex)?.[3]??w.annex}
  function insideCabin(){return mode==='suit'&&inCabin(cabin(),eye.x,eye.z)}
  function prepare(md){
-  transition=reduced.matches?0:1
+  previous=mode
+  if(mode==='suit')heading=az
+  transition=reduced.matches||insideCabin()?0:1
+  duration=md==='drive'||mode==='drive'?.74:md==='overview'||over()?.78:.6
   yawLag=pitchLag=rangeLag=0
-  if(insideCabin())transition=0
-  w.operator=md==='suit'?eye:null
+  w.operator=md==='suit'||md==='overview'?eye:null
   startPoint.copy(c.position);startQ.copy(c.quaternion);startFov=c.fov
   if(mode==='drive'&&md!=='drive')cruiser.stop()
-  hero?.show(false)
-  vx=vz=bob=0;returnPoint=null;touchRun=false
+  if(md!=='suit'&&md!=='overview')hero?.show(false)
+  // Lifting or reframing the map should stop manual input without
+  // cancelling an outstanding ground order. Driving takes over either way.
+  const onFoot=over()||mode==='suit'
+  if(!(over()&&md==='suit')&&!(onFoot&&md==='overview'&&feet.destination))feet.cancel()
+  touchRun=false
   tracker=null;mode=md;marker=-1;moving=false;clear()
   document.body.dataset.cam=md
  }
@@ -57,18 +73,30 @@ export function controls(w,$,audio){
  }
  function getPosition(){
   if(mode==='drive')return [rover.x,rover.z]
-  return mode==='suit'?[eye.x,eye.z]:[at.x,at.z]
+  return mode==='suit'||over()?[eye.x,eye.z]:[at.x,at.z]
  }
  function track(get,angle=1.2,range=10.2,elevation=.32){
+  if(mode==='drive')leave()
+  if(mode!=='orbit')photoReturn=mode
   prepare('orbit');tracker=get;el=elevation;az=angle;r=range
  }
  function survey(x=0,z=0,range=52){
-  prepare('orbit');at.set(x,w.height(x,z),z);r=range;el=1.25;az=0
+  // Placement is a temporary framing. It never relocates the operator.
+  if(!groundReturn)groundReturn=over()?[...map.centerPoint,map.span]:[]
+  enterMap(x,z,range/Math.min(1,c.aspect))
+ }
+ function endSurvey(prior){
+  const back=groundReturn
+  if(prior==='drive')drive()
+  else if(prior==='suit')suit()
+  else if(back?.length)enterMap(...back)
+  else home()
+  groundReturn=null
  }
  function suitAt(x,z,yaw=0,pitch=-.045,helmet=false){
-  prepare('suit');hero?.reset(yaw);boom=4.5
-  eye.set(clamp(x,-215,215),0,clamp(z,-215,215));az=yaw;look=pitch;v=hip=0
-  if(helmet||insideCabin()){third=false;transition=0}
+  prepare('suit');placed=true;feet.reset(yaw);heading=az=yaw
+  eye.set(clamp(x,-215,215),0,clamp(z,-215,215));look=pitch
+  if(helmet||insideCabin()){lens.set(0);transition=0}
   if(block(eye.x,eye.z,0)){
    for(let d=.5;d<12;d+=.5)for(let i=0;i<24;i++){
     const X=x+d*Math.sin(i*PI/12),Z=z+d*Math.cos(i*PI/12)
@@ -102,11 +130,63 @@ export function controls(w,$,audio){
   }
   suitAt(rover.x,rover.z,a-PI/2)
  }
+ function spawn(){
+  lens.set(4.65);suitAt(-9.8,8.1,.45,.155)
+ }
+ function ensureBody(){
+  if(mode==='drive')leave()
+  if(!placed)spawn()
+ }
+ function enterMap(x,z,S){
+  ensureBody()
+  if(!over()||x!=null)prepare('overview')
+  map.center(x??eye.x,z??eye.z,S??spanAtLift)
+ }
  function home(snap=false){
+  enterMap(0,2,58/Math.min(1,c.aspect))
+  if(snap)transition=0
+ }
+ function ascend(){
+  if(over())return suit()
+  enterMap()
+ }
+ function suit(){
+  if(mode==='drive')return leave()
+  if(!placed)return spawn()
+  if(over()&&!groundReturn)spanAtLift=map.span
+  prepare('suit');az=heading
+  if(insideCabin())transition=0
+ }
+ function photo(snap=false){
+  if(mode==='drive')leave()
+  if(mode!=='fly'&&mode!=='orbit')photoReturn=mode
+  const p=over()?map.centerPoint:[eye.x,eye.z]
   prepare('orbit')
   if(snap)transition=0
-  at.set(0,4.62,1.6);r=38.6;az=.119;el=.162
-  if(innerWidth/innerHeight<1){el=.43;az=.44;at.y=2.7;r=43}
+  at.set(p[0],w.height(...p)+1.6,p[1]);r=17;az=heading;el=.34
+ }
+ function exitPhoto(){
+  if(photoReturn==='overview'){prepare('overview');return}
+  suit()
+ }
+ function snapshot(){
+  const [x,z]=map.centerPoint
+  return {x,z,span:map.span,boots:[eye.x,eye.z],az:mode==='suit'?az:heading,look,range:lens.distance,
+   view:over()||((mode==='orbit'||mode==='fly')&&photoReturn==='overview')?'overview':mode==='drive'?'drive':'suit',
+   destination:feet.destination}
+ }
+ function restore(data,canDrive){
+  const a=data.camera,xy=a?.boots||(data.mode==='suit'&&data.pos)
+  const pair=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
+  if(pair(xy)){
+   lens.set(Number.isFinite(a?.range)?a.range:3.7)
+   suitAt(...xy,Number.isFinite(a?.az)?a.az:0,Number.isFinite(a?.look)?clamp(a.look,-1.26,1.35):0)
+  }else spawn()
+  if((a?.view||data.mode)==='drive'&&canDrive)drive()
+  else if(a?.view==='overview'&&[a.x,a.z,a.span].every(Number.isFinite))enterMap(a.x,a.z,a.span)
+  else if(!a&&data.mode!=='suit'&&data.sim?.o)home()
+  if(a?.destination&&mode!=='drive'&&pair([a.destination.x,a.destination.z]))feet.send(a.destination.x,a.destination.z)
+  transition=0
  }
  // Look at the actual idle outpost without advancing a shift. Aim the
  // optical centre into the open terrain beside the title, or above the
@@ -127,36 +207,6 @@ export function controls(w,$,audio){
   let [x,y,z,d,a]=j===3?[rover.x,vehicle.position.y+(cruiser===light?1.29:2.3),rover.z,cruiser===light?7.1:13,rover.yaw-PI*.85]:targets[j]
   prepare('orbit');at.set(x,y,z);r=d;az=a;el=.183;marker=j
  }
- function suit(fromZoom=false){
-  if(mode==='drive')return leave()
-  if(!fromZoom&&returnPoint)return suitAt(...returnPoint)
-  let which=marker
-  if(which===3)return leave()
-  if(!fromZoom&&which<0&&Math.hypot(at.x,at.z)>21)return suitAt(at.x+3*Math.sin(az),at.z+3*Math.cos(az),az)
-  const presets=[[-9,6.05,.52,.093],[-3.8,6.1,-.53,.17],[9.4,7.7,-.34,.12],[.6,17,-.87,.05],[-6,-5,.53,.18],[-5,3,.24,-.2],[6,3,.3,-.25],[-3.5,7.4,2.76,-.1],[6,-5,.56,.21]]
-  let [x,z,a,l]=presets[which]||[-6.5,8.2,.67,.068]
-  if(fromZoom&&which<0){
-   x=at.x+Math.sin(az)*6;z=at.z+Math.cos(az)*6;a=az;l=.12
-   if(block(x,z,0,true))return suitAt(x,z,a)
-  }
-  if(fromZoom&&which>=0){
-   let radius=which>=5&&which<=7?3:7
-   x=at.x+Math.sin(az)*radius;z=at.z+Math.cos(az)*radius;a=az
-   if(block(x,z,0,true))[x,z,a]=presets[which]
-  }
-  suitAt(x,z,a);look=l
- }
- // Launch the drone directly over the operator and preserve the EVA
- // location while scouting. Home and explicit camera presets reframe it.
- function ascend(){
-  if(mode!=='suit')return
-  const inside=insideCabin(),p=[eye.x,eye.z,az,look]
-  prepare('orbit')
-  returnPoint=p;at.set(eye.x,w.height(eye.x,eye.z)+1.25,eye.z)
-  if(inside){r=15;el=.49;return}
-  r=10;el=.41
-  hero?.pose(0,eye.x,eye.z,0,0,az,look,0,0,false,true)
- }
  function lift(m){
   if(mode!=='orbit'||locked||!Number.isFinite(m))return
   const y=r*Math.sin(el),horizontal=Math.max(2.5,r*Math.cos(el))
@@ -166,20 +216,15 @@ export function controls(w,$,audio){
  }
  function changePerspective(){
   if(mode!=='suit'||locked||insideCabin())return
-  third=!third
-  transition=0;boom=4.5
+  lens.toggle()
   audio.event('select')
  }
- function zoom(amount){
+ function zoom(amount,px,py){
   if(mode==='fly'||!Number.isFinite(amount)||!amount)return
   if(mode==='drive')return cruiser.zoom(amount)
-  if(mode==='suit'){
-   if(amount<0&&third)changePerspective()
-   else if(amount>0){if(third||insideCabin())ascend();else changePerspective()}
-   return
-  }
+  if(mode==='suit'){if(!insideCabin())lens.zoom(amount);return}
+  if(over())return map.zoom(amount,px,py)
   if(marker<0&&amount<0&&r>22)at.y=Math.max(w.height(at.x,at.z)+1.9,at.y+amount*4.2)
-  if(r*Math.exp(amount)<(marker===7||marker===6||marker===5?3.3:7))return suit(true)
   const next=clamp(r*Math.exp(amount),3.3,295)
   rangeLag+=r-next;r=next
  }
@@ -191,7 +236,7 @@ export function controls(w,$,audio){
  function pickupView(){
   suitAt(-1.38,9.3,-2.29,-.18)
  }
- function jump(){if(mode==='suit'&&hip===0&&!locked&&!insideCabin()){v=1.85;audio.event('jump')}}
+ function jump(){if(mode==='suit'&&!locked)feet.jump()}
  function dPad(e){
   const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.width/2
   const r=Math.min(33,b.width*.38),amount=Math.hypot(x,y)/r
@@ -210,7 +255,7 @@ export function controls(w,$,audio){
  canvas.onwheel=e=>{
   e.preventDefault()
   const unit=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1
-  if(!locked)zoom(clamp(e.deltaY*unit*.00155,-.42,.42))
+  if(!locked)zoom(clamp(e.deltaY*unit*.00155,-.42,.42),e.clientX,e.clientY)
  }
  function pan(dx,dy){
   if(!dx&&!dy)return
@@ -221,29 +266,61 @@ export function controls(w,$,audio){
  }
  canvas.oncontextmenu=e=>e.preventDefault()
  canvas.onpointerdown=e=>{
-  if(locked||touch.size>=2)return
+  if(locked||captured()||touch.size>=2)return
   canvas.setPointerCapture(e.pointerId);touch.set(e.pointerId,[e.clientX,e.clientY]);drag=0;pointer=e.button
   if(touch.size===2){drag=100;let [a,b]=touch.values();pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}
  }
+ // Mouse look works without a held button. Click terrain for unlimited
+ // relative input. Alt, Esc, mode changes and blur release the mouse.
+ document.addEventListener?.('mousemove',e=>{
+  if(captured()&&mode==='suit'&&!locked&&!e.altKey)turn(e.movementX,e.movementY)
+ })
+ document.addEventListener?.('pointerlockchange',()=>{
+  cursor=null
+  if(locked||mode!=='suit')releaseMouse()
+ })
+ let cursor=null
+ canvas.onpointerleave=()=>{cursor=null}
  canvas.onpointermove=e=>{
-  if(!touch.has(e.pointerId)||locked)return
+  if(locked||captured())return
+  if(!touch.has(e.pointerId)){
+   if(mode==='suit'&&e.pointerType==='mouse'){
+    if(cursor&&!e.altKey&&!keys.has('alt'))turn(e.clientX-cursor[0],e.clientY-cursor[1])
+    cursor=[e.clientX,e.clientY]
+   }
+   return
+  }
   let [x,y]=touch.get(e.pointerId),dx=e.clientX-x,dy=e.clientY-y
   touch.set(e.pointerId,[e.clientX,e.clientY]);drag+=Math.abs(dx)+Math.abs(dy)
   if(touch.size>1){
    const [a,b]=touch.values(),d=Math.hypot(a[0]-b[0],a[1]-b[1])
    if(mode==='orbit'){panDX+=dx*.5;panDY+=dy*.5}
-   if(d>8&&pinch>8)zoom(Math.log(pinch/d))
+   if(over())map.pan(-dx*.5,-dy*.5)
+   if(d>8&&pinch>8)zoom(Math.log(pinch/d),(a[0]+b[0])/2,(a[1]+b[1])/2)
    pinch=d;drag=100;return
   }
-  if(mode==='orbit'){
+  if(over()){
+   if(drag>=5)map.pan(-dx,-dy)
+  }else if(mode==='orbit'){
    if(pointer===2||e.shiftKey)pan(dx,dy)
    else{
     const next=clamp(el+dy*.004,-.1,1.49)
     yawLag+=dx*.005;az-=dx*.005;pitchLag+=el-next;el=next
    }
-  }else if(mode==='drive'){cruiser.drag(dx,dy)}else if(mode==='suit'){az-=dx*.004;look=clamp(look-dy*.0037,-1.32,1.32)}
+  }else if(mode==='drive'){cruiser.drag(dx,dy)}else if(mode==='suit'){turn(dx*1.22,dy*1.22)}
  }
  canvas.onpointerup=e=>{
+  cursor=null
+  if(touch.has(e.pointerId)&&touch.size===1&&pointer===0&&drag<5&&!locked){
+   if(mode==='suit'&&e.pointerType==='mouse'&&!e.altKey&&canvas.requestPointerLock){
+    try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
+   }
+   if(over()&&transition<.2){
+    const p=map.ground(e.clientX,e.clientY)
+    if(Math.max(Math.abs(p.x),Math.abs(p.z))>215||!feet.send(p.x,p.z))notify('No clear route • Choose open ground')
+    else audio.event('pin')
+   }
+  }
   if(touch.has(e.pointerId)&&touch.size===1&&pointer!==2&&drag<5&&mode==='orbit'&&!locked){
    let ray=new T.Raycaster()
    ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),c)
@@ -260,20 +337,24 @@ export function controls(w,$,audio){
  }
  canvas.onpointercancel=canvas.onlostpointercapture=e=>touch.delete(e.pointerId)
  function clear(){
-  keys.clear();touch.clear();panDX=panDY=0;releasePad()
+  cursor=null;keys.clear();touch.clear();panDX=panDY=0;releasePad();releaseMouse()
  }
  window.addEventListener('blur',clear)
  window.addEventListener('keydown',e=>{
-  if(locked||mode==="fly"||e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.key==='Alt')releaseMouse()
+  if(locked||mode==='fly'||e.altKey||e.ctrlKey||e.metaKey)return
   let k=e.key.toLowerCase()
   if((mode==='orbit'&&['pageup','pagedown'].includes(k))||[' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
   if(!e.repeat){
    if(k==='c'&&mode==='drive')cruiser.change()
    if(k==='c'&&mode==='suit')changePerspective()
-   if(k==='v')mode==='drive'?leave():mode==='suit'?ascend():suit()
+   if(k==='v')ascend()
    if(k===' '&&mode==='suit')jump()
    if(k==='0'||k==='home')home()
-   if('1234'.includes(k)&&k.length===1)focus(+k-1)
+   if('1234'.includes(k)&&k.length===1){
+    if(mode==='orbit')focus(+k-1)
+    else {const [x,,z]=targets[+k-1];k==='4'?enterMap(rover.x,rover.z,20):enterMap(x,z,20)}
+   }
    if(k==='='||k==='+')zoom(-.27)
    if(k==='-')zoom(.27)
   }
@@ -290,7 +371,7 @@ export function controls(w,$,audio){
  [[-6,9,32],[0,4,1],[10,13,36],[0,4.4,1]]
  ]
  let roverInput=false
- function update(dt,tourTime=null){
+ function update(dt,tourTime=null,paused=false){
   let x=panX+Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),z=panY+Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'))
   roverInput=mode==='drive'&&(Math.abs(x)>.035||Math.abs(z)>.035||keys.has(' '))
   let mult=dt/Math.max(1,Math.hypot(x,z)),dx=(x*Math.cos(az)+z*Math.sin(az))*mult,dz=(z*Math.cos(az)-x*Math.sin(az))*mult
@@ -301,58 +382,14 @@ export function controls(w,$,audio){
    fov=cruiser.run(locked?0:dt,clamp(-z,-1,1),clamp(x,-1,1),keys.has(' '))
    moving=Math.abs(rover.speed)>.05
   }else if(mode==='suit'){
-   // Translate on the surface, then use a 1.62 m/s² ballistic arc.
-   // Once aloft, the launch velocity carries through the whole jump.
-   const extra=w.obstacles?.()||[],site=cabin(extra)
-   const speed=inCabin(site,eye.x,eye.z)?1.52:(keys.has('shift')||touchRun)?4.7:2.78
-   const startX=eye.x,startZ=eye.z
-   if(hip===0&&dt>0){
-    vx=dx*speed/dt;vz=dz*speed/dt
-   }
-   let landed=false
-   const airborne=hip>0||v>0
-   if(airborne){
-    hip+=v*dt-.81*dt*dt;v-=1.62*dt
-   }
-   for(let i=0;i<4;i++){
-    const X=clamp(eye.x+vx*dt/4,-215,215),Z=clamp(eye.z+vz*dt/4,-215,215)
-    if(!block(X,eye.z,hip,false,extra))eye.x=X;else vx=0
-    if(!block(eye.x,Z,hip,false,extra))eye.z=Z;else vz=0
-   }
-   const mx=eye.x-startX,mz=eye.z-startZ,travel=Math.hypot(mx,mz)
-   const ground=w.height(eye.x,eye.z),floor=deckHeight(site,eye.x,eye.z,ground)
-   const inside=inCabin(site,eye.x,eye.z)
-   if(airborne){
-    hip+=deckHeight(site,startX,startZ,w.height(startX,startZ))-floor
-    if(hip<=0||inside){v=hip=0;landed=true;audio.event('land')}
-   }
-   moving=travel>.0001&&!hip
-   if(moving)bob+=travel*4.3
-   eye.y=1.67+floor+hip+(moving?Math.sin(bob)*.025:0)
-   const onDeck=inside||floor!==ground
-   let external=third&&!onDeck
-   if(external){
-    // Sample along a retractable boom. Retract immediately, ease out
-    // slowly and use helmet view when backed against a machine.
-    const pitch=clamp(.29-look,-.62,1.28),radius=c.aspect<1?5:4.55
-    focusPoint.set(eye.x,floor+1.34+hip*.55,eye.z)
-    boomAxis.set(Math.sin(az)*Math.cos(pitch),Math.sin(pitch),Math.cos(az)*Math.cos(pitch))
-    let clearance=radius
-    for(let d=.2;d<radius+.2;d+=.2){
-     const X=eye.x+d*boomAxis.x,Z=eye.z+d*boomAxis.z,h=focusPoint.y+d*boomAxis.y-w.height(X,Z)
-     if(h<.36||block(X,Z,h-.17,false,extra)){clearance=Math.max(0,d-.29);break}
-    }
-    boom=Math.min(clearance,boom+(radius-boom)*(1-Math.exp(-dt*5.7)))
-    external=boom>=1.36
-    if(external){
-     focusPoint.y+=.33*clamp((3.1-boom)*.6)
-     c.position.copy(focusPoint).addScaledVector(boomAxis,boom)
-     c.lookAt(focusPoint);fov=(c.aspect<1?64:56)+Math.max(0,3-boom)*6
-    }
-   }
-   if(!external){c.position.copy(eye);c.rotation.set(look,az,0,'YXZ');fov=68}
-   if(onDeck)hero?.show(false)
-   else hero?.pose(dt,eye.x,eye.z,mx,mz,az,look,hip,v,landed,external)
+   feet.step(paused?0:dt,paused?0:dx,paused?0:dz,keys.has('shift')||touchRun,az,look,lens.third)
+   moving=feet.moving
+   fov=lens.paint(dt,az,look,feet.onDeck,reduced.matches,hero)
+  }else if(over()){
+   const scale=innerHeight*mult*(keys.has('shift')?1.82:.88)
+   if(moving)map.pan(x*scale,z*scale)
+   feet.step(paused?0:dt,0,0,false,heading,look,true)
+   fov=map.paint(dt,reduced.matches)
   }else if(mode==='orbit'){
    // Both fingers report separately. Combine their movement before
    // panning so a centred pinch won't drift or detach a tracked vehicle.
@@ -388,17 +425,22 @@ export function controls(w,$,audio){
    fov=c.aspect<1?64:44
   }
   if(transition>0){
-   transition=Math.max(0,transition-dt*1.11)
-   let s=smooth(transition);c.position.lerp(startPoint,s);if(cruiser.inside(c.position.x,c.position.z))c.position.y=Math.max(c.position.y,vehicle.position.y+(cruiser===light?3:5.3))
-   c.position.y=Math.max(c.position.y,w.height(c.position.x,c.position.z)+.42)
+   transition=Math.max(0,transition-dt/duration)
+   const s=smooth(transition),travel=c.position.distanceTo(startPoint)
+   // Clear the roof in one continuous arc. A fixed minimum height over
+   // the vehicle made the old transition jump on crossing its footprint.
+   c.position.lerp(startPoint,s)
+   c.position.y+=4*s*(1-s)*Math.min(32,travel*(previous==='drive'||mode==='drive'?.34:.14))
+   c.position.y=Math.max(c.position.y,w.height(c.position.x,c.position.z)+.32)
    c.quaternion.slerp(startQ,s);fov+=(startFov-fov)*s
   }
   c.fov=fov;c.updateProjectionMatrix();c.updateMatrixWorld()
  }
- home(true)
- return {invite,changePerspective,ascend,lift,get inAnnex(){return insideCabin()},get thirdPerson(){return third&&!insideCabin()},
+ return {spawn,endSurvey,photo,exitPhoto,restore,snapshot,get mouseLocked(){return captured()},
+ get destination(){return feet.destination},get overviewSpan(){return map.span},setCenter:enterMap,
+ get framing(){return over()?map.centerPoint:getPosition()},get transitioning(){return transition>0},invite,changePerspective,ascend,lift,get inAnnex(){return insideCabin()},get thirdPerson(){return lens.third&&!insideCabin()&&!feet.onDeck},
  get droneHeight(){return c.position.y-w.height(c.position.x,c.position.z)},
- get heading(){return ((Math.round(-az*180/PI)%360)+360)%360},
+ get heading(){if(over())return 0;return ((Math.round(-az*180/PI)%360)+360)%360},
  remoteRover(dt){cruiser.run(dt,0,0,false,true)},get roverInput(){return roverInput},
- tracking:fn=>tracker===fn,viewName:()=>cruiser.view,changeView:()=>cruiser.change(),lights:()=>cruiser.lights(),drive,leave,dismountAt,suitAt,survey,track,getPosition,get rover(){return rover},get roverName(){return cruiser===light?"CLV-1":"Lunar Cruiser"},swapRover,restoreRover,resetRover(keep=false){hero?.clear();restoreRover(keep?{vehicle:rover.vehicle}:null)},pickupView,carryView(){suitAt(1.55,10.75,-.085,-.1)},high(){home();el=1.08;at.set(0,0,-.9);r=43;az=0},home,focus,suit,zoom,jump,update,tour(){prepare('fly');film=0;transition=0},get mode(){return mode},get marker(){return marker},get moving(){return moving},get distant(){return mode==='orbit'&&r>19},set locked(b){locked=b;if(b)clear()}}
+ tracking:fn=>tracker===fn,viewName:()=>cruiser.view,changeView:()=>cruiser.change(),lights:()=>cruiser.lights(),drive,leave,dismountAt,suitAt,survey,track,getPosition,get rover(){return rover},get roverName(){return cruiser===light?"CLV-1":"Lunar Cruiser"},swapRover,restoreRover,resetRover(keep=false){placed=false;spanAtLift=56;groundReturn=null;photoReturn='';feet.cancel();hero?.clear();restoreRover(keep?{vehicle:rover.vehicle}:null)},pickupView,carryView(){suitAt(1.55,10.75,-.085,-.1)},high(){ascend()},home,focus,suit,zoom,jump,update,tour(){if(mode==='suit'||over())photoReturn=mode;prepare('fly');film=0;transition=0},get mode(){return mode},get marker(){return marker},get moving(){return moving},get distant(){return mode==='orbit'&&r>19},set locked(b){locked=b;if(b)clear()}}
 }

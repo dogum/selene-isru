@@ -244,11 +244,10 @@ export function shift(world,cam,audio,api){
   if(!data)return
   close();clear();api.replace(data.sim);s=data.sim;o=s.o;goal=data.goal??-1
   if(o){setScene();habitat(o,s.t);space(o)}
-  cam.home(true);cam.restoreRover(data.rover)
-  if(data.mode==='drive'&&o?.crew)cam.drive()
-  if(data.mode==='suit')cam.suitAt(data.pos[0],data.pos[1])
+  cam.restoreRover(data.rover)
+  cam.restore(data,!!o?.crew)
   if(film())document.body.classList.add('landing')
-  write();api.notify(data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
+  write();api.notify(data.legacy?(data.sim.sandbox?'Free-play copy • Original preserved':'Campaign copy • Original preserved'):data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
  }
  function launch(){
   clear()
@@ -268,12 +267,16 @@ export function shift(world,cam,audio,api){
    const d=read(slot),label=d?time(d.sim.t)+' · '+new Date(d.saved).toLocaleString():'Empty'
    return tile(slot==='auto'?'Campaign · Auto':slot==='free'?'Open colony · Auto':slot==='freeManual'?'Open colony · Manual':slot==='air'?'First breath checkpoint':'Manual save',label,d?btn('load.'+slot,'Load'):'')
   }
-  show('Local storage','Shift records','<p>The game saves every 10 seconds and after key actions. Saves stay in this browser on this device. Keep a manual save to try a different strategy.</p>'+buttons('auto')+buttons('air')+buttons('manual')+buttons('free')+buttons('freeManual')+row(btn('save','Save now',true,!s?.started),btn('new','New campaign'),btn('newFree','New open colony'),s.started?btn('title','Save & exit to title'):btn('guide','Field guide')))
+  const originals=['auto','manual','air','free','freeManual'].map((slot,i)=>{
+   const d=read('legacy-'+slot)
+   return d?tile(['Campaign','Campaign manual','First breath','Open colony','Open colony manual'][i],time(d.sim.t)+' · '+new Date(d.saved).toLocaleString(),btn('load.legacy-'+slot,'Load copy')):''
+  }).join('')
+  show('Local storage','Shift records','<p>The game saves every 10 seconds and after key actions. Saves stay in this browser on this device. Keep a manual save to try a different strategy.</p>'+buttons('auto')+buttons('air')+buttons('manual')+buttons('free')+buttons('freeManual')+(originals?'<h3>Protected originals</h3><p>Load a copy into the active autosave. Established bases open in free play. Shifts before First Breath continue the introduction.</p>'+originals:'')+row(btn('save','Save now',true,!s?.started),btn('new','New campaign'),btn('newFree','New open colony'),s.started?btn('title','Save & exit to title'):btn('guide','Field guide')))
  }
  function warm(){
   if(!s.o){begin(s);o=s.o;document.body.classList.remove('clean')}
   if(!o)return
-  api.speed(1);cam.focus(2);setScene();write('air');write();audio.event('win')
+  api.speed(1);setScene();write('air');write();audio.event('win')
   api.notify('First breath • Airlock ready',4)
  }
  function jobs(){
@@ -714,11 +717,10 @@ export function shift(world,cam,audio,api){
  }
  function cancel(){
   if(!plan)return
-  const prior=plan.home,k=plan.kind
+  const prior=plan.home
   plan=null;infra.ghost(null);cam.locked=false;key=''
   document.body.classList.remove('placing','wiring');$('loom').setAttribute('hidden','')
-  if(prior==='drive'||k==='well')cam.drive()
-  else cam.home()
+  cam.endSurvey(prior)
  }
  const ray=new T.Raycaster()
  function point(e){
@@ -848,6 +850,11 @@ export function shift(world,cam,audio,api){
  function action(str){
   let [name,arg,port]=str.split('.'),i=Number(arg)
   if(film()&&name!=='skip'||plan&&!(plan.k?['install','cancel','unpin','direct']:['install','manualwire','cancel','rotate','suggest']).includes(name))return
+  if(name==='motorOverview'&&motors.active){
+   motors.action(o,'exit')
+   if(cam.mode!=='overview')cam.ascend()
+   write();return
+  }
   if(name==='motors'){
    if(arg==='swap'){motors.sync();arg=motors.control}
    motors.action(o,arg,port);key='';return
@@ -864,7 +871,7 @@ export function shift(world,cam,audio,api){
    case 'inventory':cam.locked=true;models.open(o);return
    case 'firstLight':
     if(read('auto')){restore(read('auto'));return}
-    leaveMenu();close();cam.home();return
+    leaveMenu();close();cam.spawn();return
    case 'title':
     if(s.started&&!write()){close();api.notify('Could not save • Keep this shift open');return}
     api.restart();launch();return
@@ -876,8 +883,7 @@ export function shift(world,cam,audio,api){
     if(read('free')){if(s.started)write();restore(read('free'));return}
    case 'freshFree':
     if(s.started)write()
-    restore({sim:openColony(),mode:'orbit',goal:-1})
-    cam.track(()=>o.bots[0],.55,5.9,.26)
+    restore({sim:openColony(),mode:'suit',goal:-1})
     return
    case 'save':write('manual',true);write();close();return
    case 'saves':openSave();return
@@ -1237,11 +1243,8 @@ export function shift(world,cam,audio,api){
   $('lineButton').classList.toggle('warn',gaps(o).length>0)
   aim=active.id
   for(let id of ['ops','waterTile'])$(id).hidden=false
-  $('entry').hidden=true;$('drive').hidden=!crew;$('walk').hidden=drive
-  $('drive').querySelector('span').textContent=drive?'Exit':'Drive'
+  $('entry').hidden=true;$('drive').hidden=!crew
   $('drive').classList.toggle('active',drive)
-  $('walk').querySelector('span').textContent=walk?'Drone':'Walk';$('walk').classList.toggle('active',walk)
-  txt('tip',drive?'WASD steer · C camera · F lights':cam.inAnnex?'WASD walk · Drag to look':walk?'Shift run · Space jump · C camera':'WASD fly · Drag to look · T dispatch')
   txt('ice',s.bin+s.buffer+s.cargo.length);txt('air',Math.round(100*s.oxygen/s.target)+'%')
   txt('water',fixed(o.water)+' L');txt('charge',Math.round(100*s.battery/s.cap)+'%')
   $('charge').style.color=s.battery<s.cap*.22?'var(--amber)':'white'
@@ -1258,7 +1261,7 @@ export function shift(world,cam,audio,api){
   else if(plan)p=plan.error?0:1
   $('level').style.width=Math.min(100,100*p)+'%'
   txt('progress',plan?.k?fixed(plan.length)+' / '+plan.budget+' m':plan?(plan.error?'Move frame':'Level ready'):outside?(o.eva.carry?'Return leg':'Outbound'):!crew?'Grid '+Math.round(100*p)+'%':stage===4?o.science+' / 3 sites':stage===5?Math.min(3,o.cycles)+' / 3 shadows':Math.round(o.stability)+'% integrity')
-  if(!plan&&!outside&&(o.free||o.certified)){
+  if(!plan&&!outside&&crew&&(o.free||o.certified)){
    txt('episode',(o.free?'Open colony':'Permanent base')+'   /   '+o.crew+' aboard')
    txt('goal',o.flight?'Kite in flight':o.cell?.name||(o.crew===4?'Second watch':'South Pole'))
    txt('status',o.trips+(o.trips===1?' haul':' hauls')+'  ·  '+o.flights+(o.flights===1?' flight':' flights')+'  ·  '+fixed(s.gen-s.draw)+' kW net')
@@ -1322,7 +1325,7 @@ export function shift(world,cam,audio,api){
    $('level').style.width=100*u+'%'
    txt('tip','C camera · Z Earthworks · 0 base')
    if(civil.blade)txt('droneAlt','GR-01 / TOOL FEED')
-  }else if(walk&&crew&&!cam.inAnnex)txt('tip','X '+(o.civil?.bag?'deposit soil':'scoop soil')+' · Space jump · C camera')
+  }else if(walk&&crew&&!cam.inAnnex&&o.civil?.bag)txt('tip','X deposit soil · Space jump · C camera')
   txt('clock',time(crew?o.t:s.t))
   $('weather').hidden=!crew
   $('supplyButton').hidden=!crew||!!plan
@@ -1433,7 +1436,8 @@ export function shift(world,cam,audio,api){
  }
  function paint(now){
   if(!o)return
-  regional(o,now);civil.paint(o,now);power(o,now);northScene(o,now);tern(o,now);southScene(o,now);ridgeScene(o,now)
+  regional(o,now);if(cam.mode==='overview')for(const mark of regional.beacons())mark.visible=false
+  civil.paint(o,now);power(o,now);northScene(o,now);tern(o,now);southScene(o,now);ridgeScene(o,now)
   if(plan?.k)drawRoute()
   if(infra.update(o.buildings,o.crew&&count(o,'relay')?o.sites:[],now,s.shade,o))world.renderer.shadowMap.needsUpdate=true
   if(o.quarry&&!rig)rig=cutRig(world.scene,world.height)
@@ -1466,6 +1470,7 @@ export function shift(world,cam,audio,api){
    return true
   }
   if(k==='9'&&o?.crew){action('arrival');return true}
+  if(k==='v'&&motors.active){action('motorOverview');return true}
   if(o?.crew&&motors.keydown(o,k))return true
   if(k==='k'&&cam.mode!=='fly'&&!document.body.classList.contains('clean')){action('inventory');return true}
   if(!o||document.body.classList.contains('clean'))return false

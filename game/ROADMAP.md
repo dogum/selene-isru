@@ -47,7 +47,7 @@ Follow [the design rules](DESIGN.md). Work in this order. Each step changes what
 
 | Order | Work | What the player can do |
 | --- | --- | --- |
-| 1 | Boots and overview | Walk in first or third person, pull back to the survey drone, then return to the same boots. Keep the chosen machine in sight. |
+| 1 | Boots and overview · 2.1 | Move from helmet to shoulder to wide on foot. Rise to a north-up view, send your astronaut across the base and return mid-stride. |
 | 2 | Run the base from the world | Point at a machine, see why it stopped, fix it by hand and delegate the job. Inspect it while the rest of the factory runs. |
 | 3 | The campaign | Know the orbital goal in minute one. Follow one visible next job, learn each tool when needed and keep playing after the first flight. |
 | 4 | Build anything anywhere | Place two of the same machine from the ground or overhead, move one and reload. Each keeps its own stock and connections. Explain any rejected footprint. |
@@ -95,7 +95,15 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 2.0 The Lunar Economy
+## Current release • 2.1 Boots and overview
+
+**Phase III · 1 of 10.** Start First Light on foot. Look with the mouse and scroll between helmet and wide shoulder views. In Open colony drive with **R**, press **V** for Overview, scroll into a distant worksite and click clear ground. Press **V** to return to your moving astronaut. The camera icon holds the free drone and Flyby.
+
+- **What changed.** Weighted steps, lunar jumps, a retracting shoulder camera and a continuous move into and out of the rover. Overview keeps north up, zooms under the pointer and labels the operator, sites, machines and selected stalls. Camera position and walking orders survive a reload. Log → Saves opens protected v2 bases as separate free-play copies. A fresh shift after a second crawler no longer freezes at First Breath.
+- **Checks.** Built the tracked bundle and ran 55 suites. Coverage includes terrain projection at four screen sizes, label placement, simulated touch, gait, routing, seat transitions, independent saves and the reused crawler. Played a legacy Meridian colony and a fresh campaign through battery installation in the same browser tab.
+- **Limits and next priority.** Routes can miss narrow gaps or cross moving traffic. Touch hardware and GPU frame times still need a device pass. Next, run the base from the world. Many actions still require panels that pause production.
+
+## Previous release • 2.0 The Lunar Economy
 
 **Phase II feature stop.** Start a three-shadow run on the existing Map after returning the first tanker. Use delivered water and measured power to heat 40 L cassettes for three increasing loads. Decide how much to bank while feeding Hab and running the plant. The apron rack shows available and deployed cassettes. The grid credits actual heat delivered after the separate North ballast contribution. A miss or life support interruption gives a reason at sunrise, resets the streak and leaves the colony playable. A win records the result and returns to free play. No currency, new windows, navigation destinations or shortcuts.
 
@@ -236,7 +244,7 @@ Phase II delivered the systems targeted for the competition. Keep First Light pl
 
 Documentation only. The build matched the shipped bundle and all 51 game suites passed. Tried fresh starts and older test saves in both modes. The campaign run reached the first tanker delivery. These issues remain open.
 
-- **First regression to cover in Boots and overview.** Start a new campaign in the same tab after playing a colony with a second crawler. At Prepare for landing the view froze on a missing route in `fleet.js`. Reloading and resuming worked.
+- **Resolved in 2.1, covered by continuity.test.mjs.** Start a new campaign in the same tab after playing a colony with a second crawler. At Prepare for landing the view froze on a missing route in `fleet.js`. Reloading and resuming worked.
 - **Campaign.** At Kepler, use Map to dispatch a surveyor, build the district and automate freight. The log credited an 80 L delivery while the objective still asked for a separate bore.
 - **Open colony.** Try giving the visible robot a job. It took Dispatch → Workers → Assign. During Unload Argo, Build stopped the clock and Map kept it running.
 

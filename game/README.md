@@ -1,10 +1,21 @@
-# Selene • The Lunar Economy
+# Selene • Boots and Overview
 
-A single-player lunar colony game. Release 2.0.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 2.1.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
-From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css and dist/region.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css and dist/overview-labels.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Boots and overview · 2.1
+
+Try **Open colony**. Walk a few steps, press **R** to drive and **V** to rise above the parked rover. Point at a distant array and scroll in. Click clear ground beside it. The amber **You** marker starts moving. Press **V** again to come down mid-stride. Your first movement input takes over.
+
+- **Boots.** Move the mouse to look. Click the terrain for unrestricted turning if your browser allows it. Esc releases the cursor. Hold Alt to reach the controls without turning. Scroll from inside the helmet through the shoulder view to 13 m back. The camera pulls in at a wall and eases back out in the clear. **C** recalls your outside view or returns to helmet.
+- **Overview.** North stays up. Drag or use WASD to pan, hold Shift for speed. Scroll toward the pointer. **0** frames the base. The helmet button finds you. Coral labels flag trouble. Click open ground to walk around equipment. If the route fails, try a wider approach.
+- **Touch.** Drag to look in Boots or pan in Overview. Pinch to zoom. Tap open ground from above to walk there. The Overview and Boots buttons make the same trip as **V**.
+- **Photo.** The camera icon opens free flight and Flyby. Drag to orbit, right-drag to pan and fly with WASD. Return restores your working view.
+
+**Why it feels this way.** Jumps retain takeoff momentum under 1.62 m/s². For precise stops near machinery, the suit accelerates and brakes faster than loose soil would allow. The running bound is animated. Walking and driving stay at human speed during factory time compression. The camera uses simplified equipment clearances. Ground orders plan around fixtures and the parked rover, with a limited search to keep input responsive. Moving traffic can still cross your path. See [DESIGN.md](DESIGN.md).
 
 ## The Lunar Economy · 2.0 and Industrial Districts · 1.9
 
@@ -44,7 +55,7 @@ Choose **Open colony** or resume after the crew lands. Press **O → Dispatch co
 | E at rest | Start a transfer within 3.6 m of a bay. Hold for continuous work on site machines |
 | C, F | Switch between exterior, cab and tool cameras. Toggle work lights |
 | R | Take controls or return the current job to automation |
-| V, 0 | Exit to the surface where possible, or return to the home view |
+| V, 0 | Rise to Overview, or frame the base |
 | I | Inspect frame time and draw calls during play |
 
 ### Plan a run
@@ -141,7 +152,7 @@ Select **Open colony** alongside Start harvester, on the continue screen or in H
 - **Settlement** offers two sites for Annex 02. Install for three kits. Enter by walking up the ramp or use Enter in Dispatch. Watch the crew boards change when the second watch arrives. The transfer checks for sunlight, 7 kWh, 2.5 L water, 780 g oxygen, at least 90% integrity and working water and relay connections at both ends. Try adding western solar before running the extra crew, electrolysis and the cold press together.
 - For **Factory**, pick Alloy in Quarry (Q). A 42 second, 14 kW separation step produces two 20 kg ingots and 120 kg of tailings per 160 kg batch. Complete the return leg to unlock repeat. Assign a worker to Haul ingots or park at the mill and carry one to the workshop in the Cruiser. Start the frame press. Each 20 kg frame takes 30 seconds at 8 kW. The original kit printer uses landed hardware and makes a separate resource.
 - In **Spaceport**, build the skid and pad for one frame and two kits each. Turn on Refine. Run the cold press in Factory with Limit to one pallet to protect fuel stock. Each 9 kg of water takes 50 kWh at the skid, yielding 1 kg hydrogen and 8 kg oxygen. A full 12 kW cycle takes 250 play seconds. Each flight spends one sealed 1.2 kg pallet and 9 kg of propellant at departure. A round trip takes 68 seconds at 1×. Choose four kits, two emergency packs or two ingots. Repeat keeps that manifest active until canceled. A flight already in progress returns once. The outpost record counts all sealed pallets while the port shows stock still available.
-- **K** opens the interactive 3D inventory. Filter by system, drag to orbit, scroll or pinch to zoom, and follow the link to the next machine. **V** swaps between drone and suit. Page Up and Page Down change altitude. **C** switches between helmet and third person outdoors. Hold Shift to run or push the thumbstick through its outer zone. Space jumps. The interior keeps helmet view. On the Cruiser, C cycles chase, hood and cabin. F toggles work lamps. **0** returns the drone to base.
+- **K** opens the interactive 3D inventory. Filter by system, drag to orbit, scroll or pinch to zoom, and follow the link to the next machine. **V** swaps Boots and Overview. In Photo mode, Page Up and Page Down change drone altitude. **C** switches between helmet and third person outdoors. Hold Shift to run or push the thumbstick through its outer zone. Space jumps. The interior keeps helmet view. On the Cruiser, C cycles chase, hood and cabin. F toggles work lamps. **0** frames the base in Overview.
 
 ORBIT, Annex 02 and Kite are original gameplay designs with assumed performance. The worker controllers use energy budgeting and grid-based navigation. Plant time is compressed. Kite uses an idealized 164 m surface hop, 1.62 m/s² ballistic coast and powered end segments. Cargo changes hands at North Depot. These models are for gameplay and are not flight-qualified hardware data.
 
@@ -190,13 +201,13 @@ The arm uses inverse kinematics, the wheels sample ground height and the dischar
 
 ## Controls
 
-Drag to orbit or look. Right drag or Shift drag pans. Wheel or pinch changes range. V steps down or changes perspective. WASD, arrows or touch drive and walk. Space jumps on foot and brakes in either rover. Shift runs. C cycles chase, hood and cabin. F switches work lamps. R enters or exits the active rover when the crew is on the ground. E activates the current action. B builds, N inspects lines, G controls power, M opens the field map, L opens the log. H hides the HUD, P pauses, 0 returns to the base, 1–4 inspect. Help includes graphics presets, a live frame-time display and a separate 36-second flyby test with production paused. The sound button enables synthesized suit, machine, rover and landing effects.
+Move the mouse to look in Boots. Press V for Overview or to get back on foot. Wheel or pinch zooms within the current view. WASD, arrows or touch drive and walk. Space jumps on foot and brakes in either rover. Shift runs. C cycles chase, hood and cabin. F switches work lamps. R enters or exits the active rover when the crew is on the ground. E activates the current action. B builds, N inspects lines, G controls power, M opens the field map, L opens the log. H hides the HUD, P pauses, 0 returns to the base, 1–4 inspect. Help includes graphics presets, a live frame-time display and a separate 36-second flyby test with production paused. The sound button enables synthesized suit, machine, rover and landing effects.
 
 ## State and model limits
 
 First Light uses sim.js. After the regular opening reaches its oxygen target, occupation.js takes over. The original timed mode stays isolated. One play second advances 60 one-second plant ticks at 1×. Each pair of crew consumes 1.17 g of oxygen and 3.25 mL of water per play second. Each 45 g load of recovered water can become 40 g oxygen and 5 g hydrogen exported from the model, or go to the purifier. Energy accumulates in kWh from actual dispatched kW. Storage and supply are capped. The three authored field grades and ridge light windows are gameplay scenarios. They are not lunar forecasts. The remote bores have their own power. Their recovered ice feeds a separate export line. Workshop parts assume an ample landed stock of frames. The crawlers take planned routes via the apron and share the survey relay. The Cruiser uses its own obstacle-aware route planner and local terrain following. Collision proxies, daylight, oxygen bank, crew shelter, signaling, mining and landing are simplified.
 
-Saves use browser localStorage under selene.occupation.v2 with campaign slots auto, manual and air plus free and freeManual for Open colony. The air slot is the first-breath checkpoint. No progress while closed, no cross-device sync. New builds must preserve saves and initialize additions for older snapshots. Cleared site data, private browsing or a different URL may lose access. The graphics test is device-specific. Headless Node test timing is not a frame rate.
+Use **Log → Saves → Protected originals** to open a v2 shift. Established bases load as free-play copies. A shift before First Breath resumes the introduction. Loading a copy replaces the corresponding active autosave, so save your current shift manually first. The original v2 slots stay untouched. New saves use browser localStorage under selene.occupation.v3 with campaign slots auto, manual and air plus free and freeManual for Open colony. The air slot is the first-breath checkpoint. No progress while closed, no cross-device sync. New builds must preserve saves and initialize additions for older snapshots. Cleared site data, private browsing or a different URL may lose access. The graphics test is device-specific. Headless Node test timing is not a frame rate.
 
 ### Assets
 

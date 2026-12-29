@@ -162,7 +162,7 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
   }else if(arg==='via'){spec.via=+n;delete spec.route}
   else if(arg==='reset')spec=defaults(mode)
   else if(arg==='size'||arg==='depth')spec[arg]=+n
-  else if(arg==='here'){const [x,z]=cam.getPosition();spec.x=Math.round(x);spec.z=Math.round(z)}
+  else if(arg==='here'){const [x,z]=cam.framing??cam.getPosition();spec.x=Math.round(x);spec.z=Math.round(z)}
   else if(arg==='route'){c.route=c.roads[n].track;trial=null;write()}
   else if(arg==='test'){trial=roadTrial(h.base,h,c.route,world.obstacles())||false}
   else if(['water','solar','battery'].includes(arg)){
