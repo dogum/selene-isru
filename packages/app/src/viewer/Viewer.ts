@@ -296,6 +296,8 @@ export class Viewer {
   private needsRender = true;
   /** New materials are in the scene and their shaders have not been started. */
   private needsCompile = false;
+  /** the crew, rovers, and lander load after the site is on screen; captures wait for them */
+  private crewLoaded = false;
   /** Hold frames until this time or until the shaders are ready; null when idle. */
   private compileDeadline: number | null = null;
   private reducedMotion: boolean;
@@ -842,7 +844,8 @@ export class Viewer {
     return (
       this.diorama !== null &&
       this.expectedAssetCount > 0 &&
-      this.loadedAssetCount >= this.expectedAssetCount
+      this.loadedAssetCount >= this.expectedAssetCount &&
+      this.crewLoaded
     );
   }
 
@@ -915,6 +918,7 @@ export class Viewer {
     }
     this.setEnvironment(site);
     this.loadedAssetCount = 0;
+    this.crewLoaded = false;
     this.expectedAssetCount = this.workspaceMode === "custom"
       ? 0
       : site === "polar" ? 7 : 8;
@@ -1016,12 +1020,22 @@ export class Viewer {
 
   private markAssetReady(site: SiteMode): void {
     this.needsCompile = true;
+    const first = this.loadedAssetCount < this.expectedAssetCount;
     this.loadedAssetCount = Math.min(this.expectedAssetCount, this.loadedAssetCount + 1);
     this.assetLoadStatus.textContent =
       `LOADING ${SITE_NAMES[site].toUpperCase()} ASSETS · ${this.loadedAssetCount}/${this.expectedAssetCount}`;
     if (this.loadedAssetCount >= this.expectedAssetCount) {
       this.assetLoadStatus.textContent = `${SITE_NAMES[site].toUpperCase()} ASSETS READY`;
       this.assetLoadStatus.hidden = true;
+      const shown = first ? this.diorama : null;
+      void shown?.loadCrew?.().then(() => {
+        if (this.diorama !== shown || this.disposed) return;
+        this.crewLoaded = true;
+        this.refreshSelectionOutline();
+        this.needsCompile = true;
+        this.needsRender = true;
+        this.wake();
+      });
     }
   }
 

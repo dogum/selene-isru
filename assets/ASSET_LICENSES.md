@@ -76,6 +76,17 @@ The layout follows a published process description; no drawing, mesh, or texture
 
 The generator rebuilds the seven editable `.blend` sources, optimized runtime GLBs, and measured `asset-metrics.json`. Named pivots and material roles are part of the runtime contract. No downloaded texture, mesh, HDRI, font, paid asset, or restrictively licensed material is included.
 
+## Crew, rovers, and landers
+
+| Field | Value |
+| --- | --- |
+| Files | `packages/app/src/assets/crew/*.glb` |
+| Authoring source | The colony game on branch `game/selene-first-light`, commit `9b1bc73`, converted by `assets/colony/export.mjs` |
+| Origin | The repository owner's own work. The suit and the pressurized rover are adapted from the owner's `Lunar-Cruiser-II-HERO.glb`, the open rover from the owner's CLV-1 study; both landers are built in the game's code |
+| Changes | Static parts merged, triangles thinned, compressed with meshopt |
+| License | The owner has not stated separate terms for these models; the repository's MIT license covers the code that builds them |
+| External textures | None; the images inside are drawn by the game's code |
+
 ## In-simulator details and environment
 
 The 15 assets above also receive original runtime geometry from

@@ -492,6 +492,12 @@ export function campModuleCount(result: SimResult): number {
   return kw > 0 ? clamp(Math.ceil(kw / 10), 1, CAMP_MODULE_CAP) : 0;
 }
 
+/** Crew drawn on the surface: a pair at any site, more at the Moon Base as its camp grows [count]. */
+export const CREW_CAP = 4;
+export function surfaceCrewCount(result: SimResult): number {
+  return clamp(1 + campModuleCount(result), 2, CREW_CAP);
+}
+
 /** Vertical arrays along the ridge crest; NASA's vertical array designs make about 10 kW each. */
 export const RIDGE_ARRAY_CAP = 12;
 

@@ -21,6 +21,7 @@ import {
   tankCount,
   tankFillFraction,
   tentGlowIntensity,
+  surfaceCrewCount,
   tankerSchedule,
   RECEIVER_GLOW_DARK,
   SCENE_COLORS,
@@ -43,6 +44,7 @@ import { WaterTankers } from "./waterTankers";
 import { PlantHardware, placeChassis } from "./plantHardware";
 import { CryoVapor, DustBurst, PlantParticles } from "./plantParticles";
 import { enableBloom } from "../layers";
+import { SurfaceCrew } from "./surfaceCrew";
 import type { Diorama } from "./types";
 import { PolarEquipmentAsset } from "../assets/PolarEquipmentAsset";
 
@@ -167,6 +169,8 @@ export class PolarDiorama implements Diorama {
   private hardware: THREE.InstancedMesh;
   private reactorBerm: Berm;
   private siteWorks: SiteWorks;
+  private readonly crew: SurfaceCrew;
+  private readonly detailLevel: QualityProfile["detailLevel"];
   private tentWisps = new PlantParticles(3, SCENE_COLORS.cryo);
   private dust: DustBurst;
   private cryoVapor: CryoVapor;
@@ -368,6 +372,15 @@ export class PolarDiorama implements Diorama {
     this.group.add(this.habitat.group);
     this.assets.habitat = this.habitat.group;
 
+    this.detailLevel = detail;
+    const beside = (x: number, z: number): [number, number] => [habitatPos.x + x, habitatPos.z + z];
+    this.crew = new SurfaceCrew({
+      walk: [beside(0.6, 4.6), beside(3, 5.4), beside(4, 6.8), beside(1.6, 7.6), beside(-1.4, 6)],
+      posts: [[...beside(6.4, 6.9), 0.6]],
+      rovers: [{ model: "openRover", spot: [...beside(-4.4, 6.4), 0.4] }]
+    }, this.sampleTriangles);
+    this.group.add(this.crew.group);
+
     const shadows: Array<[THREE.Vector3, number, number]> = [
       [RECEIVER_POS, 7, 6], [TENTS_POS, 7, 5], [tanksPos, 12, 7], [habitatPos, 6, 5], [STATION_POS, 8, 6]
     ];
@@ -478,6 +491,7 @@ export class PolarDiorama implements Diorama {
     });
 
     this.tankers?.setSchedule(tankerSchedule(result));
+    this.crew.setCount(surfaceCrewCount(result), false);
 
     const radius = beamRadius(floorBeamW(result));
     this.setBeamState(radius > 0, radius, ms, tweens);
@@ -546,6 +560,7 @@ export class PolarDiorama implements Diorama {
       }
 
       this.tankers?.place(t);
+      this.crew.tick(t);
       const dish = this.receiver?.node("Receiver_DishPivot") ?? null;
       const valve = this.receiver?.node("Receiver_SabatierValvePivot") ?? null;
       if (dish !== null) {
@@ -695,7 +710,12 @@ export class PolarDiorama implements Diorama {
     this.splash.visible = on;
   }
 
+  loadCrew(): Promise<void> {
+    return this.crew.load(this.detailLevel);
+  }
+
   dispose(): void {
+    this.crew.dispose();
     for (const asset of this.equipment) {
       asset.dispose();
     }
