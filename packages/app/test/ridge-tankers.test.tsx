@@ -29,8 +29,19 @@ describe("ridge plant and water tankers (v0.43)", () => {
   it("hides only inputs that do nothing in the layout shown", () => {
     const transport = paramsForGroup("transport").map((def) => def.key);
     const powerKeys = paramsForGroup("power").map((def) => def.key);
-    expect(shown(layout, crater)).toEqual([]);
-    for (const key of transport) expect(inputActivity(crater, key).activity, key).toBe("no-effect");
+    // The crater plant's own supply (v0.52): a cable has three inputs, beams keep theirs in the power group.
+    for (const params of [crater, { ...crater, craterSupply: "beam" as const }]) {
+      const visible = new Set([...shown(layout, params), ...shown(power, params)]);
+      expect(shown(layout, params)).toHaveLength(params.craterSupply === "cable" ? 3 : 0);
+      expect(visible.has("w0Beam")).toBe(params.craterSupply === "beam");
+      expect(visible.has("zCraterDrop")).toBe(params.craterSupply === "beam");
+      for (const key of [...transport, ...powerKeys.filter((key) => /[bB]eam|Receiver|Laser|Crater/.test(key))]) {
+        if (!visible.has(key)) expect(inputActivity(params, key).activity, `${key} ${params.craterSupply}`).toBe("no-effect");
+      }
+      for (const key of shown(layout, params)) {
+        expect(inputActivity(params, key).activity, key).not.toBe("no-effect");
+      }
+    }
     for (const supply of SUPPLIES) {
       const params = ridge(supply);
       const visible = new Set([...shown(layout, params), ...shown(power, params)]);
@@ -63,7 +74,26 @@ describe("ridge plant and water tankers (v0.43)", () => {
     expect(query).toContain("polarLayout=ridge");
     expect(parseParams(query)).toEqual({ site: "polar", polarLayout: "ridge", minePower: "reactor" });
     expect(parseParams("site=polar&polarLayout=moon&minePower=wind")).toEqual({ site: "polar" });
-    expect(railModeParamsForGroup(layout, crater)).toEqual(["polarLayout"]);
+    expect(railModeParamsForGroup(layout, crater)).toEqual(["polarLayout", "craterSupply"]);
+    expect(railModeParamsForGroup(layout, ridge())).toEqual(["polarLayout", "minePower"]);
+  });
+
+  it("switches the crater's supply from the rail, link, scene, flows, and labels (v0.52)", () => {
+    act(() => useStore.getState().applyPatch({ site: "polar" }));
+    render(<ControlGroups />);
+    fireEvent.click(screen.getByRole("button", { name: /^\W*Plant layout$/ }));
+    expect(document.body.textContent).toMatch(/Solar would land 103\st, 14\.9\st of it the cable; a reactor, 10\.8\st/);
+    fireEvent.change(screen.getByRole("combobox", { name: /SOLAR POWER FROM THE RIM/ }), { target: { value: "beam" } });
+    const state = useStore.getState();
+    expect(state.result.power.solarMassKg).toBe(simulate({ ...crater, craterSupply: "beam" }).power.solarMassKg);
+    expect(parseParams(serializeParams(state.params))).toEqual({ site: "polar", craterSupply: "beam" });
+    expect(parseParams("site=polar&craterSupply=string")).toEqual({ site: "polar" });
+    expect(polarScene(crater)).toBe("crater-cable");
+    const solar = (params: SimParams) => processEdges(simulate(params, { powerStrategy: "solar" }), params).map((edge) => edge.shortLabel);
+    expect(solar(crater)).toContain("CABLE POWER");
+    expect(solar(state.params)).toContain("BEAM POWER");
+    expect(assetKnowledge("polar", "towers", false, false, true)!.purpose).toMatch(/cable/);
+    expect(assetKnowledge("polar", "towers")!.purpose).toMatch(/beam/);
   });
 
   it("says where the plant stands, and marks the power chart at the load the ridge makes", () => {
@@ -87,7 +117,7 @@ describe("ridge plant and water tankers (v0.43)", () => {
   });
 
   it("gives the scene its layout, beams only for a beamed mine, and tankers that stay on the road", () => {
-    expect(polarScene(crater)).toBe("crater");
+    expect(polarScene({ ...crater, craterSupply: "beam" })).toBe("crater");
     expect(polarScene({ ...DEFAULTS, polarLayout: "ridge" })).toBe("crater");
     expect(sitePoses("polar", "crater")).toBe(sitePoses("polar"));
     expect(tankerSchedule(simulate(crater))).toBeNull();

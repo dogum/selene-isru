@@ -7,10 +7,7 @@ from ..constants import c
 from .power import (
     beam_efficiency,
     beam_hardware,
-    cable_efficiency,
-    cable_mass_kg,
-    converter_efficiencies,
-    converter_radiator_flux,
+    cable_link,
     nuclear_mass_at_kwe,
     reactor_earthwork_at_kwe,
 )
@@ -56,18 +53,8 @@ def mine_power_supply(params: dict[str, Any], mine_power_w: float) -> dict[str, 
         sent = mine_power_w / beam_efficiency(reach)
         beam = beam_hardware(reach, sent)
         return {"sentW": sent, "massKg": beam["massKg"], "beamLinks": beam["links"]}
-    # The ridge's bus is DC, so the sending end is one switching stage whichever form the line takes.
-    line = {**params, "dSeparationKm": params["dMineLinkKm"]}
-    received = mine_power_w / converter_efficiencies(line)[1]
-    cable = received / cable_efficiency(line)
-    sent = cable / params["etaDcDcConverter"]
-    heat = sent - cable + (received - mine_power_w)
-    mass = (
-        cable_mass_kg(line, cable / 1000)
-        + params["kPmadKgPerKw"] * (cable + received) / 1000
-        + params["kConverterRadiatorKgPerM2"] * heat / converter_radiator_flux(params)
-    )
-    return {"sentW": sent, "massKg": mass, "beamLinks": 0}
+    link = cable_link(params, params["dMineLinkKm"], params["fCableLossPerKm"], mine_power_w)
+    return {"sentW": link["sentW"], "massKg": link["massKg"], "beamLinks": 0}
 
 
 def tanker_fleet(params: dict[str, Any], water_kg_per_day: float) -> dict[str, Any]:

@@ -36,7 +36,10 @@ describe("README", () => {
     expect(readme).toContain(`and ${near("apollo-15")} near Apollo 15`);
     const crater = run({ site: "polar" });
     const tankers = run({ site: "polar", polarLayout: "ridge" });
-    expect(readme).toContain(`needs ${Math.round(tankers.power.solarMassKg / 1000)} t of solar power against ${tonnes(crater.power.solarMassKg)} beamed`);
+    const beamed = run({ site: "polar", craterSupply: "beam" });
+    expect(readme).toContain(`weighs ${tonnes(crater.power.solarMassKg)} [by cable]`);
+    expect(readme).toContain(`and ${tonnes(beamed.power.solarMassKg)} [by laser]`);
+    expect(readme).toContain(`needs ${Math.round(tankers.power.solarMassKg / 1000)} t of solar power against that ${tonnes(crater.power.solarMassKg)}`);
     expect(readme).toContain(`staying down is lighter, ${tonnes(crater.logistics.totalInfraMassKg)} to ${tonnes(tankers.logistics.totalInfraMassKg)}`);
     const leibnitz = run({ site: "ridge", ridgeLocation: "leibnitz-beta" });
     const sunlit = (result: typeof ridge) => `${Math.round(result.power.siteProfile.averageIllumination * 100)}%`;

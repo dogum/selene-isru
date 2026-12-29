@@ -3928,7 +3928,7 @@
     "unit": "mode",
     "kind": "parameter",
     "group": "transport",
-    "description": "Polar layout: the whole plant on the crater floor on beamed power, or the mine in the crater and the processing plant on the sunlit ridge with tankers hauling the water",
+    "description": "Polar layout: the whole plant on the crater floor, or the mine in the crater and the processing plant on the sunlit ridge with tankers hauling the water",
     "source": "model switch; Kleinhenz & Paz 2020, AIAA 2020-4042, Sec. III-C: water mined in the shadowed crater and processed at an illuminated ridge"
   },
   "minePower": {
@@ -3938,6 +3938,34 @@
     "group": "transport",
     "description": "How the mine in the crater gets its power from the ridge layout: a cable laid down the slope, laser beams, or a reactor of its own",
     "source": "model switch; Kleinhenz & Paz 2020, AIAA 2020-4042, Fig. 5 sketches solar arrays on the ridge and a small reactor at the mine, and leaves both out of its totals"
+  },
+  "craterSupply": {
+    "value": "cable",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "How solar power reaches a plant on the crater floor: a cable down the wall, with the storage beside the arrays on the rim, or laser beams from the rim",
+    "source": "model switch; Robertson et al. 2021 (Georgia Tech, NIA, and NASA LaRC, NTRS 20210021603) compares cables and beams from solar towers on Shackleton's rim"
+  },
+  "dCraterCableKm": {
+    "value": 8.9,
+    "min": 1,
+    "max": 20,
+    "unit": "km",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Crater cable length, from the rim arrays to the plant on the floor",
+    "source": "Zuber et al. 2012, Nature 486, 378-381, Table 1: Shackleton is 4.1 km deep with walls averaging 30.5 degrees, so 8.1 km of slope; plus the 10% routing allowance of Robertson et al. 2021 (NTRS 20210021603)"
+  },
+  "fCraterCableLoss": {
+    "value": 0.05,
+    "min": 0.01,
+    "max": 0.2,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Crater cable loss, end to end, which sets how thick its conductors are",
+    "source": "Robertson et al. 2021 (Georgia Tech, NIA, and NASA LaRC, NTRS 20210021603), Sec. III-C: 5% voltage drop allowed at every distance from 1 to 15 km"
   },
   "tankerWaterKg": {
     "value": 800,
@@ -4036,7 +4064,7 @@
     "unit": "kg/kW",
     "kind": "parameter",
     "group": "transport",
-    "description": "Mass of the converters at each end of the cable to the mine, per kW through them",
+    "description": "Converter mass at each end of a cable into the crater, per kW through them",
     "source": "Kenney, Cull & Kankam 1990, NASA TM-103199, as used in NASA/TM-20210014627: 10 kg/kW of power management"
   },
   "fTankerMargin": {

@@ -150,7 +150,7 @@ function parseImported(params: SimParams): PolarProfileSummary | null {
       return null;
     }
     // A plant on a ridge sits beside its arrays: a receiver only counts where power is beamed into the crater.
-    const beamed = params.site === "polar" && (params.polarLayout === "crater" || params.minePower === "beam");
+    const beamed = params.site === "polar" && (params.polarLayout === "crater" ? params.craterSupply : params.minePower) === "beam";
     const receiverVisibility = beamed ? raw.receiverVisibility ?? 1 : 1;
     const surfaceTemperatureK = raw.surfaceTemperatureK ?? groundTemperatures(params).warmestK;
     if (!finite(receiverVisibility) || !finite(surfaceTemperatureK)) {

@@ -318,8 +318,9 @@ export function canonicalSiteDesign(design: SiteDesignDocument): SiteDesignDocum
   return {
     ...design,
     // The planner's catalogs are the MRE plant and the crater plant; ilmenite
-    // reduction and water tankers have no equipment here.
-    params: { ...design.params, site: design.environment, equatorialProcess: "mre", polarLayout: "crater", mareLocation: "manual" },
+    // reduction and water tankers have no equipment here, and the rim feeds the
+    // crater by beams, which need no cable kind.
+    params: { ...design.params, site: design.environment, equatorialProcess: "mre", polarLayout: "crater", craterSupply: "beam", mareLocation: "manual" },
     assets: design.assets
       .map((item) => ({
         ...item,

@@ -57,18 +57,18 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
 
-  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, deliveryLander, soilType } = params;
+  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, deliveryLander, soilType } = params;
   // Custom Site plans the MRE plant and the crater plant only, so its rail has no process or layout switch.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
   const groups = useMemo(() => {
-    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, deliveryLander, soilType };
+    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, deliveryLander, soilType };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
       .filter((group) => !(customWorkspace && (group.id === "oxygen-process" || group.id === "layout")))
       .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams) }));
-  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, deliveryLander, soilType, customWorkspace, streamKey]);
+  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, deliveryLander, soilType, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.
@@ -264,8 +264,8 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
           {group.id === "extraction-mre" && showMode("soilType") && <SoilControls />}
           {group.id === "extraction-sub" && showMode("polarProduct") && <PolarProductControls />}
           {defs.some((def) => def.key === "chiIce") && <IceRangeNote />}
-          {group.id === "layout" && (showMode("polarLayout") || showMode("minePower")) && (
-            <PlantLayoutControls layout={showMode("polarLayout")} mine={showMode("minePower")} />
+          {group.id === "layout" && (showMode("polarLayout") || showMode("minePower") || showMode("craterSupply")) && (
+            <PlantLayoutControls layout={showMode("polarLayout")} mine={showMode("minePower")} supply={showMode("craterSupply")} />
           )}
           {group.id === "cryo" && (showMode("storageStream") || showMode("cryoControlMode")) && (
             <StorageModeControls stream={showMode("storageStream")} heat={showMode("cryoControlMode")} />
@@ -594,10 +594,12 @@ function PolarProductControls(): React.JSX.Element {
   );
 }
 
-function PlantLayoutControls({ layout: showLayout, mine: showMine }: { layout: boolean; mine: boolean }): React.JSX.Element {
+function PlantLayoutControls({ layout: showLayout, mine: showMine, supply: showSupply }: { layout: boolean; mine: boolean; supply: boolean }): React.JSX.Element {
   const layout = useStore((s) => s.params.polarLayout);
   const mine = useStore((s) => s.params.minePower);
+  const supply = useStore((s) => s.params.craterSupply);
   const ridge = useStore((s) => s.result.ridgePlant);
+  const power = useStore((s) => s.result.power);
   const setParam = useStore((s) => s.setParam);
 
   return (
@@ -621,6 +623,15 @@ function PlantLayoutControls({ layout: showLayout, mine: showMine }: { layout: b
           </select>
         </label>
       )}
+      {showSupply && ridge === null && (
+        <label>
+          <span>SOLAR POWER FROM THE RIM</span>
+          <select value={supply} onChange={(event) => setParam("craterSupply", event.target.value as typeof supply)}>
+            <option value="cable">CABLE DOWN THE CRATER WALL</option>
+            <option value="beam">LASER BEAMS</option>
+          </select>
+        </label>
+      )}
       {ridge !== null ? (
         <p className="rail-mode-note">
           {ridge.tankerCount} tankers make {formatQtyText(ridge.tripsPerDay, "1", 3)} trips a day between them. The mine draws{" "}
@@ -629,7 +640,10 @@ function PlantLayoutControls({ layout: showLayout, mine: showMine }: { layout: b
         </p>
       ) : (
         <p className="rail-mode-note">
-          The whole plant stands in the dark beside the mine, on a reactor or on power beamed from the rim.
+          The whole plant stands in the dark beside the mine, on a reactor or on solar power from the rim. Solar would land{" "}
+          {formatQtyProse(power.solarMassKg, "kg")}, {supply === "cable"
+            ? `${formatQtyProse(power.craterCableKg, "kg")} of it the cable`
+            : `${formatQtyProse(power.beamHardwareKg, "kg")} of it lasers and receivers`}; a reactor, {formatQtyProse(power.nuclearMassKg, "kg")}.
         </p>
       )}
     </div>

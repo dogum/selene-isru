@@ -127,6 +127,16 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
       continue;
     }
 
+    if (key === "craterSupply") {
+      if (raw === "cable" || raw === "beam") {
+        assign("craterSupply", raw);
+      } else {
+        assign("craterSupply", DEFAULTS.craterSupply);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
     if (key === "minePower") {
       if (raw === "beam" || raw === "cable" || raw === "reactor") {
         assign("minePower", raw);

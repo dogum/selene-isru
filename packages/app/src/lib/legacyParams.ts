@@ -68,6 +68,10 @@ import { DEFAULTS } from "@selene-isru/engine";
  * v0.49 sets the crater's dry cover and mined layer as depths. The old
  * `overburdenRatio` was the cover over NASA's 30 cm layer, so a hand-set one
  * becomes that cover; the old default is dropped for the same geometry's.
+ *
+ * v0.52 brings a crater plant's solar power down a cable by default. A polar
+ * case that sets any input of the laser beams and names no supply was saved on
+ * beams, so it becomes "beam".
  */
 const RENAMED: Readonly<Record<string, string>> = {
   eIlmMining: "eMining"
@@ -98,6 +102,14 @@ function upgradeSoil(next: Record<string, unknown>): void {
   if (Number(next.etaCurrent) === OLD_ETA_CURRENT) delete next.etaCurrent;
 }
 
+/** The laser beams' inputs, which only a beamed plant reads. */
+const BEAM_KEYS = ["zCraterDrop", "thetaDivBeam", "rReceiver", "etaEmitter", "etaPvReceiver", "etaCellPacking", "w0Beam", "kLaserKgPerKw", "kBeamReceiverKgPerM2", "IbeamReceiver"];
+
+/** Whether a polar record sets any input of the laser beams. */
+export function setsBeams(raw: object): boolean {
+  return "site" in raw && raw.site === "polar" && BEAM_KEYS.some((key) => key in raw);
+}
+
 /** Whether a record sets the polar sunlight inputs. */
 export function setsPolarLight(raw: object): boolean {
   return "polarIlluminationFraction" in raw || "polarLongestShadowHours" in raw;
@@ -107,8 +119,9 @@ export function upgradeLegacyParams<T extends object>(raw: T): T {
   const renamed = Object.keys(RENAMED).filter((key) => key in raw);
   const retired = RETIRED.filter((key) => key in raw);
   const unplaced = "site" in raw && raw.site === "ridge" && !("ridgeLocation" in raw) && setsPolarLight(raw);
+  const beamed = !("craterSupply" in raw) && setsBeams(raw);
   const unsoiled = !("soilType" in raw) && setsSoil(raw);
-  if (renamed.length === 0 && retired.length === 0 && !unplaced && !unsoiled) return raw;
+  if (renamed.length === 0 && retired.length === 0 && !unplaced && !unsoiled && !beamed) return raw;
   const next = { ...raw } as Record<string, unknown>;
   const ilmenite = next.equatorialProcess === "ilmenite" && next.site !== "polar" && next.site !== "ridge";
   for (const key of renamed) {
@@ -125,6 +138,7 @@ export function upgradeLegacyParams<T extends object>(raw: T): T {
     next.zIceCover ??= Number(raw.overburdenRatio) * Number(next.zIceMined);
   }
   if (unplaced) next.ridgeLocation = "manual";
+  if (beamed) next.craterSupply = "beam";
   if (unsoiled) upgradeSoil(next);
   return next as T;
 }

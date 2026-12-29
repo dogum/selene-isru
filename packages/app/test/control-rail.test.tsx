@@ -19,7 +19,8 @@ describe("rail visibility and search helpers", () => {
   it("leaves out inputs that cannot apply in the current configuration", () => {
     const power = group("power");
     expect(keys(railParamsForGroup(power, { ...DEFAULTS, site: "equatorial" }))).not.toContain("thetaDivBeam");
-    expect(keys(railParamsForGroup(power, { ...DEFAULTS, site: "polar" }))).toContain("thetaDivBeam");
+    expect(keys(railParamsForGroup(power, { ...DEFAULTS, site: "polar" }))).not.toContain("thetaDivBeam");
+    expect(keys(railParamsForGroup(power, { ...DEFAULTS, site: "polar", craterSupply: "beam" }))).toContain("thetaDivBeam");
     const mre = group("extraction-mre");
     expect(keys(railParamsForGroup(mre, { ...DEFAULTS, oxideModel: true }))).not.toContain("xO2");
     expect(keys(railParamsForGroup(mre, { ...DEFAULTS, oxideModel: false }))).toContain("xO2");

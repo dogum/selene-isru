@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { fissionCrossoverKw, normalizeParams, nuclearMassAtKwe, nuclearSlopeAtYear, nuclearSpecificKgPerKw, pCritDynamicKw, shieldMassKg, simulate, solarSlopeAtYear } from "../src/index";
+import { fissionCrossoverKw, normalizeParams, nuclearMassAtKwe, nuclearSlopeAtYear, nuclearSpecificKgPerKw, pCritDynamicKw, shieldMassKg, simulate, solarMassAtKwe, solarSlopeAtYear } from "../src/index";
 
 /**
  * The power-trade chart plots the two aging slopes and marks the crossover.
@@ -49,12 +49,13 @@ describe("the nuclear curve is the engine's", () => {
     const kw = result.energy.gridPowerW / 1000;
     expect(result.power.nuclearSpecificKgPerKw).toBe(nuclearSpecificKgPerKw(params, kw + params.PControlKw));
     expect(Math.abs(result.power.nuclearMassKg - nuclearMassAtKwe(params, kw))).toBeLessThan(1e-9 * result.power.nuclearMassKg);
-    const beta = result.power.solarMassKg / kw;
+    const beta = result.power.solarSlopeKgPerKw;
+    expect(Math.abs(result.power.solarMassKg - solarMassAtKwe(params, beta, kw))).toBeLessThan(1e-9 * result.power.solarMassKg);
     const dynamic = fissionCrossoverKw(params, beta, params.missionYears);
     expect(result.power.pCritDynamicW).toBe(dynamic === null ? 0 : dynamic * 1000);
     // At the aged crossover the aged solar line meets the aged fission curve.
     if (dynamic !== null) {
-      const solar = solarSlopeAtYear(beta, params.dSolar, params.missionYears) * dynamic;
+      const solar = solarMassAtKwe(params, beta, dynamic, params.missionYears);
       expect(Math.abs(solar - nuclearMassAtKwe(params, dynamic, params.missionYears))).toBeLessThan(1e-9 * solar);
     }
   });

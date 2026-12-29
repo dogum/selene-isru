@@ -1,3 +1,4 @@
+import { craterCabled } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { useEffect } from "react";
 import { assetKnowledge, flowsForAsset } from "../analysis/process";
@@ -142,13 +143,13 @@ const ILMENITE_CONFIG: Record<string, AssetConfig> = {
 };
 
 /** The Moon Base runs the equatorial plant; its habitat is the camp the power system also carries. */
-function siteConfig(site: SimParams["site"], ridgePlant: boolean): Record<string, AssetConfig> {
-  return site === "polar" ? (ridgePlant ? { ...POLAR_CONFIG, ...RIDGE_PLANT_CONFIG } : POLAR_CONFIG) : site === "ridge" ? { ...EQUATORIAL_CONFIG, ...RIDGE_CONFIG } : EQUATORIAL_CONFIG;
+function siteConfig(site: SimParams["site"], ridgePlant: boolean, craterCable: boolean): Record<string, AssetConfig> {
+  return site === "polar" ? { ...POLAR_CONFIG, ...(ridgePlant ? RIDGE_PLANT_CONFIG : craterCable ? CRATER_CABLE_CONFIG : {}) } : site === "ridge" ? { ...EQUATORIAL_CONFIG, ...RIDGE_CONFIG } : EQUATORIAL_CONFIG;
 }
 
 /** Every asset the scene shows, by key; the ilmenite plant has a tailings yard where the casting yard would be. */
-function siteConfigs(site: SimParams["site"], ridgePlant: boolean, ilmenite: boolean): Record<string, AssetConfig> {
-  const base = siteConfig(site, ridgePlant);
+function siteConfigs(site: SimParams["site"], ridgePlant: boolean, ilmenite: boolean, craterCable: boolean): Record<string, AssetConfig> {
+  const base = siteConfig(site, ridgePlant, craterCable);
   if (!ilmenite) return base;
   const { castingYard: _none, ...plant } = base;
   return { ...plant, ...ILMENITE_CONFIG };
@@ -586,6 +587,31 @@ const RIDGE_PLANT_CONFIG: Record<string, AssetConfig> = {
   }
 };
 
+/** Assets that change when the crater plant's solar power comes down a cable. */
+const CRATER_CABLE_CONFIG: Record<string, AssetConfig> = {
+  receiver: {
+    ...POLAR_CONFIG.receiver!,
+    id: "SS-01",
+    title: "SUBSTATION + SABATIER PLANT",
+    note: "The cable from the rim ends here in a converter and its radiator. A reactor's power arrives here too, when that is the lighter choice.",
+    metrics: (r, p) => POLAR_CONFIG.receiver!.metrics(r, p).filter(({ label }) => label !== "Beamed floor power" && label !== "Delivery margin")
+  },
+  towers: {
+    ...POLAR_CONFIG.towers!,
+    controlLabels: { thetaSun: "Solar incidence", etaCell: "Cell efficiency", polarIlluminationFraction: "Sunlit share of the time", polarLongestShadowHours: "Longest shadow" },
+    note: "Three towers on the rim, with the energy store beside them, send a steady load down one cable to the crater floor.",
+    metrics: (r, p) => [
+      { label: "Grid power", value: formatQtyText(r.energy.gridPowerW, "W") },
+      { label: "Solar array", value: formatQtyText(r.power.solarArrayM2, "m²") },
+      { label: "Light lost to dust", value: `${(100 * (1 - r.power.arrayDustTransmittance)).toFixed(1)}%` },
+      { label: "Cable to the floor", value: `${formatQtyText(p.dCraterCableKm, "km")} · ${formatQtyText(r.power.craterCableKg, "kg")}` },
+      { label: "Lost on the way", value: formatQtyText(r.power.craterCableLossW, "W") },
+      { label: "Solar option", value: formatQtyText(r.power.solarMassKg, "kg") },
+      { label: "Architecture", value: r.power.architecture.toUpperCase() }
+    ]
+  }
+};
+
 function mineSupplyMetrics(r: SimResult): Array<{ label: string; value: string }> {
   const plant = r.ridgePlant;
   if (plant === null) return [];
@@ -621,7 +647,7 @@ export function AssetInspector(): React.JSX.Element | null {
 
   const ilmenite = site === "equatorial" && result.ilmenite !== null;
   const ridgePlant = result.ridgePlant !== null;
-  const configs = siteConfigs(site, ridgePlant, ilmenite);
+  const configs = siteConfigs(site, ridgePlant, ilmenite, craterCabled(params));
   const config = selected === null ? undefined : configs[selected];
 
   if (config === undefined) {
@@ -630,7 +656,7 @@ export function AssetInspector(): React.JSX.Element | null {
 
   const controls = paramsForGroup(config.group).filter((def) => def.key in config.controlLabels && readsIlmeniteFeed(def.key, params));
   const warnings = result.warnings.filter((warning) => warning.module === config.module);
-  const knowledge = assetKnowledge(site, selected ?? "", ilmenite, ridgePlant);
+  const knowledge = assetKnowledge(site, selected ?? "", ilmenite, ridgePlant, craterCabled(params));
   const flows = flowsForAsset(result, params, selected ?? "");
   const nearestBound = controls
     .map((def) => {

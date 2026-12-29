@@ -32,7 +32,7 @@ from selene_isru import (
 from selene_isru.modules.site_profile import RIDGE_SUNLIGHT
 from selene_isru.constants import DEFAULTS, PARAM_META, SOILS, c
 from selene_isru.modules.electrolysis import sec_elec_j_per_kg
-from selene_isru.modules.power import brayton_cycle_at, conversion_kg_per_kwe, terrain_clear_km
+from selene_isru.modules.power import brayton_cycle_at, cable_link, conversion_kg_per_kwe, terrain_clear_km
 from selene_isru.modules.thermal import sec_sub_j_per_kg
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -839,3 +839,16 @@ def test_refuelled_lander_burns_what_nasa_surface_based_landers_do() -> None:
     assert tanker == pytest.approx(expected["tankerPropellantKg"], rel=0.035)
     cargo_lander = load(inputs["cargoLanderDryKg"], 0, inputs["cargoLanderDownKg"])
     assert cargo_lander == pytest.approx(expected["cargoLanderPropellantKg"], rel=0.16)
+
+
+def test_crater_cable_against_one_of_nasas_three() -> None:
+    row = item("robertson-2021-crater-cable")
+    inputs, expected = row["inputs"], row["expected"]
+    length = inputs["distanceKm"] * inputs["routing"]
+    loss = inputs["voltageDrop"] / length
+    line = {**DEFAULTS, "cableForm": "dc"}
+    for kw in (10, 25, 50):
+        link = cable_link(line, length, loss, kw * 1000)
+        assert kw * 1000 / link["sentW"] == pytest.approx(expected[f"efficiency{kw}kW"], rel=0.04)
+        cable = cable_mass_kg({**line, "dSeparationKm": length, "fCableLossPerKm": loss}, kw / 0.9)
+        assert 0.75 < cable / (expected[f"cablesKg{kw}kW"] / inputs["cables"]) < 1.5

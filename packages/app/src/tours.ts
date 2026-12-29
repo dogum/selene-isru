@@ -1,4 +1,4 @@
-import { beamEfficiency, DEFAULTS } from "@selene-isru/engine";
+import { beamEfficiency, craterCabled, DEFAULTS } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { formatQtyProse, formatQtyText } from "./lib/format";
 import { PRESETS } from "./presets";
@@ -54,6 +54,12 @@ export const TOURS: TourDef[] = [
               params.etaWire *
               100
           );
+          if (craterCabled(params)) {
+            const line = `The ${formatQtyProse(params.dCraterCableKm, "km")} cable to the floor`;
+            return result.power.architecture === "solar"
+              ? `Rim towers: solar collection and storage in the light. ${line} weighs ${formatQtyProse(result.power.craterCableKg, "kg")}.`
+              : `Rim towers: the solar alternative, ${formatQtyProse(result.power.solarMassKg, "kg")} against ${formatQtyProse(result.power.nuclearMassKg, "kg")} of fission plant. ${line} is ${formatQtyProse(result.power.craterCableKg, "kg")} of it.`;
+          }
           return result.power.architecture === "solar"
             ? `Rim towers: solar collection, beamed to the floor at ${delivered}% delivery.`
             : `Rim towers: the solar alternative. Beaming delivers only ${delivered}% of what they collect, so it loses the mass trade here.`;
@@ -136,7 +142,7 @@ export const TOURS: TourDef[] = [
         caption: (result) =>
           result.power.architecture === "solar"
             ? "Polar scale: rim solar and floor demand are sized together."
-            : "Polar scale: at this demand fission wins the mass trade over beamed rim solar.",
+            : "Polar scale: at this demand fission wins the mass trade over rim solar.",
         holdMs: 3000,
         readout: "power"
       }

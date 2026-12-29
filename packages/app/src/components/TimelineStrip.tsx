@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { RIDGE_LIGHT } from "@selene-isru/engine";
+import { craterBeamed, RIDGE_LIGHT } from "@selene-isru/engine";
 import { formatQtyText } from "../lib/format";
 import { measuredRidge } from "../lib/ridgeSites";
 import { useStore } from "../state/store";
@@ -9,7 +9,7 @@ export function TimelineStrip(): React.JSX.Element {
   const point = useStore((s) => s.timePoint);
   const site = useStore((s) => s.params.site);
   // A receiver matters only where power is beamed into the crater.
-  const beamed = useStore((s) => s.params.site === "polar" && (s.params.polarLayout === "crater" || s.params.minePower === "beam"));
+  const beamed = useStore((s) => craterBeamed(s.params));
   const imported = useStore((s) => s.params.polarProfileMode === "profile");
   const ridge = useStore((s) => measuredRidge(s.params));
   const timeseries = useStore((s) => s.timeseries);

@@ -47,7 +47,7 @@ def test_mre_voltage_and_electrode_decomposition() -> None:
 
 
 def test_imported_profile_drives_time_series() -> None:
-    params = {"site": "polar", "polarProfileMode": "profile", "polarProfileData": PROFILE}
+    params = {"site": "polar", "craterSupply": "beam", "polarProfileMode": "profile", "polarProfileData": PROFILE}
     result = simulate(params)
     assert result["power"]["siteProfile"]["mode"] == "profile"
     assert result["power"]["siteProfile"]["averageIllumination"] == pytest.approx(1 / 3)

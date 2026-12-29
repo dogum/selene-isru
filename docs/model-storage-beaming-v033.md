@@ -98,7 +98,8 @@ Screenshots: [the polar power panel](screenshots/laser-beaming/power-panel.png),
 
 ## Left for later
 
-- **Rim solar down a cable.** At hundreds of kilowatts a cable from the rim
+- **Rim solar down a cable.** *Shipped in [v0.52](model-crater-cable-v052.md), now the
+  default; every beamed crater figure above needs `craterSupply=beam`.* At hundreds of kilowatts a cable from the rim
   should beat hundreds of lasers. The transmission model is there; the crater
   wall's route length and laying are not sourced.
 - **Station overheads:** thermal control (135 kg for one station), mast,

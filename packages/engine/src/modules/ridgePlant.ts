@@ -3,10 +3,7 @@ import type { MinePowerResult, RidgePlantResult, SimParams, TankerDesign, Warnin
 import {
   beamEfficiency,
   beamHardware,
-  cableEfficiency,
-  cableMassKg,
-  converterEfficiencies,
-  converterRadiatorFlux,
+  cableLink,
   nuclearMassAtKwe,
   reactorEarthworkAtKwe
 } from "./power";
@@ -64,20 +61,8 @@ export function minePowerSupply(params: SimParams, minePowerW: number): MinePowe
     const beam = beamHardware(range, sentW);
     return { sentW, massKg: beam.massKg, beamLinks: beam.links };
   }
-  // The ridge's bus is DC, so the sending end is one switching stage whichever form the line takes.
-  const line: SimParams = { ...params, dSeparationKm: params.dMineLinkKm };
-  const receivedW = minePowerW / converterEfficiencies(line).receiving;
-  const cableW = receivedW / cableEfficiency(line);
-  const sentW = cableW / params.etaDcDcConverter;
-  const heatW = sentW - cableW + (receivedW - minePowerW);
-  return {
-    sentW,
-    massKg:
-      cableMassKg(line, cableW / 1000) +
-      (params.kPmadKgPerKw * (cableW + receivedW)) / 1000 +
-      (params.kConverterRadiatorKgPerM2 * heatW) / converterRadiatorFlux(params),
-    beamLinks: 0
-  };
+  const { sentW, massKg } = cableLink(params, params.dMineLinkKm, params.fCableLossPerKm, minePowerW);
+  return { sentW, massKg, beamLinks: 0 };
 }
 
 export interface TankerFleet {

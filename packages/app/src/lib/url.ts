@@ -1,6 +1,6 @@
 import { DEFAULTS, MARE_SITES, PARAM_META, RIDGE_SUNLIGHT, SOILS } from "@selene-isru/engine";
 import type { SimParams } from "@selene-isru/engine";
-import { setsPolarLight, setsSoil, upgradeLegacyParams } from "./legacyParams";
+import { setsBeams, setsPolarLight, setsSoil, upgradeLegacyParams } from "./legacyParams";
 
 /**
  * Compact query-string round-trip for scenario sharing (§5).
@@ -40,6 +40,10 @@ export function serializeParams(params: SimParams): string {
   // Links from before v0.46 have oxides and no soil; say which this is.
   if (setsSoil(Object.fromEntries(search))) {
     search.set("soilType", params.soilType);
+  }
+  // Links from before v0.52 tune the beams and name no supply; say which this is.
+  if (setsBeams(Object.fromEntries(search))) {
+    search.set("craterSupply", params.craterSupply);
   }
   return search.toString();
 }
@@ -81,6 +85,10 @@ export function parseParams(query: string): Partial<SimParams> {
       }
     } else if (key === "polarLayout") {
       if (raw === "crater" || raw === "ridge") {
+        patch[key] = raw;
+      }
+    } else if (key === "craterSupply") {
+      if (raw === "cable" || raw === "beam") {
         patch[key] = raw;
       }
     } else if (key === "minePower") {

@@ -92,7 +92,7 @@ describe("general sweep", () => {
 
   it("offers outputs this case reports as null, since a sweep can make them numeric", () => {
     // the polar reference plant: the automatic choice powers it with fission, so no beamed floor power
-    const nuclear: SimParams = { ...polar, kLaserKgPerKw: 5 };
+    const nuclear: SimParams = { ...polar, craterSupply: "beam", kLaserKgPerKw: 5 };
     const live = simulate(nuclear);
     expect(live.power.architecture).toBe("nuclear");
     expect(live.power.beamedFloorPowerW).toBeNull();

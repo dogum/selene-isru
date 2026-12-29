@@ -510,19 +510,52 @@ def nuclear_mass_at_kwe(params: dict[str, Any], kwe: float, t_years: float = 0.0
     return _mass_curve(params)(kwe, t_years)
 
 
+def crater_cabled(params: dict[str, Any]) -> bool:
+    """Whether the plant on the crater floor takes its solar power down a cable from the rim."""
+    return params["site"] == "polar" and params["polarLayout"] == "crater" and params["craterSupply"] == "cable"
+
+
+def cable_link(params: dict[str, Any], length_km: float, loss_per_km: float, delivered_w: float) -> dict[str, float]:
+    """A cable from a sunlit DC bus to a load in the crater: power sent [W], cable, converters, and radiators [kg], voltage [V]."""
+    line = {**params, "dSeparationKm": length_km, "fCableLossPerKm": loss_per_km}
+    received = delivered_w / converter_efficiencies(line)[1]
+    cable = received / cable_efficiency(line)
+    # The bus in the light is DC, so the sending end is one switching stage whichever form the line takes.
+    sent = cable / params["etaDcDcConverter"]
+    heat = sent - cable + (received - delivered_w)
+    mass = (
+        cable_mass_kg(line, cable / 1000)
+        + params["kPmadKgPerKw"] * (cable + received) / 1000
+        + params["kConverterRadiatorKgPerM2"] * heat / converter_radiator_flux(params)
+    )
+    return {"sentW": sent, "massKg": mass, "voltageV": cable_design(line, cable / 1000)["voltageV"]}
+
+
+def _crater_cable(params: dict[str, Any], delivered_w: float) -> dict[str, float]:
+    return cable_link(params, params["dCraterCableKm"], params["fCraterCableLoss"] / params["dCraterCableKm"], delivered_w)
+
+
+def solar_mass_at_kwe(params: dict[str, Any], beta: float, kwe: float, t_years: float = 0.0) -> float:
+    """Solar system mass at a delivered output [kg]: what scales with it, aged, plus a crater cable."""
+    line = _crater_cable(params, kwe * 1000)["massKg"] if crater_cabled(params) else 0
+    return solar_slope_at_year(beta, params["dSolar"], t_years) * kwe + line
+
+
 def fission_crossover_kw(params: dict[str, Any], beta: float, t_years: float = 0.0) -> float | None:
     """Electrical output above which fission is lighter than solar [kW], by bisection on a log scale.
 
-    Solar mass is linear and fission mass concave in output, so the gap has one root."""
-    beta_t = solar_slope_at_year(beta, params["dSolar"], t_years)
+    Fission has the larger mass at no output and the smaller slope, so the gap has one root; it is 0 where a
+    crater cable outweighs the smallest fission plant."""
     mass = _mass_curve(params)
 
     def gap(kw: float) -> float:
-        return beta_t * kw - mass(kw, t_years)
+        return solar_mass_at_kwe(params, beta, kw, t_years) - mass(kw, t_years)
 
     lo, hi = 1e-6, 1e9
     if gap(hi) <= 0:
         return None
+    if gap(lo) > 0:
+        return 0
     for _ in range(100):
         mid = math.sqrt(lo * hi)
         if gap(mid) > 0:
@@ -589,7 +622,10 @@ def simulate_power(
 ) -> dict[str, Any]:
     # A ridge plant's power system also makes what the link to its mine loses.
     p_grid = grid_power_w if bus_power_w is None else bus_power_w
-    beamed = params["site"] == "polar" and params["polarLayout"] == "crater"
+    beamed = params["site"] == "polar" and params["polarLayout"] == "crater" and params["craterSupply"] == "beam"
+    # A cable keeps the store on the rim with the arrays, so it carries only the load and they supply its loss.
+    line = _crater_cable(params, p_grid) if crater_cabled(params) else None
+    p_rim = p_grid if line is None else line["sentW"]
     active_profile = resolve_polar_profile(params)["profile"] if profile is None else profile
     day_hours, night_hours = site_cycle_hours(params, active_profile)
     beam_transfer = beam_efficiency(params) if beamed else 1
@@ -598,16 +634,17 @@ def simulate_power(
     dust = array_dust(params)
     array_kg_per_kw = (params["Rarray"] / dust["transmittance"] + (beam_hardware(params, 1000)["massKg"] if beamed else 0)) / delivery_efficiency
     array_ratio, storage_hours = _solar_sizing(params, active_profile, day_hours, night_hours, array_kg_per_kw)
-    p_array = p_grid * array_ratio / delivery_efficiency
-    solar_delivered_capacity_w = p_array * delivery_efficiency * (grid_power_w / p_grid)
+    p_array = p_rim * array_ratio / delivery_efficiency
+    solar_delivered_capacity_w = p_array * delivery_efficiency * (grid_power_w / p_rim)
     solar_denominator = c("ISOLAR") * params["etaCell"] * math.cos(params["thetaSun"]) * params["Fdegrade"]
     array_kw = p_array / 1000 / dust["transmittance"]
     solar_array_m2 = array_kw * 1000 / max(1e-9, solar_denominator)
-    e_storage_wh = p_grid * storage_hours / (params["DoD"] * params["etaDischarge"])
+    e_storage_wh = p_rim * storage_hours / (params["DoD"] * params["etaDischarge"])
     m_storage = e_storage_wh / params["SEstorage"]
     beam = beam_hardware(params, p_array) if beamed else {"massKg": 0, "receiverM2": 0, "links": 0}
-    solar_mass_kg = params["Rarray"] * array_kw + m_storage + beam["massKg"]
-    beta_solar = solar_mass_kg / (p_grid / 1000)
+    scaled_solar_kg = params["Rarray"] * array_kw + m_storage + beam["massKg"]
+    solar_mass_kg = scaled_solar_kg + (0 if line is None else line["massKg"])
+    beta_solar = scaled_solar_kg / (p_grid / 1000)
 
     plant = _fission_plant(params)
     eta_therm, _, design_eta, output_fraction = plant
@@ -714,6 +751,10 @@ def simulate_power(
         "nuclearSpecificKgPerKw": alpha_with_radiator,
         "pCritW": 0 if p_crit is None else p_crit * 1000,
         "pCritDynamicW": 0 if p_crit_dynamic is None else p_crit_dynamic * 1000,
+        "solarSlopeKgPerKw": beta_solar,
+        "craterCableKg": 0 if line is None else line["massKg"],
+        "craterCableLossW": p_rim - p_grid,
+        "craterCableV": 0 if line is None else line["voltageV"],
         "beamHardwareKg": beam["massKg"],
         "beamReceiverM2": beam["receiverM2"],
         "beamLinks": beam["links"],

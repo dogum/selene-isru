@@ -37,6 +37,10 @@ export interface PowerOutput {
   nuclearSpecificKgPerKw: number;
   pCritW: number;
   pCritDynamicW: number;
+  solarSlopeKgPerKw: number;
+  craterCableKg: number;
+  craterCableLossW: number;
+  craterCableV: number;
   beamHardwareKg: number;
   beamReceiverM2: number;
   beamLinks: number;
@@ -285,6 +289,52 @@ export function cableMassKg(params: SimParams, sentKwe: number): number {
   const design = cableDesign(params, sentKwe);
   const perKm = params.kCableKgPerKm + design.conductorKgPerKm + design.insulationKgPerKm + design.jacketKgPerKm;
   return params.dSeparationKm * perKm;
+}
+
+/** Whether the plant on the crater floor takes its solar power down a cable from the rim. */
+export function craterCabled(params: Pick<SimParams, "site" | "polarLayout" | "craterSupply">): boolean {
+  return params.site === "polar" && params.polarLayout === "crater" && params.craterSupply === "cable";
+}
+
+/** Whether laser beams carry power into the crater: to a plant on its floor, or to a ridge plant's mine. */
+export function craterBeamed(params: Pick<SimParams, "site" | "polarLayout" | "craterSupply" | "minePower">): boolean {
+  return params.site === "polar" && (params.polarLayout === "crater" ? params.craterSupply : params.minePower) === "beam";
+}
+
+/** A cable from a sunlit bus to a load in the crater. */
+export interface CableLink {
+  /** power taken from the sunlit bus [W] */
+  sentW: number;
+  /** cable, converters, and the converters' radiators [kg] */
+  massKg: number;
+  /** [V] */
+  voltageV: number;
+}
+
+/**
+ * The bus in the light is DC, so the sending end is one switching stage
+ * whichever form the line takes. The cable is the reactor's design at its own
+ * length and loss, with converters charged per kW through each end.
+ */
+export function cableLink(params: SimParams, lengthKm: number, lossPerKm: number, deliveredW: number): CableLink {
+  const line: SimParams = { ...params, dSeparationKm: lengthKm, fCableLossPerKm: lossPerKm };
+  const receivedW = deliveredW / converterEfficiencies(line).receiving;
+  const cableW = receivedW / cableEfficiency(line);
+  const sentW = cableW / params.etaDcDcConverter;
+  const heatW = sentW - cableW + (receivedW - deliveredW);
+  return {
+    sentW,
+    massKg:
+      cableMassKg(line, cableW / 1000) +
+      (params.kPmadKgPerKw * (cableW + receivedW)) / 1000 +
+      (params.kConverterRadiatorKgPerM2 * heatW) / converterRadiatorFlux(params),
+    voltageV: cableDesign(line, cableW / 1000).voltageV
+  };
+}
+
+/** The crater cable at a delivered load. */
+function craterCable(params: SimParams, deliveredW: number): CableLink {
+  return cableLink(params, params.dCraterCableKm, params.fCraterCableLoss / params.dCraterCableKm, deliveredW);
 }
 
 /**
@@ -698,18 +748,32 @@ export function nuclearMassAtKwe(params: SimParams, kwe: number, tYears = 0): nu
 }
 
 /**
+ * Solar system mass at a delivered output after `tYears` of array degradation
+ * [kg]. `beta` is the arrays, storage, and beams per kW, which scale with
+ * output; a cable into the crater has a mass of its own at each output, and
+ * does not degrade. The power chart draws this curve.
+ */
+export function solarMassAtKwe(params: SimParams, beta: number, kwe: number, tYears = 0): number {
+  const line = craterCabled(params) ? craterCable(params, kwe * 1000).massKg : 0;
+  return solarSlopeAtYear(beta, params.dSolar, tYears) * kwe + line;
+}
+
+/**
  * Electrical output above which fission is lighter than solar [kW], or null
- * if it never is below 1 TW. Solar mass is linear in output and fission mass
- * concave, so the gap has one root; it is found by bisection on a log scale.
+ * if it never is below 1 TW. Fission has the larger mass at no output and the
+ * smaller slope, so the gap has one root; it is found by bisection on a log
+ * scale. It is 0 where a crater cable outweighs the smallest fission plant.
  */
 export function fissionCrossoverKw(params: SimParams, beta: number, tYears = 0): number | null {
-  const betaT = solarSlopeAtYear(beta, params.dSolar, tYears);
   const mass = massCurve(params);
-  const gap = (kw: number): number => betaT * kw - mass(kw, tYears);
+  const gap = (kw: number): number => solarMassAtKwe(params, beta, kw, tYears) - mass(kw, tYears);
   let lo = 1e-6;
   let hi = 1e9;
   if (gap(hi) <= 0) {
     return null;
+  }
+  if (gap(lo) > 0) {
+    return 0;
   }
   for (let i = 0; i < 100; i++) {
     const mid = Math.sqrt(lo * hi);
@@ -765,7 +829,10 @@ export function simulatePower(
   const Pgrid = busPowerW;
   const activeProfile = profile ?? resolvePolarProfile(params).profile;
   const { dayHours, nightHours } = siteCycleHours(params, activeProfile);
-  const beamed = params.site === "polar" && params.polarLayout === "crater";
+  const beamed = params.polarLayout === "crater" && craterBeamed(params);
+  // A cable keeps the store on the rim with the arrays, so it carries only the load and they supply its loss.
+  const line = craterCabled(params) ? craterCable(params, Pgrid) : null;
+  const Prim = line === null ? Pgrid : line.sentW;
   const beamTransfer = beamed ? beamEfficiency(params) : 1;
   const deliveryEfficiency = params.etaWire * beamTransfer;
   // The array still delivers its load under the dust it has gathered at the mission's end.
@@ -775,17 +842,18 @@ export function simulatePower(
     nightHours,
     arrayKgPerKw: (params.Rarray / dust.transmittance + (beamed ? beamHardware(params, 1000).massKg : 0)) / deliveryEfficiency
   });
-  const Parray = (Pgrid * arrayRatio) / deliveryEfficiency;
-  const solarDeliveredCapacityW = Parray * deliveryEfficiency * (gridPowerW / busPowerW);
+  const Parray = (Prim * arrayRatio) / deliveryEfficiency;
+  const solarDeliveredCapacityW = Parray * deliveryEfficiency * (gridPowerW / Prim);
   const solarDenominator =
     PHYSICAL_CONSTANTS.ISOLAR.value * params.etaCell * Math.cos(params.thetaSun) * params.Fdegrade;
   const arrayKw = Parray / 1000 / dust.transmittance;
   const solarArrayM2 = (arrayKw * 1000) / Math.max(1e-9, solarDenominator);
-  const EstorageWh = (Pgrid * storageHours) / (params.DoD * params.etaDischarge);
+  const EstorageWh = (Prim * storageHours) / (params.DoD * params.etaDischarge);
   const Mstorage = EstorageWh / params.SEstorage;
   const beam = beamed ? beamHardware(params, Parray) : NO_BEAM;
-  const solarMassKg = params.Rarray * arrayKw + Mstorage + beam.massKg;
-  const betaSolar = solarMassKg / (Pgrid / 1000);
+  const scaledSolarKg = params.Rarray * arrayKw + Mstorage + beam.massKg;
+  const solarMassKg = scaledSolarKg + (line === null ? 0 : line.massKg);
+  const betaSolar = scaledSolarKg / (Pgrid / 1000);
 
   const plant = fissionPlant(params);
   const etaTherm = plant.eta;
@@ -1010,6 +1078,10 @@ export function simulatePower(
     nuclearSpecificKgPerKw: alphaWithRadiator,
     pCritW: pCrit === null ? 0 : pCrit * 1000,
     pCritDynamicW: pCritDynamic === null ? 0 : pCritDynamic * 1000,
+    solarSlopeKgPerKw: betaSolar,
+    craterCableKg: line === null ? 0 : line.massKg,
+    craterCableLossW: Prim - Pgrid,
+    craterCableV: line === null ? 0 : line.voltageV,
     beamHardwareKg: beam.massKg,
     beamReceiverM2: beam.receiverM2,
     beamLinks: beam.links,

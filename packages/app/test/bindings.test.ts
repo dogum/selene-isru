@@ -159,7 +159,8 @@ describe("scene mappings that depend on engine output ranges", () => {
     expect(plan({ site: "equatorial", equatorialProcess: "ilmenite" })).toBe("ilmenite");
     // The process switch is the equatorial site's; it changes nothing elsewhere.
     expect(plan({ site: "ridge", equatorialProcess: "ilmenite" })).toBe("mre");
-    expect(plan({ site: "polar", equatorialProcess: "ilmenite" })).toBe("crater");
+    expect(plan({ site: "polar", equatorialProcess: "ilmenite" })).toBe("crater-cable");
+    expect(plan({ site: "polar", craterSupply: "beam" })).toBe("crater");
     const poses = sitePoses("equatorial", "ilmenite");
     for (const key of ["overview", "excavator", "separator", "reactor", "tailings", "tanks", "station", "pad", "habitat"]) {
       expect(poses[key], key).toBeDefined();
