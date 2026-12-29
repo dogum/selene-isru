@@ -1423,6 +1423,10 @@ describe("regression anchors", () => {
     const dim = sized([[0, 0.01], [100, 0.01]]);
     expectRel(dim.solarArrayRatio, 100, 1e-6);
     expect(dim.solarStorageHours).toBeLessThan(1e-3);
+    // Long 1% spells between bright ones still pay for a hundred times the array rather than weeks of store.
+    const mixed = sized([[0, 1], [1000, 1], [1000.001, 0.01], [6000, 0.01]]);
+    expectRel(mixed.solarArrayRatio, 100, 1e-6);
+    expect(mixed.solarStorageHours).toBeLessThan(1e-2);
     const dark = sized([[0, 0], [100, 0]]);
     expect(Number.isFinite(dark.solarMassKg)).toBe(true);
     expect(dark.solarArrayRatio).toBeGreaterThan(1e6);

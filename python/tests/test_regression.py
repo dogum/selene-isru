@@ -1227,6 +1227,9 @@ def test_an_imported_profile_is_sized_for_its_long_ramps_and_its_dimmest_light()
     dim = sized((0, 0.01), (100, 0.01))
     assert_rel(dim["solarArrayRatio"], 100, 1e-6)
     assert dim["solarStorageHours"] < 1e-3
+    mixed = sized((0, 1), (1000, 1), (1000.001, 0.01), (6000, 0.01))
+    assert_rel(mixed["solarArrayRatio"], 100, 1e-6)
+    assert mixed["solarStorageHours"] < 1e-2
     dark = sized((0, 0), (100, 0))
     assert dark["solarArrayRatio"] > 1e6
     assert dark["architecture"] == "nuclear"
