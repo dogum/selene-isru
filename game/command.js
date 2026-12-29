@@ -1,13 +1,13 @@
 import {padBusy} from './civil.js'
 import {mapSpan} from './field.js'
-import {depotState} from './depot.js'
+import {depotState,receiver} from './depot.js'
 import {flightThreshold} from './night.js'
 import {bots} from './robots.js'
 import {workforce} from './workforce.js'
 import {fleet,vehicle,transit,capacityKg,direct,program} from './fleet.js'
 import {running} from './circuits.js'
-import {record} from './occupation.js'
-import {manifests,available,stocks,buildUnit,approve,clearance,launch,port,yard} from './industry.js'
+import {moved} from './layout-site.js'
+import {manifests,available,stocks,approve,clearance,launch,port,yard,padOf} from './industry.js'
 import {enterAnnex,exitAnnex,annexSite} from './annex.js'
 const pct=v=>Math.floor(v*100)+'%',fixed=v=>v.toFixed(1)
 const sections={crew:'Workers',fleet:'Freight',settle:'Settlement',mill:'Factory',port:'Spaceport'}
@@ -15,7 +15,7 @@ const state=v=>v.hold?'Operator hold':v.wait||(v.leg==='back'?'Returning · '+fi
 export function commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,world,write,api,audio}){
  let s,o,activeSection='crew'
  const haul=[0,1].map(i=>()=>transit(vehicle(o,i)))
- const pad=()=>port,plant=()=>yard,room=()=>{
+ const pad=()=>({...port,...padOf(o)}),plant=()=>({...yard,...moved(o,'refinery')}),room=()=>{
   const a=annexSite(o);return {...a,aim:a.y-world.height(a.x,a.z)+1.67}
  }
  const workforceDesk=workforce({show,btn,tile,row,hint,metrics,cam,world,write,api,audio,watch})
@@ -56,8 +56,8 @@ export function commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,worl
  function settlement(){
   const hold=clearance(s)
   return metrics(['Crew',o.crew+' / '+(o.annex?4:2)],['Water',fixed(o.water)+' L'],['Kits',o.parts])+
-   (!o.annex?tile('Annex 02 · 3 kits','Two berths, lab and galley. Choose a foundation on the north rim. Adds 2 kW to the critical bus.')+row(btn('unit.annex.west','West rim',false,o.parts<3),btn('unit.annex.east','East rim',false,o.parts<3)):
-   tile('Annex 02 · '+(o.west?'West':'East')+' rim','Two additional beds · 2 kW continuous',btn('room',cam.inAnnex?'Exit':'Enter',true)+btn('see.room','View'))) +
+   (!o.annex?tile('Crew annex · 3 kits','Choose a site for two berths, a lab and a galley. Adds 2 kW to the critical bus.',btn('unit.annex','Choose site',true)):
+   tile('Annex 02','Two additional beds · 2 kW continuous',btn('room',cam.inAnnex?'Exit':'Enter',true)+btn('see.room','View'))) +
    tile('Second watch',o.crew===4?'Imani and Costa are home. Keep the larger crew supplied.':o.rotation?'Surface transfer in '+Math.ceil(o.rotation)+' s':(hold?hold+'. ':'')+'Arrival doubles air and water consumption. Clearance is rechecked after the 32 s transfer.',o.crew===2?btn('approve','Admit two',!hold,!!hold):'')+
    '<p>Keep 7 kWh, 2.5 L of water, 780 g of oxygen and 90% integrity. Bring the relay and water station online in daylight. Add western solar and storage before running both production lines.</p>'+row(btn('build','Build'),btn('grid','Grid'),btn('night','Night watch'))
  }
@@ -71,15 +71,15 @@ export function commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,worl
   row(btn('economy.shop','Assembly'),btn('factory','Workshop'),btn('desk.port','Spaceport'),btn('grid','Grid'))
  }
  function space(){
-  const cost='1 frame and 2 kits',blocked=o.components<1||o.parts<2
-  const prep=padBusy(o),padHold=prep||o.components<1||(!o.civil?.pad&&o.parts<2)
+  const cost='1 frame and 2 kits',prep=padBusy(o),from=padOf(o)
+  const distance=Math.round(Math.hypot(receiver.x-from.x,receiver.z-from.z))
   const cargo=o.flight,hold=prep?'Grader on apron':cargo?'Kite away':!o.pad?'Build a pad':!o.refinery?'Install the skid':o.noLink?'Check relay':o.fuel<flightThreshold(o)?(o.cell?.priority==='hab'?'Refuel to 13.5 kg · 4.5 kg reserved':'Refuel'):!available(o)?'Pack one pallet':''
   return metrics(['Field ice',fixed(o.raw)+' kg'],['Propellant',fixed(o.fuel)+' kg'],['Pallets',available(o)])+
    (!o.pad||!o.refinery?hint(o.components+' frames · '+o.parts+' kits available'):'')+
    (o.refinery?tile('Electrolysis · '+fixed(o.refineryKW)+' kW',fixed(o.fuel/9)+' kg H₂ / '+fixed(o.fuel*8/9)+' kg O₂ · '+(o.fuel>=18?'Full':!o.crack?'Idle':!o.raw?'Waiting for ice':o.cell?.kw?'Stack active':o.refineryKW?'Splitting ice':'Grid hold'),btn('toggle.crack',o.crack?'Stop':'Refine',!o.crack)+btn('see.plant','View')):
-    tile('Propellant skid · 12 kW',cost+'. Split 9 kg of ice in 250 s at full power.',btn('unit.refinery','Install',!blocked,blocked)))+
-   (!o.pad?tile('Kite landing pad',(prep?'Grader working':o.civil?.pad?'Prepared apron · 1 frame':cost)+'. Reusable cargo hopper and surface beacon.',btn('unit.pad','Build',!padHold,padHold)):
-    tile('Kite · '+o.flights+(o.flights===1?' flight':' flights'),cargo?manifests[cargo.id][0]+' inbound in '+Math.ceil(68-cargo.t)+' s':'Short hop to North Depot · 164 m each way.',btn('see.pad',cargo?'Watch':'View')))+
+    tile('Propellant skid · 12 kW',cost+'. Split 9 kg of ice in 250 s at full power.',btn('unit.refinery','Choose site',true)))+
+   (!o.pad?tile('Kite landing pad',cost+'. Reusable cargo hopper and surface beacon.',btn('unit.pad','Choose site',true)):
+    tile('Kite · '+o.flights+(o.flights===1?' flight':' flights'),cargo?manifests[cargo.id][0]+' inbound in '+Math.ceil(68-cargo.t)+' s':'North Depot · '+distance+' m each way.',btn('see.pad',cargo?'Watch':'View')))+
    hint((hold?hold+' · ':'')+(cargo?.pod?'Earth pickup / 9 kg propellant':'Manifest / 1 pallet + 9 kg propellant'))+
    (o.repeatFlight?tile('Auto dispatch · '+manifests[o.repeatFlight][0],'Next flight leaves when cargo, fuel and relay are ready.',btn('repeatFlight.off','Cancel')):'')+
    Object.entries(manifests).map(([id,[label,reward]])=>tile(label,reward+' · '+depotState(o).stock[id]+' in stock',(o.refinery&&o.pad?btn('repeatFlight.'+id,'Repeat',o.repeatFlight===id):'')+btn('flight.'+id,'Launch',!hold&&!!o.depot.stock[id],!!hold||!o.depot.stock[id]))).join('')+
@@ -114,19 +114,6 @@ export function commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,worl
    case 'to':if(direct(o,i,+portID)){write();audio.event('pin');desk('fleet')}break
    case 'via':plan(i);break
    case 'straight':delete o.sites[i].via;write();plan(i);break
-   case 'unit':{
-    const dest=arg==='pad'?port:arg==='refinery'?yard:annexSite({west:portID==='west'})
-    if(Math.hypot(cam.rover.x-dest.x,cam.rover.z-dest.z)<10){close();api.notify('Move the rover off the foundation');break}
-    if(cam.mode==='suit'||cam.mode==='overview'){
-     const [x,z]=cam.getPosition()
-     if(Math.hypot(x-dest.x,z-dest.z)<(arg==='annex'?6:4)){api.notify('Step clear of the foundation');break}
-    }
-    if(buildUnit(o,arg,portID==='west')){
-     record(o,{annex:'Annex 02',pad:'Kite pad',refinery:'Electrolysis skid'}[arg],'Construction complete.')
-     audio.event('build');world.renderer.shadowMap.needsUpdate=true
-     watch(arg==='annex'?room:arg==='pad'?pad:plant,arg==='annex'?14:12);write()
-    }break
-   }
    case 'room':close();if(cam.inAnnex)exitAnnex(cam,o);else enterAnnex(cam,o);audio.event('vent');write();break
    case 'approve':if(approve(s)){watch(room,13);write();api.notify('Second watch • Surface transfer cleared')}break
    case 'see':watch({room,plant,pad}[arg],arg==='room'?14:12);break

@@ -18,3 +18,4 @@
 @media(max-width:850px){.story #mission{width:min(50vw,350px)}.story #goal{font-size:20px}.story #actions button{font-size:12px;padding:0 9px}.story #desc{font-size:12px}}
 @media(max-height:520px){.story #mission #goal{display:block;font-size:16px}}
 @media(max-width:540px){.story #mission{width:80vw}.story #episode{font-size:10px}}
+body.story #caption [data-do=skip]{display:none}

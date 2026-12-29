@@ -168,9 +168,13 @@ export function districtObstacles(o){
 }
 export function motorObstacles(o){
  const a=[...depotObstacles,...powerObstacles(o),...districtObstacles(o),...o.buildings.map(p=>[p.x,p.z,p.kind==='solar'?3.1:2])]
- if(o.pad)a.push([58,-10,6])
- if(o.refinery)a.push([55,-30,4])
- if(o.annex)a.push([o.west?-31:32,-54,6])
+ if(o.layout){
+  for(const b of o.layout.items)if(!b.starter&&b.field==null)a.push([b.x,b.z,b.r||({pad:6,annex:6,refinery:4})[b.kind]||2.6])
+ }else{
+  if(o.pad)a.push([58,-10,6])
+  if(o.refinery)a.push([55,-30,4])
+  if(o.annex)a.push([o.west?-31:32,-54,6])
+ }
  return a
 }
 // Heat capacity of a sealed, insulated tank over a 20 K working range.

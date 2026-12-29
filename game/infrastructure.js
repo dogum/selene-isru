@@ -577,6 +577,7 @@ function template(kind,mats){
  return f.finish()
 }
 
+export const utilityModel=kind=>template(kind,materials())
 const supports={
  bench:[3.133,1.368],solar:[1.09,1.09],battery:[1.405,.725],water:[1.72,.895],relay:[1.39],well:[1.627,1.232],prospect:[.738]
 }
@@ -793,6 +794,7 @@ export function makeInfrastructure(scene,height){
   layer.add(obj);refs.push(r)
  }
  function update(buildings,sites,now,shade,o){
+  buildings=buildings.filter(b=>!b.mobile)
   if(o?.crew)buildings=[{kind:'bench',x:-9,z:18,yaw:0},...buildings]
   if(!revealed(scene,'beacon'))sites=[]
   const surveyId=sites.map(s=>s.x+','+s.z).join(';')

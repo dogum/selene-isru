@@ -7,6 +7,7 @@ import {icon} from './icons.js'
 
 const $=id=>document.getElementById(id)
 const put=(node,text)=>{if(node.textContent!==text)node.textContent=text}
+import {byId as buildingById} from './layout.js'
 export function interaction({world,cam,colony,audio,modal,notify,command,pace,state}){
  const ui=document.createElement('div')
  ui.id='surface-ui'
@@ -27,7 +28,7 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
  const heads=['mission','weather','ops','task','views','guideview','toast','entry','incident','resources','tools'].map($)
  let items=[],stamp=-Infinity,shift,selected='',inMode='',target='',lastActions='',lastIcon='',lastPick=-Infinity
  let holding=false,incidentId='',lastMode='',lastLeg=''
- const enabled=()=>!colony.atTitle&&!colony.placing&&!colony.film()&&!document.body.matches('.welcoming,.clean,.landing,.placing')
+ const enabled=()=>!world.buildInput?.active&&!colony.atTitle&&!colony.placing&&!colony.film()&&!document.body.matches('.welcoming,.clean,.landing,.placing')
  const story=storyteller({world,cam,colony,audio,modal,notify,pace,close,state,select:(...args)=>select(...args)})
  const outside=()=>state().story&&['orbit','drive'].includes(cam.mode)||cam.mode==='suit'||cam.mode==='overview'
  const refresh=()=>{const s=state();items=s.story&&!activeSortie(s)?story.items():stations(s,cam,world);stamp=performance.now();return items}
@@ -163,7 +164,7 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
   }
   if(s.story&&!activeSortie(s)){
    const goal=items.find(a=>a.objective)
-   if(goal&&(!p||p.objective||p.actions.length===0&&story.current.range||goal.actions[0].label===goal.objective&&story.current.range)){
+   if(goal&&(p?.objective||cam.mode==='drive'||s.story.chapter===1&&(!p||story.current.range))){
     if(!cam.hiking||goal.actions[0].label===goal.objective)story.run(goal.actions[0].cmd)
     stamp=-Infinity;return true
    }
@@ -259,12 +260,17 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
    target=p?.id||''
    const job=s.story&&items.find(a=>a.objective)
    const leg=items.find(a=>a.sortie)
-   const label=leg?(p&&!p.sortie&&!leg.sortie.near?p.name:leg.actions[0].label):job?(!p||p.objective||story.current.range&&(!p.actions.length||job.actions[0].label===job.objective)?story.fast?'Resume 1×':cam.hiking&&job.actions[0].label!==job.objective?'':job.actions[0].label:p.name):!s.started?'Start harvester':p?.name||(!s.o&&!s.won&&!s.lost&&!s.kit?
+   const label=leg?(p&&!p.sortie&&!leg.sortie.near?p.name:leg.actions[0].label):job?(p?.objective||s.story.chapter===1&&(!p||story.current.range)?story.fast?'Resume 1×':cam.hiking&&job.actions[0].label!==job.objective?'':job.actions[0].label:p?.name):!s.started?'Start harvester':p?.name||(!s.o&&!s.won&&!s.lost&&!s.kit?
     !s.builtB?'Build conveyor':!s.builtP?'Lay oxygen pipe':'Find O₂ plant':'')
    hint.hidden=!label
    if(label)put(hint.querySelector('span'),label)
   }else if(!aiming){hint.hidden=true;target=''}
   return cam.mode==='orbit'?null:{items,selected,target,select}
  }
- return {key,update,cancelSpeed:story.cancelSpeed}
+ function aim(x,y){
+  if(performance.now()-stamp>140)refresh()
+  const id=pick(x,y)?.instance
+  return id&&buildingById(state().o,id)
+ }
+ return {key,update,cancelSpeed:story.cancelSpeed,aim,close}
 }

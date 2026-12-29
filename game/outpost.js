@@ -1,8 +1,10 @@
+import {moved} from './layout-site.js'
+import {receiver} from './depot.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {podCase,tintPod} from './depot-rig.js'
-import {yard,port,flightPose} from './industry.js'
+import {yard,port,flightPose,padOf} from './industry.js'
 export {makeAnnex} from './annex.js'
 const pearl=0xe3e1d4,steel=0x919599,coal=0x22242c,black=0x111621,gold=0xd99732,orange=0xe8691b,blue=0x19779b,light=0x9df7ff
 const tau=Math.PI*2
@@ -297,7 +299,8 @@ export function spaceRig(world){
  let pad,plant,ship,exhaust,led,pod
  const base=height(port.x,port.z)+1.2
  return o=>{
-  if(o?.refinery&&!plant){
+  const fixed=!!o?.refinery&&!moved(o,'refinery')
+  if(fixed&&!plant){
    const y=height(yard.x,yard.z)+.4
    plant=makeRefinery((u,v)=>Math.min(.03,height(yard.x+u,yard.z+v)-y))
    plant.name='Cryogenic skid';plant.position.set(yard.x,y,yard.z)
@@ -305,7 +308,7 @@ export function spaceRig(world){
    led.position.set(0,3.19,1.12);plant.add(led);scene.add(plant)
   }
   if(plant){
-   plant.visible=!!o?.refinery
+   plant.visible=fixed
    led.material.color.setHex(o?.refineryKW?0x37efcc:0xffa643)
   }
   if(o?.pad&&!pad){
@@ -330,21 +333,19 @@ export function spaceRig(world){
    exhaust.position.y=.421;ship.add(exhaust)
   }
   if(!pad)return
-  pad.visible=ship.visible=!!o?.pad
+  ship.visible=!!o?.pad
+  pad.visible=ship.visible&&!moved(o,'pad')
   if(!o?.pad)return
-  const f=o.flight,t=f?.t||0,p=flightPose(t,height,f?.trim)
+  const f=o.flight,t=f?.t||0,origin=padOf(o),p=flightPose(t,height,f?.trim,origin)
+  const yaw=Math.atan2(origin.z-receiver.z,receiver.x-origin.x)
   ship.position.set(p.x,p.y,p.z)
-  ship.rotation.set(0,Math.atan2(135,93),-p.tilt)
+  ship.rotation.set(0,yaw,-p.tilt)
   // The gantry releases the pod at t=40. Match its exact position and
   // orientation in ship coordinates before the return burn begins.
   if(f?.pod&&t>=40){
-   if(!pod){
-    pod=podCase()
-    const yaw=Math.atan2(135,93)
-    pod.rotation.y=-yaw
-    pod.position.set(-2.16*Math.cos(yaw),4.87-1.56,-2.16*Math.sin(yaw))
-    ship.add(pod)
-   }
+   if(!pod){pod=podCase();ship.add(pod)}
+   pod.rotation.y=-yaw
+   pod.position.set(-2.16*Math.cos(yaw),4.87-1.56,-2.16*Math.sin(yaw))
    tintPod(pod,f.id);pod.visible=true
   }else if(pod)pod.visible=false
   exhaust.visible=!!f&&p.burn

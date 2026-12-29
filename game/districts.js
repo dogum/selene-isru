@@ -83,6 +83,27 @@ function viewProgress(d){
  d.progress=plan.length?(d.built+(next?.state==='building'?next.progress-1:0))/plan.length:0
  return next
 }
+// A placed module fills a planned role immediately. The standard four-kit
+// package and the player's individually paid skids can share one worksite.
+export const kitsNeeded=d=>d.items.filter(a=>deploy.includes(a.kind)&&a.state==='planned').length
+export function refreshDistrict(d){
+ const plan=d.items.filter(a=>deploy.includes(a.kind))
+ d.built=plan.filter(a=>built(a)).length
+ const missing=plan.filter(a=>!built(a)).map(a=>a.kind)
+ d.progress=d.built/plan.length
+ d.health=d.items.reduce((n,t)=>Math.min(n,health(t)),100)
+ d.charge=stock(d,'charge')
+ d.size=d.items.reduce((n,t)=>n+(t.capacity.charge||0),0)
+ if(missing.length){
+  d.status='surveyed'
+  d.kw=d.gen=0
+  for(const a of plan)if(built(a)&&a.state!=='fault'){a.kw=0;a.state='idle'}
+  signal(d,'kits','Needs '+missing.join(', '))
+ }else{
+  if(d.status!=='paused')d.status=d.deposit+stock(d,'ice')<eps?'depleted':'running'
+  signal(d)
+ }
+}
 export function districtAction(o,d,cmd){
  if(!o?.crew)return 'Await crew landing'
  if(!d)return 'Select a field'
@@ -138,7 +159,7 @@ function assemble(o,d,a,dt,record){
  const distance=b.kind==='solar'?3.8:2.9
  const arrived=move(a,b.x,b.z+distance,dt)
  if(b.state==='planned'){
-  const missing=d.items.filter(a=>deploy.includes(a.kind)).length-d.built-stock(d,'kits')
+  const missing=kitsNeeded(d)-stock(d,'kits')
   if(missing>0){signal(d,'kits','Send '+missing+(missing===1?' kit':' kits'));return}
   if(!arrived)return
   if(!change(d,'kits',-1))return
@@ -185,13 +206,13 @@ function closePower(d,dt){
   a.state=a.kw>eps?'active':'idle';a.progress=a.storage.charge/a.capacity.charge
  }
 }
-function runPlant(d,dt,available){
+function runPlant(d,dt,available,isolated=''){
  const empty=room(d,'water')
  if(empty<eps){signal(d,'full','Collect water');return}
  if(available<eps){signal(d,'power','Waiting for sunrise');return}
  // Only draw power for material actually moved. Share the available power
  // proportionally across upstream and downstream stages on partial supply.
- const demand=d.items.reduce((k,a)=>k+(built(a)&&a.state!=='fault'?(a.inputs.power||0):0),0)
+ const demand=d.items.reduce((k,a)=>k+(built(a)&&a.id!==isolated&&a.state!=='fault'?(a.inputs.power||0):0),0)
  const throttle=demand?Math.min(1,available/demand):0
  const grade=Math.min(1.2,.9+Math.max(0,d.grade-4.8)/28)
  for(const a of d.items)if(a.kind==='drill'&&built(a)&&a.state!=='fault'){
@@ -202,7 +223,7 @@ function runPlant(d,dt,available){
   a.progress=(a.progress+quantity/4)%1
   a.state='active';d.kw+=a.kw
  }
- for(const a of d.items)if(a.kind==='plant'&&built(a)&&a.state!=='fault'){
+ for(const a of d.items)if(a.kind==='plant'&&a.id!==isolated&&built(a)&&a.state!=='fault'){
   const remaining=fieldParts[a.kind].service.litres-a.duty
   const quantity=Math.min(dt*throttle,remaining/a.outputs.water,stock(d,'ice')/a.inputs.ice,room(d,'water')/a.outputs.water)
   if(quantity<=0)continue
@@ -279,9 +300,15 @@ export function districtStep(o,d,dt,record,shade=o.shadow?1:0){
  }
  if(d.status==='building')assemble(o,d,a,dt,record)
  else if(d.status==='depleted')signal(d,'depleted','Deposit exhausted')
- else if(!maintain(o,d,a,dt,available,record)){
-  if(d.status==='paused')signal(d,'','Production paused')
-  else runPlant(d,dt,available)
+ else{
+  const servicing=maintain(o,d,a,dt,available,record)
+  // A service stop on one still does not idle its healthy neighbours.
+  if(servicing&&d.status==='running'&&d.items.some(t=>t.kind==='plant'&&t.state!=='fault'&&t.id!==d.ticket)){
+   runPlant(d,dt,Math.max(0,available-d.kw),d.ticket)
+  }else if(!servicing){
+   if(d.status==='paused')signal(d,'','Production paused')
+   else runPlant(d,dt,available)
+  }
  }
  d.health=d.items.reduce((n,t)=>Math.min(n,health(t)),100)
  closePower(d,dt)

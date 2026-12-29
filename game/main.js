@@ -1,5 +1,6 @@
 import {edgeKeys} from './edge-keys.js'
-import {campaign} from './campaign.js'
+import {buildBar} from './build-bar.js'
+import {campaign,paceGuard} from './campaign.js'
 import {interaction} from './interact.js'
 import {overviewLabels} from './overview-labels.js'
 import {cameraUI} from './camera-ui.js'
@@ -24,7 +25,7 @@ function setPause(newval){
  $('pause').classList.toggle('active',paused)
  if(paused)notify('Paused',1e6);else $('toast').hidden=true
 }
-let colony,cameras,use,edges
+let colony,cameras,use,edges,bar
 let monitor=false,monitorTimes=[],updateAt=0
 let check=null,quality="auto",adjusted=false
 function beginBench(){
@@ -259,7 +260,7 @@ function bind(){
  cameras=cameraUI(cam,$,setClean)
  $('entry').onclick=()=>eva(true)
  $('pause').onclick=()=>setPause(!paused)
- $('speed').onclick=()=>{use.cancelSpeed();speed=speed===1?2:speed===2?4:1;txt('speed',speed+'×')}
+ $('speed').onclick=()=>{const reason=paceGuard(sim);if(reason)return notify(reason);use.cancelSpeed();speed=speed===1?2:speed===2?4:1;txt('speed',speed+'×')}
  $('sound').onclick=()=>{let enabled=audio.toggle();$('sound').innerHTML=icon(enabled?'sound':'mute');$('sound').classList.toggle('active',enabled);audio.event('select')}
  $('guide').onclick=()=>dialog('guide')
  $('jump').onclick=()=>cam.jump()
@@ -272,6 +273,7 @@ function bind(){
   }
   let k=e.key.toLowerCase()
   if(!check&&k==='i'){monitor=!monitor;monitorTimes=[];updateAt=0;$('benchmark').hidden=!monitor;return}
+  if(!check&&bar.key(e)){e.preventDefault();return}
   if(!check&&edges.key(e))return
   if(!check&&use.key(k))return
   if(!check&&colony.keydown(k))return
@@ -295,6 +297,8 @@ async function start(){
   notify,help:()=>dialog('guide'),restart:()=>replay(false)
  })
  use=interaction({world,cam,colony,audio,modal,notify,command,pace:n=>{speed=n;txt('speed',n+'×')},state:()=>sim})
+ bar=buildBar({world,cam,colony,state:()=>sim,notify,audio,modal,order:colony.order,aim:use.aim,
+  preview:colony.preview,endBatch:colony.endBatch,closeCard:use.close})
  edges=edgeKeys({cam,colony,modal})
  bind();colony.launch()
  let last=performance.now(),lastUi=-1,age=0,slow=0,lastRender=-1,lastPose=""
@@ -323,6 +327,7 @@ async function start(){
   else if(updateView&&!followAfterStep)cam.update(check||paused&&cam.mode==='drive'?0:dt,check?(now-check.start)/1000:null,paused)
   // The simulation owns its clock. Menus consume input, never ticks.
   // No active shift exists on the title, and hidden tabs cannot paint.
+  if(speed!==1&&paceGuard(sim)){speed=1;txt('speed','1×');use.cancelSpeed()}
   const freeze=paused||colony.atTitle||document.hidden
   if(!freeze){
    let s=sim
@@ -371,6 +376,7 @@ async function start(){
   }
   const field=use.update(now)
   labels(sim,cam,field)
+  bar.update()
   edges.update()
   if(age>4&&quality==="auto"&&adjusted!==true&&sim.started&&!check&&!paused){
    slow=elapsed>.06?slow+1:Math.max(0,slow-1)
@@ -381,7 +387,7 @@ async function start(){
    }
   }
   let c=world.camera,pose=[c.position.x,c.position.y,c.position.z,c.quaternion.x,c.quaternion.y,c.quaternion.z,c.fov,c.aspect].join()
-  let quiet=cam.mode!=='fly'&&!colony.placing&&(!sim.started||paused||sim.lost||!sim.o&&sim.hatchAge>4)
+  let quiet=!bar.active&&cam.mode!=='fly'&&!colony.placing&&(!sim.started||paused||sim.lost||!sim.o&&sim.hatchAge>4)
   const presentationDue=presenting&&now-lastRender>=1000/24&&(pose!==lastPose||now-lastRender>1500)
   const gameDue=!presenting&&(!quiet||pose!==lastPose||now-lastRender>(paused?1500:135))
   if(age===1||!document.hidden&&(presentationDue||gameDue)){

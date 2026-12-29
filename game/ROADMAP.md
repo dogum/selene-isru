@@ -50,7 +50,7 @@ Follow [the design rules](DESIGN.md). Work in this order. Each step changes what
 | 1 | Boots and overview · 2.1 | Move from helmet to shoulder to wide on foot. Rise to a north-up view, send your astronaut across the base and return mid-stride. |
 | 2 | Run the base from the world · 2.2 | Point at a machine, see why it stopped, fix it by hand and delegate the job. Inspect it while the rest of the factory runs. |
 | 3 | The campaign · 2.3 | Know the orbital goal in minute one. Follow one visible next job, learn each tool when needed and keep playing after the first flight. |
-| 4 | Build anything anywhere | Place two of the same machine from the ground or overhead, move one and reload. Each keeps its own stock and connections. Explain any rejected footprint. |
+| 4 | Build anything anywhere · 2.4 | Place two of the same machine from the ground or overhead, move one and reload. Each keeps its own stock and connections. Explain any rejected footprint. |
 | 5 | Belts, pipes and power | Lay a route between chosen ports. Walk beside a load, spot a blockage and see flow resume after a repair. |
 | 6 | Recipes and research | Trace a ship component back to its ore. Choose a process improvement to relieve a bottleneck, then see where the next one forms. |
 | 7 | Rockets | Design a ship, have the factory build it and fly it. Learn from a failed attempt, retry quickly and use the return from orbit to dig deeper. |
@@ -95,7 +95,16 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 2.3.1 Boots controls
+## Current release • 2.4 Build anywhere
+
+- **In the world.** B opens a live bar with 29 plans, placeable from Boots or Overview. A model ghost shows clearance and slope. Rotate, snap, request a suggestion, order a foundation, place repeatedly or Shift-drag a row. Copy and removal are on the card too. Group undo rechecks the site and stores. Open colony has an optional Free build toggle.
+- **Instances.** layout.js defines footprints, costs, identities and transactions. layout-flow.js shares the available bus and stores. Multiple electrolysers split power fairly. Extra Kite pads set departure and return coordinates. Custom field skids use the live district ledger in field-build.js. Automatic district construction fills missing functions. The main bar and district assembler still use different delivery rules.
+- **Campaign.** The highlighted button locates after training. The player completes orders, chooses sites and tunes radar. Dusk energy depends on installed generation and stored charge. Initial experiences run at 1× and repeat activities offer up to 4×. Two campaign pilots take different construction routes to Orbit. A 100-press test checks that Locate alone cannot advance the first post-training job.
+- **Continuity and checks.** Established saves through v4 open as free-play copies. Existing installations retain their coordinates. The v5 save stores IDs, poses, costs and working state. Tests cover three simultaneous refineries, one disabled unit, stock conservation, field infill, refunds, undo and a 200-building save replay. The scene regression measures instance batches, geometry and static uploads. It does not measure frame rate on a hardware GPU.
+- **Shortcuts and outstanding work.** A shared DC bus and material stores keep the factory usable before route editing. New machines start processing during the assembly animation. Original starter fixtures, mission locations, service berths and three deposit beacons remain fixed. One Kite and one crew roster serve all pads and annexes. Several legacy controllers still use a primary machine. Placeable machinery covers production roles, not duplication of the entire quarry or fleet. Autonomous traffic does not reroute around arbitrary player walls. A custom alignment may be necessary.
+- **Next** is Belts, pipes and power. Replace implicit handoffs with player-chosen ports. Keep this release’s IDs, mass balance tests and live worksite checks.
+
+## 2.3.1 Boots controls
 
 A controls pass between the campaign and open construction. The next milestone is still Build anything anywhere.
 
@@ -294,6 +303,8 @@ Documentation only. The build matched the shipped bundle and all 51 game suites 
 - **Resolved in 2.2.** Robots now take orders on their cards. Build and Map both keep the colony running.
 
 ### What blocks placing any number of buildings anywhere
+
+Pre-2.4 audit. See the current release for resolved work and remaining limits.
 
 1. **Identity.** industry.js buildUnit tests o[id] and sets it to true. works.js owns one o.line. motor-line.js keys vehicles by type. A second refinery, second factory or second tanker needs its own ID, inventory, work queue and ports. Save and migrate references by instance before exposing duplicate placement.
 2. **Geometry.** occupation.js placeCheck uses camp reach, named apron exclusions and one well per surveyed beacon. works.js, circuits.js, vehicle destinations and scenery assume particular coordinates. Derive footprint, service approach, connector transforms, rendered model, picking, collisions and route targets from one placed instance. Keep real slope and clearance checks.

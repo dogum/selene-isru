@@ -109,7 +109,7 @@ try{
  assert.equal(read('archive-manual').saved,100)
  assert.equal(read('legacy-manual').saved,450)
  assert(put('manual',initial(),cam,0))
- assert(store.has('selene.occupation.v4.manual'))
+ assert(store.has('selene.occupation.v5.manual'))
  assert.equal(store.get('selene.occupation.v3.manual'),before)
  assert.equal(read('archive-manual').saved,100)
  mock.setItem=()=>{throw Error('Storage full')}

@@ -9,7 +9,8 @@ import {channels,connected} from './circuits.js'
 import {receiver,north} from './depot.js'
 import {camp} from './occupation.js'
 import {transit,vehicle} from './fleet.js'
-import {yard,port} from './industry.js'
+import {yard,padOf} from './industry.js'
+import {moved} from './layout-site.js'
 import {types} from './motor-line.js'
 import {cut,location} from './quarry.js'
 import {ridge} from './ridge.js'
@@ -63,17 +64,17 @@ export function landmarks(s,cam,ppm){
  add('argo','Argo','supply',{x:30,z:-23},66,4)
  add('bench','Workshop','build',{x:-9,z:18},69,2.5)
  if(o.annex)add('annex','Annex 02','home',annexSite(o),72,3)
- if(o.cell)add('stack','Fuel cell','bolt',stackSite,52)
- if(o.refinery)add('yard','Refinery','trade',yard,60,3)
- if(o.pad)add('port','Kite pad','supply',port,81,5)
- if(o.line?.store)add('works','South works','build',works,82,3,
+ if(o.cell)add('stack','Fuel cell','bolt',moved(o,'cell')||stackSite,52)
+ if(o.refinery)add('yard','Refinery','trade',moved(o,'refinery')||yard,60,3)
+ if(o.pad)add('port','Kite pad','supply',padOf(o),81,5)
+ if(o.line?.store)add('works','South works','build',moved(o,'warehouse')||works,82,3,
   o.line.cell&&o.line.run&&!o.line.motor?reason(o):'')
  if(o.quarry){
   add('cut','West cut','grade',cut,82,3,o.quarry.hold)
   add('tipper','Tipper','cut',location(o.quarry),25)
  }
  for(const [k,p] of Object.entries(powerSites)){
-  if(o.authority?.[k])add('power'+k,p.name,'bolt',p,k==='hub'?81:60,4)
+  if(o.authority?.[k])add('power'+k,p.name,'bolt',moved(o,{hub:'tower',solar:'farm',fission:'reactor'}[k])||p,k==='hub'?81:60,4)
  }
  add('depot','North Depot','trade',receiver,87,4)
  for(const p of ridge)add(p.name,p.name,'sun',p,p===ridge[0]?80:60,3)
@@ -125,8 +126,37 @@ function bearing(p,w,h,guards){
 // heads-up display and earlier labels. When too tight, drop the name before
 // dropping the glyph. Remember which side fit so panning won't swap sides.
 const overlaps=(a,b)=>a.left<b.right+5&&a.right>b.left-5&&a.top<b.bottom+5&&a.bottom>b.top-5
+// A screen row index bounds collision checks to the labels and machine
+// centres that can actually overlap. This is rebuilt in screen space so
+// camera rotation, changing fonts and narrow viewports all agree.
+function rowIndex(points,reserved,h){
+ const rows=new Map(),row=y=>Math.floor(y/48)
+ function get(y){
+  if(!rows.has(y))rows.set(y,{points:[],rects:[]})
+  return rows.get(y)
+ }
+ function insert(rect){
+  const end=row(Math.min(h,rect.bottom))
+  for(let y=row(Math.max(0,rect.top));y<=end;y++)get(y).rects.push(rect)
+ }
+ for(const p of points)if(p.y> -8&&p.y<h+8)get(row(p.y)).points.push(p)
+ for(const rect of reserved)insert(rect)
+ return {insert,blocked(rect,p){
+  const end=row(rect.bottom+7),limit=Math.min(p.priority,55)
+  for(let y=row(rect.top-7);y<=end;y++){
+   const band=rows.get(y)
+   if(!band)continue
+   for(const b of band.rects)if(overlaps(b,rect))return true
+   if(p.priority>=99)continue
+   for(const a of band.points)if(a!==p&&a.priority>=limit&&
+     a.x>rect.left-7&&a.x<rect.right+7&&a.y>rect.top-7&&a.y<rect.bottom+7)return true
+  }
+  return false
+ }}
+}
+const sideOrder=[[0,1,2,3],[1,0,2,3],[2,0,1,3],[3,0,1,2]]
 export function layoutLabels(points,w,h,ppm,measure,reserved=[],previous=new Map()){
- const placed=[],occupied=reserved.slice()
+ const placed=[],occupied=reserved.slice(),index=rowIndex(points,reserved,h)
  const dense=w<700||h<550,size=dense?12:14
  const line=size+2
  points.sort((a,b)=>b.priority-a.priority)
@@ -139,7 +169,7 @@ export function layoutLabels(points,w,h,ppm,measure,reserved=[],previous=new Map
   if(guard&&p.priority<80)continue
   const warn=!!p.warning
   const reach=clamp(ppm*p.r,9,55)+5
-  const sides=previous.has(p.id)?[previous.get(p.id),0,1,2,3]:[0,1,2,3]
+  const sides=sideOrder[previous.get(p.id)??0]
   const textWidth=Math.ceil(measure(p.caption||p.name,size))
   let found=false
   for(let detail=warn?2:1;detail>=0&&!found;detail--){
@@ -158,11 +188,8 @@ export function layoutLabels(points,w,h,ppm,measure,reserved=[],previous=new Map
      else top=clamp(top,6,h-height-6)
     }
     const rect={left,top,right:left+width,bottom:top+height}
-    if(left<6||top<6||rect.right>w-6||rect.bottom>h-6||occupied.some(b=>overlaps(b,rect)))continue
-    // A caption must not cover the nearby machine it could be mistaken for.
-    if(p.priority<99&&points.some(a=>a!==point&&a.priority>=Math.min(55,p.priority)&&
-      a.x>left-7&&a.x<rect.right+7&&a.y>top-7&&a.y<rect.bottom+7))continue
-    occupied.push(rect)
+    if(left<6||top<6||rect.right>w-6||rect.bottom>h-6||index.blocked(rect,point))continue
+    occupied.push(rect);index.insert(rect)
     placed.push({...p,...rect,width,height,detail,size,side})
     found=true
     break
@@ -185,7 +212,7 @@ export function layoutLabels(points,w,h,ppm,measure,reserved=[],previous=new Map
      if(!blocked.some(r=>overlaps(r,rect))){best=cost;choice=rect}
     }
     if(choice){
-     occupied.push(choice)
+     occupied.push(choice);index.insert(choice)
      placed.push({...p,...choice,width,height,detail,size,side:0})
      found=true
     }
@@ -287,7 +314,11 @@ export function fieldLabels(sim,cam,field,ppm,camera,height){
   if(a.id===field.selected&&!a.sortie||drive&&!a.objective)continue
   const match=mark.get(a.id),fault=flag(a),aimed=a.id===field.target
   const cross=a.path||a.id==='pipe'||a.id==='belt'
-  const priority=a.objective?130:aimed?98:fault?90:match?.priority??(cross?12:25)
+  if((boots||drive)&&!aimed&&!a.objective){
+   const reach=fault?28:cross?7:15
+   if((a.x-camera.position.x)**2+(a.z-camera.position.z)**2>reach*reach)continue
+  }
+  const priority=a.objective?130:aimed?98:fault?90:match?.priority??(cross?12:a.instance?40:25)
   const target=a.sortie||a
   const data={id:a.id,name:target.name,symbol:a.icon,x:target.x,z:target.z,r:match?.r||Math.min(2.7,a.w*.42),
    priority,interactive:!drive,state:a.state,fault,aimed,status:a.status,objective:a.objective}
@@ -303,8 +334,8 @@ export function fieldLabels(sim,cam,field,ppm,camera,height){
     data.caption=target.name+' · '+Math.ceil(Math.hypot(x-target.x,z-target.z))+' m'
    }
    data.r=1.25
-  }else if(!a.objective&&!fault&&!match&&ppm<(cross?33:14)){
-   if(ppm<6)minor.push(data)
+  }else if(!a.objective&&!fault&&!match&&ppm<(cross?33:a.instance?8:14)){
+   if(ppm<6||a.instance)minor.push(data)
    continue
   }
   if(a.objective)data.warning=a.objective
@@ -313,15 +344,29 @@ export function fieldLabels(sim,cam,field,ppm,camera,height){
  }
  // At regional scale give each hidden group a clickable owner. An isolated
  // rover or bore retains a name even if it missed the landmark cutoff.
- for(const a of minor){
-  let owner,gap=28/ppm
-  for(const b of points){
-   if(!b.interactive)continue
-   const d=Math.hypot(a.x-b.x,a.z-b.z)
-   if(d<=gap){gap=d;owner=b}
+ if(minor.length){
+  const spacing=28/ppm,index=new Map()
+  const cell=(x,z)=>Math.floor(x/spacing)*65536+Math.floor(z/spacing)
+  function insert(b){
+   const key=cell(b.x,b.z)
+   if(!index.has(key))index.set(key,[])
+   index.get(key).push(b)
   }
-  if(owner)owner.count=(owner.count||0)+1
-  else points.push(a)
+  for(const b of points)if(b.interactive)insert(b)
+  for(const a of minor){
+   let owner,gap=spacing**2
+   const key=cell(a.x,a.z)
+   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+    const nearby=index.get(key+i*65536+j)
+    if(!nearby)continue
+    for(const b of nearby){
+     const d=(a.x-b.x)**2+(a.z-b.z)**2
+     if(d<=gap){gap=d;owner=b}
+    }
+   }
+   if(owner)owner.count=(owner.count||0)+1
+   else{points.push(a);insert(a)}
+  }
  }
  for(const p of points)if(p.count&&!p.objective)p.caption=p.name+'   +'+p.count
  return points

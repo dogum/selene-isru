@@ -44,7 +44,7 @@ export function controls(w,$,audio,notify=()=>{}){
  let previous='',duration=.72,spanAtLift=56,groundReturn=null
  const over=()=>mode==='overview'
  let throughDock=false
- const free=()=>mode==='suit'&&!locked&&!w.cardOpen&&!throughDock
+ const free=()=>mode==='suit'&&!locked&&!w.cardOpen&&!w.pickerOpen&&!throughDock
  const mouse=bootsMouse(canvas,free,mouseTurn,notify)
  const {captured}=mouse
  function mouseTurn(dx,dy){
@@ -251,7 +251,16 @@ export function controls(w,$,audio,notify=()=>{}){
  }
  function block(x,z,h,all=false,extra=w.obstacles?.()){
   if(cruiser.inside(x,z))return true
-  if(extra?.some(([a,b,d,p])=>p?.annex?cabinBlock(p,x,z):Math.hypot(x-a,z-b)<d+.23))return true
+  // A long camera boom samples the same crowded yard many times. Skip
+  // distant bodies before doing the complete circle or deck test.
+  for(let i=0;i<(extra?.length||0);i++){
+   const b=extra[i]
+   if(b[3]?.annex){if(cabinBlock(b[3],x,z))return true;continue}
+   const dx=x-b[0],r=b[2]+.23
+   if(Math.abs(dx)>=r)continue
+   const dz=z-b[1]
+   if(dx*dx+dz*dz<r*r)return true
+  }
   return fixtures.some(([cx,cz,l,d,y],i)=>Math.abs(cx-x)<l&&Math.abs(cz-z)<d&&h<y&&(all||i!==7&&i!==8||w.objects[i-4].root.visible))
  }
  function pickupView(){
@@ -288,6 +297,7 @@ export function controls(w,$,audio,notify=()=>{}){
  canvas.oncontextmenu=e=>e.preventDefault()
  let pressedUnit='',downX=0,downY=0
  canvas.onpointerdown=e=>{
+  if(!locked&&w.buildInput?.down(e))return
   if(locked||captured()||touch.size>=2)return
   downX=e.clientX;downY=e.clientY
   pressedUnit=e.target?.closest?.('[data-unit]')?.dataset.unit||''
@@ -295,6 +305,7 @@ export function controls(w,$,audio,notify=()=>{}){
   if(touch.size===2){drag=100;let [a,b]=touch.values();pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}
  }
  canvas.onpointermove=e=>{
+  if(!locked&&w.buildInput?.move(e))return
   if(locked||captured()||!touch.has(e.pointerId))return
   let [x,y]=touch.get(e.pointerId),dx=e.clientX-x,dy=e.clientY-y
   const started=drag>=5
@@ -331,7 +342,9 @@ export function controls(w,$,audio,notify=()=>{}){
  }
  canvas.onpointerup=e=>{
   endPress()
+  if(w.buildInput?.up(e)){touch.delete(e.pointerId);return}
   if(touch.has(e.pointerId)&&touch.size===1&&pointer===0&&drag<5&&!locked){
+   if(w.buildInput?.tap(e)){touch.delete(e.pointerId);return}
    if(pressedUnit){
     touch.delete(e.pointerId)
     w.selectUnit?.(pressedUnit)
@@ -361,7 +374,7 @@ export function controls(w,$,audio,notify=()=>{}){
   }
   touch.delete(e.pointerId)
  }
- canvas.onpointercancel=canvas.onlostpointercapture=e=>{touch.delete(e.pointerId);endPress()}
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{w.buildInput?.cancel(e);touch.delete(e.pointerId);endPress()}
  function clear(){
   throughDock=false;keys.clear();touch.clear();panDX=panDY=0;releasePad()
  }
@@ -378,7 +391,7 @@ export function controls(w,$,audio,notify=()=>{}){
    if(k==='v')ascend()
    if(k===' '&&mode==='suit')jump()
    if(k==='0'||k==='home')home()
-   if('1234'.includes(k)&&k.length===1){
+   if(!w.buildInput?.active&&'1234'.includes(k)&&k.length===1){
     if(mode==='orbit')focus(+k-1)
     else {const [x,,z]=targets[+k-1];k==='4'?enterMap(rover.x,rover.z,20):enterMap(x,z,20)}
    }
@@ -471,7 +484,7 @@ export function controls(w,$,audio,notify=()=>{}){
   c.fov=fov;c.updateProjectionMatrix();c.updateMatrixWorld()
  }
  return {spawn,walkNear,cancelWalk(){feet.cancel();walkingTo=null},deferLook(){throughDock=true},get hiking(){return !!feet.destination},endSurvey,photo,exitPhoto,syncPointer:mouse.sync,get wantsLook(){return mouse.preferred},get freeLook(){return free()},restore,snapshot,get mouseLocked(){return mouse.looking()},
- get destination(){return feet.destination},get overviewSpan(){return map.span},setCenter:enterMap,
+ get destination(){return feet.destination},get overviewSpan(){return map.span},setCenter:enterMap,ground:map.ground,
  get framing(){return over()?map.centerPoint:getPosition()},get transitioning(){return transition>0},invite,changePerspective,ascend,lift,get inAnnex(){return insideCabin()},get thirdPerson(){return lens.third&&!insideCabin()&&!feet.onDeck},
  get droneHeight(){return c.position.y-w.height(c.position.x,c.position.z)},
  get heading(){if(over())return 0;return ((Math.round(-az*180/PI)%360)+360)%360},

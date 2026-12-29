@@ -405,6 +405,12 @@ function cassette(root,detail){
 }
 const models={rack,solar,drill,plant,tank,cassette}
 const decks={cassette:[3.24,1.95],rack:[2.47,2.24],solar:[2.2,2.14],drill:[2.94,2.94],plant:[4.195,3.252],tank:[3.531,3.521]}
+export function fieldModule(kind){
+ const root=new T.Group(),h=()=>0
+ base(root,{x:0,z:0},h,...decks[kind],true)
+ models[kind](root,true,h)
+ return root
+}
 function machine(parent,a,h){
  const root=form(parent,a.kind+' • '+a.id)
  root.userData.itemId=a.id

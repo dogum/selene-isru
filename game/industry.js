@@ -1,3 +1,4 @@
+import {refine} from './layout-flow.js'
 import {deliverPod} from './supply.js'
 import {padBusy} from './civil.js'
 import {shopFirst} from './works.js'
@@ -46,6 +47,7 @@ export function launchHold(o){
  if((o.fuel||0)<flightThreshold(o))return 'Store '+flightThreshold(o)+' kg of propellant'
  return ''
 }
+export const padOf=o=>o?.flight?.origin||o?.layout?.items.find(b=>b.kind==='pad'&&b.id===o.layout.launch)||o?.layout?.items.find(b=>b.kind==='pad')||port
 export function launch(o,id,pod=null){
  stocks(o)
  if(launchHold(o)||!Object.hasOwn(manifests,id))return false
@@ -59,7 +61,9 @@ export function launch(o,id,pod=null){
   d.stock[id]--;o.exported++
  }
  o.fuel-=9;o.spent+=9
+ const {x,z,id:pad}=padOf(o)
  o.flight=pod?{id,t:0,pod}:{id,t:0}
+ if(pad)o.flight.origin={x,z,id:pad}
  return true
 }
 // Short powered climb and braking burn. Ballistic midcourse at 1.62 m/s².
@@ -71,7 +75,8 @@ export function trajectory(t){
  const y=r<2?4.86*r*r:19.44+19.44*(r-2)-.81*(r-2)**2
  return {x,y,burn:u<28&&r<2,tilt:(v<14?1:-1)*Math.min(1,r*2,14-r)*.28}
 }
-export function flightPose(t,height,trim){
+const defaultPad=port
+export function flightPose(t,height,trim,port=defaultPad){
  const p=trajectory(t),u=p.x/span
  const a=height(port.x,port.z)+1.562,b=height(receiver.x,receiver.z)+1.56
  return {...p,x:port.x+u*(receiver.x-port.x)+(trim?.x||0),z:port.z+u*(receiver.z-port.z)+(trim?.z||0),y:a+(b-a)*u+p.y}
@@ -101,6 +106,7 @@ export function industryStep(s,dt,take,enabled,record){
  if(!o.flight&&o.repeatFlight&&!o.refuge&&launch(o,o.repeatFlight)){
   record(o,'Kite • Automatic departure',manifests[o.repeatFlight][0]+' manifest dispatched.')
  }
+ if(o.layout&&o.refinery&&!enabled)refine(o,dt,take,false)
  if(!enabled)return
  if(o.machine&&(o.casting||o.metal&&(!shopFirst(o)||o.metal>1))&&o.components<6){
   if(!o.casting){o.metal--;o.casting=1;if(o.line)o.line.turn=true}
@@ -112,6 +118,7 @@ export function industryStep(s,dt,take,enabled,record){
    record(o,'Assembly ready','One 20 kg structural frame available at the workshop.')
   }
  }
+ if(o.layout&&o.refinery)return refine(o,dt,take,true)
  if(o.refinery&&!o.authority?.yard&&o.crack&&!o.cell?.kw&&o.fuel<18&&o.raw>0){
   // 9 kg water per 50 kWh produces a batch of 1 kg H₂ + 8 kg O₂.
   const rate=9/(50*60)

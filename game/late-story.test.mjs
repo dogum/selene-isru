@@ -17,6 +17,7 @@ import {direct} from './fleet.js'
 import {supplyState,checkSupply} from './supply.js'
 import {routePods} from './supply-routes.js'
 import {buildUnit,launch} from './industry.js'
+import {buildAt} from './mid-story.test.mjs'
 import {stationAction} from './stations.js'
 
 export function playLate({s,cam,world,goal,act,advance}){
@@ -79,7 +80,12 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
  function act(name){
   const g=goal(),card=fieldItems(s,cam,world,g).find(a=>a.id===g.target)
   assert.equal(card?.actions[0]?.cmd,token(g))
-  const result=issue(s,cam,world,card.actions[0].cmd,{name})
+  const result=issue(s,cam,world,card.actions[0].cmd,{name,native(cmd){
+   if(cmd==='flight.spares'){assert(launch(o,'spares'));return ''}
+   assert.match(cmd,/^add\./)
+   buildAt(s,cam,world,cmd.slice(4))
+   return ''
+  }})
   assert.doesNotMatch(result,/changed|unavailable/i,g.id+' · '+result)
   // Optional reading/AFK stress run. Keep industry ticking between orders.
   if(process.env.LATE_DELAY)advance(Number(process.env.LATE_DELAY))

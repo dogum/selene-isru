@@ -1,6 +1,6 @@
 // The onboard guidance computer owns the vertical burn. A remote operator
 // can steer the two horizontal trim axes during the ballistic coast.
-import {flightPose,port,launch,span} from './industry.js'
+import {flightPose,padOf,launch} from './industry.js'
 import {receiver} from './depot.js'
 const links=new WeakMap()
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
@@ -12,9 +12,10 @@ export function kiteRelease(o){return links.delete(o)}
 export function kitePilot(o,id,forward,left,brake,work){
  const axes=links.get(o)
  if(!axes)return
- const s=o.flight?.t>34?-1:1
- axes.x=s*(93*forward-135*left)/span
- axes.z=s*(-135*forward-93*left)/span
+ const port=padOf(o),dx=receiver.x-port.x,dz=receiver.z-port.z
+ const s=(o.flight?.t>34?-1:1)/(Math.hypot(dx,dz)||1)
+ axes.x=s*(dx*forward+dz*left)
+ axes.z=s*(dz*forward-dx*left)
  axes.lock=brake||work
 }
 export function kiteStep(o,dt){
@@ -35,8 +36,9 @@ export function kiteStep(o,dt){
 export function kitePose(o,id,h){
  const f=o.flight
  if(!f)return null
- const a=f.trim,t=f.t,q=flightPose(t,h,a),u=Math.min(t,68-t)
- return {id,x:q.x,z:q.z,anchorY:q.y,yaw:Math.atan2(135,93)+(t>34?Math.PI:0),speed:u>=28?0:Math.min(1,u/2,(28-u)/2)*span/26,
+ const port=padOf(o),dx=receiver.x-port.x,dz=receiver.z-port.z,span=Math.hypot(dx,dz)
+ const a=f.trim,t=f.t,q=flightPose(t,h,a,port),u=Math.min(t,68-t)
+ return {id,x:q.x,z:q.z,anchorY:q.y,yaw:Math.atan2(-dz,dx)+(t>34?Math.PI:0),speed:u>=28?0:Math.min(1,u/2,(28-u)/2)*span/26,
   load:1,tool:Number(q.burn),progress:t/68,charge:null,target:t<34?receiver:port,
   action:u>=28?'Exchange':u<=2||u>=23?'Landing guidance':(a?.reserve??8)<=0?'Auto trim':'Coasting',
   payload:Math.round(q.y-h(q.x,q.z))+' m AGL · '+(a?.reserve??8).toFixed(1)+' m/s trim',

@@ -1,3 +1,4 @@
+import {validateLayout} from './layout.js'
 import {checkRegion} from './region.js'
 import {checkSupply} from './supply.js'
 import {checkMotors} from './motor-line.js'
@@ -5,7 +6,7 @@ import {checkCivil} from './civil.js'
 import {migrate} from './circuits.js'
 // Keep the v2 simulation codec. Camera-era shifts have their own storage
 // namespace so neither autosave nor a manual save can mutate an original.
-const original='selene.occupation.v2.',surface='selene.occupation.v3.',prefix='selene.occupation.v4.'
+const original='selene.occupation.v2.',surface='selene.occupation.v3.',prior='selene.occupation.v4.',prefix='selene.occupation.v5.'
 export function snapshot(sim,cam,goal){
  return JSON.stringify({version:2,saved:Date.now(),sim,rover:cam.rover,mode:cam.mode,pos:cam.getPosition(),camera:cam.snapshot?.(),goal})
 }
@@ -20,7 +21,7 @@ export function validate(raw){
  const o=data.sim.o
  if(o&&(!Array.isArray(o.buildings)||o.version!==2||o.sites?.length!==3||!Number.isFinite(o.landing)))throw Error('Invalid colony')
  if(o){
-  checkCivil(o.civil);checkMotors(o);checkSupply(o);checkRegion(o);migrate(o)
+  checkCivil(o.civil);checkMotors(o);checkSupply(o);checkRegion(o);migrate(o);if(o.layout)validateLayout(o)
   // Never replay physical input after a reload. An automatic truck keeps its leg.
   if(o.motors)for(const v of Object.values(o.motors.units))if(v.mode==='manual'){
    v.mode='hold';v.hold='Driver change';v.speed=0
@@ -29,17 +30,18 @@ export function validate(raw){
  return data
 }
 function legacy(slot,key){
- if(!key)return legacy(slot,surface)||legacy(slot,original)
+ if(!key)return legacy(slot,prior)||legacy(slot,surface)||legacy(slot,original)
  try{
   const data=validate(localStorage.getItem(key+slot))
   data.legacy=slot
   // A shift before First Breath still needs the intro to create a colony.
-  if(data.sim.o)data.sim.sandbox=data.sim.o.free=true
+  if(data.sim.o){validateLayout(data.sim.o);delete data.sim.story;data.sim.sandbox=data.sim.o.free=true}
   return data
  }catch{return null}
 }
 export function read(slot){
  try{
+  if(slot.startsWith('prior-'))return legacy(slot.slice(6),prior)
   if(slot.startsWith('surface-'))return legacy(slot.slice(8),surface)
   if(slot.startsWith('archive-'))return legacy(slot.slice(8),original)
   if(slot.startsWith('legacy-'))return legacy(slot.slice(7))

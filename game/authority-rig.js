@@ -1,3 +1,4 @@
+import {moved} from './layout-site.js'
 // East Ridge field equipment. Every assembly is levelled independently.
 // Geometry in metres. The gallery owns its materials and flat-ground copy.
 import * as T from 'three'
@@ -289,7 +290,8 @@ export function authorityRig({scene,height,renderer}){
   const a=o?.authority
   for(const id of Object.keys(powerSites)){
    let rig=rigs[id]
-   if(a?.[id]&&!rig){
+   const visible=!!a?.[id]&&!moved(o,{hub:'tower',solar:'farm',fission:'reactor'}[id])
+   if(visible&&!rig){
     const {x,z}=powerSites[id],y=height(x,z)
     rig=rigs[id]=models[id]((u,v)=>height(x+u,z+v)-y)
     rig.root.position.set(x,y,z)
@@ -298,7 +300,6 @@ export function authorityRig({scene,height,renderer}){
     scene.add(rig.root,rig.cable)
    }
    if(!rig)continue
-   const visible=!!a?.[id]
    if(rig.root.visible!==visible&&renderer?.shadowMap)renderer.shadowMap.needsUpdate=true
    rig.root.visible=rig.cable.visible=visible
    if(visible){

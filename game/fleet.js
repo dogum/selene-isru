@@ -5,7 +5,7 @@ import {powerObstacles} from './authority.js'
 import {running} from './circuits.js'
 import {yieldRate} from './ridge.js'
 export const limit=16.2
-export const capacityKg=o=>limit*(o.line?.store?2:1)
+export const capacityKg=o=>limit*(o.line?.store?2:1)+(o.layout?.extraStorage||0)
 export const room=o=>Math.max(0,capacityKg(o)-o.raw-[o,o.second].reduce((sum,v)=>sum+(v?.freight?v.pending||2.7:0),0))
 export const depot=n=>n?{x:3,z:28}:{x:3,z:22}
 export function fleet(o){
@@ -53,7 +53,7 @@ export function direct(o,n,i){
  return true
 }
 export function logistics(o,dt,record){
- for(let f of o.sites)if(f.well)f.stock=Math.min(6,f.stock+dt*yieldRate(o,f))
+ for(let f of o.sites)if(f.well)f.stock=Math.min(6,f.stock+dt*yieldRate(o,f)*(f.bores||1))
  if(o.route<0&&!o.second)return
  const list=fleet(o)
  for(const n of o.turn?[1,0]:[0,1]){

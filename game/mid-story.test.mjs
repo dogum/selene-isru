@@ -4,6 +4,8 @@ import {pathToFileURL} from 'node:url'
 import {midChapters} from './mid-story.js'
 import {act,initial,tick,STEP} from './sim.js'
 import {camp,plans,begin,land,touchdown,construct,operate,load,unload,distance} from './occupation.js'
+import {instrument,lockReturn} from './field.js'
+import {allBuildings,available,placeBuilding,suggestSite} from './layout.js'
 import {stations,stationAction} from './stations.js'
 import {launch} from './industry.js'
 import {assign,bots,dock} from './robots.js'
@@ -13,6 +15,58 @@ import {ridge} from './ridge.js'
 import {region} from './region.js'
 import {motorState,districtObstacles} from './motor-line.js'
 import {terrainHeight} from './landscape.js'
+
+// Sweep the radar by reading its visible lock signal. A single scan request
+// must never grant kits or reveal a grade. Three positive locks are required.
+export function lockRadar(o,i,cam){
+ assert(distance(cam.rover,o.sites[i])<=12&&!o.sites[i].scanned)
+ const noop=()=>{},canvas={width:930,height:300,getContext:()=>({clearRect:noop,fillRect:noop,beginPath:noop,moveTo:noop,lineTo:noop,stroke:noop})}
+ const returns=[],scan={i,level:0},kits=o.parts
+ assert(lockReturn(o,scan,0,cam.rover).reason)
+ assert.equal(scan.level,0)
+ for(let pass=0;pass<3;pass++){
+  let value=0
+  while(value<=100&&!instrument(canvas,i,pass,value))value++
+  assert(value>0&&value<=100)
+  assert(!o.sites[i].scanned)
+  assert.equal(scan.level,pass)
+  assert.equal(o.parts,kits)
+  if(pass===1){
+   assert.match(lockReturn(o,scan,value,camp).reason,/12 m/)
+   assert.equal(scan.level,pass)
+  }
+  const lock=lockReturn(o,scan,value,cam.rover)
+  assert.equal(lock.done,pass===2,lock.reason)
+  returns.push(value)
+ }
+ assert.equal(new Set(returns).size,3)
+ assert(o.sites[i].scanned)
+ assert.equal(o.parts,kits+2)
+ assert.match(lockReturn(o,scan,returns.at(-1),cam.rover).reason,/Already/)
+ assert.equal(o.parts,kits+2)
+}
+// Each pilot chooses a different patch of level ground. Use the bar's actual
+// placement checks, material debits, rotation, and optional foundation search.
+export function buildAt(s,cam,world,kind,variant=0,index=-1){
+ assert(available(s,kind),kind+' locked in chapter '+s.story.chapter)
+ const o=s.o,i=allBuildings(o).filter(b=>b.kind===kind).length
+ const seeds={
+  battery:[13,-10],water:[18,8],relay:[-19,10],solar:variant?[-34-i*15,-19]:[8+i*11,-36],
+  refinery:[62,-31],pad:[56,-9],annex:[34,8],cell:[27,-10],
+  tower:[91,65],farm:[110,83],reactor:[135,63]
+ }
+ const [X,Z]=kind==='well'?[o.sites[index].x,o.sites[index].z]:seeds[kind]
+ const x=variant&&kind!=='well'?(kind==='solar'?X-7:-X):X
+ const z=variant&&kind!=='well'?Z-13:Z
+ const pose=suggestSite(s,{kind,x,z,yaw:variant*Math.PI/2},cam,world.height)
+ assert(pose,'No valid place for '+kind+' with '+o.parts+' kits')
+ assert.equal(placeBuilding(s,pose,cam,world.height),'',kind+' placement')
+ const built=allBuildings(o).find(b=>b.kind===kind&&b.x===pose.x&&b.z===pose.z)
+ assert(built,kind+' missing from the chosen pose')
+ if(kind==='water'&&!o.sealTest)assert(built.pipeOpen)
+ if(kind==='well')assert(o.sites[index].well,'Bore outside the chosen field')
+ return built
+}
 
 // Same powered chassis and landing apron as the game. Nav orders change the
 // driver's destination, never its position or the contents of its cargo bay.
@@ -107,6 +161,9 @@ export function middleStart(){
   if(g.cmd.startsWith('site:'))return stationAction(s,g.cmd,cam)
   const [cmd,arg]=g.cmd.split('.')
   switch(cmd){
+   case 'add':return buildAt(s,cam,world,arg)
+   case 'bore':return buildAt(s,cam,world,'well',0,+arg)
+   case 'scan':return lockRadar(o,+arg,cam)
    case 'go':return pilot.go(+arg)
    case 'pickup':assert(distance(cam.rover,o.sites[+arg])<=17);return assert(load(o,+arg))
    case 'drop':assert(distance(cam.rover,camp)<=19);return assert(unload(o))

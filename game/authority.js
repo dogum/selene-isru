@@ -1,6 +1,8 @@
 // East Ridge. One game second runs the plant for one minute.
 // Local battery power is measured on the DC bus, before line losses.
 // The fission package is delivered sealed. The game only dispatches its output.
+import {moved} from './layout-site.js'
+const kinds={hub:'tower',solar:'farm',fission:'reactor'}
 export const powerSites={
  hub:{x:93,z:65,r:4.8,aim:2.35,range:11,angle:-.48,pitch:.23,name:'East substation',kits:2,frames:0,
   detail:'Two feeders and an empty 8 kWh battery. Add either generator to start.'},
@@ -19,7 +21,7 @@ function sendLine(supply,want,branch){
  const sent=Math.min(supply,2*want/(1+Math.sqrt(1-4*k*want)))
  return {sent,net:sent-k*sent*sent}
 }
-const fresh=()=>({home:true,yard:false,order:'home',reserve:25,bank:0,solarKW:0,fissionKW:0,
+export const fresh=()=>({home:true,yard:false,order:'home',reserve:25,bank:0,solarKW:0,fissionKW:0,
  homeKW:0,yardKW:0,chargeKW:0,spillKW:0,lossKW:0,generated:0,delivered:0,plant:0,lost:0,spilled:0,
  watch:null,best:0,award:0})
 function log(o,title,body){
@@ -32,11 +34,11 @@ function log(o,title,body){
 export function powerObstacles(o){
  const a=o?.authority
  if(!a?.hub)return []
- const out=[[90.9,65,2.01],[93,65,1.91],[95.1,65,2.01]]
- if(a.solar)for(const d of [-1,1]){
+ const out=moved(o,'tower')?[]:[[90.9,65,2.01],[93,65,1.91],[95.1,65,2.01]]
+ if(a.solar&&!moved(o,'farm'))for(const d of [-1,1]){
   for(const m of [1.866,4.52,7.174])out.push([106+d*m*Math.cos(1.235),84+d*m*Math.sin(1.235),m===4.52?1.87:1.26])
  }
- if(a.fission)out.push([138,60,2.9],[133.6,59.6,1.85],[142.4,59.6,1.85])
+ if(a.fission&&!moved(o,'reactor'))out.push([138,60,2.9],[133.6,59.6,1.85],[142.4,59.6,1.85])
  return out
 }
 function occupied(o,p,positions){
@@ -64,7 +66,10 @@ function blocked(o,id,pos){
 export function authorityAction(s,action,id,pos=[]){
  const o=s?.o
  if(!o?.crew)return false
- if(action==='view'&&Object.hasOwn(powerSites,id))return {...powerSites[id]}
+ if(action==='view'&&Object.hasOwn(powerSites,id)){
+  const p=moved(o,kinds[id])
+  return p?{...powerSites[id],x:p.x,z:p.z}:{...powerSites[id]}
+ }
  if(action==='build'&&Object.hasOwn(powerSites,id)&&!blocked(o,id,pos)){
   const site=powerSites[id],a=o.authority??=fresh()
   o.components=(o.components||0)-site.frames;o.parts-=site.kits
@@ -91,6 +96,7 @@ function inhibit(o){
  const c=o.cell
  if(!o.refinery)return 'Install the skid in Spaceport.'
  if(!o.crack)return 'Start refining in Spaceport.'
+ if(o.layout?.items.find(b=>b.kind==='refinery')?.off)return 'Start the refinery on the ridge feed.'
  if(o.refuge)return 'Crew sheltering.'
  if(c?.kw||c?.mode==='night'&&o.shadow||c?.mode==='backup'&&c.standby)return 'Fuel cell interlock. Switch the stack off for a split shift.'
  if(o.fuel>=18-1e-8)return 'Tanks full.'
@@ -162,9 +168,12 @@ function options(key,current,labels){
 const modes={home:'Habitat',yard:'Fuel',bank:'Store first'}
 const notes={home:'Feed Hab 01 first. Any power left can refine fuel on the ridge line.',yard:'Supply the skid first. The habitat takes the remaining power.',bank:'Charge the ridge battery first in sunlight. Hab 01 takes priority in shadow.'}
 function block(o,a,id,pos){
- const p=powerSites[id],built=a[id],on=a[id+'On'],disabled=built?'':blocked(o,id,pos)
+ const p=powerSites[id],built=a[id],on=a[id+'On']
+ // The existing plan command opens a movable ghost. Never gate it on
+ // occupancy or material checks for the old surveyed foundation.
+ const disabled=built?'':o.layout?(id!=='hub'&&!a.hub?'Build a substation first.':''):blocked(o,id,pos)
  const cost=p.kits+' kits'+(p.frames?' · '+p.frames+(p.frames===1?' frame':' frames'):'')
- const control=!built?btn('power.build.'+id,'Install',!disabled,!!disabled):id==='hub'?'':btn('power.switch.'+id,on?'Stop':'Start',!on)
+ const control=!built?btn('power.build.'+id,o.layout?'Choose site':'Install',!disabled,!!disabled):id==='hub'?'':btn('power.switch.'+id,on?'Stop':'Start',!on)
  const summary=id==='hub'?n(a.bank)+' / 8 kWh':(on?'':id==='fission'&&a.fissionKW?'Ramping down · ':'Off · ')+n(a[id+'KW'])+' kW'
  return '<div class="pa-unit"><div><b>'+p.name+'</b><strong>'+(built?summary:cost)+'</strong></div><p>'+p.detail+'</p>'+
  '<div class="pa-row">'+control+btn('power.view.'+id,built?'View':'Survey')+
@@ -187,7 +196,7 @@ export function authorityPanel(s,pos=[]){
  const switchRow=(id,label,text,disabled)=>'<div class="pa-row pa-feeder"><div><b>'+label+'</b><p>'+text+'</p></div>'+
  btn('power.switch.'+id,id==='home'?(a.home?'Isolate':'Connect'):(a.yard?'Use base':'Use ridge'),!a[id]&&!disabled,disabled)+'</div>'
  const state=a.chargeKW>.001?'charging':a.chargeKW<-.001?'discharging':'standby'
- const guidance=off?'Install East substation and add a generator.':!a.solar&&!a.fission?'Add a generator to energize the ridge.':!a.generated?'Ready to start. Exit the panel to run the grid.':''
+ const guidance=off?'Install East substation and add a generator.':!a.solar&&!a.fission?'Add a generator to energize the ridge.':!a.generated?'Ready to start. Check the generator switches.':''
  const split=a.award?'Earned in shadow '+a.award:a.watch?'Hab '+n(a.watch.home)+' · skid '+n(a.watch.yard)+' kWh':'Best simultaneous service · '+n(a.best)+' kWh each'
  return '<div class="pa-board"><div class="pa-band"><b>East Ridge</b><span>'+o.parts+(o.parts===1?' kit':' kits')+' · '+(o.components||0)+(o.components===1?' frame':' frames')+'</span><span>Habitat battery '+Math.round(100*s.battery/s.cap)+'%</span></div>'+
  '<div class="pa-grid"><section>'+Object.keys(powerSites).map(id=>block(o,a,id,pos)).join('')+

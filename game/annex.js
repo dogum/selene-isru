@@ -1,3 +1,4 @@
+import {moved} from './layout-site.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {weld} from './frontier.js'
@@ -6,20 +7,49 @@ import {clamp} from './assets.js'
 // Surveyed level decks. Adjustable jack legs bring both cabins to the
 // same airlock threshold relative to the foot of the ramp.
 const sites=[{x:32,z:-54,y:.53,annex:true},{x:-31,z:-54,y:2.86,annex:true}]
-export const annexSite=o=>sites[Number(!!o?.west)]
+const decks=new WeakMap()
+export function annexSite(o){
+ const b=moved(o,'annex')
+ return b?deck(b):sites[Number(!!o?.west)]
+}
+function deck(b){
+ if(!decks.has(b))decks.set(b,{x:b.x,z:b.z,y:b.y??1,yaw:b.yaw||0,annex:true,mobile:true})
+ return decks.get(b)
+}
+// Convert between the aisle and the terrain once. Feet, ramps, both
+// airlock leaves and the exterior hull share this same coordinate frame.
+function surface(p,x,z){
+ const c=Math.cos(p.yaw||0),s=Math.sin(p.yaw||0)
+ return [p.x+x*c+z*s,p.z-x*s+z*c]
+}
+function local(p,x,z){
+ const c=Math.cos(p.yaw||0),s=Math.sin(p.yaw||0)
+ return [(x-p.x)*c-(z-p.z)*s,(x-p.x)*s+(z-p.z)*c]
+}
+const zones=new WeakMap()
 export function annexBodies(o){
  if(!o?.annex)return []
- const p=annexSite(o)
- // The Cruiser uses conservative circles. An EVA suit uses the same
- // record to resolve the finer bulkhead and passageway below.
- return [[p.x-3,p.z,3.48,p],[p.x+3,p.z,3.48,p],[p.x,p.z+2.8,2.26,p]]
+ const cache=zones.get(o)
+ if(cache&&cache.rev===o.layout?.rev&&cache.first===annexSite(o))return cache.bodies
+ // The Cruiser uses conservative circles. Each extra cabin also registers
+ // a walking deck with the single collision record consumed by Boots.
+ const first=annexSite(o),others=[]
+ for(const b of o.layout?.items||[])if(b.mobile&&b.kind==='annex'&&deck(b)!==first)others.push(deck(b))
+ const main=others.length?{...first,others}:first
+ const bodies=[main,...others].flatMap(p=>[
+  [...surface(p,-3,0),3.48,p],[...surface(p,3,0),3.48,p],[...surface(p,0,2.8),2.26,p]
+ ])
+ zones.set(o,{first,rev:o.layout?.rev,bodies})
+ return bodies
 }
 export function inCabin(p,x,z){
- return !!p&&(Math.abs(x-p.x)<5.43&&z-p.z>=-2.41&&z-p.z<=2.5||
-  Math.abs(x-p.x)<.72&&z-p.z>2.5&&z-p.z<4.88)
+ if(!p)return false
+ if(p.others?.some(a=>inCabin(a,x,z)))return true
+ const [X,Z]=local(p,x,z)
+ return Math.abs(X)<5.43&&Z>=-2.41&&Z<=2.5||Math.abs(X)<.72&&Z>2.5&&Z<4.88
 }
 export function cabinBlock(p,x,z){
- const X=Math.abs(x-p.x),Z=z-p.z
+ const [u,Z]=local(p,x,z),X=Math.abs(u)
  if(Z< -2.94||Z>7.01||X>6.07)return false
  if(Z>2.84&&X>1.64)return false
  if(X<.59&&Z>1.1)return false
@@ -29,21 +59,26 @@ export function cabinBlock(p,x,z){
  return X>1.43&&X<4.03&&Z<-.24
 }
 export function deckHeight(p,x,z,ground){
- if(!p||Math.abs(x-p.x)>5.44||z<p.z-2.5)return ground
- const Z=z-p.z
+ if(!p)return ground
+ if(p.others)for(const a of p.others){
+  const y=deckHeight(a,x,z,ground)
+  if(y!==ground)return y
+ }
+ const [X,Z]=local(p,x,z)
+ if(Math.abs(X)>5.44||Z< -2.5)return ground
  if(Z<2.5)return p.y
- if(Z>7||Math.abs(x-p.x)>.88)return ground
+ if(Z>7||Math.abs(X)>.88)return ground
  const slope=clamp((Z-4.5)/2.5)
  return p.y-slope+(ground-p.y+1)*Math.max(0,(slope-.8)*5)
 }
 export function enterAnnex(cam,o){
  if(!o?.annex)return false
- const {x,z}=annexSite(o)
- cam.suitAt(x,z+1.64,0,-.079,true);return true
+ const p=annexSite(o)
+ cam.suitAt(...surface(p,0,1.64),p.yaw||0,-.079,true);return true
 }
 export function exitAnnex(cam,o){
- const {x,z}=annexSite(o)
- cam.suitAt(x,z+7.65,0,.085,true)
+ const p=annexSite(o)
+ cam.suitAt(...surface(p,0,7.65),p.yaw||0,.085,true)
 }
 
 const milk=0xe2dfd1,chalk=0xf4f3eb,alloy=0x858b93,coal=0x1a2028,dark=0x2e3540,slate=0x535e72,
@@ -121,6 +156,15 @@ function hatch(root,z){
   finish()
  }
  return lock
+}
+
+export function cycleLock(p,hatches,operator){
+ const [x,z]=operator?local(p,operator.x,operator.z):[9,9]
+ for(const lock of hatches){
+  const d=Math.abs(x)<1.1?Math.abs(z-lock.position.z):9
+  const opening=clamp((.934-d)/.55)
+  lock.children.forEach((panel,i)=>panel.position.x=(i?1:-1)*(.413+.794*opening))
+ }
 }
 
 export function makeAnnex(height=()=>-1){
@@ -312,12 +356,20 @@ export function annexRig(w){
  return (o,time=0)=>{
   const p=o?.annex?annexSite(o):null
   if((active?.p??null)!==p){
-   if(active)active.root.visible=false
+   if(active){
+    active.root.visible=false
+    if(active.p.mobile){
+     active.root.removeFromParent()
+     cache.delete(active.p)
+    }
+   }
    active=null;readout=''
    w.annex=p
    if(!p)return
    if(!cache.has(p)){
-    const root=makeAnnex((x,z)=>w.height(p.x+x,p.z+z)-p.y)
+    if(p.mobile)p.y=w.height(p.x,p.z)+1
+    const root=makeAnnex((x,z)=>w.height(...surface(p,x,z))-p.y)
+    root.rotation.y=p.yaw||0
     root.position.set(p.x,p.y,p.z)
     const team=[-1,1].map(side=>{
      const rig=w.crew.suit.clone()
@@ -350,12 +402,7 @@ export function annexRig(w){
   }
   const key=[o.crew,o.refuge,(o.water??0).toFixed(1)].join()
   if(key!==readout){for(const draw of boards)draw(o);readout=key}
-  for(const lock of hatches){
-   const a=w.operator
-   const d=a&&Math.abs(a.x-p.x)<1.1?Math.abs(a.z-p.z-lock.position.z):9
-   const opening=clamp((.934-d)/.55)
-   lock.children.forEach((panel,i)=>panel.position.x=(i?1:-1)*(.413+.794*opening))
-  }
+  cycleLock(p,hatches,w.operator)
   for(const {side,rig,head,left,lArm,right,rArm} of team){
    rig.visible=!!(o.crew>=4&&near&&!o.refuge)
    if(!rig.visible)continue

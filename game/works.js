@@ -1,7 +1,12 @@
 // South works. Quantities are kg, L, kWh and completed physical items.
 // A job takes custody of its feed once and retains it through policy holds.
 import {running} from './circuits.js'
+import {moved} from './layout-site.js'
 export const works={x:-14,z:47,aim:2.3}
+export function worksAt(o){
+ const p=moved(o,'warehouse')
+ return p?{x:p.x,z:p.z,aim:works.aim}:works
+}
 export const installs={
  store:['Cryogenic warehouse',3,0],tank:['Water main',2,0],belt:['Alloy conveyor',2,1],cell:['Assembly cell',2,1]
 }
@@ -16,7 +21,10 @@ export function network(o){
   batch:null,blanks:0,drives:0,kits:0,cut:0,assembled:0,energy:0,processEnergy:0,kw:0,active:0}
 }
 const columns=[[-55,-1,.88],[-55,12,.47],[-55,25,.47],[-55,47,.55],[-40,47,.47],[-27,47,.47]]
-export const worksBodies=o=>o.line?.store?[[-17.6,47,2.65],[-14,47,2.66],[-10.4,47,2.6],...(o.line.belt?columns:[])]:[]
+// Mobile items are already colliders in the layout. Only the original
+// warehouse slab (with its attached wings) has supports at South Works.
+export const worksBodies=o=>o.line?.store&&!moved(o,'warehouse')?
+ [[-17.6,47,2.65],[-14,47,2.66],[-10.4,47,2.6],...(o.line.belt?columns:[])]:[]
 export function worksHold(o,id,points=[]){
  const l=network(o)
  if(!o.crew||!Object.hasOwn(installs,id)||l[id])return 'Unavailable'
@@ -24,7 +32,7 @@ export function worksHold(o,id,points=[]){
  const [,kits,frames]=installs[id]
  if(o.parts<kits||o.components<frames)return 'Need '+kits+' kits'+(frames?' and a frame':'')
  if(id==='belt'&&points.some(p=>p&&columns.some(([x,z])=>Math.hypot(p.x-x,p.z-z)<4.6)))return 'Clear the conveyor path'
- if(id==='store'&&points.some(p=>p&&Math.hypot(p.x-works.x,p.z-works.z)<10))return 'Clear the south foundation'
+ if(id==='store'&&!o.layout&&points.some(p=>p&&Math.hypot(p.x-works.x,p.z-works.z)<10))return 'Clear the south foundation'
  return ''
 }
 export function lineAction(o,k,v,points){

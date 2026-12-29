@@ -1,3 +1,4 @@
+import {moved} from './layout-site.js'
 // FC-01. The deck is level and the four jack strokes are cut to the actual
 // contact elevations. Geometry is in metres relative to the top of the deck.
 import * as T from 'three'
@@ -306,7 +307,7 @@ export function stackRig({scene,height,renderer}){
  const {x,z}=stackSite
  let rig,previous=false
  return (o,t=0)=>{
-  if(!o?.cell){
+  if(!o?.cell||moved(o,'cell')){
    if(rig?.root.visible){
     rig.root.visible=false
     if(renderer?.shadowMap)renderer.shadowMap.needsUpdate=true

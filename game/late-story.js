@@ -1,17 +1,15 @@
 // Chapters 6–7. Orders are issued against the same kit stores, trucks,
 // thermal rack and flight manifest as free play. Reading a goal never books work.
 import {channels,connected,running} from './circuits.js'
-import {buildUnit,clearance,approve} from './industry.js'
-import {installCell} from './night.js'
+import {launchHold,clearance,approve} from './industry.js'
 import {record,windowAt} from './occupation.js'
 import {regionCommand} from './region.js'
 import {thermalStatus} from './lunar-economy.js'
 import {stock} from './districts.js'
-import {authorityAction} from './authority.js'
 import {design,schedule} from './civil.js'
 import {planning,request,assign} from './supply.js'
 import {available} from './depot.js'
-import {frame,relay} from './mid-story.js'
+import {frame,relay,unit} from './mid-story.js'
 
 const job=(id,target,label,why,hint,action,progress)=>({
  id,target,label,why,hint,...(typeof action==='string'?{cmd:action}:{run:action}),progress
@@ -32,6 +30,7 @@ export function lateTick(s){
 }
 
 function utilities(o){
+ if(!o.buildings.some(b=>b.kind==='water'))return parts(o,2)||job('restoreWater','hab','Supply drinking water','Replace the crew’s water feed.','A clean hose would be nice.','add.water')
  if(!running(o,'relay'))return relay(o)
  for(const k of ['water','battery','solar']){
   if(running(o,k))continue
@@ -42,7 +41,7 @@ function utilities(o){
  }
  if(o.hold&&o.route>=0&&o.raw<2.7&&o.region?.mode!=='plant')
   return job('resumeFreight','crawler0','Resume the crawler','The fuel cell needs a steady supply of ice.','The crawler is still on hold. Give it the road.','site:crawler:0:run')
- if(o.policy==='industry')return job('balance','hab','Protect the night shift','Let local batteries run the field. Keep the habitat on first call.','We like a warm floor more than an extra frame.','site:policy:balanced')
+ if(o.policy==='industry'&&o.interrupted&&o.shadow)return job('balance','hab','Protect the night shift','Let local batteries run the field. Keep the habitat on first call.','We like a warm floor more than an extra frame.','site:policy:balanced')
  const m=o.motors
  if(!m)return
  if(!m.loader||!m.charger)return job('restoreBay','UT-01',m.loader?'Restart chargers':'Restart loaders','No truck leaves the apron with this switch open.','Lights out on the arms. Try the breakers.','site:motor:utility:'+(m.loader?'charger':'loader'))
@@ -89,8 +88,8 @@ function freight(o){
 }
 function ridge(s,cam){
  const o=s.o,a=o.authority
- if(!a?.hub)return parts(o,2)||job('substation','hab','Connect East Ridge','Two kits buy a substation and 8 kWh of storage.','The ridge catches sunlight well after the valley goes dark.',order((s)=>authorityAction(s,'build','hub'),'East substation online'))
- if(!a.solar&&!a.fission)return parts(o,3)||(!o.components&&frame(s,cam))||job('ridgeSolar','powerhub','Raise ridge solar','Use one frame and three kits to feed the grid through shadow.','The truss goes up on the high side.',order(s=>authorityAction(s,'build','solar'),'Ridge farm commissioned'))
+ if(!a?.hub)return parts(o,2)||job('substation','hab','Give the grid a second feed','A substation banks 8 kWh from a separate generator.','Choose space for a substation and a generator. Two kits for the first part.','add.tower')
+ if(!a.solar&&!a.fission)return parts(o,3)||(!o.components&&frame(s,cam))||job('ridgeSolar','powerhub','Keep power coming after dusk','Supply the substation with solar or a reactor.','Three kits and a frame buy ridge solar. A reactor works through the night.','add.farm')
  if(!a.home)return job('eastHome','powerhub','Connect the habitat','Close the feeder from the ridge to the valley.','Try the home breaker.','site:grid:switch:home')
  if(!(a.solarOn||a.fissionOn))return job('eastOn','powerhub','Start the generator','East Ridge has no live supply.','The substation is on. The generator isn’t.','site:grid:switch:'+(a.solar?'solar':'fission'))
 }
@@ -99,9 +98,11 @@ function nightGoal(s,cam){
  const o=s.o,p=o.region,w=p?.watch,f=s.story.flags
  const restore=utilities(o)
  if(restore)return restore
- if(!o.annex)return parts(o,3)||job('annex','hab','Add two bunks','Attach Annex 02 for three kits. We need a second watch.','No more sleeping in shifts. Well, fewer shifts.',order(s=>buildUnit(s.o,'annex'),'Annex connected'))
- if(!o.cell)return parts(o,2)||(!o.components&&frame(s,cam))||job('stack','yard','Install the fuel cell','Give the night crew backup power from Kite’s tanks. One frame and two kits.','It makes drinking water too. Neat trick.',order(s=>installCell(s.o),'Fuel cell connected'))
- if(o.cell.mode!=='night')return job('arm','stack','Arm night backup','Burn stored propellant only when the ridge blocks the sun.','Leave the fuel cell on night duty.','site:cell:night')
+ if(!o.refinery)return parts(o,2)||(!o.components&&frame(s,cam))||unit('refinery')
+ if(s.cap<7)return parts(o,2)||job('transferReserve','hab','Store the landing reserve','A crew transfer needs 7 kWh on the home bus.','The panels carried us through night one. Now we need room to store that power.','add.battery')
+ if(!o.annex)return parts(o,3)||job('annex','hab','Sleep four crew','An annex adds two bunks for three kits.','No more sleeping in shifts. Well, fewer shifts.','add.annex')
+ if(!o.cell)return parts(o,2)||(!o.components&&frame(s,cam))||job('stack','yard','Power the night shift','A fuel cell draws from Kite’s tanks. One frame and two kits.','It makes drinking water too. Neat trick.','add.cell')
+ if(o.cell.mode==='off'||o.cell.mode==='backup'&&o.cell.history.length&&!o.cell.badge)return job('arm','stack','Arm night backup','Burn stored propellant only when the ridge blocks the sun.','Leave the fuel cell on night duty.','site:cell:night')
  if(!o.crack&&o.fuel<9)return job('topUp','yard','Refill the tanks','Make enough propellant to cover a full shadow.','Run the electrolyser while the lights are on.','site:on:crack')
  if(!o.printing&&o.parts<8)return parts(o,8)
  const sky=windowAt(o.t)
@@ -117,7 +118,9 @@ function nightGoal(s,cam){
  if(p?.received>=40&&!w?.active&&!w?.wins)return job('thermal','apron-0','Begin three shadows','Heat 40 L cassettes for the airlock, crew quarters and shelter.','Each dawn counts if the lining was warm and everyone kept breathing.',field(0,'begin','Night watch started'))
  if(w?.active&&w.mode!=='bank'&&(w.streak||w.attempts||w.mode==='holdHeat'||thermalStatus(p).ready>=w.target))return job('bankHeat','thermal-0','Bank spare heat','Fill spare cassettes in daylight. Each night needs one more than the last.','The water is already here. Give it somewhere to go.',field(0,'bank','Heat storage on automatic'))
  if(p?.mode!=='reserve'&&!w?.wins)return job('keepHeat','apron-0','Reserve water for heat','Keep the 80 L tanker loads intact. The crew can drink from the purifier.','One cup short and the last cassette won’t fill.',field(0,'reserve','Heat reserve protected'))
- if(w?.active&&w.mode==='bank'){
+ // Two automatic field services can consume kits faster than a single
+ // printer makes them. Reserve the power parts before the second seam.
+ if(w?.active&&w.mode==='bank'&&(o.authority?.solar||o.authority?.fission)){
   const expand=fieldOrder(o,2)
   if(expand)return expand
  }
@@ -134,7 +137,7 @@ function nightGoal(s,cam){
   const source=ridge(s,cam)
   if(source)return source
  }
- if(w?.streak>=2&&!o.authority.yard&&o.refinery&&o.crack)
+ if(w?.streak>=2&&o.authority?.hub&&!o.authority.yard&&o.refinery&&o.crack&&!o.refineryKW&&o.fuel<4.5)
   return job('eastRefinery','powerhub','Switch the refinery to East Ridge','Give the fuel plant its own feeder. Keep the valley grid free for shelter heat.','One less load on the bus when we lock the doors.','site:grid:switch:yard')
  if(w?.wins&&o.cell.name&&f.darkFactory)return null
  if(!w?.active){
@@ -176,7 +179,11 @@ function businessGoal(s){
  const more=fieldOrder(o,Math.min(2,o.sites.length))
  if(more&&more.cmd!=='pace')return more
  const needsTrade=!(o.depot?.hauls||o.depot?.received>=2)
- if(needsTrade&&!u.goods){
+ if(needsTrade&&!u.goods&&!o.flight){
+  // UT-01 may still be bringing kits out to the districts. Don't ask
+  // players to wait for a free truck when they own a working spaceport.
+  if(p.delivered&&available(o)>0&&!launchHold(o)&&o.depot?.stock.spares)
+   return job('airTrade','port','Deliver ice to North','Trade a pallet by road or fly it aboard Kite.','UT-01 may still be servicing the fields. The pad is clear.','flight.spares')
   if(available(o)<1&&!o.order)return job('tradeIce','bench','Seal a trade pallet','Pack 1.2 kg of field ice for the North Depot crew.','We send the ice. They send back four construction kits.',s=>{s.o.order=true;s.o.sealOnce=true;return 'Cold press · one pallet'})
   if(available(o)>0&&!u.trip&&!u.pod&&!ticking(u)&&o.depot?.stock.spares)
    return job('exchange','UT-01','Trade ice for kits','Send a pallet to North Depot and bring back four kits.','UT-01 can carry the return load. Leave the tanks for Kite.','site:motor:utility:dispatch')
@@ -192,6 +199,8 @@ function businessGoal(s){
  const pending=freight(o)
  if(pending)return pending
  if(!p.delivered)return job('earthCargo'+(u.pod?'Road':'Flight'),u.pod?'UT-01':'tern','Bring Earth cargo home',u.pod?'UT-01 has the order. Follow it back to the apron.':'Tern unloads at North. UT-01 picks up the cargo.','Don’t count a shipment until it’s on the ground here.','pace')
+ if(needsTrade&&o.flight)return job('tradeFlight','port','Deliver ice to North','Kite is carrying a pallet to North Depot.','Watch the braking burn over the ridge.','pace')
+ if(needsTrade&&u.trip)return job('tradeReturn','UT-01','Free the service truck','UT-01 is serving '+u.trip.name+'.','Wait for the truck to return or use Kite to carry a pallet.','pace')
  if(needsTrade||u.goods==='kits'||u.goods==='pallet')return job('iceTrade',available(o)||u.goods?'UT-01':'bench','Complete the exchange',u.goods==='kits'?'Return the kits from North Depot.':u.goods==='pallet'?'Deliver ice to North Depot.':available(o)?'UT-01 collects the pallet at the home bay.':'The press needs field ice and daylight. UT-01 carries the pallet.','A pallet out, four kits back.','pace')
  return null // Orbit is the next chapter, not a simulated launch.
 }

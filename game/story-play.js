@@ -1,4 +1,4 @@
-import {chapters,finales,issue,nearTarget,token,progressStory,fieldItems} from './campaign.js'
+import {highlighted,paceGuard,chapters,finales,issue,nearTarget,token,progressStory,fieldItems} from './campaign.js'
 import {allowed} from './unlocks.js'
 
 const $=id=>document.getElementById(id)
@@ -49,7 +49,7 @@ export function storyteller({state,world,cam,colony,notify,audio,pace,close,sele
    world.renderer.shadowMap.needsUpdate=true
    colony.write()
   }
-  if(previous!==token(g)){
+  if(previous!==token(g)||speeding&&paceGuard(s)){
    changed=performance.now();previous=token(g)
    if(speeding){pace(1);speeding=''}
    buttons=''
@@ -76,8 +76,8 @@ export function storyteller({state,world,cam,colony,notify,audio,pace,close,sele
     if(g.id==='touchdown'){
      colony.action('arrival.watch');return 'Tern on final · Live camera'
     }
-    speeding=speeding?'':cmd;pace(speeding?12:1)
-    return speeding?'12× until the next decision':'Normal speed'
+    speeding=speeding?'':cmd;pace(speeding?4:1)
+    return speeding?'4× until the next decision':'Normal speed'
    },
    native:id=>{colony.action(id)}
   })
@@ -115,7 +115,7 @@ export function storyteller({state,world,cam,colony,notify,audio,pace,close,sele
   const [x,z]=cam.getPosition()
   const dist=Math.ceil(Math.hypot(p.x-x,p.z-z))
   const request=token(g),action=p.actions[0].label,fast=request===speeding
-  const walking=!near&&cam.hiking
+  const walking=!near&&cam.hiking,guard=g.cmd==='pace'&&paceGuard(s)
   txt($('episode'),'0'+ch.no+'   /   '+ch.title)
   txt($('goal'),g.label)
   txt($('status'),g.why)
@@ -123,29 +123,35 @@ export function storyteller({state,world,cam,colony,notify,audio,pace,close,sele
   $('level').parentElement.hidden=pct===null
   $('level').style.width=((pct||0)*100)+'%'
   txt($('progress'),ch.no===1?'Moon to orbit':ch.no===8?'Free play':ch.no<3?'Surface crew':ch.no===3?'Field operations':'Radio control')
-  txt($('prompt'),(walking?'Approaching   /   ':'')+p.name+(!near?'   ·   '+dist+' m':fast?'   /   12×':''))
+  txt($('prompt'),(walking?'Approaching   /   ':'')+p.name+(!near?'   ·   '+dist+' m':fast?'   /   4×':''))
   const stuck=t-changed>15500
   const voice=s.o?.crew?(ch.no%2?'Reyes':'Park'):'Flight'
-  txt($('desc'),stuck?voice+'   /   “'+g.hint+'”':!near?'Follow the gold marker or walk there with the route button.':
+  txt($('desc'),stuck?voice+'   /   “'+g.hint+'”':!near?ch.no===1?'Follow the gold marker or walk there with the route button.':'Follow the marker. Use E up close, or select the card for a route.':
    ch.no===1&&!s.started?'Press E to cut ice. We’re building a ship for orbit.':
    assist?'The Cruiser brakes at the beacon. WASD for manual driving.':
+   cam.mode==='drive'&&g.cmd!=='pace'?'E   ·   '+action+'   /   '+g.hint:
    fast?'Back to normal speed at the next decision.':
    g.id==='touchdown'?'Watch the final approach at normal speed.':
-   g.cmd==='pace'?'Run at 12× until the next decision.':
+   guard?guard+' · '+g.hint:
+   g.cmd==='pace'?'Select the marked card for 4× until the next decision.':
+   g.cmd?.startsWith('add.')?'B to build   ·   '+g.hint:
    ch.no>=3||cam.mode==='overview'?g.hint:'E at the marker   ·   WASD to move   ·   V for Overview')
   const value=[request,action,fast,walking,cam.mode].join('/')
   if(buttons!==value||!$('actions').querySelector('.story-act')){
    buttons=value
-   const label=fast?'Resume 1×':walking?'On foot…':action
-   const primary=make(label,()=>run(request),'story-act '+(assist?'':'primary'))
-   primary.disabled=walking
-   // E follows the reticle. Only print its keycap where it really applies.
-   if(!walking&&cam.mode==='drive'){
-    const key=document.createElement('kbd')
-    key.textContent='E';primary.prepend(key)
-   }
+   const label=ch.no>1?assist&&cam.mode==='drive'?'Check course':'Locate '+p.name:fast?'Resume 1×':walking?'On foot…':action
+   const task=g
+   const primary=make(label,()=>{
+    if(state()!==s||!s.story||!query()||token(g)!==request)return
+    highlighted(s,task,run,id=>{
+     if(assist&&cam.mode==='drive')return notify(g.why)
+     select(id,true)
+     if(task.cmd==='nameColony')name.dataset.focus='yes'
+    })
+   },'story-act primary')
+   primary.disabled=walking&&ch.no===1
    const controls=[primary]
-   if(ch.no>1||!near)controls.push(make('Locate',()=>{if(state()===s)select(p.id,true)}))
+   if(ch.no===1&&!near)controls.push(make('Locate',()=>{if(state()===s)select(p.id,true)}))
    $('actions').replaceChildren(...controls)
   }
  }

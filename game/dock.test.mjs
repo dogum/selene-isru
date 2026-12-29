@@ -4,6 +4,7 @@ import {createDock,dockRoute,dockTabs,redrawGate} from './dock.js'
 import {openColony} from './sandbox.js'
 import {commandDesk} from './command.js'
 import {capacity,extension} from './robots.js'
+import {inspect} from './layout.js'
 import {port} from './industry.js'
 
 const nav=readFileSync('dist/index.html','utf8').split('<nav id="ops"')[1].split('</nav>')[0]
@@ -80,8 +81,8 @@ tick(4)
 assert.equal(seen,2)
 
 // A parked astronaut still occupies a footprint in Overview.
-desk.action(s,'unit','pad')
-assert.match(warning,/Step clear/)
+assert.match(inspect(s,{kind:'pad',...port},cam).error,/Clear the crew/)
+assert(!s.o.pad)
 cam.getPosition=()=>extension
 desk.action(s,'extendRack')
 assert.match(nodes['.dk-body']._render,/Step clear/)

@@ -1,9 +1,10 @@
 // Missions are queries over the same colony played in free play. Nothing in
 // here reads the DOM, presses a hidden control or advances the simulation.
 import {act} from './sim.js'
-import {readyToLand,windowAt} from './occupation.js'
+import {readyToLand,landingReserve,windowAt} from './occupation.js'
 import {running,gaps,setLine} from './circuits.js'
 import {assign} from './robots.js'
+import {trained} from './quarry.js'
 import {nameColony} from './night.js'
 import {stations,stationAction} from './stations.js'
 import {midChapters} from './mid-story.js'
@@ -44,16 +45,20 @@ export function commission(s,b){
 }
 function arrival(s){
  const o=s.o
- const fault=gaps(o)[0]
+ const fault=gaps(o).find(({i})=>!running(o,o.buildings[i].kind))
  if(fault){
   const {i,k}=fault
   return task('seal'+i+k,'built'+i+k,k==='pipe'?'Latch the water hose':'Connect the power lead','Seat the coupling by hand before landing.','Look for the socket on the edge of the skid. We proof-test every seal.','site:join:'+i+':'+k,3.25,.23)
  }
- if(!running(o,'battery'))return task('skid','hab','Place a storage skid','A landing needs 5.5 kWh in reserve.','The ghost shows a clear site. Press E to install or drag it elsewhere.','add.battery',6.6,.06)
- if(!running(o,'water'))return task('water','hab','Place a water station','Give the incoming crew clean water.','Press E to accept the site. You’ll seal the hose yourself.','add.water',6.6,.16)
  if(!o.crew){
-  if(o.landing>=0)return task('descent','hab','Guide Argo down','Reyes and Park on final approach.','Keep the pad clear.','skip',0,.34)
-  if(!readyToLand(s))return task('charge','built'+o.buildings.findIndex(b=>b.kind==='battery'),'Charge the landing reserve',s.battery.toFixed(1)+' / 5.5 kWh stored','Let the grid charge the skid.','pace',4,.27)
+  if(o.landing>=0)return task('descent','hab','Guide Argo down','Reyes and Park on final approach.','Keep the pad clear.','pace',0,.34)
+  const need=landingReserve(s)
+  if(s.cap<need)return task('reserve','hab','Store enough power for night',
+   s.cap.toFixed(1)+' kWh capacity · '+need.toFixed(1)+' needed at dusk',
+   'Choose storage or put solar in the west, where the light lasts longer.','add.battery',0,.06)
+  if(!running(o,'water'))return task('water','hab','Supply drinking water','Give the incoming crew a clean water feed.',
+   'Put a purifier wherever it fits, then seal the return hose on foot.','add.water',0,.16)
+  if(!readyToLand(s))return task('charge','hab','Charge the landing reserve',s.battery.toFixed(1)+' / '+need.toFixed(1)+' kWh stored','The grid is charging. Set up a survey relay for the crew.','pace',0,.27)
   return task('land','hab','Clear Argo to land','Air, water and power checked. Bring them home.','Give us the green light from the airlock.','land',6.6,.32)
  }
  const worker=o.bots?.[0]
@@ -61,22 +66,50 @@ function arrival(s){
   return task('worker','ORBIT-01','Delegate the unloading','Send ORBIT-01 to bring construction kits to the shop.','The robot by the workshop can lift more than either of us.',s=>{
    assign(s.o,0,'kits');return 'ORBIT-01 · Unloading Argo'
   },4,.44)
- if(!running(o,'solar'))return task('sun','bench','Expand the solar field','Add an array to cover the night shift.','Try the west side. It catches light later.','add.solar',5.6,.54)
- if(!running(o,'relay'))return task('relay','bench','Raise the survey relay','The relay brings the ice fields into radio range.','One last kit for the antenna. We’re almost in business.','add.relay',5.6,.62)
+ if(!running(o,'relay'))return task('relay','bench','Reach the ice fields','The field beacons need a radio link.','Build a survey relay where you have room for the mast.','add.relay',0,.62)
  if(o.kitsLeft>0&&!o.bots.some(b=>b.done))return task('unload','ORBIT-01','Track the first delivery',worker.status+' · Argo to workshop','The worker returns to charge between shifts.','pace',0,.68)
  if(!o.cycles){
   const w=windowAt(o.t)
   return task(o.shadow?'dark':'dusk','hab',o.shadow?'Hold through shadow':'Test the night reserve',
    (o.shadow?'Sunrise':'Shadow')+' in '+Math.ceil(w.left)+' s · '+s.battery.toFixed(1)+' kWh stored',
-   o.shadow?'We’re on batteries. The sun should be along any second.':'Run to dusk. We’ll check the batteries at the crossing.','pace',0,.72+o.t/266*.28)
+   o.shadow?'Watch the battery. Switch to Shelter at Hab 01 if it gets low.':'Check the charge or add western solar before dusk.','pace',0,.72+o.t/266*.28)
  }
  return null
 }
+// The HUD may reveal a target. Only a deliberate station order can act on
+// it after training, even when Enter is held across a chapter boundary.
+export function highlighted(s,g,act,locate){
+ return s.story.chapter===1?act(token(g)):locate(g.target)
+}
+// Gate every way of advancing time, including fast-forward carried in from
+// an earlier job. Use the event itself so loading mid-flight can't skip it.
+export function paceGuard(s){
+ if(!s?.story)return ''
+ const o=s.o
+ if(!o)return s.started&&s.t>=43&&s.t<64?'First eclipse · 1×':''
+ if(o.landing>=0&&!o.crew)return 'Argo landing · 1×'
+ if(o.crew&&!o.cycles&&o.t>=190)return 'First shadow · 1×'
+ if(o.flight&&!o.flights)return 'First Kite flight · 1×'
+ if(o.rotation&&o.crew===2)return 'Second watch arriving · 1×'
+ if(o.supply?.flight?.approach&&!o.supply.delivered&&!o.supply.flight.unloaded)return 'First Tern landing · 1×'
+ if(s.story.chapter===3&&!o.manual)return 'First haul · 1×'
+ if(s.story.chapter===4&&!o.built){
+  if(o.quarry?.job&&!trained(o.quarry))return 'First production cycle · 1×'
+  if(o.fabricatorKW)return 'First lunar frame · 1×'
+ }
+ return ''
+}
+const actionLabel=(s,g)=>g.cmd==='pace'?
+ (g.id==='touchdown'?'Watch Tern':paceGuard(s)||'Track at 4×'):
+ g.id==='airTrade'?'Fly pallet on Kite':g.cmd?.startsWith('bore.')?'Position a bore':
+ g.cmd?.startsWith('add.')?'Plan '+({battery:'storage',water:'water station',relay:'relay',solar:'solar wings',refinery:'refinery',pad:'Kite pad',annex:'crew bunks',cell:'fuel cell',tower:'substation',farm:'ridge solar'}[g.cmd.slice(4)]||g.cmd.slice(4)):
+ g.cmd?.startsWith('manual.')?'Take the wheel':g.cmd==='freePlay'?'Keep building':g.label
+
 export const chapters=[
  {no:1,title:'First Light',goal:firstLight},
  {no:2,title:'Boots Down',goal:arrival},
  ...midChapters,...lateChapters,
- {no:8,title:'Orbit',goal:()=>task('orbit','port','Build a ship from the Moon','Orbital flight is coming next. Your colony is open for free play.','The pad is yours. Keep building until the shipyard arrives.','freePlay',0,1)}
+ {no:8,title:'Orbit',goal:s=>task('orbit',s.o.pad?'port':'hab','Build a ship from the Moon','Orbital flight is coming next. Your colony is open for free play.','The pad is yours. Keep building until the shipyard arrives.','freePlay',0,1)}
 ]
 export const finales=[
  'First breath. That air came from the Moon.',
@@ -113,8 +146,9 @@ export function fieldItems(s,cam,world,g=objective(s,cam,world)){
   if(p.id===g.target){
    p.objective=g.label
    p.reason=g.why
-   const label=g.cmd?.startsWith('manual.')?'Take the wheel':g.cmd==='freePlay'?'Keep building':nearTarget(g,p,cam)?g.label:'Walk to '+p.name
-   p.actions=[{cmd:token(g),label},...p.actions.filter(a=>a.cmd!==g.cmd&&a.label!==label)]
+   const label=nearTarget(g,p,cam)?actionLabel(s,g):'Walk to '+p.name
+   const alternative=g.id==='reserve'?[{cmd:'add.solar',label:'Plan western solar'}]:[]
+   p.actions=[{cmd:token(g),label},...alternative,...p.actions.filter(a=>a.cmd!==g.cmd&&a.label!==label)]
   }
  }
  return list
@@ -131,6 +165,6 @@ export function issue(s,cam,world,cmd,adapter){
  if(g.cmd.startsWith('site:'))return stationAction(s,g.cmd,cam)
  if(g.cmd==='nameColony')return nameColony(s.o,adapter.name)?'Colony registered.':'Enter a name with letters or numbers.'
  if(g.cmd==='freePlay'){delete s.story;s.o.free=true;return 'Free play · All systems online'}
- if(g.cmd==='pace')return adapter.pace(g)
+ if(g.cmd==='pace')return g.id!=='touchdown'&&paceGuard(s)||adapter.pace(g)
  return adapter.native(g.cmd)
 }

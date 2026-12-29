@@ -1,12 +1,11 @@
 // The workshop and supply chain are the record of progress. Only the real
 // sim owns loads, work in progress and completed frames. Never pay twice.
-import {camp,construct,dispatch,distance,record,survey} from './occupation.js'
-import {constructionHold} from './live-orders.js'
+import {camp,dispatch,distance,record} from './occupation.js'
 import {running} from './circuits.js'
 import {parked,available} from './depot.js'
 import {tune,capacity} from './robots.js'
 import {exclusion,fresh,next,stages,trained} from './quarry.js'
-import {buildUnit,launchHold,port,yard} from './industry.js'
+import {launchHold} from './industry.js'
 import {flightThreshold} from './night.js'
 import {regionCommand} from './region.js'
 
@@ -30,23 +29,13 @@ function travel(o,r,i,why){
   task('drive'+i,'rover','Drive to '+p.name,d+' m · '+why,hint,'go.'+i)
 }
 
-// Offer the nearest safe foundation on the far lip, clear of the return lane.
-// Re-evaluate against all moving bodies at the moment of installation.
-function install(s,cam,world,kind,x,z,a){
- for(let d=8;d<=15;d+=2)for(let n=0;n<24;n++){
-  const dir=a+n*Math.PI/12
-  const X=Math.round(x+d*Math.cos(dir)),Z=Math.round(z+d*Math.sin(dir))
-  if(!constructionHold(s.o,kind,X,Z,cam,world.height)&&construct(s,kind,X,Z,0,cam.rover,world.height))return true
- }
- return false
-}
 export function relay(o){
  if(running(o,'relay'))return null
  const i=o.buildings.findIndex(b=>b.kind==='relay')
  if(i>=0)return local('connect','built'+i,'Reconnect the relay','The field team has lost contact.','A little power goes a long way.','join:'+i+':dc')
  if(!o.parts)return kits(o)
  return task('relay','bench','Restore the relay','The field team needs a radio link.','We need one kit and a clear horizon.',
-  (s,cam,w)=>install(s,cam,w,'relay',-14,10,Math.PI)?'Relay online':'Clear space for a mast near the workshop.')
+  'add.relay')
 }
 function kitDuty(o){
  const b=o.bots?.find(a=>!a.job&&!a.ticket)||o.bots?.[1]
@@ -80,19 +69,13 @@ function haul(s,cam){
    'One trip was plenty. Let the crawler keep the tyre tracks warm.',
    s=>dispatch(s.o,i)?'Crawler 01 outbound to '+s.o.sites[i].name:'Check the survey link and cargo log.')
  }
- if(!parked(r,p,16))return travel(o,r,i,'Find richer ice for the factory.')
- if(!p.scanned)return task('survey',field,'Sample '+p.name,'Use the rover’s ground radar to find ice under the dust.',
-  'Park beside the beacon. We brought two drill kits for this.',
-  (s,cam)=>parked(cam.rover,s.o.sites[i],16)&&survey(s.o,i)?s.o.sites[i].grade+'% ice · Two field kits recovered':'Park next to the beacon and check the relay.')
+ if(!parked(r,p,p.scanned?16:12))return travel(o,r,i,'Find richer ice for the factory.')
+ if(!p.scanned)return task('survey',field,'Read the ice at '+p.name,'Use the Cruiser’s radar to lock three echoes.',
+  'Centre the band on the tallest echo, then lock it. Three depths. Two kits.','scan.'+i)
  if(!p.well){
   if(o.parts<2)return kits(o)
-  return task('bore',field,'Sink the bore',p.grade+'% ice · Spend two kits to drill beside the beacon.',
-   'The drill brings its own panels. Even out here.',
-   (s,cam,w)=>{
-    const b=s.o.sites[i]
-    if(!parked(cam.rover,b,16)||b.well||!b.scanned)return 'Park beside a surveyed field first.'
-    return install(s,cam,w,'well',b.x,b.z,Math.atan2(b.z-camp.z,b.x-camp.x))?'Bore online · Local power':'Clear the beacon and check the kit count.'
-   })
+  return task('bore',field,'Bring field ice to the surface',p.grade+'% ice · Set a bore within 16 m to fill the Cruiser.',
+   'The drill brings its own panels. Keep the road back to camp clear.','bore.'+i)
  }
  if(p.stock<.45){
   if(!o.printing&&o.parts<8)return kits(o)
@@ -109,22 +92,16 @@ const strokes={
  smelt:['mill','Smelt the soil','Separate 40 kg of alloy from 120 kg of tailings.','A bit less dirt to carry home.'],
  back:['tipper','Return the tipper','Close the route so the machines can repeat it.','Even an empty truck needs directions.']
 }
-// A furnace and a fuel plant can pull another 26 kW between them. Add the
-// missing production on the west rim, where sunlight lasts into shadow.
-function power(o,n){
- if(running(o,'solar')>=n)return null
+// Stockpiled energy or a live feeder can carry a demand spike too.
+// This is a suggestion only, never a quota in front of completed work.
+function power(s,n){
+ const o=s.o
+ const target=24+n*9,peak=15+s.deploy*9+running(o,'solar')*9+(o.authority?.homeKW||0)
+ if(peak>=target||s.cap>=17||o.shadow||o.parts<2)return
  const i=o.buildings.findIndex(b=>b.kind==='solar'&&(!b.dc||b.dcOpen))
- if(i>=0)return local('solarLine','built'+i,'Reconnect the array','Restore its 9 kW before adding more panels.','Try the connection on the mast.','join:'+i+':dc')
- if(o.parts<2)return kits(o)
- return task('array'+n,'west','Raise another solar wing',n===2?'Two kits add 9 kW for the furnace.':'Keep fuel production off the night battery. Two kits.',
-  'The west rim catches the last few minutes of sunlight.',(s,cam,w)=>{
-   if(running(s.o,'solar')>=n)return 'Grid already expanded.'
-   for(let x=-37;x<=37;x++)for(let z=-37;z<=16;z++){
-    if(!constructionHold(s.o,'solar',x,z,cam,w.height)&&construct(s,'solar',x,z,0,cam.rover,w.height))
-     return 'Solar wing online · +9 kW in daylight'
-   }
-   return 'Find a clear footing and two kits.'
-  })
+ if(i>=0)return local('solarLine','built'+i,'Recover lost power','Restore its 9 kW before adding more panels.','Try the connection on the mast.','join:'+i+':dc')
+ return task('array'+n,'west','Cover the '+(n===2?'mill':'fuel plant')+' load',Math.round(peak)+' kW in daylight · '+target+' kW for parallel jobs',
+  'More solar, spare storage, or run one job at a time. The plant can take it slow.','add.solar')
 }
 export function frame(s,cam){
  const o=s.o,q=o.quarry
@@ -161,7 +138,7 @@ export function frame(s,cam){
   if(!o.parts)return kits(o)
   return local('service',worker.name,'Service '+worker.name,'Replace the worker’s dusty seals.','That grit gets everywhere.','service:'+worker.id)
  }
- if(q?.job&&running(o,'solar')<2)return power(o,2)
+ if(q?.job&&q.hold){const supply=power(s,2);if(supply)return supply}
  if(!o.printing&&o.parts<8)return kits(o)
  if(o.line?.load&&o.line.rolling)return pace('belt','alloyBelt','Track the ingot','Follow the alloy to the workshop.','Keep the belt moving.',o.line.load.u)
  if(worker&&(o.ingots||worker.ticket==='metal'))return pace('alloy',worker.name,'Track the ingot',
@@ -185,21 +162,12 @@ function madeHere(s,cam){
  return relay(s.o)||frame(s,cam)
 }
 
-function unit(o,cam,kind){
- const refinery=kind==='refinery',dest=refinery?yard:port,name=refinery?'refinery':'Kite pad'
- if(distance(cam.rover,dest)<10)return travel(o,cam.rover,-1,'Clear the '+name+' foundation.')
- return task(kind,'bench','Build the '+name,'Fit one lunar frame and two kits '+(refinery?'to split ice into rocket fuel.':'for the first cargo flight.'),
-  refinery?'The hydrogen burns. The oxygen lets it burn.':'Short hop to North Depot. We’ll try orbit later.',
-  (s,cam)=>{
-   if(distance(cam.rover,dest)<10)return 'Move the rover clear of the foundation.'
-   if(['suit','overview'].includes(cam.mode)){
-    const [x,z]=cam.getPosition()
-    if(Math.hypot(x-dest.x,z-dest.z)<4)return 'Step clear of the foundation.'
-   }
-   if(!buildUnit(s.o,kind))return 'Check the frame and build kits.'
-   record(s.o,refinery?'Refinery':'Kite pad','Construction complete.')
-   return refinery?'Refinery installed':'Pad ready for Kite'
-  })
+export function unit(kind){
+ const refinery=kind==='refinery'
+ return task(kind,'bench',refinery?'Make rocket fuel':'Give Kite a launch site',
+  'One lunar frame and two kits '+(refinery?'to split ice into propellant.':'to build a pad wherever the ground is clear.'),
+  refinery?'B for a refinery. Hydrogen burns. Oxygen lets it burn.':'B for a pad. Short hop to North Depot. We’ll try orbit later.',
+  'add.'+kind)
 }
 function kite(s,cam){
  const o=s.o
@@ -211,7 +179,6 @@ function kite(s,cam){
    s=>regionCommand(s.o,0,'plant',record)||'District water routed to industry')
  if(o.route>=0&&o.hold)return local('resumeHaul','crawler0','Restart Crawler 01','Kite needs fresh field ice.','The crawler is on hold.','crawler:0:run')
  if(!automatic(o)&&o.manual&&o.sites.some(p=>p.well))return haul(s,cam)
- if(!o.refinery&&running(o,'solar')<3)return power(o,3)
  if(o.refinery&&!o.crack)return local('electrolysis','yard','Start electrolysis','Split 9 kg of water into 1 kg hydrogen and 8 kg oxygen.',
   'We’ll need both. There’s a shortage of air up here.','on:crack')
  if(o.refinery&&o.pad&&!available(o)&&(!o.order||!o.sealOnce))return task('seal','bench','Pack one export pallet','Seal 1.2 kg of ice for North Depot. Keep the rest for fuel.',
@@ -234,11 +201,12 @@ function kite(s,cam){
  if(!o.refinery||!o.pad){
   if(!o.components)return frame(s,cam)
   if(o.parts<2)return kits(o)
-  return unit(o,cam,!o.refinery?'refinery':'pad')
+  return unit(!o.refinery?'refinery':'pad')
  }
  const hold=launchHold(o),stock=o.depot?.stock||{},cargo=['spares','feed','stores'].find(k=>stock[k])
  if(!hold&&available(o)&&cargo)return task('ignite','port','Launch Kite','Trade one pallet at North Depot for '+({spares:'four kits',feed:'two ingots',stores:'two reserve packs'})[cargo]+'.',
   'We built this from the ground up. Quite literally.','flight.'+cargo)
+ if(o.refinery&&!o.refineryKW&&o.raw&&o.fuel<flightThreshold(o)){const supply=power(s,3);if(supply)return supply}
  const goal=flightThreshold(o)
  return pace('fuel','yard','Track the fuel run',f(o.fuel)+' / '+goal+' kg · '+(!o.raw?'Incoming field ice':o.shadow?'Grid on night reserve':!available(o)?'Packing cargo':'Refining propellant'),
   'The crawler fills the tank between runs. Follow it from above.',(o.fuel+Math.min(1.2,available(o)?1.2:o.crate))/(goal+1.2))

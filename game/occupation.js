@@ -1,3 +1,4 @@
+import {extraPower,workshops} from './layout-flow.js'
 import {thermalRelief} from './lunar-economy.js'
 import {regionStep,announce} from './region.js'
 import {supplyState,supplyStep} from './supply.js'
@@ -110,7 +111,19 @@ export function reclaim(s,i){
  o.buildings.splice(i,1)
  return true
 }
-export function readyToLand(s){return s.o.landing<0&&running(s.o,'battery')&&running(s.o,'water')&&s.battery>=5.5}
+// Budget the whole first crossing at peak shadow plus half a kWh of
+// contingency. Only connected generation counts. Daylit western terrain
+// can keep the critical bus up with the original battery alone.
+export function landingReserve(s){
+ if(!s.story)return 5.5
+ let generation=15*.045+s.deploy*9*.07
+ for(const b of s.o.buildings)if(b.kind==='solar'&&online(b))generation+=9*(.035+sunlight(b.x))
+ return Math.max(3,(criticalKW(s.o)+.5-generation)*windowAt(0).duration/60+.5)
+}
+export function readyToLand(s){
+ const o=s.o
+ return o.landing<0&&(s.story||running(o,'battery'))&&running(o,'water')&&s.battery>=landingReserve(s)
+}
 export function land(s){
  if(!readyToLand(s))return false
  s.o.landing=0;return true
@@ -191,6 +204,7 @@ export function operate(s,h=()=>0,controls){
  const critical=need-thermalRelief(o,dt,phase,need,(o,...args)=>announce(o,record,...args))
  const protectedMode=o.policy==='shelter',lean=protectedMode||o.policy==='balanced'&&phase
  gen+=gridPower(s,dt,gen)
+ gen+=extraPower(o,dt,shade)
  gen+=cellPower(s,dt,gen,critical+(running(o,'relay')?.5:0))
  const pool=gen+Math.min(31,s.battery*60/dt)
  let used=0
@@ -266,6 +280,7 @@ export function operate(s,h=()=>0,controls){
  civilStep(o,dt,take,!graderHold,record,graderHold||'Waiting for grid power')
  motorStep(o,h,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=8),record,controls,Math.max(0,gen-used))
  regionStep(o,dt,take,record,shade,survey)
+ workshops(s,dt,take,!graderHold&&!o.refuge)
  s.gen=gen;s.draw=used;s.throttle=support
  s.battery=Math.max(0,Math.min(s.cap,s.battery+(gen-used)*dt/60))
  audit(s,dt)

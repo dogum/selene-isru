@@ -1,3 +1,5 @@
+import {survey,distance} from './occupation.js'
+import {running} from './circuits.js'
 import {north} from './depot.js'
 import {legs,transit,vehicle} from './fleet.js'
 import {ridge} from './ridge.js'
@@ -67,6 +69,19 @@ export function cartography(height){
  }
 }
 // Three radar echoes. Tune to the return peaks and lock each one.
+const echoes=[[23,71,40],[65,33,83],[46,76,16]]
+const aligned=(i,level,value)=>Math.abs(echoes[i]?.[level]-value)<=4
+// Recheck both the live signal and the vehicle at every press. Survey is
+// the only operation that pays out kits, on the third valid lock.
+export function lockReturn(o,scan,value,rover){
+ const {i,level}=scan,f=o.sites[i]
+ if(!f||f.scanned)return {reason:f?f.name+' • Already surveyed':'No beacon',close:true}
+ if(!aligned(i,level,value))return {reason:'Centre the band on the tallest echo'}
+ if(distance(f,rover)>12)return {reason:'Move within 12 m of the beacon',close:true}
+ if(!running(o,'relay')||o.noLink)return {reason:'Restore the relay to lock the return'}
+ if(++scan.level<3)return {done:false}
+ return survey(o,i)?{done:true}:{reason:'Survey unavailable',close:true}
+}
 export function instrument(canvas,i,level,value){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height
  c.clearRect(0,0,w,h);c.fillStyle='#0a1921';c.fillRect(0,0,w,h)
@@ -74,8 +89,8 @@ export function instrument(canvas,i,level,value){
  for(let x=0;x<w;x+=w/20){c.moveTo(x,0);c.lineTo(x,h)}
  for(let y=0;y<h;y+=h/6){c.moveTo(0,y);c.lineTo(w,y)}
  c.stroke()
- const peak=[[23,71,40],[65,33,83],[46,76,16]][i][level]
- const x=w*value/100,match=Math.abs(peak-value)<=4
+ const peak=echoes[i][level]
+ const x=w*value/100,match=aligned(i,level,value)
  c.strokeStyle='#81ddef';c.lineWidth=2.7;c.beginPath()
  for(let p=0;p<=w;p++){
   const t=p*100/w,q=peak-t

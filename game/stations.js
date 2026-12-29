@@ -1,11 +1,12 @@
 // The same physical record drives picking, labels, alarms and cards. Queries
 // read only: migration and commissioning belong to the shift, never the HUD.
 import {channels,connected,online,measure,path,socket,setLine,reseat,running} from './circuits.js'
-import {readyToLand,rescue,record,plans,camp} from './occupation.js'
+import {readyToLand,landingReserve,rescue,record,plans,camp} from './occupation.js'
 import {annexSite} from './annex.js'
 import {stackSite} from './stack.js'
 import {ridge,near} from './ridge.js'
-import {flightPose,launchHold,clearance,port,yard} from './industry.js'
+import {catalogue,available as unlocked} from './layout.js'
+import {padOf,flightPose,launchHold,clearance,port,yard} from './industry.js'
 import {available,receiver,parked,north} from './depot.js'
 import {stock} from './districts.js'
 import {capacityKg,vehicle,transit,direct} from './fleet.js'
@@ -14,6 +15,7 @@ import {assign,service,capacity} from './robots.js'
 import {next,stages,order,location,trained} from './quarry.js'
 import {configure} from './night.js'
 import {powerSites,authorityAction} from './authority.js'
+import {transferPath} from './layout-site.js'
 import {works,reason,lineAction} from './works.js'
 import {trips,markSortie} from './sorties.js'
 import {goods,modes} from './supply.js'
@@ -126,9 +128,9 @@ export function stations(s,cam,world){
   [solar||readyFeed,guide,focus('Check habitat','hab')])
  const baseStatus=crew?o.refuge?'Sheltering':charge?flat?'Flat battery':'Low battery':!s.oxygen?'No air':!o.water?'No water':'Life support':o?'Preparing landing':s.flow?'Receiving O₂':'Awaiting crew'
  const land=o&&!crew&&readyToLand(s)&&action('Clear landing','land')
- const build=o&&!crew&&(!running(o,'battery')?action('Place battery','add.battery'):!running(o,'water')?action('Place purifier','add.water'):null)
+ const build=o&&!crew&&((s.story?s.cap<landingReserve(s):!running(o,'battery'))?action('Place battery','add.battery'):!running(o,'water')?action('Place purifier','add.water'):null)
  add('hab','Habitat','home',at(12,0),[8.4,6.3,5.8],o?.refuge?broken:charge?power:crew&&(!s.oxygen||!o.water)?hold:crew||s.flow?run:idle,
-  baseStatus,crew?o.refuge?'Restore air, water and power to bring the crew back.':charge?'Use a reserve pack or connect a charged skid.':!s.oxygen?'Oxygen reserve exhausted.':!o.water?'Reconnect a water station.':crew+' people aboard. Air and water come from local ice.':o?'The crew needs a purifier and 5.5 kWh stored.':'Fill the oxygen reserve for the first landing.',
+  baseStatus,crew?o.refuge?'Restore air, water and power to bring the crew back.':charge?'Use a reserve pack or connect a charged skid.':!s.oxygen?'Oxygen reserve exhausted.':!o.water?'Reconnect a water station.':crew+' people aboard. Air and water come from local ice.':o?'The crew needs a purifier and '+f(s.story?landingReserve(s):5.5,1)+' kWh stored.':'Fill the oxygen reserve for the first landing.',
   air(s)+' · '+bank+(o?' · '+f(o.water,2)+' L water':''),
   [start||belt||pipe||solar||land||build,cell,crew&&(charge||o.refuge||!o.water||!s.oxygen)&&(reconnect||reserve),restoreWater,crew&&(boost||shed),guide],charge||o?.refuge||crew&&(!s.oxygen||!o.water))
  const roverName=r.vehicle==='clv'?'CLV-1':'Lunar Cruiser'
@@ -229,7 +231,7 @@ export function stations(s,cam,world){
     {path:points||[],parent:id})
   }
  }
- if(!crew)return list
+ if(!crew)return instanceCards(s,list)
  const waitingForMetal=o.machine&&!o.metal&&!o.casting&&o.components<6
  const noOre=o.order&&o.raw<.00001
  const iceLine=o.sites.findIndex(f=>f.well)
@@ -431,7 +433,7 @@ export function stations(s,cam,world){
    [o.flight?watch('kite'):!why?fly:!o.refinery?action('Install refinery','unit.refinery'):!available(o)?press:!o.crack&&act('Start refining','on:crack'),
     (!why||o.flight)&&enter('kite'),o.refinery&&focus('Refinery','yard'),action('Spaceport','desk.port')])
   if(o.flight){
-   const p=flightPose(o.flight.t,world?.height||(()=>0),o.flight.trim)
+   const p=flightPose(o.flight.t,world?.height||(()=>0),o.flight.trim,padOf(o))
    add('kite','Kite','supply',p,[4,4,5.5],run,o.flight.t<28?'Outbound':o.flight.t<40?'At North':'Returning','Take the controls to trim the flight.',f(p.y)+' m elevation',[watch('kite'),enter('kite')],false,{y:p.y})
   }
  }
@@ -450,10 +452,10 @@ export function stations(s,cam,world){
     'Cut ingots into blanks, then assemble drives or fasteners.',line.blanks+' blanks · '+line.drives+' drives · '+f(line.motor)+' kW',
     [why.includes('ingot')&&supplyMetal,tool(line.run?'Stop cell':'Start cell','run'),tool(line.product==='drive'?'Make kits':'Make drives','product:'+(line.product==='drive'?'kits':'drive')),tool(line.repeat?'One batch':'Repeat','repeat')],line.run&&!line.motor&&why.includes('ingot')&&!sending)
   }
-  if(line.belt)add('alloyBelt','Alloy conveyor','belt',at(-55,47),[1.5,1.5,9],line.beltKW?run:!line.rolling?idle:hold,
+  if(line.belt)add('alloyBelt','Alloy conveyor','belt',at(...transferPath(o)[1]),[1.5,1.5,9],line.beltKW?run:!line.rolling?idle:hold,
    line.beltKW?'Moving alloy':!line.rolling?'Stopped':line.load?'Grid hold':'Waiting for alloy',
    'Carries ingots from the mill to the workshop rack.',line.moved+' ingots moved · '+f(line.beltKW)+' kW',
-   [tool(line.rolling?'Stop belt':'Start belt','roll'),!sending&&!o.ingots&&supplyMetal,q&&focus('West mill','mill')],false,{path:[[-55,-1],[-55,47],[-19.14,47]],rise:8.66})
+   [tool(line.rolling?'Stop belt':'Start belt','roll'),!sending&&!o.ingots&&supplyMetal,q&&focus('West mill','mill')],false,{path:transferPath(o),rise:8.66})
  }
  const region=o.region
  const field=(i,label,key)=>action(label,'field.'+i+'.'+key)
@@ -468,7 +470,7 @@ export function stations(s,cam,world){
   const purpose=down?'Send a kit and assign a filter change.':d.alert||({rack:'Holds kits for construction and service.',drill:'Converts the deposit into feedstock.',
     plant:'Purifies ice to fill the field tank.',tank:isHub?'Feeds the colony or holds water for heating.':'WT-01 collects water here.',
     solar:'Local storage keeps this field running in shadow.',survey:'Surveys this deposit and assembles its equipment.',cassette:'Stores heat for the next shadow.'}[k])
-  add(a.id,fieldNames[k],icons[k],a,fieldSizes[k],state,desc,purpose,[d.name,...storage,f(a.kw)+' kW'].join(' · '),orders)
+  add(a.id,fieldNames[k],icons[k],a,rotated(fieldSizes[k],a.yaw),state,desc,purpose,[d.name,...storage,f(a.kw)+' kW'].join(' · '),orders)
   const target={cassette:'tank',tank:'plant',drill:'plant',plant:'solar',rack:'tank'}[k]
   if(!target)return
   let b
@@ -513,6 +515,7 @@ export function stations(s,cam,world){
    w?.active?field(i,'Bank heat','bank'):region.received>=40&&field(i,'Begin night run','begin'),
    field(i,'Supply crew','crew'),field(i,'Feed plant','plant'),field(i,'Keep reserve','reserve')],true)
  }
+ instanceCards(s,list)
  markSortie(s,cam,list)
  // A held control is a discrete order. Avoid duplicate actions when two
  // remedies point to the same backup pack or charge controller.
@@ -640,4 +643,67 @@ export function stationAction(s,cmd,cam){
    o.civil.held=arg==='hold';return o.civil.held?'Grading on hold':'Grading resumed'
  }
  return stale
+}
+
+const legacyIDs={refinery:'yard',annex:'annex',pad:'port',cell:'stack',tower:'powerhub',farm:'powersolar',reactor:'powerfission',warehouse:'works',tank:'waterMain',assembly:'assembly'}
+const machines=new Set(['miner','plant','belt','pipe','bench','smelter','press','drill','thermal'])
+function instanceCards(s,list){
+ const o=s.o
+ if(!o.layout)return list
+ const index=new Map(list.map(p=>[p.id,p]))
+ function tools(p,b){
+  p.instance=b.id
+  if(unlocked(s,b.kind))p.actions.push(action('Copy','copy.'+b.id))
+  if(!b.starter)p.actions.push(action('Remove','remove.'+b.id))
+ }
+ for(const [i,b] of o.buildings.entries()){
+  const p=index.get('built'+i)
+  if(p)tools(p,b)
+ }
+ const assigned=new Set()
+ for(const b of o.layout.items){
+  const k=b.kind,c=catalogue[k]
+  if(b.field!=null){
+   const p=index.get(b.id)
+   if(p)tools(p,b)
+   continue
+  }
+  if(b.starter){
+   const p=index.get(k==='solar'?b.x<0?'west':'east':k)
+   if(p)tools(p,b)
+   continue
+  }
+  const original=k==='pad'?padOf(o).id===b.id:!assigned.has(k)
+  assigned.add(k)
+  let p=original&&index.get(legacyIDs[k])
+  const [w,d,h]=rotated([c.w,c.d,c.h],b.yaw)
+  if(!p){
+   p={id:'unit'+b.id,name:c.name,icon:c.icon,x:b.x,z:b.z,w,d,h,state:b.state||idle,
+    status:b.why||'Commissioning',reason:c.hint,details:'',actions:[],alert:false}
+   if(k==='pad'){
+    p.actions.push(action('Set departure pad','launchat.'+b.id))
+    p.status='Standby'
+   }else if(k==='cell')p.actions.push(focus('Set reserve policy','stack'))
+   else if(k==='tower')p.actions.push(focus('Find substation','powerhub'))
+   else if(k==='warehouse'||k==='rack'){p.status='Cold storage';p.details=f(o.raw,2)+' / '+f(capacityKg(o),1)+' kg shared'}
+   else if(k==='annex'||k==='tank'){p.status='Water reserve';p.details=f(o.water,2)+' / '+f(o.waterCap,1)+' L shared'}
+   list.push(p)
+  }else if(b.mobile)Object.assign(p,{x:b.x,z:b.z,w,d,h})
+  if(machines.has(k)||k==='refinery'||!original&&['farm','reactor','assembly'].includes(k)){
+   if(b.state){p.state=b.state;p.status=b.why==='Running'?'Running · '+f(b.kw||0,1)+' kW':b.why}
+   if(k==='refinery'){
+    p.name=c.name
+    p.details=f(b.made||0,3)+' kg split here · '+f(o.raw,2)+' kg ice · '+f(o.fuel,2)+' / 18 kg fuel'
+    p.actions=p.actions.map(a=>a.cmd==='site:off:crack'?action('Stop all refineries',a.cmd):a)
+    if(!original&&!o.raw)p.actions.unshift(focus('Locate workshop','bench'))
+    if(!o.crack&&!original)p.actions.unshift(act('Start refinery line','on:crack'))
+   }else if(machines.has(k)){
+    const stock=Object.entries(b.storage).map(([key,value])=>f(value,3)+' '+key).join(' · ')
+    p.details=[Math.floor((b.progress||0)*100)+'% cycle',stock,b.made?b.made+' cycles':''].filter(Boolean).join(' · ')
+   }
+   if(k!=='refinery'||o.crack)p.actions.unshift(action(b.off?'Start unit':'Stop unit','powerunit.'+b.id))
+  }
+  tools(p,b)
+ }
+ return list
 }

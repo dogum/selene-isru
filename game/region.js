@@ -2,7 +2,7 @@ import {thermalOrder,chargeRack,checkThermal,apronPosition} from './lunar-econom
 // Simulation rules for the shared motor pool. No renderer, DOM or wall time.
 // Opening the map only materializes records for existing survey markers.
 // No traffic or withdrawals until someone places an order.
-import {stock,change,fieldItem,createDistrict,districtAction,districtStep,checkDistrict} from './districts.js'
+import {stock,change,kitsNeeded,fieldItem,createDistrict,districtAction,districtStep,checkDistrict} from './districts.js'
 import {bookTrip,tripBlocked,motorOrder} from './motor-line.js'
 import {running} from './circuits.js'
 import {room} from './fleet.js'
@@ -48,7 +48,7 @@ export function holdReason(o,j){
 function autoJobs(o,d){
  const p=o.region,l=p.lanes[d.id]
  if(!l.auto||d.work>0)return
- const build=d.status==='building',need=build?4-d.built:1
+ const build=d.status==='building',need=build?kitsNeeded(d):1
  if((build||d.status==='running'&&d.health<50)&&stock(d,'kits')<need&&!tripFor(o,d,'utility'))
   add(o,d,'utility',need-stock(d,'kits'),true)
  const available=Math.floor(stock(d,'water')+1e-6)
@@ -89,7 +89,7 @@ export function regionCommand(o,index,cmd,record){
   if(!l.auto)p.queue=p.queue.filter(a=>!a.auto||a.site!==d.id)
  }else if(cmd==='kits'||cmd==='water'){
   if(['unknown','surveying','surveyed'].includes(d.status))return 'Open a district first'
-  const kit=cmd==='kits',n=kit?Math.max(1,4-d.built-stock(d,'kits')):d.status==='depleted'?Math.min(80,Math.floor(stock(d,'water'))):80
+  const kit=cmd==='kits',n=kit?Math.max(1,kitsNeeded(d)-stock(d,'kits')):d.status==='depleted'?Math.min(80,Math.floor(stock(d,'water'))):80
   if(!n)return 'No water left'
   const why=add(o,d,kit?'utility':'tanker',n,false)
   if(why)return why
@@ -114,19 +114,38 @@ export function regionCommand(o,index,cmd,record){
    // Work laid down between survey and commissioning takes precedence.
    // Only move planned items. Never move a truck target after dispatch.
    const plot=createDistrict(o,index)
-   d.bay=plot.bay;d.x=plot.x
+   const custom=d.items.some(a=>a.placed)
+   if(!custom){d.bay=plot.bay;d.x=plot.x}
+   const clear=(a,x,z)=>Math.hypot(x-d.bay.x,z-d.bay.z)>=7&&
+    !d.items.some(t=>t!==a&&t.kind!=='survey'&&Math.hypot(t.x-x,t.z-z)<5)&&
+    !(o.layout?.items||[]).some(t=>Math.hypot(t.x-x,t.z-z)<3+(t.r||2))&&
+    !o.buildings.some(t=>Math.hypot(t.x-x,t.z-z)<(t.kind==='solar'?8:5))
    for(const a of d.items){
     const next=plot.items.find(b=>a.id===b.id)
-    if(next&&a.kind!=='survey'){a.x=next.x;a.z=next.z}
+    if(next&&a.kind==='rack'&&!custom){a.x=next.x;a.z=next.z}
+    if(next&&a.kind!=='survey'&&a.state==='planned'){
+     a.x=next.x;a.z=next.z
+     // Find an empty footing around a player-sited module. Never move a
+     // machine the player paid for, even when a prefab order arrives later.
+     for(let j=1;j<=320&&!clear(a,a.x,a.z);j++){
+      const r=5+Math.floor(j/20)*2
+      a.x=next.x+Math.round(r*Math.cos(j*2.4))
+      a.z=next.z+Math.round(r*Math.sin(j*2.4))
+     }
+     if(!clear(a,a.x,a.z)){
+      d.status='surveyed';d.items.find(t=>t.kind==='survey').state='idle'
+      return 'Clear ground for the remaining field equipment'
+     }
+    }
    }
    if(p.districts.every(a=>a===d||['unknown','surveyed','surveying'].includes(a.status))){
     const tank=p.hub.items.find(a=>a.kind==='tank')
     const [x,z]=apronPosition(o,p.hub.items.filter(a=>a!==tank))
     tank.x=x;tank.z=z
    }
-   const n=4-stock(d,'kits')
+   const n=kitsNeeded(d)-stock(d,'kits')
    if(n>0)add(o,d,'utility',n,false)
-   record?.(o,d.name,'Assembly ordered. UT-01 supplies the four skids.')
+   record?.(o,d.name,n>0?'Assembly ordered. UT-01 supplies '+n+(n===1?' skid.':' skids.'):'Assembly ordered from local kits.')
   }
  }
  p.review=0;allocate(o,record)
@@ -174,12 +193,20 @@ export function checkRegion(o){
    ![p.received,p.sent,p.drained,p.drinking,p.feed,p.review,p.events].every(positive)||!Number.isSafeInteger(p.next)||
    !['crew','plant','reserve'].includes(p.mode)||!['earth','field'].includes(p.preference))fail()
  const ids=new Set(),jobs=new Set(),slots=new Set()
+ const placements=new Map((o.layout?.items||[]).filter(b=>b.field!=null).map(b=>[b.id,b]))
  for(const d of p.districts){
   checkDistrict(d)
+  if(o.layout)for(const a of d.items)if(a.placed){
+   const b=placements.get(a.id)
+   if(!b||b.field!==d.index||b.kind!=='field'+a.kind[0].toUpperCase()+a.kind.slice(1)||
+    b.x!==a.x||b.z!==a.z||b.yaw!==a.yaw)fail()
+   placements.delete(a.id)
+  }
   const l=p.lanes[d.id]
   if(ids.has(d.id)||!l||!o.sites[d.index]||o.sites[d.index].name!==d.name||![l.kits,l.litres,l.kitTime,l.waterTime].every(positive))fail()
   ids.add(d.id)
  }
+ if(placements.size)fail()
  for(const a of [...p.queue,...trips]){
   const d=p.districts.find(d=>d.id===a.site),slot=a.site+'/'+a.kind
   if(!d||a.name!==d.name||a.x!==d.bay.x||a.z!==d.bay.z||!['utility','tanker'].includes(a.kind)||

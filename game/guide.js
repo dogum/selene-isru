@@ -35,16 +35,23 @@ function overview(s,title=false){
  <p class="fg-note">Campaign and Open colony have separate saves in this browser. Save manually before restarting or changing scenarios.</p>`
 }
 
+const building=`
+  <h3>Build where you stand</h3>
+  <p>Open the bar with <kbd>B</kbd>. Choose a category and a machine. Walk the ghost into position in Boots, or point at the ground in Overview. <kbd>R</kbd> rotates it and <kbd>X</kbd> toggles the grid. Click or press <kbd>E</kbd> to place. The same plan stays in your hand.</p>
+  <p>In Overview, hold <kbd>Shift</kbd> and drag a row. Release to build up to the first blocked spot. <kbd>Q</kbd> copies a machine. <kbd>Delete</kbd> selects removal for a full refund. <kbd>U</kbd> undoes the latest order, including a whole row.</p>
+  <p>Want a suggestion? Press <kbd>Y</kbd> to find a clear patch. If the ground is rough and a grader is available, <kbd>G</kbd> sends it to level the site. Close the bar with <kbd>B</kbd>.</p>`
+
 const camera=n=>`
   <h3>Work in the world</h3>
   <p>In Boots, aim at equipment and press <kbd>E</kbd>. In Overview, select the machine or its label. Read the cause on the card and use its controls. Details shows live readings. Select an alert to find its source.</p>
   ${n>=7?'<p>Build covers construction and the quarry. Map covers districts, exploration and vehicles. Colony covers power, lines, dispatch, economy, night watch and supplies. Missions holds the log, sorties and saves.</p>':'<p>The gold marker follows the next job. Open the card on that object to use it. Select an alert to find a fault.</p>'}
   <h3>Boots</h3>
-  <p><kbd>Enter</kbd> takes the highlighted step. <kbd>E</kbd> uses the machine in sight or the first order on its card.</p>
-  <p>Click open ground or press <kbd>Tab</kbd> to look with the mouse. Press <kbd>Tab</kbd> again to point. Click a machine or drag to turn. Cards, panels and placement borrow the pointer. Close them to return. Esc releases mouse look. On touch, drag to look. Scroll or pinch between helmet, shoulder and a wide view of your work. <kbd>C</kbd> toggles helmet.</p>
+  <p>During First Light, <kbd>Enter</kbd> takes the highlighted step. Later, Locate shows you the machine. <kbd>E</kbd> uses the machine in sight or the first order on its card.</p>
+  <p>Click open ground or press <kbd>Tab</kbd> to look with the mouse. Press <kbd>Tab</kbd> again to point. Click a machine or drag to turn. Cards and panels borrow the pointer. Close them to return. Esc releases mouse look. On touch, drag to look. Scroll or pinch between helmet, shoulder and a wide view of your work. <kbd>C</kbd> toggles helmet.</p>
   <p>Move with <kbd>WASD</kbd>, arrows or the stick. Hold <kbd>Shift</kbd> or push the stick to its edge to run. Jump with <kbd>Space</kbd>. Takeoff speed carries you through the arc.</p>
   <h3>Overview</h3>
   <p><kbd>V</kbd> lifts straight up. North stays at the top. Drag or use WASD to pan, Shift to pan faster. Scroll at a machine to zoom there. Click open ground to send your astronaut. Press V again to return and move to take over. The helmet marker in the side controls finds you. <kbd>0</kbd> frames the base.</p>
+  ${n>=2?building:''}
   <h3>Photo</h3>
   <p>Select Photo for the free drone and Flyby. Drag to orbit, right-drag to pan, fly with WASD and use Page Up or Page Down for altitude. Return restores your working view.</p>
   ${n>=3?`<h3>${n>=7?'Cruiser and CLV-1':'Lunar Cruiser'}</h3>
@@ -92,7 +99,7 @@ const chapters=[
   <p>Switch to Eco to save charge before the ridge shades your panels. Sprint uses more energy to fill the tank faster. When the pack runs out, production slows until sunrise. You can fetch a spare cell from the Cruiser and carry it to the plant on foot.</p>
   <p class="fg-note">At 1×, a second advances the plant by one minute. A 45 g load of water gives 40 g of oxygen and 5 g of hydrogen.</p>`],
  ['bolt','Landing & power',`
-  <p>When the oxygen bank fills, open Build <kbd>B</kbd>. Place a battery and a purifier. Drag the preview to level ground or use Suggest. Press <kbd>R</kbd> to rotate.</p>
+  <p>When the oxygen bank fills, open Build <kbd>B</kbd>. Place a battery and a purifier. Aim at level ground or use Suggest. Press <kbd>R</kbd> to rotate.</p>
   <h3>Clear Argo 02</h3>
   <p>Store 5.5 kWh, then visit the airlock or clear the crew to land remotely. Solar wings west of camp stay in the light longer. Add storage before the longer shadows arrive.</p>
   <h3>Set priorities in Grid <kbd>G</kbd></h3>
@@ -101,10 +108,10 @@ const chapters=[
   <p>Cross three shadows, one without interruption. Survey all three ice fields, receive two automated deliveries and seal three pallets. Reach 75% oxygen, 2 L water and 90% integrity before transmitting your record.</p>
   <p class="fg-note">Open Log <kbd>L</kbd> for progress and three optional airlock sorties.</p>`],
  ['lines','Service lines',`
-  <p>Install connects new equipment automatically. Choose <b>Wire by hand</b> to place the skid and route its lines yourself.</p>
+  <p>The bar connects new equipment automatically. Seal the first water return by hand. You can reroute lines later.</p>
   <h3>Lay a route</h3>
   <p>Tap the ground between marked ports to set up to five stakes. Drag before release to adjust a bend. <kbd>Z</kbd> undoes the last stake. Straight removes every bend. Latch the power cable, then seal the purifier’s water hose.</p>
-  <p>Cancel leaves the skid installed. Use Build → Reclaim to remove it and recover your kits.</p>
+  <p>Cancel leaves the skid installed. Open Build and select Remove to recover the materials.</p>
   <h3>Check a seal</h3>
   <p>Open Lines <kbd>N</kbd> to reroute, release or reconnect a line. Disconnect a water hose and select Walk to port. Find the red marker and press <kbd>E</kbd> within 3.25 m to reseat the coupling. Your first on-foot repair earns one spare kit.</p>
   <p class="fg-note">Remote latch also restores service. Disconnected batteries keep their charge.</p>`],
@@ -145,7 +152,7 @@ const chapters=[
   <p>Assign bores on opposite sides to run two crawlers at once. Try Kepler Flats and Beacon Rise. Choose daylight departures or all hours, then a minimum of 1.2 kg or a full load. Departures reserve 2.7 kg in the store.</p>
   <p class="fg-note">Hold stops a crawler even on the road. Edit route adds a waypoint on the same side of the map for the next trip.</p>`],
  ['build','Settlement & flight',`
-  <p>Open Dispatch <kbd>T</kbd> → Settlement. Build Annex 02 on either rim for three kits. Walk up the ramp or select Enter. Prepare for four crew with extra storage and western solar.</p>
+  <p>Open Build <kbd>B</kbd>. Place a crew annex for three kits. Walk up the ramp or select Enter. Prepare for four crew with extra storage and western solar.</p>
   <h3>Press frames</h3>
   <p>Run Alloy in Quarry. Have an ORBIT worker take the ingots to the workshop or haul one in either rover. Start the frame press under Factory. One ingot makes one frame. Open colony includes two starter frames.</p>
   <h3>Build the spaceport</h3>
@@ -155,7 +162,7 @@ const chapters=[
  ['sun','Night watch',`
   <p>After landing, press <kbd>Y</kbd> or open Grid and choose Night watch. Either start can earn a colony standard. Flight and the five log objectives are optional.</p>
   <h3>Set up the east yard</h3>
-  <p>Install the propellant skid and FC-01 for a total of two frames and four kits. Select Refine. Use Dispatch → Settlement to build Annex 02 and admit the second watch before the shadow.</p>
+  <p>Install the propellant skid and FC-01 for a total of two frames and four kits. Select Refine. Build a crew annex and admit the second watch before the shadow.</p>
   <h3>Allocate your fuel</h3>
   <p>Shadow supplies the habitat and radio when sunlight falls short. Backup starts at 35% battery and stops at 55%. The stack delivers up to 6 kW. The refinery pauses during discharge. A full 9 kg batch costs 50 kWh to split and returns 16 kWh. Water fills the connected habitat, then the field store. Overflow is vented.</p>
   <p>Habitat holds 4.5 kg back from each launch. Kite keeps 9 kg away from the stack. Shared lets either system drain the tanks.</p>
@@ -168,12 +175,12 @@ const chapters=[
   <h3>By air</h3>
   <p>Build both flight units, refine 9 kg of propellant and leave a pallet available. Kite exchanges at the same berth. Each rack holds three bundles. Routine refills add one bundle to the lowest rack every five minutes. When directing Earth freight, use Give to North to replenish a rack. Repeat flights wait if a rack runs dry.</p>`],
  ['lines','South works',`
-  <p>In Economy <kbd>U</kbd>, open Logistics and build the warehouse. Its extra 16.2 kg makes room for six full crawler loads. Add a water main to melt ice into a 6 L reserve. Choose Supply to top up the connected purifier, or Fill only to keep the water in storage.</p>
+  <p>Open Build <kbd>B</kbd> and place a warehouse. Its extra 16.2 kg makes room for six full crawler loads. Add a water main to melt ice into a 6 L reserve. Choose Supply to top up the connected purifier, or Fill only to keep the water in storage.</p>
   <h3>Alloy to servo</h3>
   <p>Bring back Foundry cargo or smelt alloy in the quarry. A conveyor can take billets that workers have not claimed. Set Assembly to one servo, start the order and close the panel. The cell cuts two 10 kg blanks before winding one drive. Fit it to the conveyor or expand your workforce.</p>
   <p>Frames and the assembly cell compete for ingots. Select Cell for the next available ingot. Balanced stops industry in shadow. Watch supply levels and the relay when a machine waits.</p>`],
  ['bolt','East Ridge',`
-  <p>In Economy <kbd>U</kbd>, open Power Authority. Build a substation and choose ridge solar or surface fission. Switch the electrolysis tie to the ridge and enable Refine in Spaceport. The substation divides output between Hab 01, fuel production and an 8 kWh battery.</p>
+  <p>Open Build <kbd>B</kbd>. Place a substation and choose ridge solar or surface fission. Switch the electrolysis tie to the ridge and enable Refine in Spaceport. The substation divides output between Hab 01, fuel production and an 8 kWh battery.</p>
   <h3>Split shift</h3>
   <p>Send 4 kWh to each feeder during the same shadow. For a clean test, charge the ridge bank first, stock field ice, leave room in the propellant tanks and switch the fuel cell off. Use the diagram to compare delivered power with cable losses.</p>`],
  ['frame','Graphics & credits',`
@@ -196,35 +203,36 @@ const lessons={
   <p>Seal the oxygen line at the habitat airlock. Return to the harvester to start the conveyor. It handles the next 23 loads.</p>
   <h3>Keep the lights on</h3>
   <p>Unfold the west array. Pick up the spare battery by the parked vehicle. Plug it into the low socket at the plant and run the pressure test.</p>
-  <p class="fg-note">At normal speed, one second advances the plant by one minute. You can speed through a running job on its card. Normal speed returns at the next assignment.</p>`],
+  <p class="fg-note">At normal speed, one second advances the plant by one minute. Use a running job’s card for 4× until the next assignment. First crossings, landings and key operations play at 1×.</p>`],
  2:['bolt',s=>`
   <h3>Make room for two</h3>
-  <p>At the habitat, place the storage skid and water station. Accept the preview with <kbd>E</kbd> or drag it to clear ground. Stand by the hose coupling and latch it by hand.</p>
-  <p>Bring the battery to 5.5 kWh. Once you have clean water and power, clear Argo to land from the airlock.</p>
+  <p>Locate finds the machine. Give the order on its card or open Build with <kbd>B</kbd>. Choose your own sites. Stand by the water station’s hose coupling and latch it by hand.</p>
+  <p>The reserve target includes the whole first shadow. A battery adds storage. Solar wings in the west keep generating in shadow and lower the target. Charge up, then clear Argo to land at the airlock.</p>
   ${s.o?.crew?`<h3>Hand off the heavy work</h3>
   <p>Walk over to ORBIT-01 and assign the unloading. Every trip brings kits to the workshop. Use them for the solar wings and relay. Workers come home to charge.</p>
   <h3>Cross the shadow</h3>
   <p>Check the habitat battery before dusk. Balanced keeps the crew supplied while the workshop takes a break. The panels come back online at sunrise.</p>`:''}`],
  3:['ice',()=>`
   <h3>Bring home the first load</h3>
-  <p>Select a beacon or take the suggested course. Steering takes over from the driving assist. Stop near the marker, sample the ice and spend two kits on a bore.</p>
+  <p>Select a beacon or take the suggested course. Steering takes over from the driving assist. Park within 12 m of the marker. Sweep the radar band onto the tallest echo and lock the return at three depths. Place a bore within 16 m of the surveyed beacon.</p>
   <p>Collect at least 0.45 kg. The Cruiser holds 2.7 kg. Drive back to the south apron and unload.</p>
   <h3>Let a crawler take over</h3>
   <p>Dispatch the crawler from the vehicle card. It reserves room for a full load at departure. If the route stalls, check the relay and the ice store.</p>`],
  4:['cut',()=>`
   <h3>Make alloy at West cut</h3>
   <p>Load two 80 kg buckets, haul the soil to the mill, tip and smelt it. Each batch yields two 20 kg ingots. Bring the tipper back empty to put the cut on repeat.</p>
+  <p>Prefer your own production line? Build a soil drill, smelter and frame press. A frame made there counts too.</p>
   <h3>Press the first frame</h3>
   <p>Send a worker to carry alloy to the workshop. A frame takes one ingot and 30 seconds of power. Check the worker’s charge and seals if delivery stops. The crew gets power first in shadow.</p>`],
  5:['build',()=>`
   <h3>Build for flight</h3>
-  <p>Fit a propellant skid and cargo pad from the workshop. Each takes a frame and two kits. Leave the foundations clear of vehicles.</p>
+  <p>Choose a refinery and a Kite pad from the build bar. Each takes a frame and two kits. Leave the foundations clear of vehicles.</p>
   <h3>Separate cargo and fuel</h3>
   <p>Seal one 1.2 kg pallet for North Depot. Leave 9 kg of water for the refinery. Electrolysis turns that into 1 kg hydrogen and 8 kg oxygen.</p>
   <p>At the pad, launch Kite with the pallet. Supplies arrive on the return flight. Keep the relay powered.</p>`],
  6:['sun',()=>`
   <h3>Make room for the night shift</h3>
-  <p>Install Annex 02 at the habitat and a fuel cell at the refinery. Admit the second pair in daylight. Run a factory through darkness on stored power. A working field still counts.</p>
+  <p>Make room for four with a crew annex. Give the night watch a fuel cell and store 7 kWh for the transfer. Admit the second pair in daylight. Run a factory through darkness on stored power. A working field still counts.</p>
   <h3>Give this place a name</h3>
   <p>Keep four people, water and the relay online from dusk to dawn without a rescue pack. Deliver 3 kWh from the stack or keep the battery above 80%. Name the colony at the habitat.</p>
   <h3>Supply the lining</h3>
@@ -234,7 +242,7 @@ const lessons={
  7:['supply',()=>`
   <h3>Work both ends of the route</h3>
   <p>Call Tern at the North landing pad. Open the industrial feed at the apron to put surplus district water to work. Grade a road from the depot while the cargo is in flight.</p>
-  <p>Send EX-01 to fill the hopper. Dispatch AH-01 to bring soil back for construction. Seal a pallet of ice and send UT-01 to trade it for kits.</p>
+  <p>Send EX-01 to fill the hopper. Dispatch AH-01 to bring soil back for construction. Seal a pallet of ice and trade it for kits by truck or on Kite.</p>
   <h3>Finish the delivery</h3>
   <p>Tern lands at North. The order counts when a vehicle unloads the pod at home. Check the truck card if another job is keeping it busy.</p>`],
  8:['frame',()=>`

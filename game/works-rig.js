@@ -1,3 +1,5 @@
+import {moved,transferPath} from './layout-site.js'
+export {transferPath}
 // South works. Fixed parts are merged by finish per installation. Playback
 // follows the saved process fractions, including charge and operator holds.
 import * as T from 'three'
@@ -11,7 +13,7 @@ const {x:X,z:Z}=works
 const pi=Math.PI,clamp=v=>Math.max(0,Math.min(1,v))
 const smooth=v=>clamp(v)**2*(3-2*clamp(v))
 const flat=()=>0
-const column=8.66,inlet=-1,edge=-19.14
+const standardHeight=8.66,inlet=-1,edge=-19.14
 const stencils=['SOUTH   WORKS','COLD   /   02','H₂O','CNC  /  01','6.0  L']
 function group(parent,name){
  const root=new T.Group()
@@ -52,28 +54,47 @@ function kit(parent,name){
 
 // Two short lifts bookend the horizontal belts. Smooth transfer at the
 // corner turns the carrier to match the second drive.
-function route(u){
- const d=clamp((u-.068)/.88)*84
+const spans=new WeakMap()
+function spanFor(o,h){
+ const b=moved(o,'warehouse')
+ if(!b)return null
+ const cached=spans.get(b)
+ if(cached?.height===h)return cached
+ const [[x,z],[X,Z]]=transferPath(o)
+ const dx=X-x,dz=Z-z,length=Math.hypot(dx,dz)
+ const yaw=Math.atan2(dx,dz),s=Math.sin(yaw),c=Math.cos(yaw)
+ const ground=(u,v)=>h(x+u*c+v*s,z-u*s+v*c)
+ let column=standardHeight
+ for(let v=0;v<=length;v+=3)column=Math.max(column,ground(0,v)+8.2)
+ const end=h(X,Z)+6.38
+ const span={x,z,dx,dz,length,yaw,ground,end,height:h,column:Math.max(column,end+1.8)}
+ spans.set(b,span)
+ return span
+}
+function route(u,span){
+ const f=clamp((u-.068)/.88),d=f*84
+ if(span)return {x:span.x+f*span.dx,z:span.z+f*span.dz,along:span.length*f,
+  rise:smooth(u/.068),drop:smooth((u-.948)/.052)}
  return {x:-55+Math.max(0,d-48)*(edge+55)/36,z:inlet+Math.min(48,d),
   rise:smooth(u/.068),drop:smooth((u-.948)/.052),turn:smooth((d-47.3)/1.4)}
 }
-function elevation(p,h){
- const start=h(-55,-3)+1.68,end=h(X,Z)+5.282
+function elevation(p,h,span){
+ const start=h(-55,-3)+1.68,end=span?.end??h(X,Z)+5.282,column=span?.column??standardHeight
  return start+(column-start)*p.rise-(column-end)*p.drop
 }
 export function beltPose(o,h=flat){
  const load=o?.line?.load
- if(!load)return works
- const p=route(load.u)
- return {x:p.x,z:p.z,aim:elevation(p,h)-h(p.x,p.z)+.256}
+ if(!load)return moved(o,'warehouse')||works
+ const span=spanFor(o,h),p=route(load.u,span)
+ return {x:p.x,z:p.z,aim:elevation(p,h,span)-h(p.x,p.z)+.256}
 }
 
-function warehouse(parent,ground){
+function warehouse(parent,ground,standalone=false){
  const w=kit(parent,'South • warehouse'),{box:B,rod:R,cyl:C,stencil:mark}=w
  // Ground-following jacks under a single level bed. The unfilled sockets
  // identify the two expansion positions before the player buys hardware.
- B(slate,0,1.106,0,10.97,.357,3.65)
- for(const x of [-3.6,0,3.6]){
+ B(slate,0,1.106,0,standalone?3.7:10.97,.357,3.65)
+ for(const x of standalone?[0]:[-3.6,0,3.6]){
   B(steel,x,1.296,0,3.51,.09,3.48)
   for(const j of [-1,1]){
    const z=1.54*j
@@ -268,20 +289,32 @@ function machine(parent){
  }}
 }
 
-function conveyor(parent,h){
+function conveyor(parent,h,span){
  const w=kit(parent,'South • elevated transfer'),{box:B,rod:R,cyl:C}=w
+ const column=span?.column??standardHeight,ground=span?.ground??h
+ let supports=[[-55,12],[-55,25],[-55,47],[-40,47],[-27,47]]
+ let segments=[[-55,inlet,-55,47],[-55,47,edge,47]]
+ let lifts=[[-55,inlet,true],[edge,47,false]]
+ if(span){
+  w.root.position.set(span.x,0,span.z)
+  w.root.rotation.y=span.yaw
+  const n=Math.ceil(span.length/16)
+  supports=Array.from({length:n-1},(_,i)=>[0,span.length*(i+1)/n])
+  segments=[[0,0,0,span.length]]
+  lifts=[[0,0,true],[0,span.length,false]]
+ }
  // The two trestles span the west crawler lane between z=25 and 47.
  // The lower chord stays above a rover cab even at the high point.
- for(const [x,z] of [[-55,12],[-55,25],[-55,47],[-40,47],[-27,47]]){
-  const y=h(x,z)
+ for(const [x,z] of supports){
+  const y=ground(x,z)
   C(slate,x,y,z,.51,.207,.435,10)
   C(amber,x,y+.297,z,.316,.514)
   R(steel,.167,x,y+.537,z,x,column-.45,z)
   R(alloy,.225,x,y+.583,z,x,y+1.827,z)
   C(rust,x,y+1.821,z,.243,.208)
-  for(const s of [-1,1])R(steel,.103,x,column-2.39,z,x+(z===47?s*1.45:0),column-.42,z+(z===47?0:s*1.45))
+  for(const s of [-1,1])R(steel,.103,x,column-2.39,z,x+(!span&&z===47?s*1.45:0),column-.42,z+(!span&&z===47?0:s*1.45))
  }
- for(const [a,b,c,d] of [[-55,inlet,-55,47],[-55,47,edge,47]]){
+ for(const [a,b,c,d] of segments){
   const alongX=c>a,L=c-a+d-b,x=(a+c)/2,z=(b+d)/2
   const bar=(color,x,y,z,l,r,q)=>B(color,x,y,z,alongX?l:q,r,alongX?q:l)
   const point=(u,y,v=0)=>[alongX?a+u:a+v,column+y,alongX?b+v:b+u]
@@ -301,15 +334,15 @@ function conveyor(parent,h){
  }
  // Slide lifts bookend the conveyor. Rails start at the mouth of the
  // regolith mill and terminate at the west receiving end of the warehouse.
- for(const [x,z,first] of [[-55,inlet,true],[edge,47,false]]){
-  const y=first?h(-55,-3)+1.68:h(X,Z)+5.282
+ for(const [x,z,first] of lifts){
+  const y=first?h(-55,-3)+1.68:span?.end??h(X,Z)+5.282
   for(const side of [-1,1]){
-   const u=first?x+side*.664:x,v=first?z:z+side*.662
+   const u=first||span?x+side*.664:x,v=first||span?z:z+side*.662
    B(slate,u,(column+y+1)*.5,v,.169,column-y+1,.171)
    R(steel,.054,u-.12,y,v,u-.12,column,v)
    for(const t of [y+.1,column-.26])B(rust,u,t,v,.267,.311,.292)
-   if(first)R(steel,.083,u,h(u,z),z,u,y,z)
-   else R(alloy,.085,u,h(X,Z)+1.3,v,u,y,v)
+   if(first)R(steel,.083,u,ground(u,z),z,u,y,z)
+   else R(alloy,.085,u,span?y-1.34:h(X,Z)+1.3,v,u,y,v)
   }
   B(amber,x,column+1.092,z,1.396,.418,1.41)
   B(black,x,column+1.347,z,1.217,.13,1.234)
@@ -317,9 +350,10 @@ function conveyor(parent,h){
  }
  w.finish()
  const fixture=kit(w.root,'South • drive upgrade')
- for(const z of [1.5,45.8]){
-  fixture.box(amber,-54.1,column-.191,z,.49,.613,1.062)
-  for(let i=0;i<6;i++)fixture.box(slate,-53.845,column-.191,z-.422+i*.167,.068,.426,.088)
+ for(const z of span?[1,span.length-1]:[1.5,45.8]){
+  const x=span ? .9 : -54.1
+  fixture.box(amber,x,column-.191,z,.49,.613,1.062)
+  for(let i=0;i<6;i++)fixture.box(slate,x+.255,column-.191,z-.422+i*.167,.068,.426,.088)
  }
  fixture.finish()
  const cart=kit(w.root,'South • 20 kg transfer')
@@ -335,9 +369,9 @@ function conveyor(parent,h){
   fixture.root.visible=!!l.boost
   cart.root.visible=!!l.load
   if(!l.load)return
-  const p=route(l.load.u)
-  cart.root.position.set(p.x,elevation(p,h),p.z)
-  cart.root.rotation.y=p.turn*pi/2
+  const p=route(l.load.u,span)
+  cart.root.position.set(span?0:p.x,elevation(p,h,span),span?p.along:p.z)
+  cart.root.rotation.y=span?0:p.turn*pi/2
  }}
 }
 
@@ -353,24 +387,39 @@ function plant(parent,h,exhibit){
   stock(o.raw)
   if(l.tank)tank??=reservoir(root,ground,exhibit)
   if(l.cell)tool??=machine(root)
-  if(tank){tank.root.visible=!!l.tank;tank.update(l)}
-  if(tool){tool.root.visible=!!l.cell;tool.update(l)}
+  if(tank){tank.root.visible=!!l.tank&&!moved(o,'tank');tank.update(l)}
+  if(tool){tool.root.visible=!!l.cell&&!moved(o,'assembly');tool.update(l)}
  }}
 }
 
+// The same CNC, reservoir and pallets can also be deployed independently.
+export function worksModule(kind){
+ const root=new T.Group()
+ if(kind==='warehouse')warehouse(root,flat,true)(16)
+ else if(kind==='tank')reservoir(root,flat,true).update({water:4,supply:.5})
+ else machine(root).update({batch:{id:'drive',u:.41},motor:8})
+ return root
+}
 export function worksRig({scene,height}){
- let site,belt
+ let site,belt,previous
  return o=>{
-  const l=o?.line,on=!!(o?.crew&&l?.store)
-  if(on){
+  const l=o?.line,on=!!(o?.crew&&l?.store),fixed=on&&!moved(o,'warehouse')
+  if(fixed){
    site??=plant(scene,height,false)
    site.update(o)
-   if(l.belt){
-    belt??=conveyor(scene,height)
-    belt.update(l)
-   }
   }
-  if(site)site.root.visible=on
+  if(site)site.root.visible=fixed
+  if(on&&l.belt){
+   const span=spanFor(o,height)
+   if(belt&&span!==previous){
+    belt.root.removeFromParent()
+    belt.root.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}})
+    belt=null
+   }
+   previous=span
+   belt??=conveyor(scene,height,span)
+   belt.update(l)
+  }
   if(belt)belt.root.visible=on&&!!l.belt
  }
 }

@@ -192,7 +192,7 @@ export function cutRig(scene,h){
   for(const p of parts)p.dispose()
  }
  batches.clear()
- return {root,wheels,bed,boom,head,grains,update(q){
+ return {root,mill,wheels,bed,boom,head,grains,update(q){
   root.visible=!!q
   if(!q)return
   const {x,z}=location(q),u=q.u,d=q.job==='dig'?u:0,t=q.job==='tip'?u:0

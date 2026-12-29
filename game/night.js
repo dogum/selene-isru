@@ -9,9 +9,11 @@ export const freeFuel=o=>Math.max(0,o.fuel-(o.cell?.priority==='kite'?9:0))
 export function installCell(o){
  if(!o.crew||!o.refinery||o.cell||!(o.components>=1&&o.parts>=2))return false
  o.parts-=2;o.components--
- o.cell={mode:'night',priority:'hab',kw:0,kg:0,kWh:0,water:0,returned:0,purge:0,
-  standby:false,history:[],trial:null,badge:null,name:''}
+ o.cell=newCell()
  return true
+}
+export function newCell(){return {mode:'night',priority:'hab',kw:0,kg:0,kWh:0,water:0,returned:0,purge:0,
+  standby:false,history:[],trial:null,badge:null,name:''}
 }
 export function configure(o,setting,value){
  const options={mode:['night','backup','off'],priority:['hab','kite','share']}
@@ -38,7 +40,7 @@ export function cellPower(s,dt,solar,load){
  // Let the sun do the work first. Allow storage to absorb spare output
  // in backup. Never count energy clipped by a full battery.
  const need=Math.max(0,load-solar+(c.mode==='backup'?Math.max(0,.55*s.cap-s.battery)*60/dt:0))
- const kg=Math.min(freeFuel(o),Math.min(rating,need)*dt/(60*yieldKWh))
+ const kg=Math.min(freeFuel(o),Math.min(rating*(o.layout?.items.reduce((n,b)=>n+(b.kind==='cell'),0)||1),need)*dt/(60*yieldKWh))
  if(!kg)return 0
  c.kw=kg*yieldKWh*60/dt
  o.fuel-=kg;c.kg+=kg;c.kWh+=kg*yieldKWh

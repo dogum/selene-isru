@@ -1,4 +1,4 @@
-import {orderGuards,constructionHold} from './live-orders.js'
+import {orderGuards} from './live-orders.js'
 import {createDock} from './dock.js'
 import {charged} from './lunar-economy.js'
 import {districtRig} from './district-rig.js'
@@ -15,15 +15,16 @@ import {earthworks} from './earthworks.js'
 import {tabs,exchangePanel} from './exchange.js'
 import {north,overlook,available,depotState,loadContract,exchange,abandon,manifests,parked} from './depot.js'
 import {depotRig,depotObstacles} from './depot-rig.js'
-import {lineAction,works,worksBodies,monitorWorks} from './works.js'
+import {layoutRig} from './layout-rig.js'
+import {catalogue,initLayout,primary,layoutOrder,byId,endGroup} from './layout.js'
+import {lineAction,worksAt,works,worksBodies,monitorWorks} from './works.js'
 import {worksRig,beltPose} from './works-rig.js'
 import {authorityAction,powerObstacles} from './authority.js'
 import {authorityRig} from './authority-rig.js'
 import {welcomeMarkup,welcomeSlot} from './welcome.js'
-import {buildUnit} from './industry.js'
 import {allowed,visible} from './unlocks.js'
-import {storyTick,fieldItems,objective,chapters,commission} from './campaign.js'
-import {configure,installCell,nameColony} from './night.js'
+import {storyTick,fieldItems,objective,chapters} from './campaign.js'
+import {configure,nameColony} from './night.js'
 import {stackRig,stackSite} from './stack.js'
 import {dedicationMarkup,watchMarkup,watchLine} from './watch.js'
 import {commandDesk} from './command.js'
@@ -34,7 +35,7 @@ import {droidRig} from './droids.js'
 import {vehicle,room as freightRoom} from './fleet.js'
 import {spaceRig} from './outpost.js'
 import {annexRig,annexBodies} from './annex.js'
-import {flightPose,port as apron,yard,stocks} from './industry.js'
+import {padOf,flightPose,port as apron,yard,stocks} from './industry.js'
 import {fresh,trained,roundTrips,criticalKW,order,next,location,exclusion,stages} from './quarry.js'
 import {cutRig} from './cut-rig.js'
 import {ridge,terminal,near,startField,drain,swap,aimAt,strength,modes,capture,fileReport,yieldRate} from './ridge.js'
@@ -46,8 +47,8 @@ import {makeInfrastructure} from './infrastructure'
 import {makeArrival} from './arrival'
 import {freightRig} from './freight'
 import {icon} from './icons'
-import {cartography,instrument} from './field'
-import {plans,count,distance,construct,reclaim,sunlight,begin,operate,readyToLand,land,touchdown,windowAt,camp,record,survey,load,unload,dispatch,certify,rescue,transit} from './occupation.js'
+import {cartography,instrument,lockReturn} from './field'
+import {plans,count,distance,landingReserve,sunlight,begin,operate,readyToLand,land,touchdown,windowAt,camp,record,load,unload,dispatch,certify,rescue,transit} from './occupation.js'
 import {put,read,remove} from './saves.js'
 const $=id=>document.getElementById(id)
 const txt=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v}
@@ -60,16 +61,16 @@ const tile=(title,detail,end='',ic='')=>'<div class="tile">'+(ic?'<i>'+icon(ic)+
 const metrics=(...items)=>'<div class="metrics">'+items.map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>'
 const policyDesc={balanced:'Pause packing, fabrication and nonessential loads in shade. Restart automatically at sunrise.',shelter:'Prioritize the reserve even in sunlight. Delay work until there is plenty of charge.',industry:'Keep the factory running in shadow. Watch the reserve or risk losing the habitat.'}
 const policies={balanced:'Balanced',shelter:'Shelter',industry:'Industry'}
-const reward={battery:'Storage on the bus',water:'Water loop connected',solar:'New solar wings tracking',relay:'Survey network online',well:'Bore turning'}
 const sym={solar:'sun',water:'drop',battery:'battery',relay:'nav',well:'ice'}
-const noAir='Connect the water station and store at least 5.5 kWh before clearance.'
+const noAir='Connect a water station and charge the landing reserve.'
 export function shift(world,cam,audio,api){
  const modal=$('modal'),panel=$('panel')
+ const units=layoutRig(world)
  const terrain=frontier(world.scene,world.height)
  let s,o,infra,arrival,drone,plan=null,goal=-1,scan=null,chart=cartography(world.height)
  let key='',wall=0,last=0,tickSave=0,failed=false,startModal=false,lastMap=-1,aim=null
  let rig,drone2,droids,habitat,launchSlot,events={},heard=''
- const power=stackRig(world),followStack=()=>stackSite,reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const power=stackRig(world),followStack=()=>primary(o,'cell')||stackSite,reduced=matchMedia('(prefers-reduced-motion: reduce)')
  let introTime=0,ceremony=0
  function leaveMenu(){
   startModal=false
@@ -179,7 +180,7 @@ export function shift(world,cam,audio,api){
   }
  }
  const northScene=depotRig(world),southScene=worksRig(world),ridgeScene=authorityRig(world)
- const lookNorth=()=>overlook,lookWorks=()=>works,lookBelt=()=>o.line?.load?beltPose(o,world.height):works
+ const lookNorth=()=>overlook,lookWorks=()=>worksAt(o),lookBelt=()=>o.line?.load?beltPose(o,world.height):worksAt(o)
  const lookPress=()=>({x:-9,z:18,aim:1.6})
  let gridView,tab='north'
  const lookGrid=()=>gridView
@@ -201,14 +202,12 @@ export function shift(world,cam,audio,api){
  }
  const models=inventory(world,modal,panel,close,motorPool,id=>motors.action(o,'select',id)),space=spaceRig(world)
  const civil=earthworks({world,cam,show,close,modal,api,write,audio,record,btn,build(kind,p){
-  const why=constructionHold(o,kind,p.x,p.z,cam,world.height)
-  if(why)return why
-  if(!construct(s,kind,p.x,p.z,0,cam.rover,world.height))return 'Check kits and foundation clearance.'
-  audio.event('build');world.renderer.shadowMap.needsUpdate=true;write()
+  return buildOrder('place',{kind,x:p.x,z:p.z,yaw:0})
  }})
  const motors=motorDesk({world,cam,modal,api:{...api,civil:()=>action('civil')},show,close,write,audio})
  const desk=commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,world,write,api,audio})
  function clear(){
+  world.buildInput?.clear();units.clear()
   regional(null,0);ui.index=0;ui.next=0;ui.message='';seen=seenDrop=0
   tern(null,0);board=resetBoard();notice=0;fastArrival=false
   motors.clear();civil.reset();leaveMenu();northScene(null,0);southScene(null,0);ridgeScene(null,0);power(null);ceremony=0
@@ -222,6 +221,7 @@ export function shift(world,cam,audio,api){
   if(!o)world.obstacles=()=>[]
  }
  function setScene(){
+  initLayout(o)
   if(o.crew){motorState(o);notice=supplyState(o).signal;const p=region(o);seen=p.events;seenDrop=p.last?.id||0}
   civil.bind(o)
   if(!infra)infra=makeInfrastructure(world.scene,world.height)
@@ -233,8 +233,23 @@ export function shift(world,cam,audio,api){
   ;['entry','jump'].forEach(id=>$(id).hidden=id==='entry')
   document.body.classList.add('occupied')
   lastCycle=o.cycles;lastAlert=o.refuge;lastTrip=o.trips
-  world.obstacles=()=>[
-   ...districtObstacles(o),...annexBodies(o),...(o.cell?[[stackSite.x,stackSite.z,3.3]]:[]),...(o.refinery?[[yard.x,yard.z,3.6]]:[]),...(o.pad?[[apron.x,apron.z,5.7]]:[]),
+  let lastLayout=-1,blocks=[]
+  const placed=()=>{
+   if(o.layout.rev!==lastLayout){
+    lastLayout=o.layout.rev
+    blocks=o.layout.items.filter(b=>b.mobile&&b.field==null&&b.kind!=='annex').flatMap(b=>{
+     const {w,d}=catalogue[b.kind],r=Math.min(w,d)*.46,n=Math.ceil(Math.max(w,d)/(2*r))
+     const yaw=b.yaw+(w<d?Math.PI/2:0)
+     return Array.from({length:n},(_,i)=>{
+      const offset=n===1?0:(i/(n-1)-.5)*(Math.max(w,d)-2*r)
+      return [b.x+Math.cos(yaw)*offset,b.z-Math.sin(yaw)*offset,r]
+     })
+    })
+   }
+   return blocks
+  }
+  world.obstacles=()=>[...placed(),
+   ...districtObstacles(o),...annexBodies(o),...(o.cell&&!primary(o,'cell')?.mobile?[[stackSite.x,stackSite.z,3.3]]:[]),...(o.refinery&&!primary(o,'refinery')?.mobile?[[yard.x,yard.z,3.6]]:[]),...(o.pad&&!primary(o,'pad')?.mobile?[[apron.x,apron.z,5.7]]:[]),
    ...(o.crew?[dock,...depotObstacles]:[]),...(o.bots?.length>2?[extension]:[]),...powerObstacles(o),...worksBodies(o),...(o.quarry?exclusion:[]),...o.buildings.map(b=>[b.x,b.z,b.kind==='solar'?1.65:b.kind==='well'?2.6:plans[b.kind].r]),
    ...o.sites.map(f=>[f.x,f.z,1]),...(o.crew?ridge.map(t=>[t.x,t.z,t.r]):[]),...(o.crew?[[30,-23,5.5],[-9,18,3.9]]:[])
   ]
@@ -268,9 +283,9 @@ export function shift(world,cam,audio,api){
    const d=read(slot),label=d?time(d.sim.t)+' · '+new Date(d.saved).toLocaleString():'Empty'
    return tile(slot==='auto'?'Campaign · Auto':slot==='free'?'Open colony · Auto':slot==='freeManual'?'Open colony · Manual':slot==='air'?'First breath checkpoint':'Manual save',label,d?btn('load.'+slot,'Load'):'')
   }
-  const originals=['surface-','archive-'].map(source=>['auto','manual','air','free','freeManual'].map((slot,i)=>{
+  const originals=['prior-','surface-','archive-'].map(source=>['auto','manual','air','free','freeManual'].map((slot,i)=>{
    const d=read(source+slot)
-   return d?tile(['Campaign','Campaign manual','First breath','Open colony','Open colony manual'][i],time(d.sim.t)+' · '+new Date(d.saved).toLocaleString(),btn('load.'+source+slot,source==='surface-'?'Load 2.2 copy':'Load earlier copy')):''
+   return d?tile(['Campaign','Campaign manual','First breath','Open colony','Open colony manual'][i],time(d.sim.t)+' · '+new Date(d.saved).toLocaleString(),btn('load.'+source+slot,source==='prior-'?'Load 2.3 copy':source==='surface-'?'Load 2.2 copy':'Load earlier copy')):''
   }).join('')).join('')
   show('Local storage','Shift records','<p>The game saves every 10 seconds and after key actions. Saves stay in this browser on this device. Keep a manual save to try a different strategy.</p>'+buttons('auto')+buttons('air')+buttons('manual')+buttons('free')+buttons('freeManual')+(originals?'<h3>Protected originals</h3><p>Load a copy into the active autosave. Established bases open in free play. Shifts before First Breath continue the introduction.</p>'+originals:'')+row(btn('save','Save now',true,!s?.started),btn('new','New campaign'),btn('newFree','New open colony'),s.started?btn('title','Save & exit to title'):btn('guide','Field guide')))
  }
@@ -525,14 +540,14 @@ export function shift(world,cam,audio,api){
   let html=''
   for(let k of ['battery','water','solar','relay','well']){
    const b=plans[k],n=count(o,k),ok=k!=='well'||o.sites.some(f=>f.scanned&&!f.well)
-   const lock=!o.crew&&!['battery','water'].includes(k)
+   const lock=!o.crew&&k==='well'
    html+=tile(b.name+(n?' × '+n:''),lock?'Unlocks after touchdown.':!ok?'Survey a new field to drill.':b.hint,btn('add.'+k,b.cost+(b.cost===1?' kit':' kits'),!n&&ok&&!lock,lock||!ok||o.parts<b.cost),sym[k])
   }
   if(o.crew)html+=tile('Annex 02 and spaceport','Add crew quarters or build a cargo terminal.',btn('desk.settle','Annex')+btn('desk.port','Port'))
-  show('Construction &nbsp; / &nbsp; '+o.parts+' kits','Expand the station',html+'<p>Move the preview, rotate it, then install. Install connects automatically. Choose Wire by hand to stake a route yourself.</p>'+row(btn('lines','Lines'),btn('manage','Reclaim'),btn('factory','Make kits',false,!o.crew),btn('close','Done')))
+  show('Construction &nbsp; / &nbsp; '+o.parts+' kits','Expand the station',html+'<p>Choose a plan to place it in the world. To reroute automatic connections, select a cable or hose and choose Route by hand.</p>'+row(btn('lines','Lines'),btn('manage','Reclaim'),btn('factory','Make kits',false,!o.crew),btn('close','Done')))
  }
  function manage(){
-  let html=o.buildings.map((b,i)=>tile(plans[b.kind].name+' '+(i+1),b.kind==='well'?'Permanent ground anchor.':plans[b.kind].cost+' kits returned'+(b.kind==='battery'?(b.held?'. Stored charge on this skid will be lost.':'. Charge above the new limit is lost.'):'.'),b.kind==='well'?'':btn('remove.'+i,'Reclaim'))).join('')
+  let html=o.buildings.map((b,i)=>tile(plans[b.kind].name+' '+(i+1),(b.paid?.[0]??plans[b.kind].cost)+' kits returned'+(b.kind==='battery'?(b.held?'. Stored charge on this skid will be lost.':'. Charge above the new limit is lost.'):'.'),btn('remove.'+i,'Reclaim'))).join('')
   show('Construction','Installed modules',(html||'<p>No additional modules installed yet.</p>')+row(btn('build','Back to build'),btn('close','Done')))
  }
  function fieldBrief(){
@@ -671,12 +686,15 @@ export function shift(world,cam,audio,api){
  function lock(){
   if(!scan||!tune())return
   const i=scan.i,f=o.sites[i]
-  if(f.scanned){close();api.notify(f.name+' • Already surveyed');return}
-  if(distance(f,cam.rover)>12){close();api.notify('Move within 12 m of the beacon');return}
-  if(!running(o,'relay')||o.noLink){api.notify('Restore the relay to lock the return');return}
+  const result=lockReturn(o,scan,+$('tuner').value,cam.rover)
+  if(result.reason){
+   if(result.close)close()
+   api.notify(result.reason)
+   return
+  }
   audio.event('build')
-  if(++scan.level<3){tune();return}
-  if(!survey(o,i)){close();return}
+  if(!result.done){tune();return}
+  scan=null
   goal=i;write()
   show('Survey '+o.science+' of 3 &nbsp; / &nbsp; +2 kits',f.name,
    metrics(['Water ice',f.grade+'%'],['Recovery',fixed(yieldRate(o,f)*60)+' kg/h'],['Range',Math.round(distance(f,camp))+' m'])+
@@ -690,47 +708,39 @@ export function shift(world,cam,audio,api){
   api.notify((auto?'Course set • ':'Manual • ')+f.name);write()
  }
  function place(kind,id){
-  if(plan||!plans[kind])return
-  if(!o.crew&&!['battery','water'].includes(kind)){api.notify('Wait for crew landing');return}
-  if(o.parts<plans[kind].cost){api.notify('Need more kits');return}
+  if(plan||kind&&!catalogue[kind])return
   close()
+  if(motors.active)motors.releaseSeat()
   if(kind==='well'){
-   if(!o.sites[id]?.scanned||o.sites[id]?.well)id=o.sites.findIndex(f=>f.scanned&&!f.well)
-   if(id<0)return
-   goal=id
+   if(!o.sites[id]?.scanned)id=o.sites.findIndex(f=>f.scanned&&!f.well)
+   if(id>=0){goal=id;const f=o.sites[id];cam.setCenter(f.x,f.z,38)}
   }
-  let {x,z}=kind==='well'?o.sites[id]:{x:0,z:0}
-  const home=cam.mode
-  cam.survey(x,z);cam.locked=true
-  document.body.classList.add('placing')
-  plan={kind,x,z,yaw:0,home,origin:{x,z}}
-  suggest();key=''
+  if(!['suit','overview'].includes(cam.mode))cam.setCenter(0,0,62)
+  world.buildInput.open(kind)
  }
- function suggest(){
-  const {kind:k,origin:{x,z}}=plan
-  let pref={battery:[13,-10],water:[18,8],solar:[-24,-9],relay:[-19,10],well:[x+7,z]}[k]
-  if(!plan.tries&&!constructionHold(o,k,...pref,cam,world.height)){plan.tries=1;return preview(...pref)}
-  for(let i=0;i<900;i++){
-   let a=(i+(plan.tries||0))*2.39996,r=k==='well'?6+(i%8):12+(i%20)
-   let p=Math.round(x+r*Math.cos(a)),q=Math.round(z+r*Math.sin(a))
-   if(!constructionHold(o,k,p,q,cam,world.height)){plan.tries=(plan.tries||0)+i+2;return preview(p,q)}
-  }
-  preview(...pref)
+ function endBatch(){
+  endGroup(o)
+  world.renderer.shadowMap.needsUpdate=true
+  audio.event('build');key='';write()
  }
- function preview(x,z){
-  plan.x=Math.round(x*2)/2;plan.z=Math.round(z*2)/2
-  plan.error=constructionHold(o,plan.kind,plan.x,plan.z,cam,world.height)
-  plan.jack=infra.ghost(plan.kind,plan.x,plan.z,plan.yaw,!plan.error)
+ function buildOrder(op,p,batch=false){
+  const error=layoutOrder(s,op,p,cam,world.height,batch)
+  if(!error&&op==='place')units.anchor({id:'u'+(o.layout.next-1)})
+  if(batch)return error
+  if(error){api.notify(error);return error}
+  endBatch()
+  const feedback={undo:'Undone',grade:'Foundation queued · Grader dispatched',free:o.layout.freeBuild?'Free build · Materials waived':'Build with colony stores',remove:'Recovered · Full refund'}
+  api.notify(feedback[op]||catalogue[p.kind].name+' placed · U to undo',1.6)
+  return ''
  }
- function recheckPlan(){
-  if(!plan||plan.k)return
-  const {kind,x,z}=plan
-  if(plan.error!==constructionHold(o,kind,x,z,cam,world.height))preview(x,z)
+ function blueprint(p,status){
+  if(!p)units.ghost(null)
+  else units.ghost(p.kind,p.x,p.z,p.yaw,status==='Copy'||status==='Recycle'?status:!status)
  }
  function cancel(){
   if(!plan)return
   const prior=plan.home
-  plan=null;infra.ghost(null);cam.locked=false;key=''
+  plan=null;cam.locked=false;key=''
   document.body.classList.remove('placing','wiring');$('loom').setAttribute('hidden','')
   cam.endSurvey(prior)
  }
@@ -749,28 +759,10 @@ export function shift(world,cam,audio,api){
    else{plan.points.push(p);audio.event('pin')}
    return routePreview()
   }
-  preview(x,z)
  }
  $('stage').addEventListener('pointerdown',e=>{if(plan){point(e);plan.drag=true}})
  $('stage').addEventListener('pointermove',e=>{if(plan&&plan.drag)point(e)})
  window.addEventListener('pointerup',()=>{if(plan)plan.drag=false})
- function install(auto=true){
-  if(!plan)return
-  if(plan.k)return finishLine()
-  recheckPlan()
-  if(plan.error){api.notify(plan.error);return}
-  const {kind:k,x,z,yaw}=plan
-  if(!construct(s,k,x,z,yaw,cam.rover,world.height,auto))return
-  commission(s,o.buildings.at(-1))
-  infra.anchor(o.buildings.at(-1))
-  if(!auto){
-   infra.ghost(null);world.renderer.shadowMap.needsUpdate=true;audio.event('build');write()
-   if(k==='relay')goal=0
-   return lay(o.buildings.length-1,'dc',true)
-  }
-  cancel();world.renderer.shadowMap.needsUpdate=true;api.play();audio.event('build');write()
-  api.notify(reward[k]);if(k==='relay')goal=0
- }
  function changeRoute(i){
   if(o.route<0||!o.sites[i]?.well||i===o.route)return
   o.next=i
@@ -845,18 +837,7 @@ export function shift(world,cam,audio,api){
  }
  function cellAction(str,arg,port){
   if(!o.crew)return
-  const dest=arg==='skid'?yard:stackSite
-  if(arg==='skid'||arg==='install'){
-   const blocked=p=>Math.hypot(p.x-dest.x,p.z-dest.z)<9
-   const [x,z]=cam.getPosition()
-   if(blocked(cam.rover)||(cam.mode==='suit'||cam.mode==='overview')&&Math.hypot(x-dest.x,z-dest.z)<4){
-    close();api.notify('Move the rover or suit clear of the foundation');return
-   }
-   if(arg==='skid'?buildUnit(o,'refinery'):installCell(o)){
-    record(o,arg==='skid'?'Electrolysis skid':'Fuel cell online',arg==='skid'?'Ready to split field ice.':'Shadow mode armed. The stack and Kite share a tank.')
-    world.renderer.shadowMap.needsUpdate=true;audio.event('build')
-   }
-  }else if(arg==='view'&&o.cell){
+  if(arg==='view'&&o.cell){
    close();cam.track(followStack,-.47,10,.29);api.play();return
   }else if(arg==='refine'&&o.refinery)o.crack=!o.crack
   else if(!configure(o,arg,port))return
@@ -900,8 +881,28 @@ export function shift(world,cam,audio,api){
  }
  function action(str){
   let [name,arg,port]=str.split('.'),i=Number(arg)
-  if(film()&&name!=='skip'||plan&&!(plan.k?['install','cancel','unpin','direct']:['install','manualwire','cancel','rotate','suggest']).includes(name))return
+  if(film()&&name!=='skip'||plan&&!['install','cancel','unpin','direct'].includes(name))return
   if(!allowed(s,name))return
+  if(o){
+   if(name==='build')return place('')
+   if(name==='catalog')return s.story?.chapter<7?brief('build'):builds()
+   if(name==='unit'||name==='add')return place(arg,goal)
+   if(name==='cell'&&(arg==='install'||arg==='skid'))return place(arg==='skid'?'refinery':'cell')
+   if(name==='power'&&arg==='build')return place(({hub:'tower',solar:'farm',fission:'reactor'})[port])
+   if(name==='line'&&arg==='add'&&port!=='belt')return place(({store:'warehouse',cell:'assembly',tank:'tank'})[port])
+   if(name==='copy'||name==='remove'&&arg?.startsWith('u')){
+    const b=byId(o,arg)
+    if(b)world.buildInput.open(name,b)
+    return
+   }
+   if(name==='powerunit'||name==='launchat'){
+    const b=byId(o,arg)
+    if(!b)return
+    if(name==='powerunit')b.off=!b.off
+    else if(!o.flight&&b.kind==='pad')o.layout.launch=b.id
+    write();return
+   }
+  }
   if(name==='locate'){world.selectUnit?.(arg,true);return}
   if(o&&s.story?.chapter<7&&Object.hasOwn(briefs,name)&&arg===undefined)return brief(name)
   if(name==='motorOverview'&&motors.active){
@@ -953,7 +954,7 @@ export function shift(world,cam,audio,api){
     show('Flight operations','Start a new shift?','<p>The autosave will be replaced. Your manual save stays available.</p>'+row(btn('restart','Start new',true),btn('saves','Saves'),btn('close','Cancel')));return
    case 'restart':close();remove('auto');api.restart();return
   }
-  if(!plan&&['install','manualwire','unpin','direct','rotate','suggest'].includes(name))return
+  if(!plan&&['install','unpin','direct'].includes(name))return
   if(!o||(!o.crew&&['drive','go','manual','tow','factory','jobs'].includes(name)))return
   if(['go','manual','exchange','stop','tow'].includes(name)&&o.depot?.road?.robot)releaseRover(o,cam.rover)
   if(name==='civil'){civil.action(o,arg,port);key='';return}
@@ -1112,18 +1113,13 @@ export function shift(world,cam,audio,api){
     if(b&&k&&undoLine(s,b)){commitLine(b,k,'Previous connection restored.');inspect(i)}
     break
    }
-   case 'manualwire':install(false);break
    case 'unpin':plan.points.pop();routePreview();break
    case 'direct':plan.points=[];routePreview();break
-   case 'build':builds();break
    case 'manage':manage();break
-   case 'remove':if(reclaim(s,i)){world.renderer.shadowMap.needsUpdate=true;write();manage()}break
-   case 'add':place(arg,goal);break
+   case 'remove':if(o.buildings[i]&&!buildOrder('remove',o.buildings[i].id))manage();break
    case 'bore':if(o.sites[i]?.scanned&&!o.sites[i].well)place('well',i);break
-   case 'install':install();break
-   case 'rotate':plan.yaw+=Math.PI/4;preview(plan.x,plan.z);break
+   case 'install':finishLine();break
    case 'cancel':cancel();break
-   case 'suggest':suggest();break
    case 'airlock':cam.suitAt(10.1,8.1,0);break
    case 'clear':clearance();break
    case 'land':
@@ -1132,7 +1128,7 @@ export function shift(world,cam,audio,api){
      document.body.classList.add('landing');write();audio.event('start')
     }
     break
-   case 'skip':if(film())finishFilm();break
+   case 'skip':if(!s.story&&film())finishFilm();break
    case 'roverdesk':roverDesk();break
    case 'roverauto':{
     const error=dispatchRover(o,cam.rover,arg)
@@ -1178,7 +1174,6 @@ export function shift(world,cam,audio,api){
   const {rover:r}=cam,aut=!!r.autopilot
   const task=(title,text,id,label,alt='',altName='')=>({title,text,id,label,alt,altName})
   if(plan?.k)return task(lineName(plan.k)+'   /   '+fixed(plan.length)+' of '+plan.budget+' m',plan.error||'Tap ground to add up to five stakes. Drag to adjust the newest.','install',plan.k==='dc'?'Latch power':'Seal hose','unpin','Undo stake')
-  if(plan)return task(plans[plan.kind].name+'   /   '+plans[plan.kind].cost+' kits',plan.error||('Drag to position. '+(plan.kind==='solar'?Math.round(3.5+100*sunlight(plan.x))+'% output in shadow.':plan.kind==='well'?'Self-powered.':s.story&&plan.kind==='water'?'E to install. Latch the water hose on foot.':'E to install with automatic lines.')),'install','Install','rotate','Rotate')
   const leg=sortieGoal(s,cam)
   if(leg&&!motors.active){
    const bearing=cam.mode==='suit'&&!leg.near?heading(world.camera,leg.x,leg.z)+' · ':''
@@ -1237,7 +1232,7 @@ export function shift(world,cam,audio,api){
   }
   if(!o.crew){
    const [x,z]=cam.getPosition(),near=cam.mode==='suit'&&Math.hypot(x-10.1,z-4.8)<4.5
-   if(!readyToLand(s))return task('Charging  /  '+fixed(s.battery)+' of 5.5 kWh',noAir,'grid','Check grid','warp','4× speed')
+   if(!readyToLand(s))return task('Charging  /  '+fixed(s.battery)+' of '+fixed(s.story?landingReserve(s):5.5)+' kWh',noAir,'grid','Check grid','warp','4× speed')
    return near?task('Hab 01   /   Airlock','Air and water confirmed. Clear the crew for landing.','clear','Clear Argo 02'):
     task('First breath','Inspect the hatch on foot or transmit clearance from here.','airlock','Walk to hatch','clear','Clear landing')
   }
@@ -1300,7 +1295,6 @@ export function shift(world,cam,audio,api){
   if(!s.story)waypoint()
   const crew=!!o.crew,walk=cam.mode==='suit',drive=cam.mode==='drive',w=windowAt(o.t),r=cam.rover
   const stage=!crew?0:!running(o,'relay')?1:!o.manual?2:o.route<0?3:o.science<3?4:o.certified?6:5
-  recheckPlan()
   const active=current()
   $('colonyButton').classList.toggle('warn',gaps(o).length>0)
   aim=active.id
@@ -1402,7 +1396,7 @@ export function shift(world,cam,audio,api){
   txt('prompt',active.title);txt('desc',active.text)
   let id=[plan?.kind,!!plan?.error,active.id,active.label,active.alt].join('/')
   if((!s.story||outside||plan||motors.active)&&key!==id){
-   key=id;$('actions').innerHTML=btn(active.id,active.label,true,!!plan?.error)+(active.alt?btn(active.alt,active.altName):'')+(plan?.k?btn('direct','Straight')+btn('cancel','Cancel'):plan?((!s.story||s.story.chapter>=4)&&plan.kind!=='well'?btn('manualwire','Wire by hand',false,!!plan.error):'')+btn('suggest','Suggest')+btn('cancel','Cancel'):'')
+   key=id;$('actions').innerHTML=btn(active.id,active.label,true,!!plan?.error)+(active.alt?btn(active.alt,active.altName):'')+(plan?btn('direct','Straight')+btn('cancel','Cancel'):'')
   }
   $('navhud').hidden=!drive
   if(drive){
@@ -1510,6 +1504,7 @@ export function shift(world,cam,audio,api){
   regional(o,now);if(cam.mode==='overview')for(const mark of regional.beacons())mark.visible=false
   civil.paint(o,now);power(o,now);northScene(o,now);tern(o,now);southScene(o,now);ridgeScene(o,now)
   if(plan?.k)drawRoute()
+  units.update(o,now)
   if(infra.update(o.buildings,o.crew&&count(o,'relay')?o.sites:[],now,s.shade,o))world.renderer.shadowMap.needsUpdate=true
   if(o.quarry&&!rig)rig=cutRig(world.scene,world.height)
   rig?.update(o.quarry)
@@ -1517,7 +1512,7 @@ export function shift(world,cam,audio,api){
   if(o.crew&&!droids)droids=droidRig(world.scene,world.height)
   droids?.(o,now);habitat(o,now);space(o)
   if(o.flight&&desk.watchingPad()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   const t=o.flight.t,p=flightPose(t,world.height,o.flight.trim),c=world.camera
+   const t=o.flight.t,apron=padOf(o),p=flightPose(t,world.height,o.flight.trim,apron),c=world.camera
    // A pad-side lens for each burn and a broadside chase at altitude.
    const u=Math.min(t,68-t)
    if(u<4)c.position.set(apron.x+10,world.height(apron.x,apron.z)+5.6,apron.z+12)
@@ -1532,12 +1527,11 @@ export function shift(world,cam,audio,api){
   }
  }
  function keydown(k){
-  if(film()){if(k==='escape')finishFilm();return k!=='p'}
+  if(film()){if(k==='escape'&&!s.story)finishFilm();return k!=='p'}
   if(plan){
    if(k==='escape')cancel()
-   if(k==='r'&&plan&&!plan.k)action('rotate')
    if((k==='backspace'||k==='z')&&plan?.k)action('unpin')
-   if((k==='e'||k==='enter'&&document.activeElement.tagName!=='BUTTON')&&plan&&!plan.error)install()
+   if((k==='e'||k==='enter'&&document.activeElement.tagName!=='BUTTON')&&plan&&!plan.error)finishLine()
    return true
   }
   if(k==='9'&&o?.crew){action('arrival');return true}
@@ -1585,7 +1579,7 @@ export function shift(world,cam,audio,api){
   if(startModal&&!s.started){launch();return}
   leaveMenu()
  })
- return {pose,close,get finishedShot(){
+ return {pose,close,order:buildOrder,endBatch,preview:blueprint,get finishedShot(){
   return !!s?.story&&cam.mode==='orbit'&&(
    desk.watchingPad()&&!s.o?.flight||
    cam.tracking(trackTern)&&(!s.o?.supply?.flight||s.o.supply.flight.unloaded))
