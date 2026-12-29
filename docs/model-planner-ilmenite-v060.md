@@ -53,6 +53,13 @@ route share = separation share / separation plants, or (1 − separation share) 
 The engine's result for the same design supplies both energies. Mining, liquefaction, and the
 rest are counted at the reduction plant. Molten regolith and polar designs still divide equally.
 
+Each part is also limited by its own cables. Spare power on the reduction plant's cable cannot
+reach the separator, so output falls to what the worse-fed of the two allows:
+
+```text
+power available = min(separation cables / separation share, reduction cables / (1 − separation share))
+```
+
 **Routes.** Soil hauled to the separation plant carries the same rolling-resistance energy as soil
 hauled to a reactor. The concentrate and tailings routes report a length only.
 

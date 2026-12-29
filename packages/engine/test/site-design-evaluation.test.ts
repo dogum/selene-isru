@@ -147,6 +147,21 @@ describe("custom site topology-backed evaluation", () => {
     expect(route("il-concentrate")).toMatchObject({ modelStatus: "measured-only", transportPowerW: 0 });
   });
 
+  test("limits output by the separator's own cable, not by spare power on the other one", () => {
+    const design = ilmenite();
+    design.params = { ...design.params, eIlmBeneficiation: 175_000 };
+    design.connections.find(({ id }) => id === "il-separator-power")!.route = [{ xM: 85, zM: 85 }];
+    const { achievableOutputKgPerDay, bottleneck, connectionEvaluations, capacityGroups, findings } = evaluateSiteDesign(design);
+    expect(achievableOutputKgPerDay).toBeGreaterThan(900);
+    expect(achievableOutputKgPerDay).toBeLessThan(1000);
+    expect(bottleneck?.entityIds).toEqual(capacityGroups.find(({ metric }) => metric === "electrical-output")!.assetIds);
+    expect(findings.some(({ id }) => id.startsWith("capacity.shortfall."))).toBe(true);
+    // The separator's cable is full and carries exactly its part of the reduced plant's load.
+    const cable = connectionEvaluations.find(({ connectionId }) => connectionId === "il-separator-power")!;
+    expect(cable.utilization).toBeCloseTo(1, 6);
+    expect(connectionEvaluations.find(({ connectionId }) => connectionId === "il-reactor-power")!.utilization).toBeLessThan(1);
+  });
+
   test("refuses two processes at one site and names the open ilmenite steps", () => {
     const both = ilmenite();
     const reactor = SEEDED_SITE_DESIGN_FIXTURES.equatorial.assets.find((asset) => asset.kind === "equatorial.mre-reactor")!;

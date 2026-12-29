@@ -87,6 +87,12 @@ interface PowerRoute {
   cableMassKg: number;
 }
 
+/** A part of the plant with its own power routes, and its share of the plant's load. */
+interface PowerStage {
+  share: number;
+  routeIds: string[];
+}
+
 function powerArchitectureForKind(
   kind: string
 ): "auto" | "solar" | "nuclear" | null {
@@ -252,65 +258,70 @@ function connectionEquation(
   return null;
 }
 
+function stageCapacityW(stage: PowerStage, routes: PowerRoute[]): number {
+  return routes.reduce(
+    (total, route) => stage.routeIds.includes(route.connectionId)
+      ? total + route.deliveredCapacityW
+      : total,
+    0
+  );
+}
+
+/** Each stage draws its share of the demand over its own routes, in proportion to their capacity. */
 function actualPowerRouteState(
+  stages: PowerStage[],
   routes: PowerRoute[],
   deliveredDemandW: number
 ): Map<string, { lossW: number; utilization: number }> {
-  const totalCapacityW = routes.reduce(
-    (total, route) => total + route.deliveredCapacityW,
-    0
-  );
-  const servedW = Math.min(deliveredDemandW, totalCapacityW);
-  return new Map(routes.map((route) => {
-    const loadW = totalCapacityW > 0
-      ? servedW * route.deliveredCapacityW / totalCapacityW
-      : 0;
-    const currentA = loadW / POWER_CABLE.voltageV;
-    const lossW = currentA ** 2 * route.resistanceOhm;
-    return [
-      route.connectionId,
-      {
-        lossW,
-        utilization: route.ratingShareW > 0
-          ? (loadW + lossW) / route.ratingShareW
-          : 0
-      }
-    ];
+  return new Map(stages.flatMap((stage) => {
+    const capacityW = stageCapacityW(stage, routes);
+    const servedW = Math.min(deliveredDemandW * stage.share, capacityW);
+    return routes
+      .filter((route) => stage.routeIds.includes(route.connectionId))
+      .map((route) => {
+        const loadW = capacityW > 0
+          ? servedW * route.deliveredCapacityW / capacityW
+          : 0;
+        const currentA = loadW / POWER_CABLE.voltageV;
+        const lossW = currentA ** 2 * route.resistanceOhm;
+        return [
+          route.connectionId,
+          {
+            lossW,
+            utilization: route.ratingShareW > 0
+              ? (loadW + lossW) / route.ratingShareW
+              : 0
+          }
+        ] as const;
+      });
   }));
 }
 
 /**
- * How a source's output divides over its power routes. Every route carries an
- * equal share, except in an ilmenite plant, whose separation and reduction
- * plants draw their own parts of the load the engine finds for this design.
+ * How the plant's load divides over its power routes. Any route can carry any of
+ * it, except in an ilmenite plant, whose separation and reduction plants each
+ * draw their own part, which the engine finds for this design, over their own cables.
  */
-function powerRouteWeights(
+function powerStages(
   compiled: CompiledSiteDesign,
   requiredResult: SimResult
-): Map<string, number> {
+): PowerStage[] {
   const { normalizedDesign } = compiled;
   const kindOf = new Map(normalizedDesign.assets.map((asset) => [asset.id, asset.kind]));
   const routes = normalizedDesign.connections.filter((connection) =>
     connection.kind === "power" && compiled.activeConnectionIds.has(connection.id)
   );
-  const separators = routes.filter((route) =>
-    kindOf.get(route.to.assetId) === "equatorial.ilmenite-separator"
-  ).length;
-  const separationShare = requiredResult.ilmenite === null
+  const toSeparator = (route: SiteConnection): boolean =>
+    kindOf.get(route.to.assetId) === "equatorial.ilmenite-separator";
+  const separation = routes.filter(toSeparator).map((route) => route.id);
+  const rest = routes.filter((route) => !toSeparator(route)).map((route) => route.id);
+  const share = requiredResult.ilmenite === null
     ? 0
     : requiredResult.ilmenite.secBeneficiation_JPerKg /
       (requiredResult.energy.secTotal_kWhPerKg * 3_600_000);
-  return new Map(routes.map((route) => {
-    if (separators === 0 || separators === routes.length || separationShare === 0) {
-      return [route.id, 1];
-    }
-    return [
-      route.id,
-      kindOf.get(route.to.assetId) === "equatorial.ilmenite-separator"
-        ? separationShare / separators
-        : (1 - separationShare) / (routes.length - separators)
-    ];
-  }));
+  return separation.length === 0 || rest.length === 0 || share === 0
+    ? [{ share: 1, routeIds: routes.map((route) => route.id) }]
+    : [{ share, routeIds: separation }, { share: 1 - share, routeIds: rest }];
 }
 
 export function compileSiteDesign(
@@ -465,7 +476,10 @@ export function evaluateSiteInstallation(
     topologyValid
   } = compiled;
   const findings = [...compiled.findings];
-  const routeWeight = powerRouteWeights(compiled, requiredResult);
+  const stages = powerStages(compiled, requiredResult);
+  const routeWeight = new Map(stages.flatMap((stage) =>
+    stage.routeIds.map((id) => [id, stage.share / stage.routeIds.length] as const)
+  ));
   const weightBySource = new Map<string, number>();
   for (const connection of normalizedDesign.connections) {
     const weight = routeWeight.get(connection.id);
@@ -559,9 +573,10 @@ export function evaluateSiteInstallation(
     },
     0
   );
-  const deliveredPowerCapacityW = powerRoutes.reduce(
-    (total, route) => total + route.deliveredCapacityW,
-    0
+  // The most load every stage can be fed at once: spare capacity on one stage's
+  // cable cannot reach another.
+  const deliveredPowerCapacityW = Math.min(
+    ...stages.map((stage) => stageCapacityW(stage, powerRoutes) / stage.share)
   );
 
   const process = siteSoilProcess(normalizedDesign);
@@ -793,6 +808,7 @@ export function evaluateSiteInstallation(
   const achievedProcessLoadW =
     requiredResult.energy.gridPowerW * achievedRatio;
   const powerRouteState = actualPowerRouteState(
+    stages,
     powerRoutes,
     achievedProcessLoadW + achievedTransportPowerW
   );
