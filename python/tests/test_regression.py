@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import math
 
 import pytest
@@ -1162,3 +1163,18 @@ def test_crater_ice_is_lcross_with_its_error_v049() -> None:
     assert_rel(lean["logistics"]["totalInfraMassKg"] / 1000, 30.7, 0.005)
     assert_rel(base["excavation"]["leanIceOutputFraction"], 0.027 / 0.056, 1e-12)
     assert simulate({})["excavation"]["leanIceOutputFraction"] is None
+
+
+def test_an_imported_profile_is_sized_for_its_long_ramps_and_its_dimmest_light() -> None:
+    def sized(*points: tuple[float, float]) -> dict:
+        data = json.dumps({"name": "ramp", "points": [{"hour": hour, "illumination": light} for hour, light in points]})
+        return simulate({"site": "ridge", "ridgeLocation": "manual", "polarProfileMode": "profile", "polarProfileData": data})["power"]
+
+    ramp = sized((0, 0), (350, 1), (700, 0))
+    assert_rel(ramp["solarStorageHours"], 350 / ramp["solarArrayRatio"], 0.01)
+    dim = sized((0, 0.01), (100, 0.01))
+    assert_rel(dim["solarArrayRatio"], 100, 1e-6)
+    assert dim["solarStorageHours"] < 1e-3
+    dark = sized((0, 0), (100, 0))
+    assert dark["solarArrayRatio"] > 1e6
+    assert dark["architecture"] == "nuclear"
