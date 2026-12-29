@@ -1540,6 +1540,33 @@ describe("v0.57 metal and tailings", () => {
     }
   });
 
+  test("metal that outearns the spares pays back between sorties, not at the next one", () => {
+    const much = { metalUsedKgPerYear: 200000, fMetalSubstitution: 1, refuelDemand: "lander" as const };
+    expectRel(simulate(much).campaign.paybackDays!, 191.39, 1e-4);
+    let between = 0;
+    for (const params of [
+      much,
+      { ...much, metalUsedKgPerYear: 60000 },
+      { ...much, deliveryLander: "refuelled" as const },
+      { ...much, site: "ridge" as const, landerPayloadKg: 12000, nPlantTrains: 4 },
+      { ...much, site: "ridge" as const, landerPayloadKg: 12000, nPlantTrains: 4, deliveryLander: "refuelled" as const }
+    ]) {
+      const { params: full } = normalizeParams({ ...DEFAULTS, missionYears: 15, ...params });
+      const result = simulate(full);
+      const { paybackDays, firstProductDay, deploymentDays, sortieIntervalDays } = result.campaign;
+      const at = campaignAt(full, result, paybackDays!);
+      const before = campaignAt(full, result, paybackDays! - 0.01);
+      const sorties = (paybackDays! - firstProductDay) / sortieIntervalDays!;
+      if (Math.abs(sorties - Math.round(sorties)) > 1e-6 && paybackDays! > deploymentDays) {
+        between += 1;
+        expectRel(at.leoMassSavedKg, at.leoMassSpentKg, 1e-9);
+      }
+      expect(at.leoMassSavedKg).toBeGreaterThanOrEqual(at.leoMassSpentKg * (1 - 1e-9));
+      expect(before.leoMassSavedKg).toBeLessThan(before.leoMassSpentKg);
+    }
+    expect(between).toBeGreaterThanOrEqual(3);
+  });
+
   test("tailings fill berms and cover alongside production, and the fleet still cuts the zones", () => {
     const works = { sitePrepTiming: "alongside", nLandingZones: 2, tHabitatCoverM: 2.5, equatorialProcess: "ilmenite" } as const;
     const dug = simulate(works).sitePrep;

@@ -222,7 +222,8 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
         )
     else:
         # Saved launch mass arrives a sortie at a time, while spares accrue
-        # daily, so payback falls on the first sortie that clears the spend.
+        # and metal accrue daily, so payback falls on the first sortie that clears
+        # the spend, unless metal gets there first.
         used_per_sortie_kg = used_kg_per_day * sortie_interval_days
 
         def used_by(sorties: int) -> float:
@@ -267,6 +268,18 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
             earned_kg = net_by(steady_from) if steady_from > 0 else 0
             paying = max(landed, steady_from + max(1, math.ceil((infra_leo_kg - earned_kg) / net_per_sortie_kg - 1e-9)))
         payback_days = None if paying is None else first_product_day + paying * sortie_interval_days
+        if paying is not None and payback_days is not None and metal_leo_per_day > resupply_leo_per_day:
+            # Metal that outearns the spares lifts the ledger between sorties too, so it can clear the spend before that one.
+            owed_kg = infra_leo_kg - credit * used_by(paying - 1)
+            hauled_from = 0 if plan_haulage is None else plan_haulage["supplyFromOutputDays"]
+            output_days = (
+                owed_kg / (metal_leo_per_day - expendable_leo_per_day) if metal_leo_per_day > expendable_leo_per_day else math.inf
+            )
+            if plan_haulage is not None and output_days > hauled_from:
+                brought_down_kg = haul_saving * supplies_hauled_kg_per_day * hauled_from
+                output_days = (owed_kg + brought_down_kg) / (metal_leo_per_day - resupply_leo_per_day)
+            since = max(deployment_days, first_product_day + (paying - 1) * sortie_interval_days)
+            payback_days = min(payback_days, max(since, day_at_output(start_days, max(0, output_days))))
 
     warnings: list[dict[str, Any]] = []
     if not deployable:

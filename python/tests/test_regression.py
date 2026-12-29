@@ -1253,3 +1253,9 @@ def test_metal_and_tailings_put_to_use() -> None:
     assert_rel(heaped["movedKg"], heaped["zoneCutKg"], 1e-9)
     ridge = {**works, "site": "polar", "polarLayout": "ridge"}
     assert simulate({**ridge, "fillSource": "tailings"})["sitePrep"]["tailingsFillKg"] == 0
+
+
+def test_metal_pays_back_between_sorties() -> None:
+    """v0.57: metal that outearns the spares clears the spend before the next sortie."""
+    campaign = simulate({"refuelDemand": "lander", "metalUsedKgPerYear": 200000, "fMetalSubstitution": 1})["campaign"]
+    assert campaign["paybackDays"] == pytest.approx(191.39, rel=1e-4)

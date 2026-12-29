@@ -58,6 +58,7 @@ The landing zones still have to be cut, and that is the fleet's job whatever fil
   everything it makes, whichever is less.
 - **What it saves.** Each kilogram replaces `fMetalSubstitution` kilograms of landed parts, at
   the launch mass of the next landed kilogram. If a refuelled lander brings all the spares, that is its lower cost.
+  This credit builds daily, so a site that uses a lot of metal can pay back between lander sorties.
 - **What it costs.** A casting shop of `kMetalShopMass` per kg/day of metal used is landed
   with the plant and needs spares. Metal cast into parts is no longer slag.
 - **Tailings.** `BERM AND COVER FILL` appears when site works run alongside production at an
