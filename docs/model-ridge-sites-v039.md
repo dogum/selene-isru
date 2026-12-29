@@ -36,6 +36,9 @@ of them are public.
 | Malapert massif | 85.97°S 357.7°E | 82% | 280 h | 660 t | fission |
 | Leibnitz beta plateau | 85.41°S 31.7°E | 78% | 309 h | 728 t | fission |
 
+> **Superseded by [v0.48](model-light-order-v048.md):** storage now follows the real order
+> of shadows, so most of these solar masses rise.
+
 The solar option is for the default tonne a day of oxygen plus the camp; fission
 does the same for 31.5 t everywhere.
 
@@ -103,7 +106,7 @@ carry only the results.
 - **Uncertainty in the ground.** About 90% of the 5 m pixels are interpolated
   between laser tracks, and picking the brightest spot favours lucky errors. NASA
   gives no error map for Malapert.
-- **The real order of light and shadow.** Many short shadows and one long winter
+- **The real order of light and shadow** (done in [v0.48](model-light-order-v048.md)). Many short shadows and one long winter
   one are run as a single average cycle. An imported profile can still carry a
   real one.
 - **Other mast heights,** and arrays shading each other.

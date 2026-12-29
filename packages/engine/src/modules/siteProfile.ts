@@ -1,8 +1,8 @@
-import { PHYSICAL_CONSTANTS } from "../constants";
-import type { PolarProfilePoint, PolarProfileSummary, RidgeLocation, SimParams, Warning } from "../types";
+import { PHYSICAL_CONSTANTS, RIDGE_LIGHT } from "../constants";
+import type { MeasuredRidge, PolarProfilePoint, PolarProfileSummary, SimParams, Warning } from "../types";
 
 /** Average sunlight [1] and longest shadow [h] a mast sees at each named ridge. */
-export const RIDGE_SUNLIGHT: Record<Exclude<RidgeLocation, "manual">, PolarLight> = {
+export const RIDGE_SUNLIGHT: Record<MeasuredRidge, PolarLight> = {
   "connecting-ridge": { fraction: PHYSICAL_CONSTANTS.fSunConnectingRidge.value, longestShadowHours: PHYSICAL_CONSTANTS.hDarkConnectingRidge.value },
   "shackleton-rim": { fraction: PHYSICAL_CONSTANTS.fSunShackletonRim.value, longestShadowHours: PHYSICAL_CONSTANTS.hDarkShackletonRim.value },
   "peak-near-shackleton": { fraction: PHYSICAL_CONSTANTS.fSunPeakNearShackleton.value, longestShadowHours: PHYSICAL_CONSTANTS.hDarkPeakNearShackleton.value },
@@ -18,10 +18,16 @@ export interface PolarLight {
   longestShadowHours: number;
 }
 
+/** The named ridge a case stands on, or null for a hand-set or other site. */
+export function measuredRidge(params: Pick<SimParams, "site" | "ridgeLocation">): MeasuredRidge | null {
+  return params.site === "ridge" && params.ridgeLocation !== "manual" ? params.ridgeLocation : null;
+}
+
 /** The light a polar site runs on when no profile is imported: a named ridge's own, or the two inputs. */
 export function polarLight(params: SimParams): PolarLight {
-  return params.site === "ridge" && params.ridgeLocation !== "manual"
-    ? RIDGE_SUNLIGHT[params.ridgeLocation]
+  const ridge = measuredRidge(params);
+  return ridge !== null
+    ? RIDGE_SUNLIGHT[ridge]
     : { fraction: params.polarIlluminationFraction, longestShadowHours: params.polarLongestShadowHours };
 }
 
@@ -35,7 +41,7 @@ export interface GroundTemperatures {
 }
 
 /** What NASA's Diviner radiometer measured on the ground within 1 km of each named ridge. */
-export const RIDGE_TEMPERATURES: Record<Exclude<RidgeLocation, "manual">, GroundTemperatures> = {
+export const RIDGE_TEMPERATURES: Record<MeasuredRidge, GroundTemperatures> = {
   "connecting-ridge": { meanK: PHYSICAL_CONSTANTS.TmeanConnectingRidge.value, warmestK: PHYSICAL_CONSTANTS.TmaxConnectingRidge.value, coldestK: PHYSICAL_CONSTANTS.TminConnectingRidge.value },
   "shackleton-rim": { meanK: PHYSICAL_CONSTANTS.TmeanShackletonRim.value, warmestK: PHYSICAL_CONSTANTS.TmaxShackletonRim.value, coldestK: PHYSICAL_CONSTANTS.TminShackletonRim.value },
   "peak-near-shackleton": { meanK: PHYSICAL_CONSTANTS.TmeanPeakNearShackleton.value, warmestK: PHYSICAL_CONSTANTS.TmaxPeakNearShackleton.value, coldestK: PHYSICAL_CONSTANTS.TminPeakNearShackleton.value },
@@ -50,7 +56,8 @@ export const RIDGE_TEMPERATURES: Record<Exclude<RidgeLocation, "manual">, Ground
  * for the arrays above a polar mine.
  */
 export function groundTemperatures(params: SimParams): GroundTemperatures {
-  if (params.site === "ridge" && params.ridgeLocation !== "manual") return RIDGE_TEMPERATURES[params.ridgeLocation];
+  const ridge = measuredRidge(params);
+  if (ridge !== null) return RIDGE_TEMPERATURES[ridge];
   const rim = RIDGE_TEMPERATURES["shackleton-rim"];
   if (params.site === "polar") return rim;
   return {
@@ -81,13 +88,14 @@ function scalarProfile(params: SimParams): PolarProfileSummary {
   const light = equatorial ? { fraction: 0.5, longestShadowHours: PHYSICAL_CONSTANTS.tNight.value } : polarLight(params);
   const { fraction, longestShadowHours: shadow } = light;
   const { warmestK, coldestK } = groundTemperatures(params);
+  const ridge = measuredRidge(params);
   const day = shadow * fraction / (1 - fraction);
   const cycle = day + shadow;
   const transition = Math.min(1e-6, shadow / 1000);
   return {
-    mode: "scalar",
-    name: equatorial ? "Equatorial lunar day/night cycle" : params.site === "ridge" ? "Sunlit ridge assumptions" : "Scalar polar assumptions",
-    cycleHours: cycle,
+    mode: ridge === null ? "scalar" : "record",
+    name: ridge !== null ? "One traced year of sunlight" : equatorial ? "Equatorial lunar day/night cycle" : params.site === "ridge" ? "Sunlit ridge assumptions" : "Scalar polar assumptions",
+    cycleHours: ridge === null ? cycle : RIDGE_LIGHT[ridge].hours,
     averageIllumination: fraction,
     averageReceiverVisibility: 1,
     averageDeliveredFraction: fraction,
@@ -95,7 +103,7 @@ function scalarProfile(params: SimParams): PolarProfileSummary {
     longestReceiverOutageHours: shadow,
     minimumSurfaceTemperatureK: coldestK,
     maximumSurfaceTemperatureK: warmestK,
-    points: [
+    points: ridge !== null ? [] : [
       { hour: 0, illumination: 1, receiverVisibility: 1, surfaceTemperatureK: warmestK },
       { hour: day, illumination: 1, receiverVisibility: 1, surfaceTemperatureK: warmestK },
       { hour: day + transition, illumination: 0, receiverVisibility: 1, surfaceTemperatureK: coldestK },

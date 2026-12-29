@@ -673,7 +673,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     maturity: "LITERATURE-DERIVED",
     sourceUrl: "https://pgda.gsfc.nasa.gov/products/78",
     sourceSection: "NASA Goddard, High-Resolution LOLA Topography for Lunar South Pole Sites (Barker et al. 2021)",
-    validity: "Each named ridge carries its own sunlight: the average share of the Sun's disc seen from a 10 m mast over 18.6 years, and the longest spell with less than half the disc in sight, traced against a skyline from NASA's 5 m and 240 m laser altimetry. At ground level the same calculation matches NASA's average-visibility map to 3-6 points at 25 random spots per site. Most 5 m pixels are interpolated between laser tracks, and the spot is chosen for its light, so real ground will tend to do a little worse. Arrays lower than 10 m see far less: 23% rather than 86% at Shackleton rim. The model runs the average as one lit spell and one dark spell, not the real sequence.",
+    validity: "Each named ridge carries its own sunlight: the average share of the Sun's disc seen from a 10 m mast over 18.6 years, and the longest spell with less than half the disc in sight, traced against a skyline from NASA's 5 m and 240 m laser altimetry. At ground level the same calculation matches NASA's average-visibility map to 3-6 points at 25 random spots per site. Most 5 m pixels are interpolated between laser tracks, and the spot is chosen for its light, so real ground will tend to do a little worse. Arrays lower than 10 m see far less: 23% rather than 86% at Shackleton rim. Arrays and storage are sized to ride out the hardest of 18 traced years, hour by hour, at full load. Light is kept in steps of a fifth of full sun.",
     applicability: "Moon Base solar architecture, storage sizing, and scene terrain"
   },
   polarIlluminationFraction: {
@@ -684,7 +684,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   polarLongestShadowHours: {
     rangeRationale: "One-hour favorable access through a full equatorial half-cycle.",
-    validity: "Default is a conservative Shackleton-rim study value. NASA reported 62 h for a different favorable reduced-DEM site.",
+    validity: "One average light and dark cycle, which understates what a real winter's run of shadows needs. Default is a Shackleton-rim study value. NASA reported 62 h for a different favorable reduced-DEM site.",
     applicability: "Polar, and a Moon Base with sunlight set by hand · storage sizing and time-domain display",
     defaultUncertainty: 0.2
   },
@@ -1216,7 +1216,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   outpostLoadKw: {
     maturity: "LITERATURE-DERIVED",
     rangeRationale: "From no camp to 200 kW. Colozza 2020 puts a habitat at 5 to 10 kW per person, so 60 kW is a dozen people at the low end or six at the high end.",
-    validity: "A constant load carried through the longest shadow. The whole power system, the camp's share included, is charged to the plant's landed mass and payback; energy per kilogram of oxygen leaves the camp out. The camp's own habitats, rovers, and supplies are not in any mass.",
+    validity: "A constant load, carried through the ridge's hardest year. The whole power system, the camp's share included, is charged to the plant's landed mass and payback; energy per kilogram of oxygen leaves the camp out. The camp's own habitats, rovers, and supplies are not in any mass.",
     applicability: "Moon Base site · power system sizing, storage, and landed mass",
     defaultUncertainty: 0.3
   },

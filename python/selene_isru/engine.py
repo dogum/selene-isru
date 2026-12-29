@@ -5,7 +5,7 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
-from .constants import PARAM_META
+from .constants import PARAM_META, RIDGE_LIGHT
 from .modules.campaign import simulate_campaign
 from .modules.construction import simulate_construction
 from .modules.cryo import simulate_cryo
@@ -13,6 +13,7 @@ from .modules.energy_ledger import energy_ledger
 from .modules.electrolysis import simulate_electrolysis
 from .modules.excavation import simulate_excavation
 from .modules.ilmenite import reduces_ilmenite, simulate_ilmenite
+from .modules.light import HOURS_IN_LUNAR_DAY, RIDGE_SPANS, mean_light, profile_spans, ridge_sun_from_earth_deg, walk_store
 from .modules.logistics import simulate_logistics
 from .modules.materials import material_ledger
 from .modules.power import simulate_power
@@ -21,7 +22,7 @@ from .modules.sabatier import simulate_sabatier, simulate_water_electrolysis
 from .modules.landing_pads import landing_pad_design, landing_pad_warnings
 from .modules.ridge_plant import plant_on_ridge, simulate_ridge_plant, tanker_fleet, tanker_power_w
 from .modules.site_prep import simulate_site_prep
-from .modules.site_profile import ground_temperatures, resolve_polar_profile, sample_polar_profile
+from .modules.site_profile import ground_temperatures, measured_ridge, resolve_polar_profile, sample_polar_profile
 from .modules.soil import OXIDE_KEYS, feed_soil
 from .modules.thermal import simulate_thermal
 from .normalize import normalize_params
@@ -377,6 +378,8 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "beamedFloorPowerW": power["beamedFloorPowerW"],
             "beamDeliveryMarginW": power["beamDeliveryMarginW"],
             "solarDeliveredCapacityW": power["solarDeliveredCapacityW"],
+            "solarArrayRatio": power["solarArrayRatio"],
+            "solarStorageHours": power["solarStorageHours"],
             "siteDayHours": power["siteDayHours"],
             "siteNightHours": power["siteNightHours"],
             "siteProfile": power["siteProfile"],
@@ -581,7 +584,12 @@ def simulate_timeseries(
     samples_per_cycle = max(2, int(options.get("samplesPerCycle", 96)))
     t_day = result["power"]["siteDayHours"]
     t_night = result["power"]["siteNightHours"]
-    cycle_hours = result["power"]["siteProfile"]["cycleHours"] if params["site"] != "equatorial" else t_day + t_night
+    profile = result["power"]["siteProfile"]
+    # A named ridge plays the lunar day that holds its year's hardest spell.
+    ridge = measured_ridge(params) if profile["mode"] == "record" else None
+    spans = profile_spans(profile) if ridge is None else RIDGE_SPANS[ridge]
+    month_start = 0 if ridge is None else RIDGE_LIGHT[ridge]["monthStartH"]
+    cycle_hours = HOURS_IN_LUNAR_DAY if ridge is not None else profile["cycleHours"] if params["site"] != "equatorial" else t_day + t_night
     steps = cycles * samples_per_cycle
     dt_hours = cycle_hours / samples_per_cycle
     load_nominal_w = result["energy"]["gridPowerW"]
@@ -594,15 +602,23 @@ def simulate_timeseries(
     points: list[dict[str, Any]] = []
     delivered_wh = 0.0
     _, warmest, coldest = ground_temperatures(params)
-    battery_soc = 1.0
     tank_fill_kg = 0.0
-    storage_capacity_wh = max(1e-9, load_nominal_w * t_night / (params["DoD"] * params["etaDischarge"]))
+    storage_capacity_wh = max(1e-9, load_nominal_w * result["power"]["solarStorageHours"] / (params["DoD"] * params["etaDischarge"]))
+    # A real record may still be refilling its store when the sampled stretch opens.
+    battery_soc = 1.0
+    if result["power"]["architecture"] == "solar" and profile["mode"] != "scalar":
+        shortfall = walk_store(spans, result["power"]["solarArrayRatio"], params["etaRoundTrip"], month_start)[3]
+        battery_soc = max(reserve_soc, 1 - load_nominal_w * shortfall / params["etaDischarge"] / storage_capacity_wh)
     requested_wh = load_nominal_w * steps * dt_hours
 
     for step in range(steps + 1):
         t_hours = step * dt_hours
         in_cycle = t_hours % cycle_hours
-        if params["site"] != "equatorial":
+        if ridge is not None:
+            hour = month_start + in_cycle
+            illumination = mean_light(spans, hour, hour + dt_hours)
+            profile_point = {"hour": hour, "illumination": illumination, "receiverVisibility": 1, "surfaceTemperatureK": coldest + (warmest - coldest) * illumination}
+        elif params["site"] != "equatorial":
             profile_point = sample_polar_profile(result["power"]["siteProfile"], in_cycle)
         else:
             profile_point = {"hour": in_cycle, "illumination": 1 if in_cycle < t_day else 0, "receiverVisibility": 1, "surfaceTemperatureK": warmest if in_cycle < t_day else coldest}
@@ -647,6 +663,7 @@ def simulate_timeseries(
                 "illumination": profile_point["illumination"],
                 "receiverVisibility": profile_point["receiverVisibility"],
                 "surfaceTemperatureK": profile_point["surfaceTemperatureK"],
+                "sunFromEarthDeg": None if ridge is None else ridge_sun_from_earth_deg(ridge, month_start + in_cycle),
             }
         )
         if step < steps:

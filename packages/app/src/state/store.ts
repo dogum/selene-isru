@@ -370,7 +370,8 @@ function sampleTimeseries(timeseries: TimeseriesResult, tHours: number): Timeser
       netProductionKgPerDay: 0,
       illumination: 1,
       receiverVisibility: 1,
-      surfaceTemperatureK: 300
+      surfaceTemperatureK: 300,
+      sunFromEarthDeg: null
     };
   }
   const last = points[points.length - 1]!;
@@ -396,7 +397,8 @@ function sampleTimeseries(timeseries: TimeseriesResult, tHours: number): Timeser
     netProductionKgPerDay: lerp(a.netProductionKgPerDay, b.netProductionKgPerDay),
     illumination: lerp(a.illumination, b.illumination),
     receiverVisibility: lerp(a.receiverVisibility, b.receiverVisibility),
-    surfaceTemperatureK: lerp(a.surfaceTemperatureK, b.surfaceTemperatureK)
+    surfaceTemperatureK: lerp(a.surfaceTemperatureK, b.surfaceTemperatureK),
+    sunFromEarthDeg: a.sunFromEarthDeg === null || b.sunFromEarthDeg === null ? null : lerp(a.sunFromEarthDeg, b.sunFromEarthDeg)
   };
 }
 

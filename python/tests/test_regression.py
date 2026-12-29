@@ -23,9 +23,10 @@ from selene_isru import (
     simulate_timeseries,
     size_to_demand,
 )
-from selene_isru.constants import DEFAULTS
+from selene_isru.constants import DEFAULTS, RIDGE_LIGHT
 from selene_isru.modules.construction import shield_full_balance_m, simulate_construction
 from selene_isru.modules.electrolysis import melt_heat_j_per_kg, oxide_model_yield, sec_elec_j_per_kg
+from selene_isru.modules.light import RIDGE_SPANS, walk_store
 from selene_isru.modules.logistics import payload_per_mission_kg
 from selene_isru.modules.power import (
     brayton_cycle,
@@ -459,8 +460,8 @@ def test_ridge_sunlight_v039() -> None:
     assert base["power"]["siteProfile"]["averageIllumination"] == 0.9258
     assert base["power"]["siteProfile"]["longestShadowHours"] == 101
     assert_rel(manual["power"]["solarMassKg"] / 1000, 322.5, 0.001)
-    assert_rel(base["power"]["solarMassKg"] / 1000, 264.9, 0.001)
-    assert_rel(simulate({"site": "ridge", "ridgeLocation": "leibnitz-beta"})["power"]["solarMassKg"] / 1000, 763.8, 0.001)
+    assert_rel(base["power"]["solarMassKg"] / 1000, 339.5, 0.001)  # v0.48: the real order of its shadows
+    assert_rel(simulate({"site": "ridge", "ridgeLocation": "leibnitz-beta"})["power"]["solarMassKg"] / 1000, 889.6, 0.001)
     assert_rel(base["logistics"]["totalInfraMassKg"], manual["logistics"]["totalInfraMassKg"], 0.001)
     assert simulate({"site": "ridge", "polarIlluminationFraction": 0.4, "polarLongestShadowHours": 300})["power"] == base["power"]
     assert simulate({"site": "polar", "ridgeLocation": "malapert-massif"}) == simulate({"site": "polar"})
@@ -1119,3 +1120,16 @@ def test_icy_soil_warms_on_the_heat_capacity_measured_for_apollo_soil_v047() -> 
     assert_rel(cold_soil_mean_cp(40, 263), 419.86, 1e-4)
     lean = simulate({"site": "polar", "chiIce": 0.01})["thermal"]
     assert_rel((lean["secSub_JPerKg"] + lean["heaterLoss_JPerKg"]) / J_PER_KWH, 15.57, 0.001)
+
+
+def test_a_named_ridges_shadows_come_in_their_real_order_v048() -> None:
+    expected = {"connecting-ridge": 339.5, "shackleton-rim": 294.6, "peak-near-shackleton": 588.4, "de-gerlache-rim": 639.3, "leibnitz-beta": 889.6, "malapert-massif": 690.8}
+    for ridge, tonnes in expected.items():
+        power = simulate({"site": "ridge", "ridgeLocation": ridge})["power"]
+        assert_rel(power["solarMassKg"] / 1000, tonnes, 0.001)
+        spans = RIDGE_SPANS[ridge]
+        assert sum(hours for hours, _ in spans) == RIDGE_LIGHT[ridge]["hours"]
+        assert walk_store(spans, power["solarArrayRatio"], DEFAULTS["etaRoundTrip"])[0] == power["solarStorageHours"]
+    points = simulate_timeseries({"site": "ridge"})["points"]
+    assert_rel(points[-1]["tHours"], 709, 1e-9)
+    assert points[1]["sunFromEarthDeg"] < points[0]["sunFromEarthDeg"]

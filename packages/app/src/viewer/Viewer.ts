@@ -1033,7 +1033,7 @@ export class Viewer {
         }
       : point;
     const phase = ((lightPoint.tHours / Math.max(1, cycleHours)) % 1 + 1) % 1;
-    const az = sunAzimuthRad(phase, site);
+    const az = sunAzimuthRad(phase, site, this.graphicsPrefs.daylightLock ? null : lightPoint.sunFromEarthDeg);
     this.diorama?.faceSun?.(az);
     if (site === "equatorial") {
       const dayU = Math.min(1, Math.max(0, phase * 2));

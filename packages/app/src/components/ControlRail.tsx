@@ -20,7 +20,7 @@ import { canonicalProfileJson, parseSiteProfileText, SAMPLE_POLAR_PROFILE } from
 import { NAMED_SOILS, soilName } from "../lib/soil";
 import { useStore } from "../state/store";
 import { ParamRow } from "./ParamRow";
-import { MEASURED_RIDGES, RIDGE_NAMES, ridgeGroundText, ridgeLightText, ridgePosition } from "../lib/ridgeSites";
+import { MEASURED_RIDGES, RIDGE_NAMES, ridgeEarthText, ridgeGroundText, ridgeLightText, ridgePosition } from "../lib/ridgeSites";
 import { hasPolarLight, minesSoil } from "../lib/sites";
 
 interface WarnInfo {
@@ -322,7 +322,7 @@ function RidgeLocationControls(): React.JSX.Element {
         <p className="rail-mode-note">An illustrated ridge, not a real place. Set its sunlight under Power, and its ground temperatures under Extraction and Cryogenics.</p>
       ) : (
         <p className="rail-mode-note">
-          {ridgePosition(location)}: {imported ? "sunlight from the imported profile" : ridgeLightText(location)}. Surface{" "}
+          {ridgePosition(location)}: {imported ? "sunlight from the imported profile" : ridgeLightText(location)}. {ridgeEarthText(location)}. Surface{" "}
           {ridgeGroundText(location)}, from NASA's Diviner. The shape of the ground and skyline is NASA laser altimetry
           (LOLA); detail finer than 5 m is generated.
         </p>

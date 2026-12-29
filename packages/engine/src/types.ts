@@ -36,6 +36,9 @@ export type WarningSeverity = "info" | "caution" | "alarm";
 export type StorageStreamSelection = "auto" | "lox" | "water-ice" | "liquid-water" | "lh2" | "lch4" | "co2-feed" | "custom";
 export type ResolvedStorageStream = Exclude<StorageStreamSelection, "auto">;
 export type CryoControlMode = "zero-boiloff" | "passive" | "capacity-limited";
+/** A ridge whose ground and light come from NASA's maps. */
+export type MeasuredRidge = Exclude<RidgeLocation, "manual">;
+
 export type PolarProfileMode = "scalar" | "profile";
 
 export interface Warning {
@@ -142,7 +145,8 @@ export interface PolarProfilePoint {
 }
 
 export interface PolarProfileSummary {
-  mode: PolarProfileMode;
+  /** "record" is a named ridge's own year, kept in RIDGE_LIGHT; its points stay empty */
+  mode: PolarProfileMode | "record";
   name: string;
   /** [h] */
   cycleHours: number;
@@ -176,6 +180,26 @@ export interface ParamMeta {
   kind: "parameter";
   group: string;
   description: string;
+  source: string;
+}
+
+/** One year of sunlight on a 10 m mast at a named ridge, traced hour by hour. */
+export interface RidgeLight {
+  kind: string;
+  ridge: string;
+  /** [h] */
+  hours: number;
+  /** "hours:percent of full sun" in order; a bare number of hours is full sun */
+  spans: string;
+  startYear: number;
+  /** hour of the year its hardest lunar day starts [h] */
+  monthStartH: number;
+  /** the Sun's bearing from Earth's at hour 0, clockwise from above [deg] */
+  sunFromEarthDeg: number;
+  /** share of 18.6 years with Earth in view from the mast [1] */
+  earthFraction: number;
+  /** [h] */
+  longestNoEarthHours: number;
   source: string;
 }
 
@@ -1090,6 +1114,10 @@ export interface SimResult {
     beamDeliveryMarginW: number | null;
     /** [W] */
     solarDeliveredCapacityW: number;
+    /** array output in full sun, delivered, over the load [1] */
+    solarArrayRatio: number;
+    /** hours of the load the storage carries [h] */
+    solarStorageHours: number;
     /** [h] */
     siteDayHours: number;
     /** [h] */
@@ -1228,6 +1256,8 @@ export interface TimeseriesPoint {
   receiverVisibility: number;
   /** [K] */
   surfaceTemperatureK: number;
+  /** the Sun's bearing from Earth's at a named ridge, clockwise from above; null elsewhere [deg] */
+  sunFromEarthDeg: number | null;
 }
 
 export interface TimeseriesResult {

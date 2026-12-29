@@ -1,6 +1,7 @@
-import { PHYSICAL_CONSTANTS, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, type RidgeLocation, type SimParams } from "@selene-isru/engine";
+import { PHYSICAL_CONSTANTS, RIDGE_LIGHT, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, type MeasuredRidge } from "@selene-isru/engine";
 
-export type MeasuredRidge = Exclude<RidgeLocation, "manual">;
+export { measuredRidge } from "@selene-isru/engine";
+export type { MeasuredRidge } from "@selene-isru/engine";
 
 /** Plain names, in the rail's order. */
 export const RIDGE_NAMES: Record<MeasuredRidge, string> = {
@@ -13,11 +14,6 @@ export const RIDGE_NAMES: Record<MeasuredRidge, string> = {
 };
 
 export const MEASURED_RIDGES = Object.keys(RIDGE_NAMES) as MeasuredRidge[];
-
-/** The measured ridge a case stands on, or null for a hand-set or other site. */
-export function measuredRidge(params: Pick<SimParams, "site" | "ridgeLocation">): MeasuredRidge | null {
-  return params.site === "ridge" && params.ridgeLocation !== "manual" ? params.ridgeLocation : null;
-}
 
 const POSITIONS: Record<MeasuredRidge, { description: string }> = {
   "connecting-ridge": PHYSICAL_CONSTANTS.fSunConnectingRidge,
@@ -37,6 +33,12 @@ export function ridgePosition(ridge: MeasuredRidge): string {
 export function ridgeLightText(ridge: MeasuredRidge): string {
   const light = RIDGE_SUNLIGHT[ridge];
   return `sunlit ${Math.round(light.fraction * 100)}%, longest shadow ${light.longestShadowHours} h`;
+}
+
+/** "Earth in view 54% of the time, gone for up to 14 days" from the engine's table. */
+export function ridgeEarthText(ridge: MeasuredRidge): string {
+  const { earthFraction, longestNoEarthHours } = RIDGE_LIGHT[ridge];
+  return `Earth in view ${Math.round(earthFraction * 100)}% of the time, gone for up to ${Math.round(longestNoEarthHours / 24)} days`;
 }
 
 /** "65 to 231 K through the year, 129 K just below" from the engine's table. */
