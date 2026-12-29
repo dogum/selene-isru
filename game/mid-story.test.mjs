@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {pathToFileURL} from 'node:url'
+import {midChapters} from './mid-story.js'
+import {act,initial,tick,STEP} from './sim.js'
+import {camp,plans,begin,land,touchdown,construct,operate,load,unload,distance} from './occupation.js'
+import {stations,stationAction} from './stations.js'
+import {launch} from './industry.js'
+import {assign,bots,dock} from './robots.js'
+import {chassis} from './rover.js'
+import {depotObstacles} from './depot-rig.js'
+import {ridge} from './ridge.js'
+import {region} from './region.js'
+import {motorState,districtObstacles} from './motor-line.js'
+import {terrainHeight} from './landscape.js'
+
+// Same powered chassis and landing apron as the game. Nav orders change the
+// driver's destination, never its position or the contents of its cargo bay.
+export function makePilot(s,cam,world){
+ if(cam.drive)return {
+  go(i){
+   if(cam.mode!=='drive')cam.drive()
+   const {x,z}=i<0?camp:s.o.sites[i]
+   cam.rover.autopilot={x,z}
+  },
+  step:dt=>cam.update(dt),
+  stop(){cam.rover.autopilot=null}
+ }
+ const car=chassis(world.height)
+ car.restore(cam.rover)
+ cam.rover=car.s
+ function go(i){
+  cam.mode='drive'
+  const {x,z}=i<0?camp:s.o.sites[i]
+  car.s.autopilot={x,z}
+ }
+ function step(dt){
+  if(!car.s.autopilot)return
+  const o=s.o
+  car.step(dt,0,0,false,world.obstacles?.()||[
+   ...districtObstacles(o),dock,...depotObstacles,
+   ...o.buildings.map(b=>[b.x,b.z,b.kind==='solar'?1.65:b.kind==='well'?2.6:plans[b.kind].r]),
+   ...o.sites.map(p=>[p.x,p.z,1]),...ridge.map(p=>[p.x,p.z,p.r]),[30,-23,5.5],[-9,18,3.9]
+  ])
+ }
+ return {go,step,stop(){car.s.autopilot=null}}
+}
+
+export async function playMid(ctx){
+ const log=[],start=ctx.s.t
+ let last=''
+ for(let i=0;i<2200;i++){
+  const g=ctx.goal(),{chapter}=ctx.s.story
+  if(chapter>5)return log
+  assert(g,'Missing chapter '+chapter+' order')
+  const changed=g.id!==last
+  if(changed){
+   last=g.id
+   log.push([chapter,Math.round(ctx.s.t-start),last])
+  }
+  if(!g.cmd?.startsWith('manual.')&&(g.cmd!=='pace'||changed))await ctx.act(g)
+  await ctx.advance(1)
+ }
+ assert.fail('Campaign stalled at '+last+' with '+JSON.stringify(log.slice(-6)))
+}
+
+export function middleStart(){
+ const bytes=readFileSync(new URL('./dist/ground.bin',import.meta.url))
+ const axis=Array.from({length:513},(_,i)=>54*(i/256-1)+510*(i/256-1)**7)
+ const height=terrainHeight(new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2),axis)
+ const s=initial(),cam={mode:'overview',getPosition:()=>[3,22]},world={height}
+ const pilot=makePilot(s,cam,world)
+ for(const k of ['start','belt','pipe','solar'])assert(act(s,k))
+ assert(act(s,'pickup'));assert(act(s,'dock'))
+ while(!s.won&&!s.lost)tick(s)
+ assert(s.won)
+ begin(s)
+ const {o}=s
+ for(const [k,x,z] of [['battery',13,-10],['water',18,8],['relay',-19,10],['solar',-29,-21]])assert(construct(s,k,x,z,0,cam.rover,height),k)
+ const advance=t=>{
+  for(let n=0;n<Math.round(t/STEP);n++){
+   pilot.step(STEP)
+   operate(s,height)
+  }
+ }
+ advance(30)
+ assert(land(s))
+ advance(26)
+ touchdown(s)
+ bots(o);motorState(o);region(o)
+ assert(assign(o,0,'kits'))
+ advance(268)
+ assert.equal(o.fullNights,1)
+ s.story={chapter:3,flags:{}}
+ function goal(){
+  while(s.story.chapter<=5){
+   const g=midChapters[s.story.chapter-3].goal(s,cam,world)
+   if(g)return g
+   s.story.chapter++
+  }
+ }
+ function perform(g){
+  const current=goal()
+  assert.equal(current.id,g.id)
+  assert(stations(s,cam,world).some(a=>a.id===g.target),'Missing physical target '+g.target)
+  if(g.run)return g.run(s,cam,world)
+  if(g.cmd.startsWith('site:'))return stationAction(s,g.cmd,cam)
+  const [cmd,arg]=g.cmd.split('.')
+  switch(cmd){
+   case 'go':return pilot.go(+arg)
+   case 'pickup':assert(distance(cam.rover,o.sites[+arg])<=17);return assert(load(o,+arg))
+   case 'drop':assert(distance(cam.rover,camp)<=19);return assert(unload(o))
+   case 'flight':return assert(launch(o,arg))
+   case 'pace':return
+   default:assert.fail('Unexpected command '+g.cmd)
+  }
+ }
+ return {s,cam,world,pilot,advance,goal,act:perform}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const ctx=middleStart()
+ const {s,cam,world}=ctx,o=s.o
+ const crew=structuredClone(s)
+ // District freight already delivered is evidence even without a bore.
+ crew.o.region.received=80
+ assert.equal(midChapters[0].goal(crew,cam,world),null)
+ const log=await playMid(ctx)
+ assert.equal(s.story.chapter,6)
+ assert(o.manual>=.45&&o.route>=0&&o.trips>0)
+ assert(cam.rover.km>.18)
+ assert(o.quarry.used>=160&&o.slag>=120&&o.built>=2)
+ assert(o.fuel>=0&&o.refined>=9&&o.exported>=1&&o.spent===9)
+ assert.equal(o.flight?.id,'spares')
+ assert.equal(o.blackouts,0)
+ console.log(log)
+ console.log('Kite launched', {elapsed:o.t,parts:o.parts,frames:o.components,policy:o.policy,air:s.oxygen,water:o.water,trip:cam.rover.km,auto:o.quarry.auto})
+}

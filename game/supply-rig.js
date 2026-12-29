@@ -1,3 +1,4 @@
+import {revealed} from './scenery.js'
 // Tern LF-01. Metres, Y up, local +Z toward the cargo apron.
 // Every pose is a pure function of shift time. The manifest owns custody.
 import * as T from 'three'
@@ -500,7 +501,7 @@ export function supplyRig({scene,height:h,camera,renderer}){
   return {pad,ship,cargo,dust}
  }
  return (o,now)=>{
-  if(!o?.crew){
+  if(!o?.crew||!revealed(scene,'tern')){
    if(far)far.pad.visible=false
    if(near)near.pad.visible=false
    return

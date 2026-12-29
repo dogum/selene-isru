@@ -73,6 +73,13 @@ export function walker(w){
   const shin=leg.children[0],foot=shin.children[0],fore=arm.children[0]
   return {side,leg,shin,foot,arm,fore}
  })
+ // Sealed sample tube clipped to the right of the pack.
+ const sample=new T.Group()
+ for(const [y,r,h,color] of [[0,.083,.26,0x84d8ff],[-.132,.09,.044,0x222b38],[.132,.09,.044,0xed9c25],[0,.088,.045,0xe6e4de]]){
+  const ring=new T.Mesh(new T.CylinderGeometry(r,r,h,14),new T.MeshStandardMaterial({color,roughness:.32,metalness:.28}))
+  ring.position.y=y;ring.castShadow=true;sample.add(ring)
+ }
+ sample.position.set(.24,1.17,.248);sample.visible=false;body.add(sample)
  const prints=soles(scene,height)
  let yaw=0,phase=0,blend=0,clock=0,shadow=0,flex=0,air=0,bound=0,bank=0
  scene.add(body);body.visible=false
@@ -86,6 +93,7 @@ export function walker(w){
  function pose(dt,x,z,dx,dz,az,pitch,hip,velocity,landed,visible){
   show(visible)
   const ground=height(x,z),dist=hypot(dx,dz),speed=dt?dist/dt:0
+  sample.visible=!!w.sample
   const airborne=hip>0||velocity>0
   const target=dist>.0001?atan2(dz,-dx):yaw
   const turn=angle(target-yaw)

@@ -1,3 +1,4 @@
+import {revealed} from './scenery.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {makeMotorRig} from './motor-rigs.js'
@@ -33,12 +34,13 @@ function panel(parent,width,height,w,h,x,y,z){
  mesh.position.set(x,y,z);parent.add(mesh)
  return {g:el.getContext('2d'),map,mesh}
 }
-function stations(scene,h){
+function stations(scene,h,soil){
  const group=new T.Group()
  scene.add(group)
  const [box,finish]=hardware(group)
  let contents
  for(const [key,p] of Object.entries(bays)){
+  if(soil!==(key==='bin'||key==='pit'))continue
   const x=p.x,z=p.z
   for(const i of [-1,1])for(const j of [-1,1]){
    const X=x+4*i,Z=z+3.8*j,y=h(X,Z)
@@ -118,7 +120,7 @@ function consoleRig(scene){
 }
 export function motorVision(world){
  const {scene,height:h,camera}=world,rigs={},up=new V(0,1,0),piv=new V()
- let board,station,beam,from=null,angle=0,last=0,lift=0
+ let board,station,hopper,beam,from=null,angle=0,last=0,lift=0
  function hide(){
   if(board)board.root.visible=false
   if(beam)beam.visible=false
@@ -126,10 +128,12 @@ export function motorVision(world){
  }
  function paint(o,id,p,lens,now,readout){
   const m=o?.motors
-  if(m&&!station)station=stations(scene,h)
-  station?.(m,!!m)
+  const freight=!!m&&revealed(scene,'WT-01'),soil=!!m&&revealed(scene,'pit')
+  if(freight&&!station)station=stations(scene,h,false)
+  if(soil&&!hopper)hopper=stations(scene,h,true)
+  station?.(m,freight);hopper?.(m,soil)
   for(const k of Object.keys(types)){
-   if(!m){if(rigs[k])rigs[k].root.visible=false;continue}
+   if(!m||!revealed(scene,types[k][0])){if(rigs[k])rigs[k].root.visible=false;continue}
    if(!rigs[k]){rigs[k]=makeMotorRig(k);scene.add(rigs[k].root)}
    const v=m.units[k],rig=rigs[k],internal=k===id&&lens>0
    rig.root.visible=true;rig.update(v,h,now,camera,internal)
@@ -200,5 +204,5 @@ export function motorVision(world){
    beam.target.position.copy(ground).addScaledVector(f,13);beam.target.position.y=grade(13)
   }
  }
- return {paint,reset(){hide();station?.(null,false);for(const r of Object.values(rigs))r.root.visible=false}}
+ return {paint,reset(){hide();station?.(null,false);hopper?.(null,false);for(const r of Object.values(rigs))r.root.visible=false}}
 }

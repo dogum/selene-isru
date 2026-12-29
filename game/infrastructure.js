@@ -1,3 +1,4 @@
+import {revealed} from './scenery.js'
 import {channels,connected,online,mast,socket} from './circuits.js'
 import {available} from './industry.js'
 // Surface hardware. Work in metres, +Y local vertical. The moving assemblies stay
@@ -793,6 +794,7 @@ export function makeInfrastructure(scene,height){
  }
  function update(buildings,sites,now,shade,o){
   if(o?.crew)buildings=[{kind:'bench',x:-9,z:18,yaw:0},...buildings]
+  if(!revealed(scene,'beacon'))sites=[]
   const surveyId=sites.map(s=>s.x+','+s.z).join(';')
   if(surveyId!==survey){
    removeWhere(r=>r.lamp);survey=surveyId

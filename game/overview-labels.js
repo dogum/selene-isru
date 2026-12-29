@@ -1,12 +1,13 @@
 // Overview is a projection of the colony. Reading this layer must never
 // commission a machine, create a district, advance a clock or change a save.
-import {baseHeight,clearSight,statusText,flag} from './surface.js'
+import {baseHeight,clearSight,statusText,flag,nearbyUnits} from './surface.js'
 import {Vector3} from 'three'
 import {icon} from './icons.js'
 import {annexSite} from './annex.js'
 import {powerSites} from './authority.js'
 import {channels,connected} from './circuits.js'
-import {receiver} from './depot.js'
+import {receiver,north} from './depot.js'
+import {camp} from './occupation.js'
 import {transit,vehicle} from './fleet.js'
 import {yard,port} from './industry.js'
 import {types} from './motor-line.js'
@@ -131,7 +132,7 @@ export function layoutLabels(points,w,h,ppm,measure,reserved=[],previous=new Map
  points.sort((a,b)=>b.priority-a.priority)
  for(const point of points){
   if(!Number.isFinite(point.x+point.y))continue
-  const p=(point.id==='you'&&bearing(point,w,h,reserved))||point
+  const p=((point.id==='you'||point.objective)&&bearing(point,w,h,reserved))||point
   const {x,y}=p
   if(x<0||x>w||y<0||y>h)continue
   const guard=reserved.find(r=>x>r.left&&x<r.right&&y>r.top&&y<r.bottom)
@@ -139,7 +140,7 @@ export function layoutLabels(points,w,h,ppm,measure,reserved=[],previous=new Map
   const warn=!!p.warning
   const reach=clamp(ppm*p.r,9,55)+5
   const sides=previous.has(p.id)?[previous.get(p.id),0,1,2,3]:[0,1,2,3]
-  const textWidth=Math.ceil(measure(p.name,size))
+  const textWidth=Math.ceil(measure(p.caption||p.name,size))
   let found=false
   for(let detail=warn?2:1;detail>=0&&!found;detail--){
    const caption=detail===2?Math.max(textWidth,Math.ceil(measure(p.warning,12))):textWidth
@@ -151,7 +152,11 @@ export function layoutLabels(points,w,h,ppm,measure,reserved=[],previous=new Map
     const dist=Math.max(reach,inset)
     const dx=side<2?0:(side===2?-1:1)*(dist+width/2)
     const dy=side>=2?0:(side===0?-1:1)*(dist+height/2)
-    const left=Math.round(x+dx-width/2),top=Math.round(y+dy-height/2)
+    let left=Math.round(x+dx-width/2),top=Math.round(y+dy-height/2)
+    if(p.objective){
+     if(side<2)left=clamp(left,6,w-width-6)
+     else top=clamp(top,6,h-height-6)
+    }
     const rect={left,top,right:left+width,bottom:top+height}
     if(left<6||top<6||rect.right>w-6||rect.bottom>h-6||occupied.some(b=>overlaps(b,rect)))continue
     // A caption must not cover the nearby machine it could be mistaken for.
@@ -161,6 +166,29 @@ export function layoutLabels(points,w,h,ppm,measure,reserved=[],previous=new Map
     placed.push({...p,...rect,width,height,detail,size,side})
     found=true
     break
+   }
+   // An objective trapped between two HUD edges can still fit diagonally.
+   // Try the nearest unoccupied corner before sacrificing its action line.
+   if(!found&&p.objective){
+    const xs=[6,w-width-6,Math.round(x-width/2)],ys=[6,h-height-6,Math.round(y-height/2)]
+    const blocked=[...occupied,{left:x-8,right:x+8,top:y-8,bottom:y+8}]
+    for(const r of blocked){
+     xs.push(Math.ceil(r.right)+6,Math.floor(r.left)-width-6)
+     ys.push(Math.ceil(r.bottom)+6,Math.floor(r.top)-height-6)
+    }
+    let best=Infinity,choice
+    for(const left of xs)for(const top of ys){
+     if(left<6||top<6||left+width>w-6||top+height>h-6)continue
+     const cost=(left+width/2-x)**2+(top+height/2-y)**2
+     if(cost>=best)continue
+     const rect={left,top,right:left+width,bottom:top+height}
+     if(!blocked.some(r=>overlaps(r,rect))){best=cost;choice=rect}
+    }
+    if(choice){
+     occupied.push(choice)
+     placed.push({...p,...choice,width,height,detail,size,side:0})
+     found=true
+    }
    }
   }
  }
@@ -188,19 +216,24 @@ function makeTag(layer){
 }
 function place(tag,p){
  const {group,leader,dot,arrow,label,plate,symbol,name,issue}=tag
- const key=[p.id,p.name,p.warning,p.status,p.symbol,p.detail,p.size,p.width,p.state,p.fault,p.aimed].join('|')
+ const key=[p.id,p.name,p.caption,p.objective,p.interactive,p.warning,p.status,p.symbol,p.detail,p.size,p.width,p.state,p.fault,p.aimed].join('|')
  if(tag.key!==key){
   tag.key=key
   const special=p.id==='you'||p.id==='goal'
   const warn=p.fault??!!p.warning
-  group.setAttribute('class',(special?'ov-hero':warn?'ov-alert':'ov-site')+(p.aimed?' ov-aimed':''))
+  group.setAttribute('class',(p.objective?'ov-objective':special?'ov-hero':warn?'ov-alert':'ov-site')+(p.aimed?' ov-aimed':''))
   group.dataset.state=p.state||''
   if(p.interactive){
    label.dataset.unit=p.id
    label.setAttribute('role','button')
-   label.setAttribute('aria-label',p.name+(p.status?' · '+p.status:''))
+   label.setAttribute('aria-label',p.name+(p.objective||p.status?' · '+(p.objective||p.status):''))
   }
-  dot.setAttribute('r',special?3.9:2.5)
+  else{
+   delete label.dataset.unit
+   label.removeAttribute('role')
+   label.removeAttribute('aria-label')
+  }
+  dot.setAttribute('r',p.objective?5:special?3.9:2.5)
   plate.setAttribute('width',p.width)
   plate.setAttribute('height',p.height)
   // Only constant icon paths are parsed. Names and status from saved
@@ -211,7 +244,7 @@ function place(tag,p){
   svg.setAttribute('y',5)
   svg.setAttribute('width',p.size+2)
   svg.setAttribute('height',p.size+2)
-  name.textContent=p.detail?p.name:''
+  name.textContent=p.detail?p.caption||p.name:''
   name.setAttribute('font-size',p.size)
   issue.textContent=p.detail===2?p.warning:''
   for(const text of [name,issue])text.setAttribute('x',p.size+15)
@@ -232,31 +265,120 @@ function place(tag,p){
  leader.setAttribute('y2',clamp(0,ay,ay+p.height))
 }
 
-// Reuse the strategic landmarks for scale and priority. Physical controls
-// (including lines) appear as we approach. No labels are painted through hills.
+// Reuse the strategic landmarks for scale and priority. Boots show just a
+// few nearby tags. A vehicle keeps its instruments and one destination.
 export function fieldLabels(sim,cam,field,ppm,camera,height){
- const boots=cam.mode==='suit',list=landmarks(sim,cam,boots?30:ppm)
- const points=[],mark=new Map(list.map(p=>[p.id,p])),v=new Vector3()
+ const boots=cam.mode==='suit',drive=cam.mode==='drive'
+ // During an automated run, point downrange instead of back at our own
+ // cab. Use the same stopping coordinates as the vehicle controller.
+ const dest=drive&&cam.rover.autopilot
+ if(dest){
+  const stops=[camp,north,...ridge,...(sim.o?.sites||[])]
+  const name=stops.find(a=>Math.hypot(a.x-dest.x,a.z-dest.z)<1)?.name||'Waypoint'
+  const d=Math.ceil(Math.hypot(cam.rover.x-dest.x,cam.rover.z-dest.z))
+  const action=field.items.find(a=>a.objective)?.objective||'On course'
+  return [{id:'course',name,symbol:'nav',x:dest.x,z:dest.z,r:1.25,caption:name+' · '+d+' m',
+   priority:130,interactive:false,fault:false,objective:action,warning:action}]
+ }
+ const list=drive?[]:landmarks(sim,cam,boots?30:ppm)
+ const points=[],mark=new Map(list.map(p=>[p.id,p])),v=new Vector3(),minor=[]
  if(!boots)for(const p of list)if(p.id==='you'||p.id==='goal')points.push(p)
  for(const a of field.items){
-  if(a.id===field.selected)continue
+  if(a.id===field.selected||drive&&!a.objective)continue
   const match=mark.get(a.id),fault=flag(a),aimed=a.id===field.target
   const cross=a.path||a.id==='pipe'||a.id==='belt'
-  const priority=aimed?98:fault?90:match?.priority??(cross?12:25)
+  const priority=a.objective?130:aimed?98:fault?90:match?.priority??(cross?12:25)
   const data={id:a.id,name:a.name,symbol:a.icon,x:a.x,z:a.z,r:match?.r||Math.min(2.7,a.w*.42),
-   priority,interactive:true,state:a.state,fault,aimed,status:a.status}
-  if(boots){
+   priority,interactive:!drive,state:a.state,fault,aimed,status:a.status,objective:a.objective}
+  if(boots||drive){
    const distance=camera.position.distanceTo(v.set(a.x,baseHeight(a,height)+a.h*.8,a.z))
-   if(!aimed&&(distance>(fault?28:cross?7:15)||!sim.started&&a.id!=='miner'))continue
-   const view=v.clone().project(camera)
-   if(view.z>1||Math.abs(view.x)>1||Math.abs(view.y)>1||!aimed&&!clearSight(camera,v,height))continue
-   data.priority+=Math.max(0,18-distance)
+   if(!a.objective){
+    if(!aimed&&(distance>(fault?28:cross?7:15)||!sim.started&&a.id!=='miner'))continue
+    const view=v.clone().project(camera)
+    if(view.z>1||Math.abs(view.x)>1||Math.abs(view.y)>1||!aimed&&!clearSight(camera,v,height))continue
+    data.priority+=Math.max(0,18-distance)
+   }else{
+    const [x,z]=drive?[cam.rover.x,cam.rover.z]:cam.getPosition()
+    data.caption=a.name+' · '+Math.ceil(Math.hypot(x-a.x,z-a.z))+' m'
+   }
    data.r=1.25
-  }else if(!fault&&!match&&ppm<(cross?33:14))continue
-  if(boots||fault||ppm>=10)data.warning=statusText(a)
+  }else if(!a.objective&&!fault&&!match&&ppm<(cross?33:14)){
+   if(ppm<6)minor.push(data)
+   continue
+  }
+  if(a.objective)data.warning=a.objective
+  else if(boots||fault||ppm>=10)data.warning=statusText(a)
   points.push(data)
  }
+ // At regional scale give each hidden group a clickable owner. An isolated
+ // rover or bore retains a name even if it missed the landmark cutoff.
+ for(const a of minor){
+  let owner,gap=28/ppm
+  for(const b of points){
+   if(!b.interactive)continue
+   const d=Math.hypot(a.x-b.x,a.z-b.z)
+   if(d<=gap){gap=d;owner=b}
+  }
+  if(owner)owner.count=(owner.count||0)+1
+  else points.push(a)
+ }
+ for(const p of points)if(p.count&&!p.objective)p.caption=p.name+'   +'+p.count
  return points
+}
+
+// Project a goal even when the player is facing away. Behind-camera
+// perspective reverses X. Use the camera's own right axis to pick the turn.
+export function projectLabel(p,v,camera,width,height){
+ v.applyMatrix4(camera.matrixWorldInverse)
+ if(v.z>=-camera.near){
+  if(!p.objective)return false
+  p.x=v.x<-.001?-width:width*2;p.y=height/2
+  return true
+ }
+ v.applyMatrix4(camera.projectionMatrix)
+ if(v.z>1&&!p.objective)return false
+ p.x=(1+v.x)*width*.5;p.y=(1-v.y)*height*.5
+ return true
+}
+
+// This lives on the equipment card, never over empty terrain. Selection
+// is by immutable ID, so a passing vehicle cannot steal a pending choice.
+function stackPicker($){
+ let select,owner='',previous='',source,lastItems,lastPpm
+ return (field,ppm)=>{
+  const card=$('unit'),id=field?.selected
+  source=field
+  if(!id||!card){
+   owner=''
+   if(select)select.hidden=true
+   return
+  }
+  if(!select){
+   select=document.createElement('select')
+   select.className='ov-stack'
+   select.setAttribute('aria-label','Select nearby equipment')
+   select.onkeydown=e=>e.stopPropagation()
+   select.onchange=()=>{
+    const next=select.value
+    select.selectedIndex=0
+    select.blur()
+    if(next)source?.select?.(next)
+   }
+   card.querySelector('.unit-bar').after(select)
+  }
+  if(owner===id&&(document.activeElement===select||lastItems===field.items&&Math.abs(ppm-lastPpm)<.01))return
+  lastItems=field.items;lastPpm=ppm
+  const choices=nearbyUnits(field.items,id,ppm,matchMedia('(pointer:coarse)').matches)
+  select.hidden=!choices.length
+  const key=id+'|'+choices.map(a=>a.id+'|'+a.text).join('|')
+  owner=id
+  if(key===previous)return
+  previous=key
+  const header=new Option('Pick nearby  ·  '+choices.length,'')
+  header.disabled=true
+  select.replaceChildren(header,...choices.map(a=>new Option(a.text,a.id)))
+  select.selectedIndex=0
+ }
 }
 
 export function overviewLabels(w,$){
@@ -285,20 +407,24 @@ export function overviewLabels(w,$){
   }
   return widths.get(k)
  }
- const hud=['mission','resources','ops','weather','task','views','entry','guideview','toast','benchmark','modal']
+ const picker=stackPicker($),arrows=new Set()
+ const hud=['navhud','radar','mission','resources','ops','weather','task','views','entry','guideview','toast','benchmark','modal']
   .map($).concat(document.querySelector('header')).filter(Boolean)
  let guards=[],dirty=true,stamp='',sides=new Map()
  const observer=new ResizeObserver(()=>{dirty=true})
  for(const a of hud)observer.observe(a)
  function draw(sim,cam,field){
   const boots=cam.mode==='suit',dialog=$('modal')
-  w.selectUnit=field?.select
-  const active=field&&(!dialog.open||!dialog.matches(':modal'))&&(!boots||!cam.transitioning)
+  const local=boots||cam.mode==='drive'
+  arrows.clear()
+  w.selectUnit=(id,locate=false)=>field?.select?.(id,locate||arrows.has(id))
+  picker(cam.mode==='overview'?field:null,innerHeight/cam.overviewSpan)
+  const active=field&&(!dialog.open||!dialog.matches(':modal'))&&(!local||!cam.transitioning)
   if(!active){
    if(stamp){stamp='';layer.style.display='none';sides.clear()}
    return
   }
-  const width=innerWidth,height=innerHeight,ppm=boots?14:height/cam.overviewSpan
+  const width=innerWidth,height=innerHeight,ppm=local?14:height/cam.overviewSpan
   const view=[width,height,document.body.className].join()
   if(dirty||stamp!==view){
    guards=hud.map(a=>a.getBoundingClientRect()).filter(r=>r.width&&r.height)
@@ -306,21 +432,18 @@ export function overviewLabels(w,$){
   }
   if(!stamp)layer.style.display='block'
   stamp=view
-  const alpha=boots?1:clamp((w.camera.matrixWorld.elements[9]-.87)/.13,0,1)
+  const alpha=local?1:clamp((w.camera.matrixWorld.elements[9]-.87)/.13,0,1)
   layer.style.opacity=alpha
   if(alpha===0)return
   const points=[]
   const objects=new Map(field.items.map(a=>[a.id,a]))
   for(const p of fieldLabels(sim,cam,field,ppm,w.camera,w.height)){
    const a=objects.get(p.id)
-   const y=a?baseHeight(a,w.height)+(boots?.78*a.h:0):w.height(p.x,p.z)
-   const v=scenePoint.set(p.x,y,p.z).project(w.camera)
-   if(v.z < -1||v.z>1)continue
-   p.x=(1+v.x)*width*.5;p.y=(1-v.y)*height*.5
-   points.push(p)
+   const y=a?baseHeight(a,w.height)+(local?.78*a.h:0):w.height(p.x,p.z)
+   if(projectLabel(p,scenePoint.set(p.x,y,p.z),w.camera,width,height))points.push(p)
   }
   const protectedAreas=guards.slice()
-  for(const id of ['unit','use-hint','incident']){
+  for(const id of ['unit','use-hint','incident','chapter-end']){
    const node=$(id)
    if(node&&!node.hidden)protectedAreas.push(node.getBoundingClientRect())
   }
@@ -329,6 +452,7 @@ export function overviewLabels(w,$){
   if(boots)visible.splice(width<700?2:4)
   sides.clear()
   for(const p of visible){
+   if(!local&&p.objective&&p.bearing!=null)arrows.add(p.id)
    if(!tags.has(p.id))tags.set(p.id,makeTag(layer))
    place(tags.get(p.id),p);sides.set(p.id,p.side)
   }

@@ -361,6 +361,35 @@ function studio(soft){
  }}
 }
 
+// Several gallery names predate their world counterparts. In particular,
+// 'east' on the surface is a starter array, not the East Ridge substation.
+// A related link may point to a model the player has not earned yet.
+const worldId={
+ oxygen:'plant',pack:'spare',east:'powerhub',farm:'powersolar',fission:'powerfission',
+ cell:'stack',hopper:'kite',north:'depot',refinery:'yard',pad:'port',
+ worker:'ORBIT-01',dock:'dock0',cruiser:'rover',tanker:'WT-01',utility:'UT-01',
+ truck:'tipper',excavator:'cut'
+}
+export function gallery(world,o,show=()=>true){
+ const rows=register(world,o).filter(e=>show(worldId[e.id]||e.id))
+ const ids=new Set(rows.map(e=>e.id))
+ for(const e of rows){
+  if(!ids.has(e.related))e.related=null
+  // Keep the equipment description useful without sending a new player
+  // into another chapter's controls.
+  if(e.id==='array'&&!ids.has('solar'))e.role='Unfold the second wing at the west mast. It supplies 9 kW in full sunlight. Carry the spare cell to the oxygen plant for backup power.'
+  if(e.id==='suit'&&!ids.has('cruiser'))e.role='Walk up to equipment and press E to work on it. A push off the surface carries you for several seconds. Line up your landing before you jump.'
+  if(e.id==='bench'&&!ids.has('mill'))e.role='Print construction kits from local material. The printer needs 7 kW. Life support gets first call on the battery.'
+  if(e.id==='worker'&&!ids.has('mill'))e.role='Send a worker to unload kits from Argo. Workers return to a charging berth when their battery runs low.'
+  if(e.id==='relay'&&!ids.has('beacon'))e.role='Power the survey radio to bring the ice fields into range. A half-kilowatt reserve will keep it on the air.'
+  if(e.id==='clv'&&!ids.has('grader'))e.role='A two-seat scout with four steered wire wheels and independent suspension. Its open cockpit gives a clear view of the ground at low speed.'
+  if(e.id==='north'&&!ids.has('tern'))e.role='Kite swaps a sealed ice pallet at this receiving berth for supplies. Each rack holds up to three bundles.'
+  if(e.id==='tanker'&&!ids.has('grader'))e.role='Collect 80 litres per trip at a field tank. The thermal rack takes 40 litres per cassette to protect the habitat during shadow.'
+  if(e.id==='utility'&&!ids.has('grader'))e.role='Carry four construction kits out to a surveyed ice field. The same truck takes replacement filter kits to the service rack.'
+ }
+ return rows
+}
+
 const two=n=>String(n).padStart(2,'0')
 const button=(cmd,label,symbol)=>'<button type="button" data-command="'+cmd+'" aria-label="'+label+'" title="'+label+'">'+
  (symbol==='x'?'×':icon(symbol))+'</button>'
@@ -384,6 +413,7 @@ export function inventory(world,modal,panel,close,motorPool,openFleet){
  }
  function choose(id){
   const e=entries.find(x=>x.id===id)
+  if(!e)return
   current=e;selected=id
   if(!visible.includes(e)){
    find('.inv-filter').value=''
@@ -406,8 +436,10 @@ export function inventory(world,modal,panel,close,motorPool,openFleet){
   find('.inv-role').textContent=e.role
   find('.inv-rating').textContent=e.rating
   find('.inv-size').textContent=dims.toArray().map(n=>n.toFixed(1)).join(' × ')+' m'
-  find('.inv-link').innerHTML=related.name+icon('arrow')
-  find('.inv-link').title='Inspect '+related.name
+  const link=find('.inv-link')
+  link.hidden=!related
+  link.innerHTML=related?related.name+icon('arrow'):''
+  link.title=related?'Inspect '+related.name:''
   reset()
  }
  function filter(){
@@ -506,20 +538,22 @@ export function inventory(world,modal,panel,close,motorPool,openFleet){
  }
  function onClose(){if(!modal.open)clear()}
  modal.addEventListener('close',onClose)
- function open(o,selectedID){
+ function open(o,selectedID,show=()=>true){
   if(selectedID)selected=selectedID
   clear()
-  entries=register(world,o)
+  entries=gallery(world,o,show)
+  if(!entries.length)return
+  if(!entries.some(e=>e.id===selected))selected=entries[0].id
   view??=studio(world.soft)
   shell=document.createElement('div')
   shell.className='inv-shell'
-  if(o?.crew&&(motorPool||openFleet))shell.dataset.motor='enabled'
+  if(show('grader')&&o?.crew&&(motorPool||openFleet))shell.dataset.motor='enabled'
   shell.innerHTML=`
    <div class="inv-head"><i>${icon('ice')}</i><strong>Inventory</strong><span>${entries.length} systems</span>
     ${button('prev','Previous asset (←)','back')}${button('next','Next asset (→)','arrow')}${button('exit','Close inventory','x')}</div>
    <div class="inv-menu">
     <select class="inv-filter" aria-label="Filter by system"><option value="">All systems</option>
-     ${categories.map(k=>'<option>'+k+'</option>').join('')}</select>
+     ${categories.filter(k=>entries.some(e=>e.group===k)).map(k=>'<option>'+k+'</option>').join('')}</select>
     <div class="inv-list"></div>
     <select class="inv-choice" aria-label="Inspect an asset"></select>
    </div>

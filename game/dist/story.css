@@ -1,0 +1,20 @@
+/* Keep the objective in the same sightline from helmet to high map. */
+.story #mission{width:min(35vw,435px)}
+.story #goal{font-size:clamp(22px,2.2vw,34px);line-height:1.08;text-wrap:balance}
+.story #status,.story #desc{text-wrap:pretty}
+.story .story-act kbd{font:700 12px monospace;border:1px solid currentColor;padding:2px 5px;border-radius:4px}
+.story .story-act:disabled{opacity:.85}
+.story #progress{letter-spacing:.06em}
+.story #task #prompt{max-width:420px}
+.story #unit:has(.story-order){border-color:#ffb34c}
+#colony-name{display:block;background:#030912;color:white;border:1px solid #e4aa5c;padding:9px;border-radius:6px;width:100%;font:inherit}
+#chapter-end{position:fixed;left:50%;transform:translateX(-50%);bottom:21%;width:min(610px,88vw);padding:17px 32px;display:grid;gap:6px;text-align:center;pointer-events:none;z-index:5;background:linear-gradient(90deg,transparent,#030911e8 20% 80%,transparent);text-shadow:0 1px 5px #000;animation:passage 5.3s both}
+#chapter-end small,#chapter-end span{font:700 12px monospace;letter-spacing:.12em;text-transform:uppercase;color:#ffbb56}
+#chapter-end span{color:#baebff;font-size:11px}
+#chapter-end strong{font-size:clamp(18px,1.6vw,26px);text-wrap:balance}
+#chapter-end[hidden],body:is(.welcoming,.placing,.clean,.landing) #chapter-end{display:none}
+@keyframes passage{0%,100%{opacity:0}12%,82%{opacity:1}0%{translate:0 8px}20%{translate:0 0}}
+@media(prefers-reduced-motion:reduce){#chapter-end{animation:none}}
+@media(max-width:850px){.story #mission{width:min(50vw,350px)}.story #goal{font-size:20px}.story #actions button{font-size:12px;padding:0 9px}.story #desc{font-size:12px}}
+@media(max-height:520px){.story #mission #goal{display:block;font-size:16px}}
+@media(max-width:540px){.story #mission{width:80vw}.story #episode{font-size:10px}}

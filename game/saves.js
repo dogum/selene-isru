@@ -5,13 +5,18 @@ import {checkCivil} from './civil.js'
 import {migrate} from './circuits.js'
 // Keep the v2 simulation codec. Camera-era shifts have their own storage
 // namespace so neither autosave nor a manual save can mutate an original.
-const original='selene.occupation.v2.',prefix='selene.occupation.v3.'
+const original='selene.occupation.v2.',surface='selene.occupation.v3.',prefix='selene.occupation.v4.'
 export function snapshot(sim,cam,goal){
  return JSON.stringify({version:2,saved:Date.now(),sim,rover:cam.rover,mode:cam.mode,pos:cam.getPosition(),camera:cam.snapshot?.(),goal})
 }
 export function validate(raw){
  const data=JSON.parse(raw)
  if(!data||data.version!==2||!Number.isFinite(data.sim?.t)||!Number.isFinite(data.rover?.x)||!Array.isArray(data.sim.cargo))throw Error('Invalid save')
+ const story=data.sim.story
+ if(story&&(!Number.isInteger(story.chapter)||story.chapter<1||story.chapter>8||
+  !Array.isArray(story.ends)||!story.ends.every(Number.isFinite)||story.ends.length!==story.chapter-1||
+  !story.flags||typeof story.flags!=='object'||Array.isArray(story.flags)||
+  story.chapter>1&&!data.sim.o||story.chapter>2&&!data.sim.o?.crew))throw Error('Invalid campaign')
  const o=data.sim.o
  if(o&&(!Array.isArray(o.buildings)||o.version!==2||o.sites?.length!==3||!Number.isFinite(o.landing)))throw Error('Invalid colony')
  if(o){
@@ -23,9 +28,10 @@ export function validate(raw){
  }
  return data
 }
-function legacy(slot){
+function legacy(slot,key){
+ if(!key)return legacy(slot,surface)||legacy(slot,original)
  try{
-  const data=validate(localStorage.getItem(original+slot))
+  const data=validate(localStorage.getItem(key+slot))
   data.legacy=slot
   // A shift before First Breath still needs the intro to create a colony.
   if(data.sim.o)data.sim.sandbox=data.sim.o.free=true
@@ -34,6 +40,8 @@ function legacy(slot){
 }
 export function read(slot){
  try{
+  if(slot.startsWith('surface-'))return legacy(slot.slice(8),surface)
+  if(slot.startsWith('archive-'))return legacy(slot.slice(8),original)
   if(slot.startsWith('legacy-'))return legacy(slot.slice(7))
   const raw=localStorage.getItem(prefix+slot)
   if(raw!==null)return raw==='null'?null:validate(raw)

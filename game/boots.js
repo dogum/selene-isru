@@ -26,10 +26,25 @@ function path(start,goal,block,extra){
  }
  const empty=[]
  function clear(a,b){
-  const n=ceil(distance(a,b)/.14)
+  // Leave a few centimetres either side of the line. Point samples alone
+  // can miss a clipped corner; the first acceleration step then hits the
+  // socket and every replan picks the exact same bend.
+  const dx=b.x-a.x,dz=b.z-a.z,d=hypot(dx,dz),n=ceil(d/.1)
+  if(!n)return true
+  const px=-dz*.045/d,pz=dx*.045/d
+  // The origin may already touch a fixture, so keep the line narrow at
+  // the very start and check the first few millimetres of acceleration.
+  if(a.x===start.x&&a.z===start.z){
+   const probes=ceil(d/n/.002)
+   for(let i=1;i<probes;i++){
+    const u=i/(probes*n)
+    if(block(a.x+dx*u,a.z+dz*u,0,false,extra))return false
+   }
+  }
   for(let i=1;i<=n;i++){
-   const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n
-   if(block(x,z,0,false,near.get(Math.floor(x/8)*64+Math.floor(z/8))||empty))return false
+   const u=i/n,x=a.x+dx*u,z=a.z+dz*u
+   const local=near.get(Math.floor(x/8)*64+Math.floor(z/8))||empty
+   if(block(x,z,0,false,local)||block(x+px,z+pz,0,false,local)||block(x-px,z-pz,0,false,local))return false
   }
   return true
  }

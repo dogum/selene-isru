@@ -100,6 +100,18 @@ try{
  remove('auto')
  assert.equal(read('auto'),null)
  assert.equal(read('legacy-auto').saved,300)
+ // Both older generations can occupy the same slot. Neither is writable.
+ const before=old(occupied,450)
+ store.set('selene.occupation.v3.manual',before)
+ store.set(legacy+'manual',old(advanced,100))
+ const newest=read('surface-manual')
+ assert(newest.sim.o.free&&newest.sim.sandbox&&!newest.sim.story)
+ assert.equal(read('archive-manual').saved,100)
+ assert.equal(read('legacy-manual').saved,450)
+ assert(put('manual',initial(),cam,0))
+ assert(store.has('selene.occupation.v4.manual'))
+ assert.equal(store.get('selene.occupation.v3.manual'),before)
+ assert.equal(read('archive-manual').saved,100)
  mock.setItem=()=>{throw Error('Storage full')}
  assert.equal(put('free',advanced,cam,-1),false)
  assert.equal(read('free').saved,250)

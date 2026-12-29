@@ -80,3 +80,18 @@ body:has(#incident:not([hidden])) #toast{top:calc(var(--dock-top) + 55px);pointe
  #unit details{margin-top:7px;padding-top:5px}
  body:has(#incident:not([hidden])) #toast{top:36%}
 }
+/* A primary order gets one gold leader, on foot, seated and from above. */
+#overview-labels .ov-objective{
+ --ink:#fff2d4;--tint:#ffb641;--plate:#251b0df5;--rim:#ffbd55
+}
+#overview-labels .ov-objective .ov-lead{stroke-width:1.8}
+#overview-labels .ov-objective svg{color:var(--tint)}
+#overview-labels .ov-objective .ov-reason{fill:var(--tint);font-weight:600}
+#overview-labels .ov-objective [data-unit]:hover rect{fill:#402a0a}
+#unit .ov-stack{
+ display:block;width:100%;margin:8px 0 0;padding:6px 28px 6px 9px;
+ border:1px solid #bbd7fa45;border-radius:6px;cursor:pointer;
+ background:#17222f url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' stroke='%23cbe2fa' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3 6L8 11L13 6'/%3E%3C/svg%3E") right 7px center/16px no-repeat;
+ color:#cfe5ff;appearance:none;color-scheme:dark;font:550 13px Space,Arial
+}
+#unit .ov-stack:hover,#unit .ov-stack:focus-visible{border-color:#ffbd55}

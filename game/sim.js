@@ -14,7 +14,7 @@ export function act(s,key){
  else if(key==='pickup'&&s.kit&&s.eva===0)s.eva=1
  else if(key==='dock'&&s.eva===1){s.eva=2;s.cap+=3;s.battery+=3}
  else if(key==='belt'&&s.started&&!s.builtB)s.builtB=true
- else if(key==='pipe'&&s.builtB&&!s.builtP)s.builtP=true
+ else if(key==='pipe'&&(s.builtB||s.story&&s.processed)&&!s.builtP)s.builtP=true
  else if(['solar','cell'].includes(key)&&s.builtP&&!s.kit){
   s.kit=key
   if(key==='solar')s.solar=true
@@ -36,7 +36,7 @@ export function tick(s){
  const activeB=s.beltAge>1.2,activeP=s.pipeAge>1.2
  let canSend=activeB&&s.buffer+s.cargo.length<6&&(!s.cargo.length||s.cargo.at(-1).x>=.84)
  if(s.bin&&canSend){s.bin--;s.cargo.push({x:0,id:s.feed++})}
- let mining=s.bin<5,convey=activeB&&s.cargo.length>0,processing=s.buffer>0&&s.tank<.159999,pumping=activeP&&s.tank>1e-8
+ let mining=s.bin<5&&(!s.story||s.builtB||!s.made),convey=activeB&&s.cargo.length>0,processing=s.buffer>0&&s.tank<.159999,pumping=activeP&&s.tank>1e-8
  let factor=s.mode==='save'?.68:s.mode==='rush'?1.68:1
  // Sprint trades efficiency for speed, saver caps battery discharge outside shadow.
  let load=(mining?5.5:0)+(convey?1:0)+(processing?10.5:0)+(pumping?.6:0)

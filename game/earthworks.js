@@ -1,3 +1,4 @@
+import {revealed} from './scenery.js'
 import {goods} from './supply.js'
 import {bank,design,schedule,cancelLast,tools,alignments,routes,walk,label,cost,cubic,minutes,handMove,density,distance,capacity} from './civil.js'
 import {makeGrader} from './civil-rig.js'
@@ -40,6 +41,11 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
  }
  function paint(current,now){
   bind(current)
+  if(!revealed(world.scene,'grader')){
+   if(grader)grader.root.visible=false
+   markers(null,now)
+   return
+  }
   markers(c,now,o)
   const p=c?.pose
   if(!p)return

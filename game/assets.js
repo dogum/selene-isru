@@ -63,22 +63,92 @@ export async function expedition(){
  }
  return {car,suit,animate}
 }
+// The original survey samples the same seventh-power curve in X and Z.
+// A texel far along one axis can be 67 times longer than it is wide.
+// Mipmaps on that atlas blur the two axes together, producing a cross.
+// Keep the original survey triangles and UVs for wheels, cuts and boots.
+// For overhead lighting, integrate the original plate into square metres.
+const surveyPosition=a=>a*54+510*a**7
+const extent=surveyPosition(1)
+function surveyWeights(size,side){
+ const edge=Float64Array.from({length:size},(_,i)=>surveyPosition(2*i/(size-1)-1))
+ const pitch=2*extent/side
+ const starts=new Uint32Array(side+1),columns=[],weights=[]
+ let i=0
+ for(let k=0;k<side;k++){
+  let left=k*pitch-extent
+  const end=(k+1)*pitch-extent
+  starts[k]=columns.length
+  // Integrate the linear interpolant on each interval of overlap.
+  // This also interpolates the coarse outermost survey pixels.
+  while(left<end){
+   while(i<size-2&&left>=edge[i+1])i++
+   const right=i===size-2?end:Math.min(end,edge[i+1])
+   const u=((left+right)*.5-edge[i])/(edge[i+1]-edge[i])
+   const mass=(right-left)/pitch
+   if(columns.length>starts[k])weights[weights.length-1]+=mass*(1-u)
+   else{columns.push(i);weights.push(mass*(1-u))}
+   columns.push(i+1);weights.push(mass*u)
+   left=right
+  }
+ }
+ starts[side]=columns.length
+ return {starts,columns,weights}
+}
+
+// The baked map is monochrome sRGB. Average radiance, then store its
+// square root in one channel to preserve precision in the long shadows.
+export function overviewSoil(rgba,size,side=1024){
+ const {starts,columns,weights}=surveyWeights(size,side)
+ const linear=Float64Array.from({length:256},(_,i)=>{
+  const v=i/255
+  return 65535*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+ })
+ const row=new Uint16Array(size*side),data=new Uint8Array(side*side)
+ for(let z=0;z<size;z++)for(let x=0;x<side;x++){
+  let sum=0
+  for(let k=starts[x];k<starts[x+1];k++)sum+=weights[k]*linear[rgba[4*(z*size+columns[k])]]
+  row[z*side+x]=Math.round(sum)
+ }
+ for(let z=0;z<side;z++)for(let x=0;x<side;x++){
+  let sum=0
+  for(let k=starts[z];k<starts[z+1];k++)sum+=weights[k]*row[columns[k]*side+x]
+  data[z*side+x]=Math.round(255*Math.sqrt(sum/65535))
+ }
+ const atlas=new T.DataTexture(data,side,side,T.RedFormat)
+ atlas.generateMipmaps=true
+ atlas.minFilter=T.LinearMipmapLinearFilter
+ atlas.magFilter=T.LinearFilter
+ atlas.needsUpdate=true
+ return atlas
+}
+function overheadPlate(soil){
+ const src=soil.image
+ if(!src?.width||typeof document==='undefined')return null
+ const c=document.createElement('canvas')
+ c.width=src.width;c.height=src.height
+ const ctx=c.getContext('2d')
+ if(!ctx)return null
+ ctx.drawImage(src,0,0)
+ const pixels=ctx.getImageData(0,0,c.width,c.height)
+ c.width=c.height=1
+ return overviewSoil(pixels.data,pixels.width)
+}
 export function surface(buffer,maps){
- const ground=new T.Group(),count=513,h=new Int16Array(buffer)
- const A=Array.from({length:count},(_,i)=>{let a=i/256-1;return a*54+510*a**7})
- const g=new T.PlaneGeometry(1,1,count-1,count-1);g.rotateX(-Math.PI/2)
- for(let i=0;i<count*count;i++)g.attributes.position.setXYZ(i,A[i%count],h[i]/160,A[Math.floor(i/count)])
- g.computeVertexNormals()
+ const ground=new T.Group(),h=new Int16Array(buffer)
+ const A=Array.from({length:513},(_,i)=>surveyPosition(i/256-1))
  const survey=terrainHeight(h,A)
  let [soil,normal,detail,rock,rockN]=maps;rock.colorSpace=T.SRGBColorSpace
  for(let tx of [detail,normal]){tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=4}
  soil.anisotropy=4;soil.colorSpace=detail.colorSpace=T.SRGBColorSpace
+ const overhead=overheadPlate(soil)
  ground.userData.daylight={value:1}
  let m=new T.MeshStandardMaterial({color:0xedeff5,map:soil,normalMap:normal,normalScale:new T.Vector2(.88,.88),roughness:1})
  m.onBeforeCompile=s=>{
+  s.uniforms.overhead={value:overhead}
   s.uniforms.fine={value:detail};s.uniforms.daylight=ground.userData.daylight
   s.vertexShader='attribute vec4 civil; attribute vec2 chainage; varying vec2 trackUV; varying vec4 bedState; varying vec3 localP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalP=position;bedState=civil;trackUV=chainage;')
-  s.fragmentShader='varying vec2 trackUV; varying vec4 bedState; varying vec3 localP; uniform sampler2D fine;uniform float daylight;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  s.fragmentShader='varying vec2 trackUV; varying vec4 bedState; varying vec3 localP; uniform sampler2D overhead;uniform sampler2D fine;uniform float daylight;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
     vec2 tiled=localP.xz*vec2(.134,-.134);
     float radiusFromBase=length(localP.xz);
     // A high nadir view is distant even at the centre of its footprint.
@@ -91,6 +161,12 @@ export function surface(buffer,maps){
     // The outer terrain atlas contains direct sunlight and occlusion. Keep
     // that plate for the horizon, never multiply it by the close-up sun.
     vec3 horizonColor=diffuseColor.rgb;
+    ${overhead?`
+    // Same world space as the height sampler, including road patches.
+    // The overhead plate uses +Z for the image's row direction.
+    float remote=texture2D(overhead,localP.xz/${(extent*2).toFixed(1)}+.5).r;
+    horizonColor=mix(horizonColor,diffuse*remote*remote,
+      smoothstep(52.,105.,cameraPosition.y-localP.y));`:''}
     if(fieldView>0.){
       // A rotated second frequency hides the 7.5 m tile. Both samples
       // are centred on the measured linear albedo of the survey soil.

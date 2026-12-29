@@ -1,5 +1,6 @@
 // Each tab is an existing read-only view of the live simulation. Only player
 // actions go through data-do. Never refresh by replaying the order that opened it.
+import {allowed} from './unlocks.js'
 import {patch} from './region-map.js'
 
 const groups={
@@ -9,8 +10,8 @@ const groups={
  log:[['log','Log'],['jobs','Sorties',1],['saves','Saves'],['guide','Guide'],['inventory','Inventory']]
 }
 const names={build:'Build',map:'Map',grid:'Colony',log:'Missions'}
-export function dockTabs(group,crewed){
- return groups[group].filter(([, ,afterLanding])=>!afterLanding||crewed).map(([id,label])=>({id,label}))
+export function dockTabs(group,crewed,s){
+ return groups[group].filter(([id, ,afterLanding])=>(!afterLanding||crewed)&&allowed(s,id)).map(([id,label])=>({id,label}))
 }
 
 // Single-purpose pages have stable headings. Multipage tools pass a route
@@ -32,9 +33,9 @@ export function dockRoute(title,key=routes[title]||'site'){
  const group=Object.keys(groups).find(name=>groups[name].some(([entry])=>entry===tab))||'log'
  return {id,arg,key,group,tab}
 }
-function rail(route,crew){
+function rail(route,crew,s){
  return '<div class="dk-tabs" role="group" aria-label="'+names[route.group]+' sections">'+
- dockTabs(route.group,crew).map(({id,label})=>
+ dockTabs(route.group,crew,s).map(({id,label})=>
   '<button type="button" data-do="'+id+'" aria-pressed="'+(route.tab===id)+'">'+label+'</button>').join('')+'</div>'
 }
 const top=(name,paused)=>'<div class="dk-top">'+
@@ -111,7 +112,7 @@ export function createDock(modal,panel,close,{checkOrder,rememberOrders}={}){
   const keep=active()&&next.key===route?.key&&panel.querySelector('.dk-body')
   route=next
   if(!keep)modal.className='desk'
-  const railHTML=s?.o?rail(route,!!s.o.crew):''
+  const railHTML=s?.o?rail(route,!!s.o.crew,s):''
   if(!keep){
    gate.reset()
    select(route.group)

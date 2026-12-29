@@ -1,16 +1,18 @@
 import {icon} from './icons.js'
+import {chapters as story} from './campaign.js'
 
 // Keep every control mounted while reading. The simulator owns their handlers,
 // and switching chapters never recreates the benchmark or save buttons.
 function overview(s,title=false){
  if(title)return `<div class="fg-orbit"><div class="fg-kicker">First Lunar Colony</div><h2>Where to begin</h2></div>
- <p>Start First Light for a guided 20–30 minute campaign. The harvester feeds ice to the oxygen plant. Connect it to the habitat before the crew lands.</p>
+ <p>Choose First Light to build a ship from lunar materials. Start at the harvester. Walk up, aim at it and press <kbd>E</kbd> to cut the first ice.</p>
  <h3>Prefer to build freely?</h3>
- <p>Open colony starts you with two crew, two bores and a working life-support line. Press O for Fleet or Z for Earthworks. Choose Dispatch to give the robots their first jobs or Night watch to keep four people supplied through a shadow.</p>
+ <p>Open colony starts with a staffed base and every system available. Explore at your own pace, with a separate save.</p>
  <div class="fg-actions"><button data-do="saves">${icon('log')}Saves</button><button id="restart" hidden>Restart</button><button id="hard">Shadow Run</button></div>
  <p class="fg-note">Back to title returns to your choice of shift. Campaign and Open colony have separate local saves. Shadow Run is a timed challenge that uses the campaign slot.</p>`
 
- const mode=s.sandbox?'Open colony':s.hard?'Shadow Run':'First Light'
+ const chapter=story[s.story?.chapter-1]
+ const mode=chapter?.title||(s.sandbox?'Open colony':s.hard?'Shadow Run':'First Light')
  const percent=(x,y)=>Math.min(100,Math.round(100*x/y))+'%'
  return `<div class="fg-orbit">
   <div class="fg-kicker">Current shift</div>
@@ -21,10 +23,10 @@ function overview(s,title=false){
    <span>${icon('helmet')}${s.o?.crew||0} crew</span>
   </div>
  </div>
- <p>${s.sandbox?'Your outpost is staffed. Use <kbd>O</kbd> for Fleet. Open Dispatch with <kbd>T</kbd> to assign a worker or send a crawler to the ice fields.':s.hard?'Make 1,040 g of oxygen in 110 seconds. Choose First Light below for the full campaign.':s.o?'Use the Log <kbd>L</kbd> to check your next objective. You can keep building after the station earns its permanent certification.':'Start the harvester, then follow the gold prompts to make air for your first crew. Allow 20–30 minutes at 1× for the campaign.'} The base keeps running here. Press <kbd>P</kbd> to pause.</p>
+ <p>${chapter?'Follow the gold marker. Aim at the marked equipment and press <kbd>E</kbd>. If you need to get closer, walk to the coupling or control face. Read the card for the next step.':s.sandbox?'Your outpost is staffed. Use <kbd>O</kbd> for Fleet. Open Dispatch with <kbd>T</kbd> to assign a worker or send a crawler to the ice fields.':s.hard?'Make 1,040 g of oxygen in 110 seconds. Choose First Light below for the full campaign.':s.o?'Use the Log <kbd>L</kbd> to check your next objective. You can keep building after the station earns its permanent certification.':'Start the harvester, then follow the gold prompts to make air for your first crew. '} The base keeps running here. Press <kbd>P</kbd> to pause.</p>
  <div class="fg-actions"><button data-do="saves">${icon('log')}Saves</button><button id="restart">${icon('refresh')}Restart</button></div>
  <h3>Play your way</h3>
- <p>First Light takes you from an empty habitat to a permanent base. Open colony starts with two crew, two bores, two frames and 10.2 kg of ice. Shadow Run is a 110-second oxygen challenge.</p>
+ <p>First Light starts with one handful of ice and aims for orbit. Open colony starts with a staffed base and every system available. Shadow Run is a 110-second oxygen challenge.</p>
  <div class="fg-actions">
   <button data-do="free">${s.sandbox?'Resume colony':'Open colony'}</button>
   <button data-do="new">New shift</button>
@@ -33,12 +35,10 @@ function overview(s,title=false){
  <p class="fg-note">Campaign and Open colony have separate saves in this browser. Save manually before restarting or changing scenarios.</p>`
 }
 
-const chapters=[
- ['home','Shifts & saves',overview],
- ['drone','Camera & controls',`
+const camera=n=>`
   <h3>Work in the world</h3>
   <p>In Boots, aim at equipment and press <kbd>E</kbd>. In Overview, select the machine or its label. Read the cause on the card and use its controls. Details shows live readings. Select an alert to find its source.</p>
-  <p>Build covers construction and the quarry. Map covers districts, exploration and vehicles. Colony covers power, lines, dispatch, economy, night watch and supplies. Missions holds the log, sorties and saves.</p>
+  ${n>=7?'<p>Build covers construction and the quarry. Map covers districts, exploration and vehicles. Colony covers power, lines, dispatch, economy, night watch and supplies. Missions holds the log, sorties and saves.</p>':'<p>The gold marker follows the next job. Open the card on that object to use it. Select an alert to find a fault.</p>'}
   <h3>Boots</h3>
   <p>Move the mouse to look. Click terrain for continuous mouse look, then press Esc to release the cursor. Hold Alt to reach a button without turning. On touch, drag to look. Scroll or pinch between helmet, shoulder and a wide view of your work. <kbd>C</kbd> toggles helmet.</p>
   <p>Move with <kbd>WASD</kbd>, arrows or the stick. Hold <kbd>Shift</kbd> or push the stick to its edge to run. Jump with <kbd>Space</kbd>. Takeoff speed carries you through the arc.</p>
@@ -46,10 +46,14 @@ const chapters=[
   <p><kbd>V</kbd> lifts straight up. North stays at the top. Drag or use WASD to pan, Shift to pan faster. Scroll at a machine to zoom there. Click open ground to send your astronaut. Press V again to return and move to take over. The helmet marker in the side controls finds you. <kbd>0</kbd> frames the base.</p>
   <h3>Photo</h3>
   <p>Select Photo for the free drone and Flyby. Drag to orbit, right-drag to pan, fly with WASD and use Page Up or Page Down for altitude. Return restores your working view.</p>
-  <h3>Cruiser and CLV-1</h3>
-  <p>After the crew arrives, park at Hab 01 and open Motor pool <kbd>J</kbd> to swap the Lunar Cruiser and CLV-1. Press <kbd>R</kbd> to enter or exit. Steer with <kbd>WASD</kbd>, arrows or touch. <kbd>Space</kbd> brakes. <kbd>V</kbd> parks and lifts you to Overview.</p>
-  <p>Press <kbd>C</kbd> for Chase, Hood or the driving position (Cabin on the Cruiser, Driver on CLV-1). <kbd>F</kbd> toggles lamps.</p>
-  <p class="fg-note"><kbd>E</kbd> Inspect or use &nbsp; <kbd>P</kbd> Pause &nbsp; <kbd>H</kbd> Hide controls &nbsp; <kbd>K</kbd> 3D inventory</p>`],
+  ${n>=3?`<h3>${n>=7?'Cruiser and CLV-1':'Lunar Cruiser'}</h3>
+  <p>${n>=7?'Park at Hab 01 and open Motor pool <kbd>J</kbd> to swap the Lunar Cruiser and CLV-1. ':''}Press <kbd>R</kbd> to enter or exit. Steer with <kbd>WASD</kbd>, arrows or touch. <kbd>Space</kbd> brakes. <kbd>V</kbd> parks and lifts you to Overview.</p>
+  <p>Press <kbd>C</kbd> for Chase, Hood or the driving position. <kbd>F</kbd> toggles lamps.</p>`:''}
+  <p class="fg-note"><kbd>E</kbd> Inspect or use &nbsp; <kbd>P</kbd> Pause &nbsp; <kbd>H</kbd> Hide controls &nbsp; <kbd>K</kbd> 3D inventory</p>`
+
+const chapters=[
+ ['home','Shifts & saves',overview],
+ ['drone','Camera & controls',camera(7)],
  ['supply','Resupply',`
   <h3>Think one flight ahead</h3>
   <p>After landing, press <kbd>9</kbd> or choose Resupply under Colony. Try two alloy ingots for the workshop. A request starts a schedule with 38 seconds to the first cutoff. The launch countdown continues while you plan. Choose Track Tern for a 4× approach that returns to normal speed for landing.</p>
@@ -181,7 +185,81 @@ const chapters=[
   <p>Three.js · Space Grotesk · Lunar Cruiser II and CLV-1 engineering models · Earth from Apollo 17, NASA · Moon 01 and Moon Rock 05 textures, Poly Haven.</p>`]
 ]
 
+// The guide follows the player's actual chapter. Future pages never enter
+// the DOM, including the small-screen picker and screen reader tab list.
+const lessons={
+ 1:['o2',()=>`
+  <h3>Make the first oxygen by hand</h3>
+  <p>Walk to the harvester. Cut ice and lift one sample from the tray. Take it to the O₂ plant. Your pack carries 45 g of ice, enough for 40 g of oxygen and 5 g of hydrogen.</p>
+  <h3>Keep it flowing</h3>
+  <p>Seal the oxygen line at the habitat airlock. Return to the harvester to start the conveyor. It handles the next 23 loads.</p>
+  <h3>Keep the lights on</h3>
+  <p>Unfold the west array. Pick up the spare battery by the parked vehicle. Plug it into the low socket at the plant and run the pressure test.</p>
+  <p class="fg-note">At normal speed, one second advances the plant by one minute. You can speed through a running job on its card. Normal speed returns at the next assignment.</p>`],
+ 2:['bolt',s=>`
+  <h3>Make room for two</h3>
+  <p>At the habitat, place the storage skid and water station. Accept the preview with <kbd>E</kbd> or drag it to clear ground. Stand by the hose coupling and latch it by hand.</p>
+  <p>Bring the battery to 5.5 kWh. Once you have clean water and power, clear Argo to land from the airlock.</p>
+  ${s.o?.crew?`<h3>Hand off the heavy work</h3>
+  <p>Walk over to ORBIT-01 and assign the unloading. Every trip brings kits to the workshop. Use them for the solar wings and relay. Workers come home to charge.</p>
+  <h3>Cross the shadow</h3>
+  <p>Check the habitat battery before dusk. Balanced keeps the crew supplied while the workshop takes a break. The panels come back online at sunrise.</p>`:''}`],
+ 3:['ice',()=>`
+  <h3>Bring home the first load</h3>
+  <p>Select a beacon or take the suggested course. Steering takes over from the driving assist. Stop near the marker, sample the ice and spend two kits on a bore.</p>
+  <p>Collect at least 0.45 kg. The Cruiser holds 2.7 kg. Drive back to the south apron and unload.</p>
+  <h3>Let a crawler take over</h3>
+  <p>Dispatch the crawler from the vehicle card. It reserves room for a full load at departure. If the route stalls, check the relay and the ice store.</p>`],
+ 4:['cut',()=>`
+  <h3>Make alloy at West cut</h3>
+  <p>Load two 80 kg buckets, haul the soil to the mill, tip and smelt it. Each batch yields two 20 kg ingots. Bring the tipper back empty to put the cut on repeat.</p>
+  <h3>Press the first frame</h3>
+  <p>Send a worker to carry alloy to the workshop. A frame takes one ingot and 30 seconds of power. Check the worker’s charge and seals if delivery stops. The crew gets power first in shadow.</p>`],
+ 5:['build',()=>`
+  <h3>Build for flight</h3>
+  <p>Fit a propellant skid and cargo pad from the workshop. Each takes a frame and two kits. Leave the foundations clear of vehicles.</p>
+  <h3>Separate cargo and fuel</h3>
+  <p>Seal one 1.2 kg pallet for North Depot. Leave 9 kg of water for the refinery. Electrolysis turns that into 1 kg hydrogen and 8 kg oxygen.</p>
+  <p>At the pad, launch Kite with the pallet. Supplies arrive on the return flight. Keep the relay powered.</p>`],
+ 6:['sun',()=>`
+  <h3>Make room for the night shift</h3>
+  <p>Install Annex 02 at the habitat and a fuel cell at the refinery. Admit the second pair in daylight. Run a factory through darkness on stored power. A working field still counts.</p>
+  <h3>Give this place a name</h3>
+  <p>Keep four people, water and the relay online from dusk to dawn without a rescue pack. Deliver 3 kWh from the stack or keep the battery above 80%. Name the colony at the habitat.</p>
+  <h3>Supply the lining</h3>
+  <p>Order four skids at a surveyed field. Assign automatic freight and service there. UT-01 delivers kits. WT-01 brings back 80 L at a time. Reserve the water at the apron for heat.</p>
+  <p>Start the run at the apron. Each hot cassette takes 40 L and 18 seconds at 5 kW. Four crew need three, four and five cassettes on consecutive nights. Fill spare cassettes and open another district before demand peaks.</p>
+  <p>East Ridge can power the habitat and refinery. If you miss a dawn, read the rack, check the tanker and check the filters. The streak restarts. Unused cassettes stay in storage.</p>`],
+ 7:['supply',()=>`
+  <h3>Work both ends of the route</h3>
+  <p>Call Tern at the North landing pad. Open the industrial feed at the apron to put surplus district water to work. Grade a road from the depot while the cargo is in flight.</p>
+  <p>Send EX-01 to fill the hopper. Dispatch AH-01 to bring soil back for construction. Seal a pallet of ice and send UT-01 to trade it for kits.</p>
+  <h3>Finish the delivery</h3>
+  <p>Tern lands at North. The order counts when a vehicle unloads the pod at home. Check the truck card if another job is keeping it busy.</p>`],
+ 8:['frame',()=>`
+  <p>Your colony can keep growing in free play. The next goal is a ship built from lunar materials. Orbital flight is still in development.</p>`]
+}
+
+function topicsFor(s,title){
+ const [home,controls]=chapters,graphics=chapters.at(-1)
+ if(title)return [home,['drone',controls[1],camera(1)],graphics]
+ const n=s.story?.chapter
+ if(!n)return chapters
+ const pages=[home,['drone',controls[1],camera(n)]]
+ for(const {no,title} of story.slice(0,n).reverse()){
+  const lesson=lessons[no]
+  if(lesson)pages.push([lesson[0],title,lesson[1](s)])
+ }
+ if(n>=2)pages.push(chapters.find(([,name])=>name==='Service lines'))
+ if(n>=7){
+  const extra=['Resupply','Fleet operations','Earthworks','Beyond the Ridge','Automation','North Depot','South works','East Ridge']
+  pages.push(...chapters.filter(([,name])=>extra.includes(name)))
+ }
+ return [...pages,graphics]
+}
+
 export function guideMarkup(s,title=false){
+ const chapters=topicsFor(s,title)
  const menu=chapters.map(([symbol,name],i)=>`
   <button role="tab" id="fg-tab-${i}" aria-controls="fg-page-${i}" aria-selected="${!i}" tabindex="${i?-1:0}">${icon(symbol)}${name}</button>`).join('')
  const topics=chapters.map(([,name])=>`<option>${name}</option>`).join('')

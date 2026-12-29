@@ -1,10 +1,22 @@
-# Selene • Surface Operations
+# Selene • From Ice to Orbit
 
-A single-player lunar colony game. Release 2.2.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 2.3.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
-From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css and dist/interact.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css, dist/interact.css and dist/story.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## From Ice to Orbit · 2.3
+
+**Start a fresh First Light.** Press **E** to cut ice. Lift the sample, walk to the O₂ plant and feed it. Follow the gold marker to the habitat to latch the hose. The first 45 g of water gives 40 g of oxygen and 5 g of hydrogen. Return to the harvester to automate the remaining loads. Choose **Walk to** for a route on foot, or move with WASD. You still have to perform the work on arrival.
+
+**Find the next job.** The heading, marker and machine card share an order. In Boots the E prompt follows the reticle. In Overview select equipment or its label. At high altitude open **Pick nearby** on the card to separate overlapping machines. **Locate** frames the current job. Select clear ground to send your astronaut. A second line of help appears if you spend time on a step. Job tracking offers 12× through production, with a return to 1× at the next order. Landing cameras run in real time. P pauses.
+
+**Earn radio control.** Set down storage and a purifier, hand-latch its hose, admit the first crew, put ORBIT-01 on freight and survive a shadow. Drive your first field load home, then put a crawler on the route. Teach West cut a repeating cycle, press lunar frames and launch Kite. Build a second watch, name the settlement and use two districts to carry hot water reserves through three shadows. Call Tern while your fleet builds the road and trades at North. **Keep building** continues this settlement in its own campaign slot. Open colony remains a separate unrestricted start.
+
+**What the flight means.** Kite is a cargo hop. Orbit is the next goal and the ship designer and orbital flight are still ahead. Campaign survey and commissioning use single orders at the worksite. Worker travel, power, stock, production, transfers and flights still run on the simulation. The starter power trunks stay fixed. The sections below record earlier releases and the full free-play controls. Campaign menus reveal their sections as you progress.
+
+**Development.** campaign.js, mid-story.js and late-story.js define the chapter queries. unlocks.js controls availability and story-play.js presents the same current order as the station. Add a goal by returning a named station, action, reason and crew hint. Return null when the physical result already exists. Run node campaign.test.mjs for a full shift and CAMPAIGN_DECISION=6 node campaign.test.mjs for a slower run.
 
 ## Surface Operations · 2.2
 
@@ -136,7 +148,7 @@ The opening camera shows the original site. First Light starts the guided campai
 
 ### Night watch
 
-1. In Open colony, press **Y** or choose **Night watch** beside the shadow countdown. The same option unlocks in the campaign once the crew lands. Install the propellant skid and the FC-01 stack for one frame and two kits each. Choose Refine and leave Shadow and Habitat selected. If the starter frames went into a pad, make another in Factory.
+1. In Open colony, press **Y** or choose **Night watch** beside the shadow countdown. Night watch unlocks in chapter 6 of the campaign. Install the propellant skid and the FC-01 stack for one frame and two kits each. Choose Refine and leave Shadow and Habitat selected. If the starter frames went into a pad, make another in Factory.
 2. Select Crew. Install Annex 02 on either rim for three kits and admit two more people. Close the panel so the transfer can finish. Keep the water station and relay connected. Use the Grid to switch to Shelter if industrial loads are draining storage. View stack follows the machine. K opens its 3D inventory entry under Power.
 3. Bring four crew through one full shadow without a life-support interruption or an emergency pack. Supply at least 3 kWh from the stack **or** keep the connected battery at 80% or more throughout the crossing. The stack must be installed for either route. A failed or partial crossing retries at the next dusk.
 4. At sunrise, open Night watch, give the colony a name and watch its dedication. The standard stays on the stack. Keep playing, review the last four crossings or rename your colony. The five Log objectives and the original campaign certification are separate.
@@ -175,7 +187,7 @@ Select **Open colony** alongside Start harvester, on the continue screen or in H
 
 ORBIT, Annex 02 and Kite are original gameplay designs with assumed performance. The worker controllers use energy budgeting and grid-based navigation. Plant time is compressed. Kite uses an idealized 164 m surface hop, 1.62 m/s² ballistic coast and powered end segments. Cargo changes hands at North Depot. These models are for gameplay and are not flight-qualified hardware data.
 
-## A first shift
+## Earlier campaign · Shifts begun before 2.3
 
 1. Start the harvester, build the conveyor, lay the oxygen pipe and select a power kit. Balanced is forgiving. Sprint is fast and inefficient. Take an optional spare cell to the plant on foot before completing the opening.
 2. The completed opening retains all buffer inventory. Place a battery and water station. Drag the preview on level ground or use Suggest. R rotates the preview. After storing 5.5 kWh, visit the airlock or authorize crew descent remotely.
@@ -226,7 +238,7 @@ Move the mouse to look in Boots. Press V for Overview or to get back on foot. Wh
 
 First Light uses sim.js. After the regular opening reaches its oxygen target, occupation.js takes over. The original timed mode stays isolated. One play second advances 60 one-second plant ticks at 1×. Each pair of crew consumes 1.17 g of oxygen and 3.25 mL of water per play second. Each 45 g load of recovered water can become 40 g oxygen and 5 g hydrogen exported from the model, or go to the purifier. Energy accumulates in kWh from actual dispatched kW. Storage and supply are capped. The three authored field grades and ridge light windows are gameplay scenarios. They are not lunar forecasts. The remote bores have their own power. Their recovered ice feeds a separate export line. Workshop parts assume an ample landed stock of frames. The crawlers take planned routes via the apron and share the survey relay. The Cruiser uses its own obstacle-aware route planner and local terrain following. Collision proxies, daylight, oxygen bank, crew shelter, signaling, mining and landing are simplified.
 
-Use **Log → Saves → Protected originals** to open a v2 shift. Established bases load as free-play copies. A shift before First Breath resumes the introduction. Loading a copy replaces the corresponding active autosave, so save your current shift manually first. The original v2 slots stay untouched. New saves use browser localStorage under selene.occupation.v3 with campaign slots auto, manual and air plus free and freeManual for Open colony. The air slot is the first-breath checkpoint. No progress while closed, no cross-device sync. New builds must preserve saves and initialize additions for older snapshots. Cleared site data, private browsing or a different URL may lose access. The graphics test is device-specific. Headless Node test timing is not a frame rate.
+Use **Missions → Saves → Protected originals** to open a v2 or v3 shift. Established bases load as free-play copies. A shift before First Breath resumes the introduction. Loading a copy replaces the corresponding active autosave, so save your current shift manually first. The original v2 and v3 slots stay untouched. New saves use browser localStorage under selene.occupation.v4 with campaign slots auto, manual and air plus free and freeManual for Open colony. The air slot is the first-breath checkpoint. No progress while closed, no cross-device sync. New builds must preserve saves and initialize additions for older snapshots. Cleared site data, private browsing or a different URL may lose access. The graphics test is device-specific. Headless Node test timing is not a frame rate.
 
 ### Assets
 

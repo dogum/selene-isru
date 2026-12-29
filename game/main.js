@@ -1,3 +1,4 @@
+import {campaign} from './campaign.js'
 import {interaction} from './interact.js'
 import {overviewLabels} from './overview-labels.js'
 import {cameraUI} from './camera-ui.js'
@@ -14,7 +15,7 @@ import {icon} from './icons'
 const $=id=>document.getElementById(id),txt=(id,value)=>{let a=$(id);if(a.textContent!==String(value))a.textContent=value}
 document.querySelectorAll('[data-i]').forEach(a=>a.innerHTML=icon(a.dataset.i))
 const fmt=t=>Math.floor(t/60).toString().padStart(2,'0')+':'+Math.floor(t%60).toString().padStart(2,'0')
-let sim=initial(),paused=false,speed=1,lastKey='',notice=0,world,cam,wonAt=null,time=0,lag=0,shown=false
+let sim=campaign(initial()),paused=false,speed=1,lastKey='',notice=0,world,cam,wonAt=null,time=0,lag=0,shown=false
 const audio=makeAudio(),modal=$('modal')
 function notify(msg,duration=3){txt('toast',msg);$('toast').hidden=false;notice=performance.now()+duration*1000}
 function setPause(newval){
@@ -67,8 +68,8 @@ function setClean(b,fly=false){
  if(!b&&cam.mode==='fly')cam.exitPhoto()
 }
 function replay(hard){
- modal.close();sim=initial(hard);colony.clear();wonAt=null;shown=false;speed=1;txt('speed','1×');time=lag=0
- cam.spawn();lastKey='';setPause(false);setClean(false);refresh()
+ modal.close();sim=campaign(initial(hard));colony.clear();wonAt=null;shown=false;speed=1;txt('speed','1×');time=lag=0
+ cam.spawn(!!sim.story);lastKey='';setPause(false);setClean(false);refresh()
 }
 function dialog(type){
  const end=type==='end',s=sim
@@ -156,7 +157,7 @@ const tags=[['Harvester',-12,4.51,0],['O₂ plant',0,6.65,0],['Habitat',12,5.95,
  audio.event('select');cam.focus(j)};$('tags').append(a);return {label,p:new T.Vector3(x,y,z),a}
 })
 function positionTags(){
- if(cam.mode!=='orbit')return
+ if(cam.mode!=='orbit'||sim.story)return
  const vec=new T.Vector3(),w=innerWidth,h=innerHeight,small=w<720||h<565,t=sim,top=cam.distant&&world.camera.position.y>25
  if(t.o)tags[3].p.set(cam.rover.x,cam.rover.vehicle==="clv"?world.clv.position.y+2.97:world.crew.car.position.y+5,cam.rover.z)
  else tags[3].p.set(6.7,5,12.9)
@@ -224,6 +225,7 @@ function refresh(){
  $('charge').style.color=battery<23?'var(--amber)':'white'
  txt('progress',air+'% FULL');$('level').style.width=air+'%'
  txt('clock',s.hard?fmt(Math.max(0,Math.ceil(s.deadline-s.t)))+' LEFT':fmt(s.t))
+ if(s.story){$('entry').hidden=true;return}
  txt('episode',s.hard?'02  /  Shadow run':'01  /  First light')
  txt('goal',s.won?'Habitat online':s.lost?'Landing delayed':'Make breathable air')
  let start=s.hard?31:44,end=s.hard?59:64
@@ -256,7 +258,7 @@ function bind(){
  cameras=cameraUI(cam,$,setClean)
  $('entry').onclick=()=>eva(true)
  $('pause').onclick=()=>setPause(!paused)
- $('speed').onclick=()=>{speed=speed===1?2:speed===2?4:1;txt('speed',speed+'×')}
+ $('speed').onclick=()=>{use.cancelSpeed();speed=speed===1?2:speed===2?4:1;txt('speed',speed+'×')}
  $('sound').onclick=()=>{let enabled=audio.toggle();$('sound').innerHTML=icon(enabled?'sound':'mute');$('sound').classList.toggle('active',enabled);audio.event('select')}
  $('guide').onclick=()=>dialog('guide')
  $('jump').onclick=()=>cam.jump()
@@ -277,7 +279,7 @@ function bind(){
   }
   if(k==='h')setClean(!document.body.classList.contains('clean'))
   if(check&&!['h','escape'].includes(k))return
-  if(!sim.o&&k==='e'&&!document.body.classList.contains('clean'))eva(true)
+  if(!sim.story&&!sim.o&&k==='e'&&!document.body.classList.contains('clean'))eva(true)
   if(k==='escape')setClean(false)
  })
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&check)setClean(false)})
@@ -290,7 +292,7 @@ async function start(){
   play:()=>{if(paused)notify('Paused · P to resume')},speed:n=>{speed=n;txt('speed',n+'×')},
   notify,help:()=>dialog('guide'),restart:()=>replay(false)
  })
- use=interaction({world,cam,colony,audio,modal,notify,command,state:()=>sim})
+ use=interaction({world,cam,colony,audio,modal,notify,command,pace:n=>{speed=n;txt('speed',n+'×')},state:()=>sim})
  bind();colony.launch()
  let last=performance.now(),lastUi=-1,age=0,slow=0,lastRender=-1,lastPose=""
  function frame(now){
@@ -309,6 +311,7 @@ async function start(){
   }
   let dt=Math.min(.36,elapsed)
   const presenting=modal.open&&['welcome','dedication'].includes(modal.className)
+  world.sample=sim.story?.flags.carry
   const updateView=!presenting&&!colony.film()
   // On a slow frame at 4× the grader can move several metres. Follow its
   // final pose for this frame, while keeping driver inputs before physics.

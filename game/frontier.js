@@ -1,3 +1,4 @@
+import {revealed} from './scenery.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {ridge,terminal} from './ridge.js'
@@ -99,7 +100,7 @@ export function frontier(scene,h){
  }
  fixed.finish()
  return (o,now)=>{
-  root.visible=!!o?.crew
+  root.visible=!!o?.crew&&revealed(scene,'expedition')
   if(!root.visible)return
   dish.rotation.set(o.field?.payload!=null?-.18:-.49,o.field?.payload!=null?1.08:.48+.14*Math.sin(now*.15),0,'YXZ')
  }

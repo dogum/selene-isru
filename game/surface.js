@@ -88,3 +88,41 @@ export function alerts(){
  }
  return {poll,dismiss(){active=null},reset(){active=null;seen.clear()}}
 }
+// A precise hit still selects the object under the pointer. On its card
+// include the other silhouettes under one fingertip, even at region scale.
+// Work in map metres so panning and changing the viewport never change IDs.
+function cableGap(p,q){
+ let gap=Infinity
+ if(!p.path)return gap
+ for(let i=1;i<p.path.length;i++){
+  const [x,z]=p.path[i-1],[u,v]=p.path[i]
+  const dx=u-x,dz=v-z,a=q.x-x,b=q.z-z
+  const t=clamp((a*dx+b*dz)/(dx*dx+dz*dz||1),0,1)
+  gap=Math.min(gap,Math.hypot(a-t*dx,b-t*dz)-Math.max(q.w,q.d)/2)
+ }
+ return gap
+}
+export function nearbyUnits(items,selected,ppm,touch=false){
+ const p=items.find(a=>a.id===selected)
+ if(!p||!(ppm>0))return []
+ // At map scale the next readable caption can be a label-width away.
+ // Narrow it continuously to a fingertip when individual models resolve.
+ const radius=((touch?40:28)+24*clamp((8-ppm)/4,0,1))/ppm
+ const choices=[],counts=new Map(),numbers=new Map()
+ for(const a of items)counts.set(a.name,(counts.get(a.name)||0)+1)
+ for(const a of items){
+  const number=(numbers.get(a.name)||0)+1
+  numbers.set(a.name,number)
+  if(a===p)continue
+  const dx=a.x-p.x,dz=a.z-p.z
+  const gap=Math.hypot(Math.max(0,Math.abs(dx)-(a.w+p.w)/2),Math.max(0,Math.abs(dz)-(a.d+p.d)/2))
+  if(Math.min(gap,cableGap(p,a),cableGap(a,p))>radius)continue
+  const d=Math.round(Math.hypot(dx,dz))
+  const bearing=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(Math.atan2(dx,-dz)*4/Math.PI)+8)%8]
+  const name=counts.get(a.name)>1?a.name+' '+number:a.name
+  choices.push({id:a.id,d,urgent:!!a.objective||flag(a),
+   text:name+(a.objective||a.status?' · '+(a.objective||a.status):'')+(d?'   '+bearing+' '+d+' m':'')})
+ }
+ choices.sort((a,b)=>b.urgent-a.urgent||a.d-b.d)
+ return choices
+}

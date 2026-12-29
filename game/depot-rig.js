@@ -1,3 +1,4 @@
+import {revealed} from './scenery.js'
 // North Depot. Coordinates below are metres from the centre of the landing disc.
 // The pads share a datum with the flight solver, independent of camera distance.
 import * as T from 'three'
@@ -407,8 +408,8 @@ export function depotRig({scene,height,camera,crew,clv}){
   return rig
  }
  return o=>{
-  payload(o)
-  const enabled=!!o?.crew
+  const enabled=!!o?.crew&&revealed(scene,'depot')
+  payload(enabled?o:null)
   const near=enabled&&(!camera||Math.hypot(camera.position.x-x0+7,camera.position.y-y-4,camera.position.z-z0)<(detail?.root.visible?105:90))
   if(near){
    detail??=install(true)

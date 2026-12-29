@@ -1,3 +1,4 @@
+import {storyteller} from './story-play.js'
 import {Vector3} from 'three'
 import {stations,stationAction} from './stations.js'
 import {surfacePick,anchor,statusText,flag,alerts,cardPosition} from './surface.js'
@@ -5,7 +6,7 @@ import {icon} from './icons.js'
 
 const $=id=>document.getElementById(id)
 const put=(node,text)=>{if(node.textContent!==text)node.textContent=text}
-export function interaction({world,cam,colony,audio,modal,notify,command,state}){
+export function interaction({world,cam,colony,audio,modal,notify,command,pace,state}){
  const ui=document.createElement('div')
  ui.id='surface-ui'
  ui.innerHTML=`
@@ -26,8 +27,9 @@ export function interaction({world,cam,colony,audio,modal,notify,command,state})
  let items=[],stamp=-Infinity,shift,selected='',inMode='',target='',lastActions='',lastIcon='',lastPick=-Infinity
  let holding=false,incidentId='',lastMode=''
  const enabled=()=>!colony.atTitle&&!colony.placing&&!colony.film()&&!document.body.matches('.welcoming,.clean,.landing,.placing')
- const outside=()=>cam.mode==='suit'||cam.mode==='overview'
- const refresh=()=>{items=stations(state(),cam,world);stamp=performance.now();return items}
+ const story=storyteller({world,cam,colony,audio,modal,notify,pace,close,state,select:(...args)=>select(...args)})
+ const outside=()=>state().story&&['orbit','drive'].includes(cam.mode)||cam.mode==='suit'||cam.mode==='overview'
+ const refresh=()=>{items=state().story?story.items():stations(state(),cam,world);stamp=performance.now();return items}
  const byId=id=>items.find(p=>p.id===id)
  const pick=(x=innerWidth/2,y=innerHeight/2,touch=false)=>surfacePick(world.camera,items,world.height,x,y,innerWidth,innerHeight,cam.mode==='suit',touch)
  function close(){
@@ -66,6 +68,9 @@ export function interaction({world,cam,colony,audio,modal,notify,command,state})
    if(p)render(p);else close()
    notify('Conditions changed · Check the current action');return
   }
+  if(cmd.startsWith('story:')){
+   story.run(cmd,true);stamp=-Infinity;return
+  }
   if(cmd.startsWith('focus:')){
    if(!choose(cmd.slice(6),true))notify('Target unavailable')
    return
@@ -92,6 +97,7 @@ export function interaction({world,cam,colony,audio,modal,notify,command,state})
   if(b&&b.dataset.owner===selected)execute(selected,b.dataset.cmd,b.dataset.label)
  }
  function render(p){
+  story.card(p)
   card.hidden=false;card.dataset.state=flag(p)?'fault':p.state
   if(p.icon!==lastIcon){card.querySelector('i').innerHTML=icon(p.icon);lastIcon=p.icon}
   put(card.querySelector('strong'),p.name)
@@ -105,7 +111,7 @@ export function interaction({world,cam,colony,audio,modal,notify,command,state})
     const b=document.createElement('button')
     b.dataset.cmd=cmd;b.dataset.label=label;b.dataset.owner=p.id;b.textContent=label
     if(!i){
-     b.className='primary'
+     b.className=cmd.startsWith('story:')?'primary story-order':'primary'
      const k=document.createElement('kbd')
      k.textContent='E';k.setAttribute('aria-hidden','true');b.append(k)
     }
@@ -149,6 +155,15 @@ export function interaction({world,cam,colony,audio,modal,notify,command,state})
   refresh()
   const s=state()
   const p=cam.mode==='suit'&&pick()
+  if(s.story){
+   const goal=items.find(a=>a.objective)
+   if(goal&&(!p||p.objective||p.actions.length===0&&story.current.range||goal.actions[0].label===goal.objective&&story.current.range)){
+    if(!cam.hiking||goal.actions[0].label===goal.objective)story.run(goal.actions[0].cmd)
+    stamp=-Infinity;return true
+   }
+   if(p)choose(p.id)
+   return true
+  }
   // On the first frame the camera may still be settling into the suit.
   if(!s.started){
    command('start');stamp=-Infinity;return true
@@ -180,7 +195,8 @@ export function interaction({world,cam,colony,audio,modal,notify,command,state})
  $('stage').addEventListener('pointerdown',()=>{
   if(modal.open&&!modal.matches(':modal')&&enabled())colony.close()
  },true)
- const select=id=>{refresh();return choose(id)}
+ const select=(id,locate=false)=>{refresh();return choose(id,locate)}
+ world.selectUnit=select
  function key(k){
   if(k==='escape'&&selected){close();return true}
   if(k==='e')return use()
@@ -190,7 +206,7 @@ export function interaction({world,cam,colony,audio,modal,notify,command,state})
  function update(now){
   const s=state()
   if(s!==shift){
-   shift=s;close();alarm.reset();items=[];stamp=-Infinity;incident.hidden=true
+   shift=s;close();story.reset();alarm.reset();items=[];stamp=-Infinity;incident.hidden=true
   }
   const active=enabled(),live=active&&!colony.motorActive&&outside()
   if(selected&&(!live||inMode!==cam.mode||modal.open))close()
@@ -200,6 +216,7 @@ export function interaction({world,cam,colony,audio,modal,notify,command,state})
   }
   const fresh=now-stamp>125||lastMode!==cam.mode
   if(fresh){refresh();lastMode=cam.mode}
+  if(s.story)story.paint(s,items)
   if(fresh||incidentId===selected){
    const entry=alarm.poll(items,now,selected)
    incidentId=entry?.id||''
@@ -218,12 +235,13 @@ export function interaction({world,cam,colony,audio,modal,notify,command,state})
    lastPick=now
    const p=pick()
    target=p?.id||''
-   const label=!s.started?'Start harvester':p?.name||(!s.o&&!s.won&&!s.lost&&!s.kit?
+   const job=s.story&&items.find(a=>a.objective)
+   const label=job?(!p||p.objective||story.current.range&&(!p.actions.length||job.actions[0].label===job.objective)?story.fast?'Resume 1×':cam.hiking&&job.actions[0].label!==job.objective?'':job.actions[0].label:p.name):!s.started?'Start harvester':p?.name||(!s.o&&!s.won&&!s.lost&&!s.kit?
     !s.builtB?'Build conveyor':!s.builtP?'Lay oxygen pipe':'Find O₂ plant':'')
    hint.hidden=!label
    if(label)put(hint.querySelector('span'),label)
   }else if(!aiming){hint.hidden=true;target=''}
-  return {items,selected,target,select}
+  return cam.mode==='orbit'?null:{items,selected,target,select}
  }
- return {key,update}
+ return {key,update,cancelSpeed:story.cancelSpeed}
 }

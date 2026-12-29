@@ -130,7 +130,21 @@ export function controls(w,$,audio,notify=()=>{}){
   }
   suitAt(rover.x,rover.z,a-PI/2)
  }
- function spawn(){
+ let walkingTo
+ function walkNear(p,range){
+  if(mode!=='suit')suit()
+  const a=Math.atan2(eye.z-p.z,eye.x-p.x)
+  for(const radius of [.81,.95,.65])for(let n=0;n<24;n++){
+   const t=a+(n%2?-1:1)*Math.ceil(n/2)*PI/12
+   const x=p.x+Math.cos(t)*range*radius,z=p.z+Math.sin(t)*range*radius
+   if(!block(x,z,0,true)&&feet.send(x,z)){
+    walkingTo=p;return true
+   }
+  }
+  return false
+ }
+ function spawn(training=false){
+  if(training){lens.set(4.65);return suitAt(-10.2,4.9,.47,.09)}
   lens.set(4.65);suitAt(-9.8,8.1,.45,.155)
  }
  function ensureBody(){
@@ -352,6 +366,7 @@ export function controls(w,$,audio,notify=()=>{}){
  window.addEventListener('blur',clear)
  window.addEventListener('keydown',e=>{
   if(e.key==='Alt')releaseMouse()
+  if(e.target?.matches?.('input,textarea,select,[contenteditable]'))return
   if(locked||mode==='fly'||e.altKey||e.ctrlKey||e.metaKey)return
   let k=e.key.toLowerCase()
   if((mode==='orbit'&&['pageup','pagedown'].includes(k))||[' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
@@ -393,6 +408,13 @@ export function controls(w,$,audio,notify=()=>{}){
    moving=Math.abs(rover.speed)>.05
   }else if(mode==='suit'){
    feet.step(paused?0:dt,paused?0:dx,paused?0:dz,keys.has('shift')||touchRun,az,look,lens.third)
+   if(dx||dz)walkingTo=null
+   if(walkingTo){
+    const dir=Math.atan2(eye.x-walkingTo.x,eye.z-walkingTo.z)-az
+    az+=Math.atan2(Math.sin(dir),Math.cos(dir))*Math.min(1,dt*6)
+    look*=Math.max(0,1-dt*6)
+    if(!feet.destination)walkingTo=null
+   }
    moving=feet.moving
    fov=lens.paint(dt,az,look,feet.onDeck,reduced.matches,hero)
   }else if(over()){
@@ -446,7 +468,7 @@ export function controls(w,$,audio,notify=()=>{}){
   }
   c.fov=fov;c.updateProjectionMatrix();c.updateMatrixWorld()
  }
- return {spawn,endSurvey,photo,exitPhoto,releaseCursor(){cursor=null;releaseMouse()},restore,snapshot,get mouseLocked(){return captured()},
+ return {spawn,walkNear,get hiking(){return !!feet.destination},endSurvey,photo,exitPhoto,releaseCursor(){cursor=null;releaseMouse()},restore,snapshot,get mouseLocked(){return captured()},
  get destination(){return feet.destination},get overviewSpan(){return map.span},setCenter:enterMap,
  get framing(){return over()?map.centerPoint:getPosition()},get transitioning(){return transition>0},invite,changePerspective,ascend,lift,get inAnnex(){return insideCabin()},get thirdPerson(){return lens.third&&!insideCabin()&&!feet.onDeck},
  get droneHeight(){return c.position.y-w.height(c.position.x,c.position.z)},

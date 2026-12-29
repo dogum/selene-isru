@@ -49,7 +49,7 @@ Follow [the design rules](DESIGN.md). Work in this order. Each step changes what
 | --- | --- | --- |
 | 1 | Boots and overview · 2.1 | Move from helmet to shoulder to wide on foot. Rise to a north-up view, send your astronaut across the base and return mid-stride. |
 | 2 | Run the base from the world · 2.2 | Point at a machine, see why it stopped, fix it by hand and delegate the job. Inspect it while the rest of the factory runs. |
-| 3 | The campaign | Know the orbital goal in minute one. Follow one visible next job, learn each tool when needed and keep playing after the first flight. |
+| 3 | The campaign · 2.3 | Know the orbital goal in minute one. Follow one visible next job, learn each tool when needed and keep playing after the first flight. |
 | 4 | Build anything anywhere | Place two of the same machine from the ground or overhead, move one and reload. Each keeps its own stock and connections. Explain any rejected footprint. |
 | 5 | Belts, pipes and power | Lay a route between chosen ports. Walk beside a load, spot a blockage and see flow resume after a repair. |
 | 6 | Recipes and research | Trace a ship component back to its ore. Choose a process improvement to relieve a bottleneck, then see where the next one forms. |
@@ -95,7 +95,34 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 2.2 Surface Operations
+## Current release • 2.3 From Ice to Orbit
+
+**Phase III · 3 of 10.** One continuous shift from a 45 g sample to the Orbit invitation. First Light, Boots Down, The Long Haul, Made Here, Kite, Night Watch and Open for Business are playable. The original design goal stays in view. Kite flies a surface route. Orbital design and flight belong to the Rockets milestone.
+
+- **World play.** Carry the first sample, latch the return at Hab 01 and switch to continuous production. Commission storage and water in person. Give the unloading job to ORBIT-01, drive the first return trip and hand it to a crawler. The factory opens up from Overview. Optional walking routes use boot collisions. Fixed starter trunks remain unchanged.
+- **Production.** Dig, tip, smelt, dispatch, press, refine and fly. Supply four people, run industry in shadow, name the colony, connect East Ridge and heat the shelter through three consecutive crossings. Ice districts enter during Night Watch because one field can leave the rack short. Reuse their surplus during Tern, freight, road building and trade in chapter 7.
+- **Information.** A chapter query reads real station state. Field deliveries count even when they arrive by another route. Gold bearings, context actions, short crew hints, a chapter finish and earned dock sections share that query. Use the nearby selector on a crowded card. High views sample a uniform soil texture in metres, preserving physical terrain and wheel contact.
+- **Time and saves.** Routes and orders recheck at use. Accelerated tracking advances the real simulation. The v4 slots preserve both earlier namespaces as protected originals. Established saves open as free-play copies. The opening of a pre-occupation save can still be completed under its original rules. Choosing Keep building at the Orbit invitation retains the campaign slot.
+- **Playtest.** Completed First Light through Open for Business via browser controls, registered Far Lantern, then continued with four aboard, 16 hauls and one Kite flight. Resumed a 2.2 colony and watched its Grid through the first shadow. The browser used software rendering. A final polish pass clarified the worker charge, Tern camera speed and post-flight return to Overview.
+
+### Timing the seven chapters
+
+Run npm run build and npm test. The 63 suites include campaign.test.mjs. This driver reads the unlocked marked action, uses the terrain, walking and Cruiser controls, accepts suggested placements and runs the production and logistics simulation at 60 ticks per 1× second. It validates chapter saves and requires delivered goods, a road, actual night power use, no blackouts and successful continuation. The test uses control adapters and does not render WebGL. These are elapsed estimates with 12× tracking where offered. The two runs choose orders after one or six seconds. A different arrival time changes lighting, crew and deliveries.
+
+| Chapter | 1 s decisions | 6 s decisions |
+| --- | ---: | ---: |
+| First Light | 0:37 | 1:19 |
+| Boots Down | 1:12 | 1:55 |
+| The Long Haul | 0:58 | 1:32 |
+| Made Here | 0:36 | 2:00 |
+| Kite | 0:40 | 1:27 |
+| Night Watch | 2:45 | 5:19 |
+| Open for Business | 1:16 | 2:19 |
+| **Total** | **8:04** | **15:51** |
+
+The fast run covers 49:38 of simulated time. Tern's final approach, worker charging before the second ingot, fuel in shadow and the last heat cassettes are the longest stretches with little input. Hands-on timing with a new player, physical touch and hardware GPU image quality remain unmeasured. Next is Build anything anywhere.
+
+## 2.2 Surface Operations
 
 **Phase III · 2 of 10.** Start First Light with **E**. In Boots, aim and press **E**. In Overview click equipment or its name, or click clear ground to walk. Read the cause, use the highlighted order and expand **Details** for numbers. Select an alert to visit a fault. Try Dispatch on WT-01 and open Colony while it drives.
 

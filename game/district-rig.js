@@ -1,3 +1,4 @@
+import {revealed} from './scenery.js'
 // Surveyed ice works. All dimensions in metres. The rig is an observer:
 // freight, pack charge, tool travel and malfunctions belong to the shift.
 import * as T from 'three'
@@ -620,8 +621,9 @@ export function districtRig({scene,height:h,camera,renderer}){
  const sites=new Map()
  let last=-Infinity
  function update(o,now=o?.t||0){
-  const fields=o?.crew?o.region?.districts||[]:[]
-  const hub=o?.crew?o.region?.hub:null
+  const region=o?.crew&&revealed(scene,'thermal')?o.region:null
+  const fields=region?.districts||[]
+  const hub=region?.hub
   const showHub=hub&&(fields.some(d=>['building','running','paused','depleted'].includes(d.status))
    ||o.region.watch&&hub.items.some(a=>a.kind==='cassette'&&a.state!=='planned'))
   const list=showHub?[...fields,hub]:fields
