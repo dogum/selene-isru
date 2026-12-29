@@ -1,0 +1,27 @@
+# Selene · Game design
+
+**Build a ship out of the Moon and fly it to orbit.** I know that in minute one, even if my first job is digging up a handful of ice.
+
+## Dig → refine → build → launch
+
+I place a machine in front of my boots, run a belt and walk beside my ore as it rides past. I teach a robot the job. From above I can see the line back up, find the bottleneck and expand while the factory runs.
+
+I design the rocket. My factory makes its parts and propellant. Mass, thrust, fuel and the path I fly decide whether I reach orbit. Let a bad design fail spectacularly. Show me why, keep my design and let me retry quickly. Each successful launch brings back what I need to dig deeper.
+
+Take the growing factory from *Factorio*, the feeling of standing inside it from *Satisfactory* and the joy of learning through flight from *Kerbal Space Program*. Make lunar engineering readable by eye. Show the numbers when I ask.
+
+## Nine rules
+
+1. **Only I pause time.** The colony runs while I plan, build and inspect.
+2. **Use things where they are.** Point at a machine to operate, inspect or delegate it.
+3. **One objective, always visible.** Show my next job and how it advances the mission.
+4. **Reveal tools when needed.** Let me meet the problem first.
+5. **By hand first, then automated.** I can do the job, hand it off and take it back.
+6. **Show stalls at the source.** I can spot the stopped line from above. The machine tells me why.
+7. **Build as many as fit.** I choose where. Explain physical limits like slope and clearance.
+8. **Fun wins over realism.** Keep the numbers honest. Document each shortcut and why it helps.
+9. **Protect old saves.** Open a separate free-play copy. Leave the original untouched. Beyond that, favor the better game.
+
+**Protect** the cinematic lunar light and scale, detailed machines and inventory models, vehicle cameras, third-person walking, the quiet and the long night.
+
+**Finish each task** by playing a fresh start and an old save. Test the actual change. Commit to the working branch. Report what changed, what to try first and what remains unfinished or untested. Stop and wait for feedback.

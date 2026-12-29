@@ -2,11 +2,11 @@
 
 First Light runs independently from the trade space simulator. The Pages build serves the game under game/. Saved shifts remain local to each browser origin.
 
-## The road to a lunar economy
+## The road to orbit
 
-Go outside and do a job by hand. Give a machine the same job. Walk back out at sunrise and find a settlement that kept working through the night. The player can lead a colony from a helmet, a vehicle seat or a survey drone. Keep the original First Light opening playable alongside a sandbox with independent saves.
+**Build a ship out of the Moon and fly it to orbit.** [DESIGN.md](DESIGN.md) sets the direction. Keep First Light and Open colony playable. Phases I and II record the foundation. Phase III is the active work. Ideas under Later are unscheduled.
 
-**Competition target — Phase II.** Invest in the depth, feel and reliability of the connected economy before expanding the map again. Phases III and IV preserve the longer ambition. They are proposals, with no release date or competition dependency. A milestone counts as shipped when its working loop, feedback, saves and tests ship together. Record partial coverage and open work in the release log.
+A milestone counts as shipped when its working loop, feedback, saves and tests ship together. Record partial coverage and open work in the release log.
 
 ### Phase I · Establish a foothold
 
@@ -41,7 +41,28 @@ Go outside and do a job by hand. Give a machine the same job. Walk back out at s
 
 **Phase II acceptance playthrough.** Find an ice deposit, dispatch a survey worker, establish power, send construction equipment, open extraction, configure a tanker run and assign maintenance. Visit the site in person while the home economy continues to run. Repeat from an older save. Profile the busiest approach, play a continuous 20–30 minute session, and verify that a newcomer can find and recover a stalled line without a developer console. This is the target for review, not a claim of readiness.
 
-### Phase III · Make it a living world
+### Phase III · Make it a game
+
+Follow [the design rules](DESIGN.md). Work in this order. Each step changes what a player can do in the existing colony. Prove it from a fresh start and a copy of an old shift before moving on. Preserve the original save.
+
+| Order | Work | What the player can do |
+| --- | --- | --- |
+| 1 | Boots and overview | Walk in first or third person, pull back to the survey drone, then return to the same boots. Keep the chosen machine in sight. |
+| 2 | Run the base from the world | Point at a machine, see why it stopped, fix it by hand and delegate the job. Inspect it while the rest of the factory runs. |
+| 3 | The campaign | Know the orbital goal in minute one. Follow one visible next job, learn each tool when needed and keep playing after the first flight. |
+| 4 | Build anything anywhere | Place two of the same machine from the ground or overhead, move one and reload. Each keeps its own stock and connections. Explain any rejected footprint. |
+| 5 | Belts, pipes and power | Lay a route between chosen ports. Walk beside a load, spot a blockage and see flow resume after a repair. |
+| 6 | Recipes and research | Trace a ship component back to its ore. Choose a process improvement to relieve a bottleneck, then see where the next one forms. |
+| 7 | Rockets | Design a ship, have the factory build it and fly it. Learn from a failed attempt, retry quickly and use the return from orbit to dig deeper. |
+| 8 | The long night | See darkness coming, choose what keeps running and recover at dawn. Make that choice from the actual state of the base. |
+| 9 | Feel and performance | Walk, drive and change scale in a busy colony without losing control or losing sight of the job. Measure frame times on named hardware and protect the quiet. |
+| 10 | Newcomer playthrough | Watch someone play without coaching. Can they state the goal, automate a job, recover a stalled line, fly and explain their next attempt? Record where they needed help. |
+
+### Later
+
+These are the original Phase III and IV proposals. Their numbers identify the old plan and carry no release commitment. Keep broader expansion here while the playable loop takes priority.
+
+#### Make it a living world
 
 | Proposal | Scope |
 | --- | --- |
@@ -56,7 +77,7 @@ Go outside and do a job by hand. Give a machine the same job. Walk back out at s
 | 2.9 Settlement Planning | Residential districts, public services and population growth. |
 | 3.0 A Permanent Presence | A civilization of individually simulated inhabitants. |
 
-### Phase IV · Beyond the surface
+#### Beyond the surface
 
 | Proposal | Scope |
 | --- | --- |
@@ -209,7 +230,15 @@ Verified in the preview through battery and purifier placement, the descent film
 
 ## Phase II handoff
 
-Stop adding systems at 2.0. The proposals above remain unstarted. The next design work is making the existing systems easier to use from the world. Keep First Light playable, trade-space calculations separate and v2 shifts recoverable. Validate the first stalled line with a newcomer and measure the busiest approaches on real hardware before calling the competition build ready.
+Phase II delivered the systems targeted for the competition. Keep First Light playable and trade-space calculations separate. Phase III turns the existing systems into a game. Use the placement audit below for steps 2, 4 and 5. Validate the first stalled line with a newcomer and measure the busiest approaches on real hardware before calling the build ready.
+
+### 2.0 playtest before Phase III
+
+Documentation only. The build matched the shipped bundle and all 51 game suites passed. Tried fresh starts and older test saves in both modes. The campaign run reached the first tanker delivery. These issues remain open.
+
+- **First regression to cover in Boots and overview.** Start a new campaign in the same tab after playing a colony with a second crawler. At Prepare for landing the view froze on a missing route in `fleet.js`. Reloading and resuming worked.
+- **Campaign.** At Kepler, use Map to dispatch a surveyor, build the district and automate freight. The log credited an 80 L delivery while the objective still asked for a separate bore.
+- **Open colony.** Try giving the visible robot a job. It took Dispatch → Workers → Assign. During Unload Argo, Build stopped the clock and Map kept it running.
 
 ### What blocks placing any number of buildings anywhere
 
