@@ -24,10 +24,11 @@ const columns=[[-55,-1,.88],[-55,12,.47],[-55,25,.47],[-55,47,.55],[-40,47,.47],
 // Mobile items are already colliders in the layout. Only the original
 // warehouse slab (with its attached wings) has supports at South Works.
 export const worksBodies=o=>o.line?.store&&!moved(o,'warehouse')?
- [[-17.6,47,2.65],[-14,47,2.66],[-10.4,47,2.6],...(o.line.belt?columns:[])]:[]
+ [[-17.6,47,2.65],[-14,47,2.66],[-10.4,47,2.6],...(!o.flow&&o.line.belt?columns:[])]:[]
 export function worksHold(o,id,points=[]){
  const l=network(o)
  if(!o.crew||!Object.hasOwn(installs,id)||l[id])return 'Unavailable'
+ if(o.flow&&id==='belt')return 'Lay a belt from the mill outlet instead'
  if(!l.store&&id!=='store')return 'Build the warehouse first'
  const [,kits,frames]=installs[id]
  if(o.parts<kits||o.components<frames)return 'Need '+kits+' kits'+(frames?' and a frame':'')
@@ -37,6 +38,9 @@ export function worksHold(o,id,points=[]){
 }
 export function lineAction(o,k,v,points){
  const l=network(o)
+ // A stale card cannot buy a ghost conveyor or spend a servo on a
+ // retired drive. The route tool owns all physical connections.
+ if(o.flow&&['roll','boost','priority','stock'].includes(k))return false
  if(k==='add'){
   if(worksHold(o,v,points))return false
   o.parts-=installs[v][1];o.components-=installs[v][2];l[v]=true
@@ -61,8 +65,22 @@ export function nextWork(o){
  if(p==='split'||l.blanks<need(p))return o.metal?'split':''
  return p
 }
+export const workUnits=(o,kind)=>(o.layout?.items||[]).filter(b=>b.kind===kind)
+export const cutBelts=o=>(o.flow?.links||[]).filter(e=>e.from==='cut'&&e.mode==='belt'&&e.item==='metal')
+export function cutBelt(o,id){
+ const belts=cutBelts(o)
+ if(typeof id==='string'&&id)return belts.find(e=>e.id===id)
+ return belts.find(e=>!e.paused&&e.packets.length)||belts.find(e=>!e.paused)||belts[0]
+}
+export function workStage(b,l){
+ return l.product==='split'||!(b.storage.blanks>=(l.product==='drive'?2:1))?'split':l.product
+}
 export function reason(o){
  const l=o.line
+ if(o.flow){
+  const cells=workUnits(o,'assembly'),active=cells.filter(b=>b.rate>0)
+  return !l.run?'Stopped':active.length?active.length+' / '+cells.length+' machining':cells[0]?.why||'Waiting for an ingot'
+ }
  return !l.run?'Stopped':o.noLink?'Connect the relay':o.refuge?'Crew sheltering':
   !nextWork(o)?l.product==='drive'&&l.drives>=4||l.product==='kits'&&o.parts>=19||l.product==='split'&&l.blanks>6?'Output rack full':'Waiting for an ingot':
   !l.motor&&l.priority==='frames'&&o.machine&&o.components<6&&o.metal===1&&nextWork(o)==='split'?'Last ingot held for frames':
@@ -71,6 +89,16 @@ export function reason(o){
 // A rover or a worker can deliver alloy without using the conveyor.
 export function monitorWorks(o,followingBelt){
  const l=o.line,pct=part=>Math.floor(100*part.u)+'%'
+ if(o.flow){
+  if(followingBelt){
+   const route=cutBelt(o,followingBelt)
+   if(!route)return 'Line recovered'
+   return (route.paused?'Paused':route.why)+' · '+route.packets.length+' aboard · '+route.delivered+' delivered'
+  }
+  if(l.cell)return reason(o)+' · '+l.cut+' ingots cut · '+l.assembled+' drives made'
+  const ice=workUnits(o,'warehouse').reduce((n,b)=>n+(b.storage.ice||0),0)
+  return 'Warehouses · '+ice.toFixed(2)+' kg ice · '+o.raw.toFixed(2)+' kg at Hab 01'
+ }
  if(followingBelt&&l.belt){
   const state=!l.rolling?'Belt paused':!l.load?o.metal>=8?'Workshop rack full':'Waiting at West cut':l.beltKW?'In transit':'Waiting for grid power'
   return state+(l.load?' '+pct(l.load):'')+' · Belt deliveries '+l.moved+' · Workshop ingots '+o.metal
@@ -80,12 +108,13 @@ export function monitorWorks(o,followingBelt){
  return state+(l.batch?' '+pct(l.batch):'')+' · Ingots cut '+l.cut+' · Servos ready '+l.drives
 }
 // Alternate which machine may claim the last ingot in Shared mode.
-export const shopFirst=o=>o.line?.run&&o.line.cell&&nextWork(o)==='split'&&!o.line.batch&&
+export const shopFirst=o=>!o.flow&&o.line?.run&&o.line.cell&&nextWork(o)==='split'&&!o.line.batch&&
  (o.line.priority==='shop'||o.line.priority==='shared'&&o.line.turn)
 export function worksStep(o,dt,take,enabled,record){
  const l=o.line
  if(!l?.store)return
  l.kw=l.motor=l.pump=l.beltKW=l.supply=0
+ if(o.flow)return
  if(!enabled||o.noLink||o.refuge)return
  const draw=request=>{
   const kw=request*take(request)

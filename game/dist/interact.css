@@ -95,3 +95,4 @@ body:has(#incident:not([hidden])) #toast{top:calc(var(--dock-top) + 55px);pointe
  color:#cfe5ff;appearance:none;color-scheme:dark;font:550 13px Space,Arial
 }
 #unit .ov-stack:hover,#unit .ov-stack:focus-visible{border-color:#ffbd55}
+#inHand{position:fixed;left:50%;bottom:14%;transform:translateX(-50%);color:#ffca78;font:600 13px var(--mono,monospace);background:rgba(6,11,17,.94);padding:8px 13px;border-radius:6px;border:1px solid #826039;pointer-events:none;z-index:8}

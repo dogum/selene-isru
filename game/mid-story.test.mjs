@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
-import {midChapters} from './mid-story.js'
+import {connect,editLink,nodes,ports,links} from './flow.js'
+import {routeUI} from './route-ui.js'
+import {ingotsDelivered,midChapters} from './mid-story.js'
 import {act,initial,tick,STEP} from './sim.js'
 import {camp,plans,begin,land,touchdown,construct,operate,load,unload,distance} from './occupation.js'
 import {instrument,lockReturn} from './field.js'
@@ -53,7 +55,8 @@ export function buildAt(s,cam,world,kind,variant=0,index=-1){
  const seeds={
   battery:[13,-10],water:[18,8],relay:[-19,10],solar:variant?[-34-i*15,-19]:[8+i*11,-36],
   refinery:[62,-31],pad:[56,-9],annex:[34,8],cell:[27,-10],
-  tower:[91,65],farm:[110,83],reactor:[135,63]
+  tower:[91,65],farm:[110,83],reactor:[135,63],
+  drill:[-60,53],smelter:[-42,52],press:[-29,55]
  }
  const [X,Z]=kind==='well'?[o.sites[index].x,o.sites[index].z]:seeds[kind]
  const x=variant&&kind!=='well'?(kind==='solar'?X-7:-X):X
@@ -98,6 +101,35 @@ export function makePilot(s,cam,world){
   ])
  }
  return {go,step,stop(){car.s.autopilot=null}}
+}
+
+// Complete the same two port selections the belt preview asks for.
+export function layBelt(s,cmd,bend=false){
+ const o=s.o
+ const [tool,mode,from,to]=cmd.split('.')
+ assert.equal(tool,'route')
+ assert.equal(mode,'belt')
+ assert.equal(from,'cut')
+ assert(o.layout.items.some(b=>b.id===to&&b.kind==='bench'))
+ const bench=nodes(o).find(b=>b.id===to)
+ const inlet=ports(bench).find(p=>p.mode===mode&&p.side!=='out'&&p.items.includes('metal'))
+ assert(inlet,'The workshop needs a visible alloy input')
+ let preview
+ const ui=routeUI({world:{},cam:{mode:'overview'},state:()=>s,colony:{write(){}},
+  project:(x,z)=>[x*30,z*30,.5],notify(){},feedback:p=>preview=p})
+ ui.start('beltRun',from,to)
+ if(bend){
+  ui.update(-900,480,{x:-30,z:16})
+  assert.equal(preview.action,'Bend')
+  ui.command('place')
+ }
+ ui.update(inlet.x*30,inlet.z*30,inlet)
+ assert.equal(preview.error,'')
+ assert.equal(preview.action,'Connect')
+ assert.equal(preview.material,'Metal')
+ ui.command('place')
+ const lane=links(o).find(l=>l.from===from&&l.to===to&&l.item==='metal')
+ assert(lane&&lane.delivered===0,'Laying a belt must not teleport a load')
 }
 
 export async function playMid(ctx){
@@ -161,6 +193,7 @@ export function middleStart(){
   if(g.cmd.startsWith('site:'))return stationAction(s,g.cmd,cam)
   const [cmd,arg]=g.cmd.split('.')
   switch(cmd){
+   case 'route':return layBelt(s,g.cmd)
    case 'add':return buildAt(s,cam,world,arg)
    case 'bore':return buildAt(s,cam,world,'well',0,+arg)
    case 'scan':return lockRadar(o,+arg,cam)
@@ -174,7 +207,35 @@ export function middleStart(){
  }
  return {s,cam,world,pilot,advance,goal,act:perform}
 }
+// An independent production line must also count. Start at the saved
+// post-shadow boundary, earn the ice route and use the unlocked bar.
+function alternateMill(){
+ const ctx=middleStart(),{s,cam,world}=ctx,o=s.o
+ for(let i=0;i<650&&s.story.chapter===3;i++){
+  const g=ctx.goal()
+  if(s.story.chapter!==3)break
+  if(g.cmd!=='pace'&&!g.cmd?.startsWith('manual.'))ctx.act(g)
+  ctx.advance(1)
+ }
+ assert.equal(s.story.chapter,4)
+ for(let i=0;i<500&&o.parts<7;i++)ctx.advance(1)
+ assert(o.parts>=7)
+ const [drill,mill,press]=['drill','smelter','press'].map(k=>buildAt(s,cam,world,k))
+ assert.equal(ctx.goal().cmd,'route.belt.'+mill.id+'.'+press.id)
+ assert.equal(connect(o,mill.id,press.id,'belt','metal'),'')
+ assert.equal(ctx.goal().cmd,'route.belt.'+drill.id+'.'+mill.id)
+ assert.equal(connect(o,drill.id,mill.id,'belt','soil'),'')
+ for(let i=0;i<700&&s.story.chapter===4;i++){
+  ctx.advance(1);ctx.goal()
+ }
+ assert.equal(s.story.chapter,5)
+ assert(!o.quarry&&ingotsDelivered(o)>=2&&o.built>=2)
+ for(let i=0;i<250&&o.components<2;i++)ctx.advance(1)
+ assert(o.components>=2,'Remote frames must reach construction stock')
+ console.log('Independent drill → smelter → press → workshop earned Kite without West cut')
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ alternateMill()
  const ctx=middleStart()
  const {s,cam,world}=ctx,o=s.o
  const crew=structuredClone(s)
@@ -183,7 +244,25 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  assert.equal(midChapters[0].goal(crew,cam,world),null)
  const log=await playMid(ctx)
  assert.equal(s.story.chapter,6)
- assert(o.manual>=.45&&o.route>=0&&o.trips>0)
+ // A saved line must still be running, and both deliveries must be
+ // real receipts. Isolating it should put the fix on this same belt.
+ const resumed=structuredClone(s),line=links(resumed.o).find(e=>e.item==='metal')
+ resumed.story.chapter=4
+ const proof=()=>midChapters[1].goal(resumed,cam,world)
+ assert.equal(proof(),null)
+ assert.equal(editLink(resumed.o,line.id,'toggle'),'')
+ assert.equal(proof().target,'line'+line.id)
+ assert.equal(proof().cmd,'edit.'+line.id+'.toggle')
+ assert.equal(editLink(resumed.o,line.id,'toggle'),'')
+ assert.equal(proof(),null)
+ resumed.o.built=1
+ assert(proof(),'One frame is insufficient')
+ resumed.o.built=2;line.delivered=1
+ assert(proof(),'One successful receipt is insufficient')
+ assert(o.manual>=.45&&o.route>=0&&o.trips>=2)
+ assert(ingotsDelivered(o)>=2)
+ assert(log.some(([ch,t,job])=>ch===4&&job==='beltRoute'))
+ assert(log.some(([ch,t,job])=>ch===3&&job==='run1'))
  assert(cam.rover.km>.18)
  assert(o.quarry.used>=160&&o.slag>=120&&o.built>=2)
  assert(o.fuel>=0&&o.refined>=9&&o.exported>=1&&o.spent===9)

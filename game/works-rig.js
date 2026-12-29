@@ -5,7 +5,9 @@ export {transferPath}
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {weld} from './frontier.js'
-import {works} from './works.js'
+import {works,worksAt,workStage,cutBelt} from './works.js'
+import {pathOf} from './flow.js'
+import {profile,sample} from './route-rig.js'
 
 const steel=0x9da6ad,ivory=0xe3e3d9,slate=0x303541,black=0x121822,alloy=0x646b72,
  amber=0xf6a233,rust=0xe46722,teal=0x1590a8,water=0x36ddd8,white=0xffffff,brass=0xc78545
@@ -82,7 +84,21 @@ function elevation(p,h,span){
  const start=h(-55,-3)+1.68,end=span?.end??h(X,Z)+5.282,column=span?.column??standardHeight
  return start+(column-start)*p.rise-(column-end)*p.drop
 }
-export function beltPose(o,h=flat){
+const tracked=new WeakMap()
+export function beltPose(o,h=flat,id){
+ if(o?.flow){
+  const line=cutBelt(o,id)
+  if(!line)return worksAt(o)
+  let cache=tracked.get(line)
+  if(!cache||cache.h!==h||cache.rev!==o.civil?.rev){
+   const path=pathOf(o,line).map(([x,z])=>({x,z}))
+   path[0].rise=path.at(-1).rise=1.02
+   cache={h,rev:o.civil?.rev,shape:profile(path,line.mode,h)}
+   tracked.set(line,cache)
+  }
+  const p=sample(cache.shape,line.packets[0]?.u??.5)
+  return p?{x:p.x,z:p.z,aim:p.y-h(p.x,p.z)+.22}:worksAt(o)
+ }
  const load=o?.line?.load
  if(!load)return moved(o,'warehouse')||works
  const span=spanFor(o,h),p=route(load.u,span)
@@ -384,11 +400,13 @@ function plant(parent,h,exhibit){
  let tank,tool
  return {root,update(o){
   const l=o.line
-  stock(o.raw)
+  const fixed=k=>o.flow&&o.layout.items.find(b=>b.kind===k&&!b.mobile)
+  const bin=fixed('warehouse'),melt=fixed('tank'),cell=fixed('assembly')
+  stock(bin?bin.storage.ice||0:o.raw)
   if(l.tank)tank??=reservoir(root,ground,exhibit)
   if(l.cell)tool??=machine(root)
-  if(tank){tank.root.visible=!!l.tank&&!moved(o,'tank');tank.update(l)}
-  if(tool){tool.root.visible=!!l.cell&&!moved(o,'assembly');tool.update(l)}
+  if(tank){tank.root.visible=!!l.tank&&!moved(o,'tank');tank.update(melt?{water:melt.storage.water||0,pump:melt.rate,mode:l.mode}:l)}
+  if(tool){tool.root.visible=!!l.cell&&!moved(o,'assembly');tool.update(cell?{batch:{id:workStage(cell,l),u:cell.progress||0},motor:cell.kw,run:l.run}:l)}
  }}
 }
 
@@ -409,7 +427,7 @@ export function worksRig({scene,height}){
    site.update(o)
   }
   if(site)site.root.visible=fixed
-  if(on&&l.belt){
+  if(on&&l.belt&&!o.flow){
    const span=spanFor(o,height)
    if(belt&&span!==previous){
     belt.root.removeFromParent()
@@ -420,7 +438,7 @@ export function worksRig({scene,height}){
    belt??=conveyor(scene,height,span)
    belt.update(l)
   }
-  if(belt)belt.root.visible=on&&!!l.belt
+  if(belt)belt.root.visible=on&&!!l.belt&&!o.flow
  }
 }
 

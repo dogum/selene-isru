@@ -112,6 +112,8 @@ function meter(o,a,h){
   log(o,'Split shift','East Ridge sent 4 kWh to each feeder in shadow '+a.award+'.')
  }
 }
+import {powered,roomFor} from './flow.js'
+import {groups} from './layout-flow.js'
 export function gridPower(s,dt,localKW=0){
  const o=s.o,a=o.authority
  if(!a?.hub||!(dt>0))return 0
@@ -120,9 +122,22 @@ export function gridPower(s,dt,localKW=0){
  // Ramp down as well as up. The output remains connected during rundown.
  const target=a.fissionOn?12:0
  a.fissionKW+=Math.max(-.3*dt,Math.min(.3*dt,target-a.fissionKW))
+ let yardLoad=0
+ if(o.flow){
+  const g=groups(o),live=g.tower?.some(b=>powered(o,b.id))
+  a.solarKW=a.fissionKW=0
+  for(const k of ['farm','reactor'])for(const b of g[k]||[]){
+   const sol=k==='farm',max=sol?16:12,on=live&&!b.off&&powered(o,b.id)&&(sol?a.solarOn:a.fissionOn)
+   b.kw=on?sol?16*(1-.8*(s.shade||0)):Math.min(max,(b.kw||0)+.3*dt):0
+   b.rate=b.kw/max;b.why=b.kw?'Running':live?'Off':'No substation';b.state=b.kw?'running':'waiting'
+   a[sol?'solarKW':'fissionKW']+=b.kw
+  }
+  if(live&&o.crack&&!o.cell?.kw)for(const b of g.refinery||[])if(!b.off&&powered(o,b.id))
+   yardLoad+=Math.min(12,Math.min(b.storage.ice||0,roomFor(o,b.id,'propellant'))/(dt*rate))
+ }
  const supply=a.solarKW+a.fissionKW
  const backupStart=o.cell?.mode==='backup'&&s.battery<=.35*s.cap
- const wantsYard=a.yard&&!inhibit(o)&&!backupStart?
+ const wantsYard=o.flow?a.yard&&!backupStart?yardLoad:0:a.yard&&!inhibit(o)&&!backupStart?
   Math.min(12,Math.min(o.raw,18-o.fuel)/(dt*rate)):0
  // Preserve the independent ridge bank until shadow. In sunlight the plant
  // follows available generation. In shadow use storage only for actual demand.
@@ -151,7 +166,7 @@ export function gridPower(s,dt,localKW=0){
  a.delivered+=h*a.homeKW;a.plant+=h*a.yardKW
  // The transfer switch physically isolates this load from the base bus.
  // Same split as the normal workshop. Never refine during fuel cell discharge.
- if(a.yardKW>0){
+ if(!o.flow&&a.yardKW>0){
   const kg=Math.min(o.raw,18-o.fuel,a.yardKW*dt*rate)
   o.raw-=kg;o.refined+=kg;o.fuel+=kg
   if(o.fuel>18-1e-8)o.fuel=18

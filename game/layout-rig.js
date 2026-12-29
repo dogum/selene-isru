@@ -238,7 +238,7 @@ export function layoutRig(world){
  const wires=batch(layer,'Supply lines',new T.CylinderGeometry(1,1,1,6),new T.MeshStandardMaterial({roughness:.86}),false)
  const scanner=batch(layer,'Assembly',unit,new T.MeshBasicMaterial({color:0x8effec,transparent:true,opacity:.42,depthWrite:false}),false)
  const matrix=new T.Matrix4(),color=new T.Color(),obj=new T.Object3D()
- let preview,dirty=true
+ let preview,dirty=true,routed=false
  function get(kind){
   if(!library.has(kind))library.set(kind,template(kind))
   return library.get(kind)
@@ -345,7 +345,8 @@ export function layoutRig(world){
     obj.updateMatrix();scanner.push(obj.matrix)
    }
   }
-  let relink=false
+  let relink=routed!==!!o?.flow
+  routed=!!o?.flow
   for(const item of instances.values())item.used=false
   for(const b of items){
    if(!b.mobile||b.field!=null||b.id===cabin?.id)continue
@@ -429,7 +430,7 @@ export function layoutRig(world){
   }
   scanner.finish()
   if(relink){
-   for(const {b} of instances.values())if(leads.has(b.kind))for(const k of channels(b))conduit(b,k)
+   for(const {b} of instances.values())if(leads.has(b.kind))for(const k of channels(b))if(!routed||k!=='dc')conduit(b,k)
    wires.finish()
   }
   if(!dirty&&!motion&&!relink)return

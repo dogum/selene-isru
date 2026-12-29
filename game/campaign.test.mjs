@@ -10,7 +10,8 @@ import {controls} from './view.js'
 import {terrainHeight} from './landscape.js'
 import {terrainWorks} from './groundworks.js'
 import {initial,tick,STEP} from './sim.js'
-import {campaign,progressStory,storyTick,issue,fieldItems,nearTarget,token,highlighted,paceGuard} from './campaign.js'
+import {ingotsDelivered} from './mid-story.js'
+import {atMarker,campaign,progressStory,storyTick,issue,fieldItems,nearTarget,token,highlighted,paceGuard} from './campaign.js'
 import {allowed,visible,permitted} from './unlocks.js'
 import {plans,begin,operate,land,touchdown,load,unload,distance,camp} from './occupation.js'
 import {allBuildings} from './layout.js'
@@ -23,7 +24,7 @@ import {motorState,checkMotors,districtObstacles} from './motor-line.js'
 import {routePods} from './supply-routes.js'
 import {checkSupply} from './supply.js'
 import {snapshot,validate} from './saves.js'
-import {makePilot,buildAt,lockRadar} from './mid-story.test.mjs'
+import {makePilot,layBelt,buildAt,lockRadar} from './mid-story.test.mjs'
 
 const bytes=readFileSync(new URL('./dist/ground.bin',import.meta.url))
 const axis=Array.from({length:513},(_,i)=>54*(i/256-1)+510*(i/256-1)**7)
@@ -95,6 +96,7 @@ const adapter={
   const [k,arg]=cmd.split('.'),i=Number(arg),o=s.o
   assert(allowed(s,k),cmd+' is locked')
   switch(k){
+   case 'route':return layBelt(s,cmd,variant)
    case 'add':case 'bore':{
     const kind=k==='bore'?'well':arg
     const prior=cam.mode
@@ -137,7 +139,14 @@ for(let n=0;n<7500;n++){
     assert.equal(s.o.buildings.some(b=>b.kind==='battery'),!variant)
     assert.equal(s.o.buildings.some(b=>b.kind==='solar'),!!variant)
    }
-   if(ch===4&&cam.mode==='drive')cam.home()
+   if(ch===4){
+    assert(s.o.trips>=2,'Dispatch alone is not a working route')
+    if(cam.mode==='drive')cam.home()
+   }
+   if(ch===5){
+    assert(ingotsDelivered(s.o)>=2&&s.o.built>=2,'First frame alone is not a working line')
+    assert.equal(ingotsDelivered(save.sim.o),ingotsDelivered(s.o))
+   }
   }
   if(process.env.CAMPAIGN_TRACE)console.log(ch,Math.round(s.t),Math.round(active),key,g.why)
   if(ch===8)break
@@ -162,6 +171,7 @@ for(let n=0;n<7500;n++){
  assert(p,'Target hidden · '+key)
  for(const a of cards){
   assert(visible(s,a.id))
+  assert(!/^(copy|remove)\./.test(a.actions[0]?.cmd),a.name+' offered editing as the primary order')
   for(const b of a.actions)assert(b.cmd===key||permitted(s,b.cmd,g,cam,a),'Locked action '+b.cmd)
  }
  assert.equal(p.actions[0]?.cmd,key)
@@ -177,16 +187,26 @@ for(let n=0;n<7500;n++){
  const locate=id=>{assert.equal(id,p.id);locations++}
  if(ch===2&&g.id==='reserve'&&!locations){
   for(let j=0;j<100;j++){
-   highlighted(s,goal(),act,locate)
+   highlighted(s,goal(),act,locate,p,cam)
   }
   assert.equal(token(goal()),key)
   assert.equal(s.o.buildings.length,0)
   assert.equal(s.o.crew,0)
   assert.equal(locations,100)
- }else if(ch>1)highlighted(s,g,()=>assert.fail('Locator issued a command'),locate)
+ }else if(ch>1&&!atMarker(g,p,cam))highlighted(s,g,()=>assert.fail('Locator issued a command'),locate,p,cam)
+ if(g.id.startsWith('seal')&&p.parent){
+  const tank=cards.find(a=>a.id===p.parent)
+  assert.equal(tank.actions[0].cmd,key,'The tank and hose must offer the same repair before Copy')
+  assert.equal(tank.actions[0].label,p.actions[0].label)
+  if(local){
+   assert(atMarker(g,p,cam))
+   assert.equal(p.actions[0].label,g.label)
+   assert.equal(highlighted(s,g,cmd=>cmd,()=>assert.fail('At hose but still locating'),p,cam),key)
+  }
+ }
  const solar=variant&&g.id==='reserve'
  if(solar)assert(p.actions.some(a=>a.cmd==='add.solar'))
- const result=solar?adapter.native('add.solar'):ch===1?highlighted(s,g,act,locate):act(p.actions[0].cmd)
+ const result=solar?adapter.native('add.solar'):ch===1||atMarker(g,p,cam)?highlighted(s,g,act,locate,p,cam):act(p.actions[0].cmd)
  if(g.id==='cut')assert.equal(issue(s,cam,world,key,adapter),'Assignment changed.')
  if(g.id==='carry'&&local){
   assert(s.story.flags.carry&&!s.builtB&&!s.builtP)
@@ -207,8 +227,8 @@ assert(firstShadow>=75.9&&firstShadow<76.1,'First night lasted '+firstShadow)
 assert.equal(locks,3)
 assert(locations>100)
 assert(walks>=5&&s.story.ends.length===7)
-for(const id of ['cut','feed','pipe','belt','bore','load','deposit','delegate','smelt','press','ignite','dedication','road','ternOrder'])assert(seen.has(id),id)
-assert(o.manual>=.45&&o.route>=0&&o.trips>0&&cam.rover.km>.18)
+for(const id of ['cut','feed','pipe','belt','bore','load','deposit','delegate','run1','smelt','press','alloyOrder','beltRoute','ignite','dedication','road','ternOrder'])assert(seen.has(id),id)
+assert(o.manual>=.45&&o.route>=0&&o.trips>=2&&cam.rover.km>.18)
 assert(o.quarry.used>=160&&o.slag>=120&&o.built>=2)
 assert(o.spent>=9&&o.flights&&o.crew===4&&o.cell.badge&&o.cell.name==='Meridian')
 assert(s.story.flags.darkFactory&&o.region.watch.wins>0)

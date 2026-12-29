@@ -658,8 +658,9 @@ function cable(f,from,to,height,liquid=false){
   f.rod(liquid?titanium:orange,p,p.map((v,j)=>v*.771+.229*q[j]),liquid?.081:.045)
  }
 }
-function link(f,b,height){
+function link(f,b,height,routed){
  for(const k of channels(b)){
+  if(routed&&k==='dc')continue
   const pipe=k==='pipe',live=connected(b,k),color=pipe?0x42c5e8:orange
   const from=plug(b,height,false,pipe),[x,y,z]=from[0],a=b.yaw||0
   const axis=t=>[x+Math.sin(a)*t,y,z+Math.cos(a)*t]
@@ -802,7 +803,7 @@ export function makeInfrastructure(scene,height){
    removeWhere(r=>r.lamp);survey=surveyId
    sites.forEach((s,id)=>put({kind:'prospect',x:s.x,z:s.z},id))
   }
-  const keys=buildings.map(b=>[b.kind,b.x,b.z,b.yaw||0].join(',')),digest=keys.join(';')+buildings.map(b=>[b.dc===null?'empty':b.dc,b.dcOpen,b.pipe===null?'empty':b.pipe,b.pipeOpen].join('/')).join(';')
+  const keys=buildings.map(b=>[b.kind,b.x,b.z,b.yaw||0].join(',')),digest=(o?.flow?'routed':'radial')+keys.join(';')+buildings.map(b=>[b.dc===null?'empty':b.dc,b.dcOpen,b.fed,b.pipe===null?'empty':b.pipe,b.pipeOpen].join('/')).join(';')
   if(plan!==digest){
    removeWhere(r=>!r.lamp&&!keys.includes(r.key));removeCables();plan=digest
    const bridge=fabricator(mats)
@@ -812,7 +813,7 @@ export function makeInfrastructure(scene,height){
     const ref=refs.find(r=>r.key===keys[i])
     ref.powered=online(b)
     if(b.kind==='well')ref.site=b.site
-    if(b.kind!=='well')link(bridge,b,height)
+    if(b.kind!=='well')link(bridge,b,height,!!o?.flow)
    }
    if(buildings.some(b=>b.kind!=="well")){cables=bridge.finish();layer.add(cables)}
   }

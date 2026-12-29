@@ -1,6 +1,4 @@
-// The power allocator is shared with life support. The same kW cannot
-// drive two machines. The physical routing pass will replace pooled stores.
-import {room} from './fleet.js'
+import {powered,attached,roomFor} from './flow.js'
 import {online} from './circuits.js'
 const cache=new WeakMap()
 export function groups(o){
@@ -24,30 +22,26 @@ export function refine(o,dt,take,enabled){
  const units=groups(o).refinery
  if(!units?.length)return
  const rate=9/(50*60),fed=o.authority?.yard
- let n=0
+ let want=0
  for(const b of units){
-  if(fed&&b===units[0]){
-   const kw=o.authority.yardKW||0
-   status(b,kw/12,kw,b.off||!o.crack?'Off':'Ridge feed');b.made=(b.made||0)+kw*dt*rate
-   continue
-  }
-  const reason=b.off||!o.crack?'Off':o.fuel>=18?'Full':!o.raw?'Needs field ice':o.cell?.kw?'Fuel cell active':!enabled?'Grid reserve':''
+  const reason=b.off||!o.crack?'Off':!powered(o,b.id)?'No power':!roomFor(o,b.id,'propellant')?'Full':!b.storage.ice?'Needs ice':o.cell?.kw?'Fuel cell active':!enabled&&!fed?'Grid reserve':''
+  b.want=reason?0:Math.min(12,Math.min(roomFor(o,b.id,'propellant'),b.storage.ice)/(dt*rate))
+  want+=b.want
   status(b,0,0,reason)
-  if(!reason)n++
  }
- if(!n)return
- const want=Math.min(12*n,Math.min(18-o.fuel,o.raw)/(dt*rate))
- const kw=want*take(want),ice=Math.min(o.raw,dt*rate*kw)
- o.raw-=ice;o.fuel+=ice;o.refined+=ice;o.refineryKW+=kw
- if(o.fuel>18-1e-8)o.fuel=18
- else if(Math.abs(o.fuel-9)<1e-8)o.fuel=9
- for(const b of units)if(!b.why){
-  status(b,kw/(12*n),kw/n,'No power')
-  b.made=(b.made||0)+ice/n
+ if(!want)return
+ const share=fed?Math.min(1,o.authority.yardKW/want):take(want)
+ for(const b of units)if(b.want){
+  const kw=share*b.want,ice=Math.min(b.storage.ice,dt*rate*kw)
+  b.storage.ice-=ice;b.storage.propellant=(b.storage.propellant||0)+ice
+  b.made=(b.made||0)+ice;o.refined+=ice
+  if(!fed)o.refineryKW+=kw
+  status(b,kw/12,kw,fed?'Ridge reserve':'No power')
  }
 }
 export function extraPower(o,dt,shade){
  if(!o.layout)return 0
+ if(o.flow)return 0
  const g=groups(o)
  let gen=0
  for(const k of ['reactor','farm']){
@@ -65,17 +59,18 @@ export function extraPower(o,dt,shade){
 }
 // One recipe cycle at a time. Work in progress is stored on the unit.
 // Consume at completion, rechecking output space before drawing power.
-function run(b,dt,take,kw,period,reason,emit){
- if(b.off||reason){status(b,0,0,b.off?'Off':reason);return}
- const r=kw?take(kw):1
- status(b,r,r*kw,'No power')
- b.progress=(b.progress||0)+dt*r/period
- if(b.progress>=1){b.progress--;emit();b.made=(b.made||0)+1}
-}
 export function workshops(s,dt,take,enabled){
  const o=s.o,l=o.layout
  if(!l)return
- const g=groups(o),block=!enabled&&'Grid reserve'
+ const block=!enabled&&'Grid reserve'
+ // Quote a complete batch before drawing. Sibling machines run at the
+ // same fraction under brownout, independent of their placement order.
+ const jobs=[]
+ let demand=0
+ function run(b,kw,period,reason,emit){
+  if(b.off||reason){status(b,0,0,b.off?'Off':reason);return}
+  demand+=kw;jobs.push({b,kw,period,emit})
+ }
  l.soil??=0
  for(const b of o.buildings){
   if(!b.mobile)continue
@@ -84,54 +79,55 @@ export function workshops(s,dt,take,enabled){
   b.state=b.rate?'running':on?'full':'waiting'
  }
  const line=o.line
- // Distance-independent transfer for now. Intake and discharge are still
- // bounded by real hopper contents, installed drives and the power budget.
- const miners=g.miner||[],plants=g.plant||[]
  for(const b of l.items){
-  if(b.starter)continue
+  if(b.starter||b.field!=null)continue
   const a=b.storage
+  if(!powered(o,b.id)){status(b,0,0,'No power');continue}
   switch(b.kind){
    case 'miner':
-    a.ice??=0
-    run(b,dt,take,5.5,4,block||a.ice>=5&&'Full',()=>a.ice++)
+    run(b,5.5,4,block||roomFor(o,b.id,'ice')<.045-1e-8&&'Full',()=>a.ice=(a.ice||0)+.045)
     break
-   case 'belt':{
-    const src=miners.find(v=>v.storage.ice>=1)
-    run(b,dt,take,1,1.3,block||!src&&'Needs a loaded harvester'||room(o)<.045&&'Full',()=>{src.storage.ice--;o.raw+=.045})
+   case 'belt':case 'pipe':{
+    const fed=Object.values(a).some(q=>q>0)
+    const going=attached(o,b.id).some(e=>e.from===b.id&&e.mode!=='power'&&!e.paused)
+    status(b,!b.off&&fed&&going?1:0,0,b.off?'Off':!fed?'Needs input':!going?'No outlet':'Full')
     break
    }
    case 'plant':
-    a.gas??=0
-    run(b,dt,take,10.5,2.4,block||a.gas>=.16&&'Full'||o.raw<.045&&'Needs ice',()=>{o.raw-=.045;a.gas+=.04})
+    run(b,10.5,2.4,block||roomFor(o,b.id,'oxygen')<.04-1e-8&&'Full'||!(a.ice>=.045)&&'Needs ice',()=>{
+     a.ice-=.045;a.oxygen=(a.oxygen||0)+.04;b.vented=(b.vented||0)+.005
+    })
     break
-   case 'pipe':{
-    const src=plants.find(v=>v.storage.gas>0)
-    run(b,dt,take,.6,.6,!src&&'Needs O₂'||s.oxygen>=s.target&&'Full',()=>{
-     const air=Math.min(s.target-s.oxygen,src.storage.gas,.015)
-     src.storage.gas-=air;s.oxygen+=air;o.produced+=air
+   case 'bench':run(b,7,83,block||a.kits>=20&&'Full',()=>{a.kits=(a.kits||0)+1;o.fabricated++});break
+   case 'drill':run(b,6,6,block||a.soil>1560&&'Full',()=>a.soil=(a.soil||0)+40);break
+   case 'smelter':run(b,10,24,block||a.metal>=8&&'Full'||!(a.soil>=80)&&'Needs soil',()=>{a.soil-=80;o.slag+=60;a.metal=(a.metal||0)+1});break
+   case 'press':run(b,8,30,block||a.frames>=6&&'Full'||!a.metal&&'Needs metal',()=>{a.metal--;a.frames=(a.frames||0)+1;o.built++});break
+   case 'assembly':{
+    const drive=line.product==='drive',cut=line.product==='split'||!(a.blanks>=(drive?2:1))
+    const hold=!line.run?'Off':cut?a.blanks>=11?'Full':!a.metal&&'Needs metal':drive?a.drives>=8&&'Full':a.kits>=19&&'Full'
+    run(b,cut?5:drive?8:4,cut?12:drive?25:16,block||hold,()=>{
+     if(cut){a.metal--;a.blanks=(a.blanks||0)+2;line.cut++}
+     else if(drive){a.blanks-=2;a.drives=(a.drives||0)+1;line.assembled++}
+     else{a.blanks--;a.kits=(a.kits||0)+2;line.kits+=2}
+     if(!line.repeat&&(!cut||line.product==='split'))line.run=false
     })
     break
    }
-   case 'bench':run(b,dt,take,7,83,block||o.parts>=20&&'Full',()=>{o.parts++;o.fabricated++});break
-   case 'drill':run(b,dt,take,6,6,block||l.soil>=1600&&'Full',()=>l.soil+=40);break
-   case 'smelter':run(b,dt,take,10,24,block||o.metal>=8&&'Full'||l.soil<80&&'Needs drilled soil',()=>{l.soil-=80;o.slag+=60;o.metal++});break
-   case 'press':run(b,dt,take,8,30,block||o.components>=6&&'Full'||!o.metal&&'Needs metal',()=>{o.metal--;o.components++;o.built++});break
-   case 'assembly':
-    if(b===g.assembly[0])status(b,line.motor?1:0,line.motor||0,'Select a recipe')
-    else{
-     const cut=!line.blanks
-     run(b,dt,take,cut?5:4,cut?12:16,block||o.parts>=20&&'Full'||cut&&!o.metal&&'Needs metal',()=>{
-      if(cut){o.metal--;line.blanks+=2;line.cut++}
-      else{line.blanks--;o.parts+=2;line.kits+=2}
-     })
-    }
+   case 'tank':case 'thermal':
+    run(b,b.kind==='tank'?1.5:0,4,block||b.kind==='tank'&&line.mode==='off'&&'Off'||b.kind==='thermal'&&!(o.refineryKW||o.fabricatorKW)&&'Needs waste heat'||!(a.ice>=.045)&&'Needs ice'||a.water>5.955&&'Full',()=>{a.ice-=.045;a.water=(a.water||0)+.045})
     break
-   case 'thermal':run(b,dt,take,0,4,!(o.refineryKW||o.fabricatorKW)&&'Needs waste heat'||o.raw<.045&&'Needs ice'||o.waterCap-o.water<.045&&'Full',()=>{o.raw-=.045;o.water+=.045});break
-   case 'cell':status(b,o.cell.kw/(6*g.cell.length),o.cell.kw/g.cell.length,'Standby');break
    case 'pad':status(b,Number(o.flight?.origin?.id===b.id),0,l.launch===b.id?'Departure pad':'Standby');break
-   case 'warehouse':case 'rack':status(b,Number(room(o)>0),0,'Full');break
-   case 'tank':case 'annex':status(b,Number(o.water<o.waterCap),0,'Full');break
+   case 'warehouse':case 'rack':status(b,Number(roomFor(o,b.id,'ice')>0),0,'Full');break
+   case 'annex':status(b,Number(o.water<o.waterCap),0,'Full');break
    case 'tower':status(b,1,0);break
   }
+ }
+ const share=demand?take(demand):1
+ for(const {b,kw,period,emit} of jobs){
+  const r=kw?share:1
+  status(b,r,r*kw,'No power')
+  if(b.kind==='assembly'){line.motor+=b.kw;line.kw+=b.kw;line.energy+=b.kw*dt/60}
+  b.progress=(b.progress||0)+dt*r/period
+  if(b.progress>=1){b.progress--;emit();b.made=(b.made||0)+1}
  }
 }

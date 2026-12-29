@@ -1,4 +1,4 @@
-import {extraPower,workshops} from './layout-flow.js'
+import {extraPower,workshops,groups} from './layout-flow.js'
 import {thermalRelief} from './lunar-economy.js'
 import {regionStep,announce} from './region.js'
 import {supplyState,supplyStep} from './supply.js'
@@ -175,14 +175,19 @@ export function rescue(s){
  o.stability=Math.min(100,o.stability+28);record(o,'Emergency pack used','Reserve cell, breathing gas and drinking water connected.')
  return true
 }
+import {bindCircuit} from './circuits.js'
+import {starterFlow} from './starter-flow.js'
+import {starterOn,stepFlow,powered} from './flow.js'
+import {carryStep} from './carry.js'
 export function operate(s,h=()=>0,controls){
  const o=s.o
  if(!o)return
+ if(o.flow)bindCircuit(s)
  if(!o.crew){
   // The plant charges through construction and descent. The crew clock starts at touchdown.
   s.t+=dt
   s.shade=0;s.deploy=Math.min(1,s.deploy+(s.solar?dt/3.5:0))
-  s.gen=15+s.deploy*9+running(o,'solar')*9;s.draw=1.2
+  s.gen=15*Number(powered(o,'u5'))+s.deploy*9*Number(powered(o,'u6'))+running(o,'solar')*9;s.draw=1.2
   s.battery=Math.min(s.cap,s.battery+(s.gen-s.draw)*dt/60)
   return
  }
@@ -198,7 +203,7 @@ export function operate(s,h=()=>0,controls){
   }
  }
  s.shade=shade
- let gen=(o.ridgeFeed?1.5*shade:0)+15*(1-shade*.955)+s.deploy*9*(1-shade*.93)
+ let gen=(o.ridgeFeed?1.5*shade:0)+15*(1-shade*.955)*Number(powered(o,'u5'))+s.deploy*9*(1-shade*.93)*Number(powered(o,'u6'))
  for(let b of o.buildings)if(b.kind==='solar'&&online(b))gen+=9*(1-shade*(.965-sunlight(b.x)))
  const need=criticalKW(o)-heatDraw(o,dt,phase)
  const critical=need-thermalRelief(o,dt,phase,need,(o,...args)=>announce(o,record,...args))
@@ -213,8 +218,17 @@ export function operate(s,h=()=>0,controls){
  o.noLink=!running(o,'relay')||take(.5)<.995
  logistics(o,dt,record)
  const airNeed=.00117*dt*o.crew/2,waterNeed=.00325*dt*o.crew/2
- const usedAir=Math.min(s.oxygen,airNeed),usedH2O=Math.min(o.water,waterNeed)
- s.oxygen-=usedAir;o.consumed+=usedAir;o.water-=usedH2O;o.drunk+=usedH2O
+ let localAir=0,localWater=0
+ if(o.flow&&o.crew>2)for(const b of groups(o).annex||[]){
+  if(!powered(o,b.id))continue
+  const air=Math.min(b.storage.oxygen||0,Math.max(0,airNeed/2-localAir))
+  const water=Math.min(b.storage.water||0,Math.max(0,waterNeed/2-localWater))
+  if(air){b.storage.oxygen-=air;localAir+=air}
+  if(water){b.storage.water-=water;localWater+=water}
+ }
+ const airDraw=Math.min(s.oxygen,airNeed-localAir),waterDraw=Math.min(o.water,waterNeed-localWater)
+ const usedAir=airDraw+localAir,usedH2O=waterDraw+localWater
+ s.oxygen-=airDraw;o.consumed+=usedAir;o.water-=waterDraw;o.drunk+=usedH2O
  const distress=support<.999||usedAir<airNeed*.99||usedH2O<waterNeed*.99
  o.stability=Math.max(0,Math.min(100,o.stability+dt*(distress?-1.45:.48)))
  if(distress){o.cut+=dt;if(phase)o.interrupted=true}
@@ -231,17 +245,18 @@ export function operate(s,h=()=>0,controls){
  let runAir=o.airCall&&(canWork||s.oxygen<.46)
  let runWater=o.waterCall&&(canWork||o.water<1.15)&&running(o,'water')
  let room=6-s.buffer-s.cargo.length
- if(s.bin&&room>0&&(!s.cargo.length||s.cargo.at(-1).x>=.84)){
+ const beltOn=starterOn(o,'belt'),pipeOn=starterOn(o,'pipe')
+ if(beltOn&&s.bin&&room>0&&(!s.cargo.length||s.cargo.at(-1).x>=.84)){
   s.bin--;s.cargo.push({x:0,id:s.feed++})
  }
- const split=runAir&&s.buffer>0&&s.tank<.159999
+ const split=starterOn(o,'plant')&&runAir&&s.buffer>0&&s.tank<.159999
  const filter=runWater&&s.buffer>Number(split)
  harvesters.set(o,s)
  const miner=helm(o,'miner')
- const cutIce=miner?miner.work&&!miner.brake&&!o.refuge&&!o.noLink:runWater||runAir
- const feed=runWater||runAir||cutIce
- const rate=take((split?10.5:0)+(filter?3:0)+(feed&&s.cargo.length?1:0)+(s.bin<5&&cutIce?5.5:0)+(s.tank>0&&runAir?.6:0))
- s.dig=cutIce&&s.bin<5?rate:0;s.belt=feed&&s.cargo.length?rate:0;s.split=split?rate:0;s.flow=s.tank>0&&runAir?rate:0
+ const cutIce=starterOn(o,'miner')&&(miner?miner.work&&!miner.brake&&!o.refuge&&!o.noLink:runWater||runAir)
+ const feed=beltOn&&(runWater||runAir||cutIce)
+ const rate=take((split?10.5:0)+(filter?3:0)+(feed&&s.cargo.length?1:0)+(s.bin<5&&cutIce?5.5:0)+(pipeOn&&s.tank>0&&runAir?.6:0))
+ s.dig=cutIce&&s.bin<5?rate:0;s.belt=feed&&s.cargo.length?rate:0;s.split=split?rate:0;s.flow=pipeOn&&s.tank>0&&runAir?rate:0
  s.work+=s.dig*dt/2.37
  if(s.work>=1){s.bin++;s.work--;s.made++}
  for(let q of s.cargo)q.x+=s.belt*dt
@@ -260,17 +275,18 @@ export function operate(s,h=()=>0,controls){
  const gas=Math.min(s.tank,dt*.025*s.flow,Math.max(0,s.target-s.oxygen))
  s.tank-=gas;s.oxygen+=gas;o.produced+=gas
  const discretionary=(!phase||o.policy==='industry')&&(!protectedMode||s.battery>s.cap*.85)
- o.printRate=discretionary&&o.printing&&o.parts<20?take(7):0
+ o.printRate=starterOn(o,'bench')&&discretionary&&o.printing&&o.parts<20?take(7):0
  o.print+=o.printRate*dt/83
  if(o.print>=1){o.print--;o.parts++;o.fabricated++;if(o.parts>=20)o.printing=false}
  // Refrigerated export pallets. No invisible replenishment of field ice.
- o.packRate=discretionary&&o.order&&(!o.single||!available(o))&&o.raw>.00001?take(9):0
+ o.packRate=starterOn(o,'bench')&&discretionary&&o.order&&(!o.single||!available(o))&&o.raw>.00001?take(9):0
  const ice=Math.min(o.raw,o.packRate*dt*.018)
  o.raw-=ice;o.crate+=ice
  if(o.crate>=1.2-1e-9){if(o.sealOnce){delete o.sealOnce;o.order=false}o.crates++;o.crate=Math.max(0,o.crate-1.2);record(o,'Pallet '+o.crates+' sealed','1.2 kg of field ice preserved for the next crew.')}
  // Industrial drives yield to the crew, relay, workshop and ice press.
  runCut(o,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=10),record)
  robotStep(s,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=1.6*(o.bots?.length||2)),record)
+ carryStep(s,dt)
  kiteStep(o,dt)
  industryStep(s,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=12)&&!o.refuge,record)
  worksStep(o,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=5),record)
@@ -281,6 +297,9 @@ export function operate(s,h=()=>0,controls){
  motorStep(o,h,dt,take,discretionary&&(s.battery>s.cap*.25||gen-used>=8),record,controls,Math.max(0,gen-used))
  regionStep(o,dt,take,record,shade,survey)
  workshops(s,dt,take,!graderHold&&!o.refuge)
+ starterFlow(s,dt,take)
+ stepFlow(o,dt,take)
+ if(o.oxygen){const gas=Math.min(Math.max(0,s.target-s.oxygen),o.oxygen);s.oxygen+=gas;o.produced+=gas;o.oxygen-=gas}
  s.gen=gen;s.draw=used;s.throttle=support
  s.battery=Math.max(0,Math.min(s.cap,s.battery+(gen-used)*dt/60))
  audit(s,dt)

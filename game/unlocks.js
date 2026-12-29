@@ -1,7 +1,7 @@
 // One register for keyboard routes, live dock sections, field cards and
 // the gallery. An untracked save always uses the free-play catalogue.
 const release={
- build:2,grid:2,log:2,lines:2,desk:2,map:3,drive:3,go:3,manual:3,
+ build:2,route:2,edit:2,grid:2,log:2,lines:2,desk:2,map:3,drive:3,go:3,manual:3,
  quarry:4,factory:4,manage:7,night:6,expedition:7,
  motors:7,motor:7,roverdesk:7,civil:7,economy:7,arrival:7,jobs:7
 }
@@ -22,7 +22,8 @@ const groups=[
 export function visible(s,id){
  const n=s?.story?.chapter
  if(!n||n>=7)return true
- if(/^u[0-9]+(-line)?$/.test(id))return n>=6
+ if(/^lineL[0-9]+$/.test(id))return n>=2
+ if(/^u[0-9]+(-line)?$/.test(id))return !!s.o?.layout?.items?.some(b=>b.id===id)||n>=6
  if(/^(built|bus|unit)/.test(id))return n>=2
  if(/^(ORBIT-|person|dock\d)/.test(id))return !!s.o?.crew
  if(/^(field|crawler)\d/.test(id))return n>=3
@@ -37,6 +38,10 @@ export function permitted(s,cmd,g,cam,p){
  if(cmd.startsWith('first:'))return false
  if(cmd.startsWith('focus:'))return visible(s,cmd.slice(6))
  if(n===1)return false
+ if(cmd==='details')return true
+ if(cmd.startsWith('route.'))return n>=({power:2,belt:3,pipe:4}[cmd.split('.')[1]]||7)
+ if(cmd.startsWith('edit.'))return n>=2
+ if(cmd.startsWith('carry:'))return n>=3
  if(cmd.startsWith('site:')){
   const op=cmd.split(':')[1]
   if(op==='rescue')return true
@@ -44,7 +49,8 @@ export function permitted(s,cmd,g,cam,p){
   if(['cut','join'].includes(op))return n>=4||cam.mode==='suit'&&Math.hypot(cam.getPosition()[0]-p.x,cam.getPosition()[1]-p.z)<=3.25
   if(op==='worker')return n>=3&&!cmd.includes('eva')&&(n>=4||!cmd.includes('metal'))
   if(op==='policy')return n>=2
-  if(op==='feed')return n>=3
+  if(op==='feed'||op==='crawler'||op==='haul')return n>=3
+  if(['on','off'].includes(op)&&cmd.endsWith(':machine'))return n>=4
   if(['quarry','line'].includes(op))return n>=4
   if(['on','off'].includes(op))return n>=5
   return n>=6&&!['motor','transfer','pod'].includes(op)

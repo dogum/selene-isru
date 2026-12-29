@@ -318,7 +318,8 @@ export function fieldLabels(sim,cam,field,ppm,camera,height){
    const reach=fault?28:cross?7:15
    if((a.x-camera.position.x)**2+(a.z-camera.position.z)**2>reach*reach)continue
   }
-  const priority=a.objective?130:aimed?98:fault?90:match?.priority??(cross?12:a.instance?40:25)
+  const freight=a.id.startsWith('lineL')&&a.icon==='lines'
+  const priority=a.objective?130:aimed?98:fault?90:freight?58:match?.priority??(cross?12:a.instance?40:25)
   const target=a.sortie||a
   const data={id:a.id,name:target.name,symbol:a.icon,x:target.x,z:target.z,r:match?.r||Math.min(2.7,a.w*.42),
    priority,interactive:!drive,state:a.state,fault,aimed,status:a.status,objective:a.objective}
@@ -334,12 +335,12 @@ export function fieldLabels(sim,cam,field,ppm,camera,height){
     data.caption=target.name+' · '+Math.ceil(Math.hypot(x-target.x,z-target.z))+' m'
    }
    data.r=1.25
-  }else if(!a.objective&&!fault&&!match&&ppm<(cross?33:a.instance?8:14)){
+  }else if(!a.objective&&!fault&&!match&&ppm<(freight?4:cross?33:a.instance?8:14)){
    if(ppm<6||a.instance)minor.push(data)
    continue
   }
   if(a.objective)data.warning=a.objective
-  else if(boots||fault||ppm>=10)data.warning=statusText(a)
+  else if(boots||fault||freight||ppm>=10)data.warning=statusText(a)
   points.push(data)
  }
  // At regional scale give each hidden group a clickable owner. An isolated

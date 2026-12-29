@@ -1,13 +1,14 @@
 import {helm,wheel,clamp,retrace} from './helm.js'
 import {obstructions,transfer} from './civil.js'
+import {machineDisks,blockedBy,surveyRoute} from './motor-drive.js'
 import {powerObstacles} from './authority.js'
 // A program is copied at departure. Editing it cannot move a loaded vehicle.
 import {running} from './circuits.js'
 import {yieldRate} from './ridge.js'
 export const limit=16.2
-export const capacityKg=o=>limit*(o.line?.store?2:1)+(o.layout?.extraStorage||0)
+export const capacityKg=o=>o.flow?Math.max(limit,o.raw||0):limit*(o.line?.store?2:1)+(o.layout?.extraStorage||0)
 export const room=o=>Math.max(0,capacityKg(o)-o.raw-[o,o.second].reduce((sum,v)=>sum+(v?.freight?v.pending||2.7:0),0))
-export const depot=n=>n?{x:3,z:28}:{x:3,z:22}
+export function depot(n){return n?{x:3,z:28}:{x:3,z:22}}
 export function fleet(o){
  if(o.loads==null)o.loads=Math.max(0,o.trips-(o.second?.loads||0))
  if(!o.second)o.second={route:-1,freight:0,pending:0,leg:'out',n:1,loads:0}
@@ -30,6 +31,7 @@ export function program(o,i,x,z){
 }
 export function legs(v){
  if(v.route<0)return []
+ if(v.lane?.route===v.route)return v.lane.path
  const f=v.sites[v.route]
  return [depot(v.n),{x:f.x<0?-35:43,z:27},...(v.via?[v.via]:[]),{x:f.x,z:f.z+6}]
 }
@@ -52,6 +54,59 @@ export function direct(o,n,i){
  v.hold=false
  return true
 }
+// Plan once, again after construction, and at a handoff. Keep already
+// travelled vertices when a new building cuts the route in mid-run.
+// Transit, the rig and the saved cargo all read this one physical path.
+function survey(o,v,n){
+ const f=o.sites[v.route],back=v.leg==='back',start=!v.freight&&!back
+ const key=[o.layout.rev,o.buildings.length,v.route,v.via?.x,v.via?.z].join('/')
+ if(v.roadBlock?.key===key)return v.roadBlock.message
+ if(v.lane?.key===key&&(!v.lane.partial||!start&&v.lane.partial===v.leg))return ''
+ const obstacles=machineDisks(o),current=vehicle(o,n),old=legs(current)
+ const dock=depot(n),bend={x:f.x<0?-35:43,z:27}
+ const well=o.buildings.find(b=>b.kind==='well'&&b.site===v.route)
+ const end=well?crawlerDock(o,{...current,lane:null}):{x:f.x,z:f.z+6}
+ const pins=[bend,...(v.via?[v.via]:[])]
+ const p=transit(current),path=[{x:p.x,z:p.z}]
+ // Find the front of the untravelled section using the saved arclength.
+ const retained=[]
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+ let done=0
+ if(start&&!surveyRoute(dock,dock,obstacles)){
+  const message=blockedBy(dock,dock,2.35,obstacles)
+  v.roadBlock={key,message}
+  return message
+ }
+ if(!start){
+  const points=back?[...old].reverse():old
+  const span=(back?1-v.freight:v.freight)*p.length
+  for(let i=1;i<points.length&&done<span-1e-6;i++){
+   retained.push(points[i-1]);done+=distance(points[i-1],points[i])
+  }
+  done=span
+ }
+ const goal=back?dock:end
+ const stops=start?[...pins,goal]:[goal]
+ for(const pin of stops){
+  const at=path.at(-1)
+  if(distance(at,pin)<1e-6)continue
+  const run=surveyRoute(at,pin,obstacles,pin!==goal)
+  if(!run){
+   const message=blockedBy(at,pin,2.35,obstacles)
+   v.roadBlock={key,message}
+   return message
+  }
+  path.push(...run)
+ }
+ const length=path.slice(1).reduce((s,q,i)=>s+distance(path[i],q),0)+done
+ if(!length)return ''
+ v.freight=Math.max(0,Math.min(1,back?1-done/length:done/length))
+ path.unshift(...retained)
+ if(back)path.reverse()
+ v.lane={key,route:v.route,path,partial:start?null:v.leg}
+ delete v.roadBlock
+ return ''
+}
 export function logistics(o,dt,record){
  for(let f of o.sites)if(f.well)f.stock=Math.min(6,f.stock+dt*yieldRate(o,f)*(f.bores||1))
  if(o.route<0&&!o.second)return
@@ -65,15 +120,19 @@ export function logistics(o,dt,record){
   else if(v.hold)v.wait='Operator hold'
   else if(start&&v.day&&o.shadow)v.wait='Waiting for sunlight'
   else if(start&&other.freight>0&&f.x*o.sites[other.route].x>0)v.wait='Shared lane occupied'
-  else if(start&&o.raw+(other.freight?other.pending||2.7:0)+2.7>capacityKg(o)+1e-7)v.wait='Store full · run press or fuel'
+  else if(start&&o.raw+(other.freight?other.pending||2.7:0)+2.7>capacityKg(o)+1e-7)v.wait=o.flow?'Cold store full · belt ice to a warehouse':'Store full · run press or fuel'
   const k=helm(o,n?'crawler2':'crawler')
   if(v.wait){if(k)k.tap=false;if(v.detour)v.detour.speed=0;continue}
   if(start)v.via=f.via||null
+  if(!k&&!v.detour&&o.layout){
+   v.wait=survey(o,v,n)
+   if(v.wait)continue
+  }
   const current=vehicle(o,n),p=transit(current),du=2.24*dt/p.length
   if(k){
    const car=v.detour??={x:p.x,z:p.z,yaw:p.yaw-Math.PI/2,travel:0,speed:0,reversed:v.leg==='back'}
-   delete car.rejoin
-   if(!k.obstacles||k.count!==o.buildings.length){k.obstacles=obstructions(o);k.count=o.buildings.length}
+   delete car.rejoin;delete v.roadBlock
+   if(!k.obstacles||k.count!==o.buildings.length||k.rev!==o.layout?.rev){k.obstacles=obstructions(o);k.count=o.buildings.length;k.rev=o.layout?.rev}
    wheel(car,k,dt,(v.pending||0)/2.7,k.obstacles,3.9)
    // A nonzero progress marker keeps the return slot reserved off course.
    const course=legs(current),dock=crawlerDock(o,current)
@@ -82,7 +141,7 @@ export function logistics(o,dt,record){
    }
    const latch=k.work||k.tap
    k.tap=false
-   if(k.blocked)v.wait='Obstacle · reverse'
+   if(k.blocked)v.wait=blockedBy(car,{x:car.x+Math.cos(car.yaw)*4,z:car.z-Math.sin(car.yaw)*4},3.9,machineDisks(o))
    if(!latch){
     if(v.leg==='out'&&f.stock<(v.full?2.7:1.2)&&Math.hypot(car.x-dock.x,car.z-dock.z)<=5)v.wait='Filling bore buffer'
     continue
@@ -94,9 +153,9 @@ export function logistics(o,dt,record){
    // No snapping on release or reload. Rejoin the nearest point by road,
    // preserving both the booked bore and the exact ice mass on board.
    const car=v.detour
-   if(!car.rejoin){
+   if(!car.rejoin||car.rejoin.rev!==o.layout?.rev){
     const path=legs(current),foot=projection(start?path[0]:car,path,p.length)
-    car.rejoin={path:transfer(o,car,foot),yaw:foot.yaw+(v.leg==='back'?Math.PI:0)}
+    car.rejoin={rev:o.layout?.rev,path:transfer(o,car,foot),yaw:foot.yaw+(v.leg==='back'?Math.PI:0)}
    }
    if(!car.rejoin.path){car.speed=0;v.wait='Drive back to the lane';continue}
    if(retrace(car,car.rejoin,2.24*dt,dt))delete v.detour

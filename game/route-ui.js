@@ -1,0 +1,222 @@
+// The route tool holds no stock, topology or simulation state. Every command
+// rechecks both endpoints with the same live rules the preview used.
+import {nodes,ports,links,connect,editLink} from './flow.js'
+import {bindCircuit} from './circuits.js'
+import {catalogue} from './layout.js'
+
+export const lines={
+ wireRun:{name:'Cable',mode:'power',icon:'bolt',chapter:2,hint:'Join two power taps'},
+ beltRun:{name:'Belt',mode:'belt',icon:'belt',chapter:3,hint:'Carry solids'},
+ pipeRun:{name:'Pipe',mode:'pipe',icon:'pipe',chapter:4,hint:'Pump fluids'}
+}
+export const lineOpen=(s,k)=>!!lines[k]&&(!s.story||s.story.chapter>=lines[k].chapter)
+export const lineTool=mode=>Object.keys(lines).find(k=>lines[k].mode===mode)
+const media={oxygen:'O₂',propellant:'Fuel',water:'Water',power:'Power',ice:'Ice',soil:'Soil',kits:'Kits',metal:'Metal',frames:'Frames',drives:'Drives',blanks:'Blanks'}
+const name=m=>media[m]||m
+const tag=p=>p.side==='in'?'IN':p.side==='out'?'OUT':'↔'
+const field=b=>b.kind==='well'||b.kind.startsWith('field')||b.field!=null
+
+// Small projected port placards. The actual machine remains clickable across
+// its full silhouette. In a crowd the direction glyph survives after the
+// material label falls away. Reuse nodes instead of replacing DOM every tick.
+export function portPlates(layer,project){
+ const active=[]
+ let n=0
+ const used=[]
+ function draw(p,detail=false,selected=false){
+  const [x,y,depth]=project(p.x,p.z,p.rise)
+  if(depth<0||depth>=1||x<8||x>innerWidth-8||y<48||y>innerHeight-65||n>=80)return
+  const key=p.mode==='power'?'ϟ':p.side==='in'?'IN':p.side==='out'?'OUT':'↔'
+  const str=key+(detail&&p.mode!=='power'?' · '+(p.items.length>2?(p.mode==='belt'?'Solids':'Fluids'):p.items.map(name).join(' / ')):'')
+  const half=6+str.length*3.14
+  let dy=0
+  for(let i=0;i<4;i++){
+   if(!used.some(u=>Math.abs(x-u.x)<half+u.half&&Math.abs(y+dy-u.y)<19))break
+   if(!detail)return
+   dy+=(p.side==='out'?-20:20)
+  }
+  used.push({x,half,y:y+dy})
+  if(!active[n]){
+   const el=document.createElement('span')
+   layer.append(el);active.push(el)
+  }
+  const el=active[n++]
+  el.hidden=false
+  const cls=p.mode+(selected?' hot':'')
+  if(el.className!==cls)el.className=cls
+  if(el.textContent!==str)el.textContent=str
+  el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y+dy)+'px) translate(-50%,-50%)'
+ }
+ return (pose,aim)=>{
+  used.length=n=0
+  if(pose&&!field(pose))for(const port of ports(pose))draw(port,true)
+  if(aim){
+   const loud=b=>b.id===aim.source||b.id===aim.hover||b.id===aim.suggested
+   for(const b of aim.list)if(loud(b))for(const p of b.taps)draw(p,true,true)
+   for(const b of aim.list)if(!loud(b))for(const p of b.taps)draw(p)
+  }
+  for(let i=n;i<active.length;i++)active[i].hidden=true
+ }
+}
+const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
+const position=p=>[p.x,p.z]
+const at=([x,z])=>({x,z})
+const size=(b,k)=>b[k]||catalogue[b.kind]?.[k]||5
+
+// A machine is the hit target. A small, precise port wins over its chassis.
+// Matching the input first reverses the route without reversing the recipe.
+function hit(list,p,project,x,y,over){
+ let best=Infinity,pick=null
+ for(const b of list){
+  if(p){
+   const dx=b.x-p.x,dz=b.z-p.z,c=Math.cos(b.yaw||0),s=Math.sin(b.yaw||0)
+   const score=Math.max(Math.abs(dx*c-dz*s)/(size(b,'w')/2+.38),Math.abs(dx*s+dz*c)/(size(b,'d')/2+.38))
+   if(score<1&&score+1<best){best=score+1;pick={b}}
+  }
+  if(!over){
+   const [u,v,dep]=project(b.x,b.z,size(b,'h')*.48)
+   const [u2,v2]=project(b.x,b.z,0)
+   const score=Math.hypot(x-u,y-v)/Math.max(22,Math.hypot(u-u2,v-v2))
+   if(dep>0&&dep<1&&score<1&&score+1<best){best=score+1;pick={b}}
+  }
+  for(const port of b.taps){
+   const [u,v,dep]=project(port.x,port.z,port.rise)
+   const score=Math.hypot(x-u,y-v)/(over?15:23)
+   if(dep>0&&dep<1&&score<1&&score<best){best=score;pick={b,port}}
+  }
+ }
+ return pick
+}
+export function pairs(from,to,mode){
+ const result=[]
+ for(const a of from)for(const b of to){
+  if(a.mode!==mode||b.mode!==mode)continue
+  const common=mode==='power'?['power']:a.items.filter(k=>b.items.includes(k))
+  for(const item of common){
+   if(mode!=='power'&&(a.side==='in'||b.side==='out')){
+    if(a.side!=='out'&&b.side!=='in')result.push({a:b,b:a,item,reverse:true})
+   }else{
+    result.push({a,b,item})
+    if(mode!=='power'&&a.side==='both'&&b.side==='both')result.push({a:b,b:a,item,reverse:true})
+   }
+  }
+ }
+ return result
+}
+export function routeUI({world,cam,state,colony,project,notify,audio,feedback}){
+ let mode,source,firstSide,suggested,order=0,tier=1,stakes=[],history=[],cached,focus=null
+ function reset(){
+  mode=source=firstSide=suggested=focus=world.routeAim=cached=null
+  tier=1;order=0;stakes=[];history=[]
+ }
+ function start(k,id,next){
+  reset()
+  mode=lines[k].mode
+  source=id
+  suggested=next
+ }
+ function choices(o){
+  if(!cached||cached.o!==o||cached.rev!==o.flow?.rev||cached.build!==o.layout?.rev){
+   const list=nodes(o).map(b=>({...b,taps:ports(b).filter(p=>p.mode===mode)}))
+   cached={o,rev:o.flow?.rev,build:o.layout?.rev,list,byId:new Map(list.map(b=>[b.id,b]))}
+  }
+  return cached
+ }
+ function update(x,y,p){
+  const o=state().o,{list,byId}=choices(o),over=cam.mode==='overview'
+  const from=byId.get(source)?.taps.length?byId.get(source):null,dest=byId.get(suggested)
+  if(source&&!from){source=null;stakes=[]}
+  const picked=hit(list,p,project,x,y,over)
+  const b=picked?.b,port=picked?.port||b?.taps.find(p=>p.side!=='in')||b?.taps[0]
+  let desc=from?from.name+' · Choose the other machine or click ground for a bend':'Choose a machine at either end'
+  let action='Start',error='',item='',existing,pair,options=[],length=0
+  let start=from?.taps.find(p=>p.side===(firstSide||'out'))||from?.taps[0],end=port||p,mark=port||b||p,note=b?.name||''
+  if(!from){
+   if(!port)error=b?'No '+mode+' port':'Aim at a machine'
+   else note+=(mode==='power'?' · Power tap':' · '+tag(port)+' '+port.items.map(name).join(' / '))
+  }else if(from.id===b?.id){
+   action='Unpin';note=from.name+' · Choose another start';end=null
+  }else if(!b){
+   action='Bend'
+   if(!p)error='Aim down'
+   else if(dist(stakes.length?at(stakes.at(-1)):start,p)<.35)error='Move further away'
+   else if(stakes.length>=24)error='Choose a machine to finish'
+   else note='Add bend'
+   if(dest&&(!p||!stakes.length)){
+    mark={...dest,guide:true,rise:size(dest,'h')}
+    note='Aim at '+dest.name
+   }
+  }else{
+   const prefer=picked.port?[picked.port,...b.taps.filter(t=>t!==picked.port)]:b.taps
+   const outFirst=from.taps.slice().sort((a,b)=>Number(b===start)-Number(a===start))
+   options=pairs(outFirst,prefer,mode)
+   if(picked.port)options.sort((a,b)=>Number(b.a===picked.port||b.b===picked.port)-Number(a.a===picked.port||a.b===picked.port))
+   pair=options.length?options[order%options.length]:null
+   if(!pair)error=b.name+' · '+(port?'No matching material':'No '+mode+' port')
+   else{
+    const {a,b:out,item:material,reverse}=pair
+    start=reverse?out:a;mark=end=reverse?a:out
+    item=material
+    existing=links(o).find(l=>l.mode===mode&&(mode==='power'?(l.from===source&&l.to===b.id||l.from===b.id&&l.to===source):l.from===a.node&&l.to===out.node&&l.item===item))
+    desc=byId.get(a.node).name+' → '+byId.get(out.node).name+' · '+name(item)
+    if(existing){
+     action=existing.paused?'Resume':'Pause'
+     note=existing.paused?'Paused':existing.why||'Connected'
+     desc+=' · '+note
+    }else{
+     action='Connect'
+     error=connect(o,a.node,out.node,mode,item,tier,reverse?stakes.slice().reverse():stakes,true)
+     note='✓ '+desc
+    }
+   }
+  }
+  const via=existing?(existing.from===source?existing.points:existing.points.slice().reverse()):stakes
+  const path=[start,...via.map(at),end].filter(Boolean)
+  for(let i=1;i<path.length;i++)length+=dist(path[i-1],path[i])
+  const info=from&&end?' · '+length.toFixed(1)+' m':''
+  world.routeAim={list,mode,start,end,source,hover:b?.id,reverse:pair?.reverse,path,bad:!!error,existing:existing?.id,suggested}
+  focus={from,b,p,pair,existing,error,side:port?.side}
+  feedback({mark,note:(error||note)+info,desc,error,action,existing,from,options,tier,mode,
+   material:item&&name(item),back:stakes.length?'Undo bend':from?'New start':history.length?'Undo line':''})
+ }
+ function command(key){
+  if(!focus)return
+  bindCircuit(state())
+  const {from,b,p,pair,existing,error}=focus,o=state().o
+  const changed=msg=>{colony.write();audio?.event('select');notify(msg)}
+  function edit(link,cmd,msg){
+   const failure=editLink(o,link.id,cmd)
+   if(failure)return notify(failure)
+   if(cmd==='remove')history=history.filter(id=>id!==link.id)
+   changed(msg)
+  }
+  if(key==='rotate'){if(focus.pair)order++;return}
+  if(key==='snap'){
+   if(mode==='power')return
+   if(existing)return edit(existing,'upgrade','Line upgraded')
+   tier=tier%3+1;return
+  }
+  if(key==='undo'){
+   if(stakes.length){stakes.pop();return}
+   if(source){source=suggested=null;order=0;return}
+   const latest=links(o).find(l=>l.id===history.at(-1))
+   if(latest)edit(latest,'remove','Line removed')
+   return
+  }
+  if(key==='remove'&&existing)return edit(existing,'remove','Disconnected')
+  if(key!=='place')return
+  if(error)return notify(error)
+  if(existing)return edit(existing,'toggle',existing.paused?'Flow resumed':'Line paused')
+  if(!from){source=b.id;firstSide=focus.side;order=0;audio?.event('select');return}
+  if(b?.id===source){source=suggested=null;stakes=[];return}
+  if(!b){stakes.push(position(p));audio?.event('select');return}
+  const {a,b:out,item,reverse}=pair
+  const fail=connect(o,a.node,out.node,mode,item,tier,reverse?stakes.slice().reverse():stakes)
+  if(fail)return notify(fail)
+  const added=links(o).find(l=>l.mode===mode&&l.from===a.node&&l.to===out.node&&(mode==='power'||l.item===item))
+  if(added)history.push(added.id)
+  stakes=[];suggested=null
+  changed(name(item)+' connected · '+from.name+' pinned for another line')
+ }
+ return {start,reset,update,command}
+}

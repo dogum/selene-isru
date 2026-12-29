@@ -92,3 +92,64 @@ console.log('South works · costs, reservations, ice limits, flow, energy, custo
  step(16)
  assert.match(monitorWorks(o,true),/Belt deliveries 1 · Workshop ingots 1/)
 }
+
+// Routed South Works only offers orders on actual machines and lines.
+// Follow a real billet through a bend, stop it and run a powered cell.
+import {initFlow,connect,editLink,stepFlow} from './flow.js'
+import {placeBuilding,primary} from './layout.js'
+import {cutBelt,shopFirst} from './works.js'
+import {beltPose} from './works-rig.js'
+import {stations} from './stations.js'
+{
+ const s=openColony(),o=s.o,cam={mode:'overview',rover:r,getPosition:()=>[3,22]}
+ initFlow(o)
+ const shop=primary(o,'bench'),panel=tab=>exchangePanel(s,tab,[r])
+ assert(panel('supply').includes('route.belt.cut.'+shop.id))
+ for(const [kind,x] of [['warehouse',54],['tank',66],['assembly',78]]){
+  assert.equal(placeBuilding(s,{kind,x,z:42,yaw:0},cam,()=>0),'',kind)
+ }
+ const a=primary(o,'assembly'),l=network(o)
+ const pay=[o.parts,o.components,l.drives]
+ for(const [cmd,arg] of [['add','belt'],['priority','shop'],['stock','9'],['roll'],['boost']])
+  assert(!lineAction(o,cmd,arg))
+ assert.deepEqual([o.parts,o.components,l.drives],pay)
+ assert.equal(connect(o,'cut',shop.id,'belt','metal',1,[[-30,2]]),'')
+ const e=cutBelt(o)
+ o.ingots=1
+ stepFlow(o,.1)
+ assert.equal(o.ingots,0)
+ assert.equal(e.packets.length,1)
+ const xyz=()=>beltPose(o,()=>0,e.id)
+ const before=xyz()
+ assert.match(monitorWorks(o,e.id),/1 aboard/)
+ assert.equal(editLink(o,e.id,'toggle'),'')
+ for(let j=0;j<60;j++)stepFlow(o,.1)
+ assert.deepEqual(xyz(),before)
+ assert.equal(monitorWorks(o,true),'Paused · 1 aboard · 0 delivered')
+ const html=panel('supply')+panel('shop')
+ assert(html.includes('edit.'+e.id+'.toggle')&&html.includes('look.belt.'+e.id))
+ assert(html.includes('route.belt.'+a.id))
+ assert.doesNotMatch(html,/line\.(add\.belt|roll|boost|priority|stock)|undefined|NaN/)
+ assert.equal(editLink(o,e.id,'upgrade'),'')
+ assert.equal(editLink(o,e.id,'toggle'),'')
+ for(let j=0;j<20;j++)stepFlow(o,.1)
+ assert(xyz().x>before.x)
+ for(let j=0;j<110;j++)stepFlow(o,.1)
+ assert.equal(e.delivered,1)
+ assert.equal(o.metal,1)
+ l.belt=true // a pre-conversion flag must not create a second physical belt
+ const cards=stations(s,cam)
+ assert(cards.some(p=>p.id==='line'+e.id))
+ assert(!cards.some(p=>p.id==='alloyBelt'))
+ assert.equal(connect(o,a.id,'hub','power'),'')
+ assert.equal(connect(o,shop.id,a.id,'belt','metal'),'')
+ assert.equal(connect(o,a.id,shop.id,'belt','drives'),'')
+ assert(lineAction(o,'run'))
+ l.priority='shop'
+ assert(!shopFirst(o))
+ run(s,152)
+ assert.equal(l.assembled,1)
+ assert.equal(l.drives,1)
+ assert.equal(o.metal,0)
+ console.log('Routed South Works · live links, travel, Follow, UI and workshop deliveries passed')
+}

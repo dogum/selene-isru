@@ -76,10 +76,18 @@ function arrival(s){
  }
  return null
 }
-// The HUD may reveal a target. Only a deliberate station order can act on
-// it after training, even when Enter is held across a chapter boundary.
-export function highlighted(s,g,act,locate){
- return s.story.chapter===1?act(token(g)):locate(g.target)
+// Card permission and physical reach are different. Radio control permits
+// remote orders, but a locator only becomes an action at the actual marker.
+export function atMarker(g,p,cam){
+ if(!g||!p||g.target!==p.id||!cam||!['suit','drive'].includes(cam.mode))return false
+ if(g.range&&cam.mode!=='suit'||g.cmd?.startsWith('manual.'))return false
+ const [x,z]=cam.mode==='drive'?[cam.rover.x,cam.rover.z]:cam.getPosition()
+ if(g.range)return Math.hypot(x-p.x,z-p.z)<=g.range
+ // For a large module measure reach from the wall, not its centre.
+ return Math.hypot(Math.max(0,Math.abs(x-p.x)-(p.w||0)/2),Math.max(0,Math.abs(z-p.z)-(p.d||0)/2))<=2.5
+}
+export function highlighted(s,g,act,locate,p,cam){
+ return s.story.chapter===1||atMarker(g,p,cam)?act(token(g)):locate(g.target)
 }
 // Gate every way of advancing time, including fast-forward carried in from
 // an earlier job. Use the event itself so loading mid-flight can't skip it.
@@ -94,7 +102,8 @@ export function paceGuard(s){
  if(o.supply?.flight?.approach&&!o.supply.delivered&&!o.supply.flight.unloaded)return 'First Tern landing · 1×'
  if(s.story.chapter===3&&!o.manual)return 'First haul · 1×'
  if(s.story.chapter===4&&!o.built){
-  if(o.quarry?.job&&!trained(o.quarry))return 'First production cycle · 1×'
+  // Protect the first working cycle, never a silent drive waiting for dawn.
+  if(o.quarry?.job&&!o.quarry.hold&&!trained(o.quarry))return 'First production cycle · 1×'
   if(o.fabricatorKW)return 'First lunar frame · 1×'
  }
  return ''
@@ -114,8 +123,8 @@ export const chapters=[
 export const finales=[
  'First breath. That air came from the Moon.',
  'Sunrise. The coffee’s hot. So are the batteries.',
- 'First automatic haul. You have the radio now.',
- 'Our first lunar frame. One less thing to ship from Earth.',
+ 'Two loads without a driver. You have the radio now.',
+ 'Two lunar frames. A whole production line. Keep it running.',
  'Kite is away. That was our ice in the tanks.',
  'Three crossings, four crew. Now we’ve got a home.',
  'The Moon is shipping freight. Next stop, orbit.'
@@ -141,6 +150,7 @@ export function fieldItems(s,cam,world,g=objective(s,cam,world)){
  let list=stations(s,cam,world)
  if(!g)return list
  list=list.filter(p=>visible(s,p.id))
+ const marker=list.find(p=>p.id===g.target)
  for(const p of list){
   p.actions=p.actions.filter(a=>permitted(s,a.cmd,g,cam,p))
   if(p.id===g.target){
@@ -149,6 +159,17 @@ export function fieldItems(s,cam,world,g=objective(s,cam,world)){
    const label=nearTarget(g,p,cam)?actionLabel(s,g):'Walk to '+p.name
    const alternative=g.id==='reserve'?[{cmd:'add.solar',label:'Plan western solar'}]:[]
    p.actions=[{cmd:token(g),label},...alternative,...p.actions.filter(a=>a.cmd!==g.cmd&&a.label!==label)]
+  }else if(marker?.parent===p.id){
+   // The tank and its coupling often occupy the same sightline. Let
+   // either card operate the hose, preserving its own range check.
+   const label=nearTarget(g,marker,cam)?actionLabel(s,g):'Walk to '+marker.name
+   p.actions=[{cmd:token(g),label},...p.actions.filter(a=>a.cmd!==g.cmd)]
+  }
+  // The chapter filter may have hidden every operational control.
+  // Keep Edit tools secondary, even on a fault with no unlocked fix.
+  if(/^(copy|remove)\./.test(p.actions[0]?.cmd)){
+   p.details||=p.reason||p.status
+   p.actions.unshift({cmd:'details',label:'Inspect'})
   }
  }
  return list

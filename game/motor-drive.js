@@ -278,3 +278,37 @@ export function autoMotor(v,dt,points,h,obstacles=[],speedLimit=Infinity,fleet=n
  for(let i=0;i<n;i++)if(guide(v,p,dt/n,points,h,obstacles,speedLimit,fleet))return true
  return false
 }
+
+// The autonomous crawler follows a survey lane, but turns like a skid steer.
+// Share the heavy fleet's swept clearances and bounded search. Keep the id
+// with each disk so a driver can find an obstruction from the other side
+// of the colony. Only the first three fields participate in collision tests.
+export function machineDisks(o){
+ return [...(o.layout?.items||[]),...(o.buildings||[])].filter(b=>!b.starter).map(b=>[
+  b.x,b.z,b.r||({pad:6,annex:7,refinery:4,well:3,solar:4.7,farm:8.5})[b.kind]||2.6,
+  b.kind+' '+b.id
+ ])
+}
+export function blockedBy(v,target,r,obs){
+ const u=target.x-v.x,w=target.z-v.z,d=u*u+w*w||1
+ let best=Infinity,name=''
+ for(const [x,z,s,label] of obs){
+  const t=bound(((x-v.x)*u+(z-v.z)*w)/d,0,1)
+  const gap=hypot(v.x+u*t-x,v.z+w*t-z)-r-s
+  if(gap>.85)continue
+  // Prefer a covered berth, then the first obstruction on approach.
+  const rank=(dist(target,{x,z})<s+r?-1:t)+(label?0:.01)
+  if(rank<best){
+   best=rank
+   name=(label||'equipment')+' at '+Math.round(x)+', '+Math.round(z)
+  }
+ }
+ return 'Blocked · '+(name||'no approach to '+Math.round(target.x)+', '+Math.round(target.z))
+}
+export function surveyRoute(a,b,obs,optional=false){
+ const r=2.35
+ if(!free(b,r,obs))return optional?[]:null
+ if(clear(a,b.x,b.z,r,obs))return [b]
+ const path=detour(a,b,r,obs,()=>0)
+ return path.length||optional?path:null
+}

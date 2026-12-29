@@ -38,6 +38,7 @@ function details(scene){
   if(!mats.has(col))mats.set(col,[])
   mats.get(col).push(g.index?g.toNonIndexed():g)
  }
+ const trunks=new T.Group();scene.add(trunks)
  function cable(list,r,c){
   const pts=list.map(([x,z,y=.055])=>new V(x,y,z))
   part(new T.TubeGeometry(new T.CatmullRomCurve3(pts),96,r,8),c)
@@ -49,6 +50,11 @@ function details(scene){
   cable([[-11,-12],[-8,-10+i],[-5,-9+i],[-2,-9.3+i],[2,-12]],.059,dark)
   cable([[1,-1],[5,-4+i],[8,-4+i],[12,-1]],.055,i?dark:amber)
  }
+ for(const [color,parts] of mats){
+  const mesh=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({color,metalness:.26,roughness:.6}))
+  mesh.castShadow=mesh.receiveShadow=true;trunks.add(mesh)
+ }
+ mats.clear()
  const canvas=document.createElement('canvas');canvas.width=canvas.height=128
  let ctx=canvas.getContext('2d'),grad=ctx.createRadialGradient(64,64,0,64,64,64)
  for(let [s,c] of [[0,1],[.06,.84],[.2,.23],[.55,.055],[1,0]])grad.addColorStop(s,'rgba(255,255,255,'+c+')')
@@ -75,7 +81,7 @@ function details(scene){
   let mesh=new T.Mesh(mergeGeometries(gs),col<0?new T.MeshBasicMaterial({color:0xffde99}):new T.MeshStandardMaterial({color:col,metalness:.26,roughness:.6}))
   mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)
  }
- return glow
+ return {glow,trunks}
 }
 export async function setup(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
@@ -98,7 +104,7 @@ export async function setup(canvas){
  await Promise.all([lighting(miner.root,'miner'),lighting(plant.root,'plant'),lighting(hab.root,'hab')])
  let [buffer,crew,clv,soil,norm,detail,earth,rock,rockN]=await assets
  const {height,ground}=surface(buffer,[soil,norm,detail,rock,rockN]),sky=skies(scene,earth)
- const glow=details(scene)
+ const {glow,trunks}=details(scene)
  // Quick-release cell at the left-hand nose of the Cruiser
  let battery=new T.Group(),rack=new T.Group();scene.add(battery,rack)
  function crate(m,x,y,z,sx,sy,sz,col,lit=false){
@@ -188,6 +194,7 @@ export async function setup(canvas){
     renderer.shadowMap.needsUpdate=true
   }
   ground.userData.daylight.value=1-s.shade
+  trunks.visible=!o?.flow
 
   battery.visible=s.eva!==1&&(!o||s.eva===2)
   battery.position.set(...(s.eva===2?[2.33,.672,2.46]:[2.42,0,12.8]))

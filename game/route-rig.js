@@ -1,0 +1,241 @@
+// Route geometry and freight are in metres. Decks are baked when the graph
+// changes. Cargo positions are sampled from the sim, including on bends and
+// stopped lines. No frame timer, duplicate particle queue or per-item meshes.
+import * as T from 'three'
+import {nodes,ports,links,pathOf,slots,lanespeed} from './flow.js'
+
+const paint={power:0xffb747,pipe:0x76cdff,belt:0x7afbd0}
+const mineral={ice:0xd3f6ff,soil:0xa18777,metal:0xe3d6bb,frames:0xfdb048,kits:0xff9729,blanks:0xc5c4ce,drives:0xe27429,oxygen:0x9ce9ff,water:0x29beef,propellant:0xc7a2ff}
+const iron=0x535960,rubber=0x262932,trim=0xc7c9c9,safety=0xe68c20
+const level={power:.095,belt:.71,pipe:.36}
+const box=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,8,1,false).rotateX(Math.PI/2)
+const rock=new T.DodecahedronGeometry(.5,0)
+const tmp=new T.Object3D(),color=new T.Color()
+
+// Grow geometrically and keep stable buffers through idle frames.
+function pool(parent,name,geom,mat,shadow=false){
+ let mesh,n=0
+ function grow(){
+  const old=mesh
+  mesh=new T.InstancedMesh(geom,mat,old?old.instanceMatrix.count*2:64)
+  mesh.name=name
+  mesh.frustumCulled=false
+  mesh.castShadow=shadow;mesh.receiveShadow=true
+  parent.add(mesh)
+  if(!old)return
+  mesh.instanceMatrix.array.set(old.instanceMatrix.array)
+  mesh.setColorAt(0,color)
+  mesh.instanceColor.array.set(old.instanceColor.array)
+  old.removeFromParent();old.dispose()
+ }
+ function put(c,x,y,z,w,h,d,yaw=0,pitch=0){
+  if(!mesh||mesh.instanceMatrix.count<=n)grow()
+  tmp.position.set(x,y,z)
+  tmp.rotation.set(pitch,yaw,0,'YXZ')
+  tmp.scale.set(w,h,d)
+  tmp.updateMatrix()
+  mesh.setMatrixAt(n,tmp.matrix)
+  mesh.setColorAt(n++,color.setHex(c))
+ }
+ put.end=()=>{
+  if(!mesh)return
+  mesh.count=n
+  mesh.visible=n>0
+  if(n){mesh.instanceColor.needsUpdate=mesh.instanceMatrix.needsUpdate=true}
+  n=0
+ }
+ return put
+}
+const tap=(list,mode,dir,item)=>list?.find(p=>p.mode===mode&&(p.side===dir||p.side==='both'||mode==='power')&&(mode==='power'||p.items.includes(item)))||list?.find(p=>p.mode===mode)
+const ground=([x,z])=>({x,z})
+
+// Resample on the terrain once. Plan length drives the same interpolation as
+// the simulation. A zero-length butt joint still owns valid physical ports.
+export function profile(path,mode,height){
+ const sections=[]
+ let length=0
+ let a=path[0],y=height(a.x,a.z)+(a.rise??level[mode])
+ for(const b of path.slice(1)){
+  const n=Math.min(640,Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/2.4)))
+  const dx=(b.x-a.x)/n,dz=(b.z-a.z)/n,step=Math.hypot(dx,dz)
+  let x=a.x,z=a.z
+  for(let i=1;i<=n;i++){
+   const end=height(x+dx,z+dz)+(i===n&&b.rise!=null?b.rise:level[mode])
+   const dy=end-y
+   if(step>.001){
+    sections.push({x,y,z,dx,dy,dz,step,at:length,yaw:Math.atan2(dx,dz),pitch:-Math.atan2(dy,step),span:Math.hypot(step,dy)})
+    length+=step
+   }
+   x+=dx;z+=dz;y=end
+  }
+  a=b
+ }
+ return {sections,length}
+}
+export function sample({sections,length},u,out={}){
+ if(!length)return null
+ const target=length*Math.min(1,Math.max(0,u))
+ let lo=0,hi=sections.length
+ while(hi-lo>1){
+  const mid=(lo+hi)>>1
+  if(sections[mid].at>target)hi=mid
+  else lo=mid
+ }
+ const a=sections[lo],t=(target-a.at)/a.step
+ out.x=a.x+t*a.dx;out.y=a.y+t*a.dy;out.z=a.z+t*a.dz
+ out.yaw=a.yaw;out.pitch=a.pitch
+ return out
+}
+
+export function routeRig(world){
+ const {height,camera,scene}=world
+ const root=new T.Group();root.name='Surface routes';scene.add(root)
+ const steel=new T.MeshStandardMaterial({metalness:.32,roughness:.72})
+ const enamel=new T.MeshBasicMaterial({toneMapped:false})
+ const mineralMat=new T.MeshStandardMaterial({metalness:.09,roughness:.84,flatShading:true})
+ const solid=pool(root,'Decks and ports',box,steel,true),round=pool(root,'Lines and couplings',tube,steel)
+ const marks=pool(root,'Flow direction',box,enamel),signal=pool(root,'Route indicators',box,enamel)
+ const cargo=pool(root,'Freight',box,steel),ore=pool(root,'Ore',rock,mineralMat)
+ const guide=pool(root,'Route preview',box,new T.MeshBasicMaterial({toneMapped:false,transparent:true,opacity:.82,depthTest:false,depthWrite:false}))
+ let cached=null,pose=null
+ const spot={}
+ function arrows(draw,c,x,y,z,yaw,r=1){
+  const sx=Math.cos(yaw),sz=-Math.sin(yaw)
+  for(const i of [-1,1])draw(c,x+sx*i*r*.092,y,z+sz*i*r*.092,r*.065,r*.035,r*.29,yaw-i*.76)
+ }
+ function deck(shape,l,light){
+  const mode=l.mode,tier=l.tier||1
+  for(const a of shape.sections){
+   const {x,y,z,dx,dy,dz,span,yaw,pitch,step}=a
+   const xx=x+.5*dx,yy=y+.5*dy,zz=z+.5*dz
+   const nx=dz/step,nz=-dx/step
+   if(mode==='belt'){
+    solid(rubber,xx,yy-.106,zz,.87,.21,span+.035,yaw,pitch)
+    for(const d of [-.441,.441]){
+     solid(tier===3?0x48a2d4:tier===2?safety:trim,xx+nx*d,yy-.04,zz+nz*d,.062,.21,span+.03,yaw,pitch)
+     if(!light)solid(iron,xx+nx*d,yy+.073,zz+nz*d,.083,.041,span+.02,yaw,pitch)
+    }
+    if(!light){
+     const n=Math.min(12,Math.ceil(span/.38))
+     for(let i=0;i<n;i++){
+      const t=(i+.5)/n
+      solid(0x4a5059,x+dx*t,y+dy*t+.009,z+dz*t,.8,.02,.036,yaw,pitch)
+     }
+     solid(safety,x,y-.17,z,.94,.108,.21,yaw)
+     solid(iron,x,y-.41,z,.18,.46,.18,yaw)
+     solid(rubber,x,y-.668,z,.69,.103,.31,yaw)
+    }
+    arrows(marks,0xc5e7e9,xx,yy+.045,zz,yaw,.86)
+   }else{
+    const wire=mode==='power',r=wire?.077:.128+.018*tier
+    round(wire?0xe1811a:trim,xx,yy,zz,r,r,span+.055,yaw,pitch)
+    round(wire?rubber:0x20507b,x,y,z,r*1.27,r*1.27,.24,yaw,pitch)
+    if(!wire){
+     solid(iron,x,y-.23,z,.29,.243,.19,yaw)
+     arrows(marks,0x19648e,xx,yy+r+.02,zz,yaw,.59)
+    }
+    if(!light)for(const d of [-.088,.088])round(wire?safety:0x65c8f0,x+d*dx/step,y+d*dy/step,z+d*dz/step,r*1.3,r*1.3,.036,yaw,pitch)
+   }
+  }
+ }
+ function terminal(b,p,draw,scale=1){
+  const y=height(p.x,p.z)+(p.rise??level[p.mode])
+  const yaw=Math.atan2(p.x-b.x,p.z-b.z)+(p.side==='in'?Math.PI:0)
+  const c=paint[p.mode]
+  if(draw===marks){
+   solid(rubber,p.x,y-.045,p.z,.58,.23,.55,yaw)
+   solid(iron,p.x,y+.034,p.z,.65,.12,.61,yaw)
+  }
+  const h=y+.119
+  if(p.mode==='power'){
+   draw(c,p.x,h,p.z,.39*scale,.04,.08*scale,yaw)
+   draw(c,p.x,h,p.z,.08*scale,.04,.39*scale,yaw)
+  }else{
+   arrows(draw,c,p.x,h,p.z,yaw,scale)
+   if(p.side==='both')arrows(draw,c,p.x,h,p.z,yaw+Math.PI,scale)
+  }
+ }
+ function bake(o,list){
+  const machines=nodes(o).map(b=>({b,taps:ports(b)}))
+  const taps=new Map(machines.map(({b,taps})=>[b.id,taps]))
+  for(const {b,taps} of machines)for(const p of taps)terminal(b,p,marks)
+  const tracks=new Map()
+  const light=world.soft||list.reduce((acc,l)=>acc+l.length,0)>900
+  for(const l of list){
+   const a=tap(taps.get(l.from),l.mode,'out',l.item),b=tap(taps.get(l.to),l.mode,'in',l.item)
+   if(!a||!b)continue
+   const path=pathOf(o,l).map(ground)
+   path[0].rise=a.rise;path.at(-1).rise=b.rise
+   const shape=profile(path,l.mode,height)
+   tracks.set(l.id,shape)
+   deck(shape,l,light)
+  }
+  cached={o,rev:o.flow.rev,build:o.layout?.rev,grade:o.civil?.rev,tracks,machines,count:list.length}
+  solid.end();round.end();marks.end()
+  if(world.renderer?.shadowMap)world.renderer.shadowMap.needsUpdate=true
+ }
+ function freight(l,p){
+  const {x,y,z,yaw,pitch}=p
+  const c=mineral[l.item]||trim
+  if(l.mode==='pipe'){signal(c,x,y+.198,z,.105,.059,.48,yaw,pitch);return}
+  const near=(camera.position.x-x)**2+(camera.position.y-y)**2+(camera.position.z-z)**2<42**2
+  if(l.item==='soil'||l.item==='ice'){
+   ore(c,x,y+.196,z,.52,.392,.59,yaw,pitch)
+   if(near)for(const d of [-.164,.164])ore(c,x+d*Math.cos(yaw),y+.131,z-d*Math.sin(yaw),.291,.251,.41,yaw+.73,pitch)
+  }else if(l.item==='frames'&&near){
+   for(const i of [-1,1]){
+    cargo(c,x+i*.24*Math.cos(yaw),y+.075,z-i*.24*Math.sin(yaw),.085,.11,.64,yaw,pitch)
+    cargo(c,x+i*.28*Math.sin(yaw),y+.075,z+i*.28*Math.cos(yaw),.46,.11,.08,yaw,pitch)
+   }
+  }else{
+   cargo(c,x,y+.138,z,.48,.242,.57,yaw,pitch)
+   if(near)cargo(iron,x,y+.14,z,.5,.25,.079,yaw,pitch)
+  }
+ }
+ function preview(aim){
+  if(pose&&pose.kind!=='well'&&!pose.kind.startsWith('field')&&pose.field==null)for(const p of ports(pose))terminal(pose,p,guide,1.57)
+  if(!aim)return
+  const c=aim.bad?0xff7960:paint[aim.mode]
+  for(const {b,taps} of cached.machines){
+   const strong=b.id===aim.source||b.id===aim.hover||b.id===aim.suggested
+   for(const p of taps)if(p.mode===aim.mode)terminal(b,p,guide,strong?2.5:1.4)
+  }
+  if(!aim.start||!aim.end)return
+  const path=profile(aim.path,aim.mode,height)
+  for(const {x,y,z,dx,dy,dz,span,yaw,pitch} of path.sections){
+   guide(c,x+.5*dx,y+.5*dy+.15,z+.5*dz,aim.mode==='belt'?.43:.147,.093,.83*span,yaw,pitch)
+   arrows(guide,0xffffff,x+.5*dx,y+.5*dy+.23,z+.5*dz,yaw+(aim.reverse?Math.PI:0),1.28)
+  }
+ }
+ function update(o){
+  if(!o?.flow){if(cached)clear();return}
+  const list=links(o)
+  if(cached?.o!==o||cached.rev!==o.flow.rev||cached.build!==o.layout?.rev||cached.grade!==o.civil?.rev||cached.count!==list.length)bake(o,list)
+  let n=0
+  for(const l of list){
+   const track=cached.tracks.get(l.id)
+   if(!track?.length)continue
+   const p=sample(track,.5,spot)
+   const bad=l.paused||l.why&&!['Moving','Ready','Connected'].includes(l.why)
+   const c=bad?0xff7355:l.packets?.length||l.rate>0?0x77ffe1:0xa5aeb5
+   signal(c,p.x,p.y+.17,p.z,bad?.39:.23,.065,.12,p.yaw)
+   if(l.paused)signal(c,p.x,p.y+.17,p.z,.095,.08,.39,p.yaw)
+   let limit=1
+   const advance=l.paused?0:(l.rate||0)*(o.flow.tick||0)*lanespeed(l)/l.length
+   for(const packet of l.packets||[]){
+    const u=Math.min(limit,packet.u+advance)
+    limit=Math.max(0,u-1/slots(l))
+    freight(l,sample(track,u,spot))
+    n++
+   }
+  }
+  preview(world.routeAim)
+  cargo.end();ore.end();signal.end();guide.end()
+  return n
+ }
+ function clear(){
+  cached=pose=null
+  for(const pool of [solid,round,marks,signal,cargo,ore,guide])pool.end()
+ }
+ return {update,clear,ghost:p=>{pose=p}}
+}

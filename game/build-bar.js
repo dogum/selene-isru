@@ -1,9 +1,11 @@
 import {Box3,Raycaster,Vector2,Vector3} from 'three'
 import {catalogue,available,allBuildings,inspect,suggestSite} from './layout.js'
+import {routeUI,lines,lineOpen,lineTool,portPlates} from './route-ui.js'
 import {icon} from './icons.js'
 
 const groups={
  Power:['battery','solar','tower','farm','reactor','cell'],
+ Lines:Object.keys(lines),
  Life:['water','plant','annex','thermal'],
  Mining:['miner','well','drill','relay'],
  Works:['bench','smelter','press','refinery','assembly'],
@@ -74,6 +76,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
  root.setAttribute('aria-label','Build')
  root.innerHTML=
   '<svg id="build-row" aria-hidden="true"><path/><path/></svg>'+
+  '<div id="build-ports" aria-hidden="true"></div>'+
   '<div id="build-caption" hidden></div>'+
   '<div id="build-strip">'+
    '<div id="build-line"><span></span><strong></strong></div>'+
@@ -91,11 +94,32 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
  const buttons=Object.fromEntries(Array.from(root.querySelectorAll('[data-tool]'),b=>[b.dataset.tool,b]))
  const camera=world.camera,height=world.height
  const caster=new Raycaster(),ndc=new Vector2(),v=new Vector3(),bounds=new Box3()
+ const plates=portPlates($('#build-ports'),project)
+ const routing=routeUI({world,cam,state,colony,project,notify,audio,feedback({
+  mark,note,desc,error,action,existing,from,options,tier,mode,material,back
+ }){
+  text(line,desc)
+  text(stock,mode==='power'?'Cable':(existing?'Line':'New')+' · Tier '+(existing?.tier||tier))
+  label(mark,note,!!error)
+  buttons.place.classList.toggle('blocked',!!error)
+  buttonLabel('place',action)
+  show(buttons.snap,mode!=='power'&&(!existing||existing.tier<3))
+  buttonLabel('snap',existing?'Upgrade':'Tier '+tier)
+  buttons.snap.setAttribute('aria-pressed',false)
+  buttons.snap._snapped=undefined
+  show(buttons.rotate,options.length>1)
+  buttonLabel('rotate',material?material+' ↻':'Cycle cargo')
+  show(buttons.remove,!!existing)
+  buttonLabel('remove','Cut line')
+  show(buttons.undo,!!back)
+  if(back)buttonLabel('undo',back)
+  text(help,from?'Click another machine to branch':'Click machine · Empty ground bends')
+ }})
  const over=()=>cam.mode==='overview'
  const free=()=>!!state().o?.layout?.freeBuild
  const inWorld=()=>state().o&&(state().story?.chapter??2)>=2&&!document.body.matches?.('.clean,.welcoming,.landing')&&!colony.atTitle&&!colony.motorActive&&!colony.film()&&(over()||cam.mode==='suit')
  let section='',kind='',yaw=0,snap=true,choices=[],sections=[],signature='',cursor=null,pinned=null,row=null
- let previousMode='',previousLock=false,barTop=0,lastAim=null,placed=null
+ let guiding=false,previousMode='',previousLock=false,barTop=0,lastAim=null,placed=null
  function active(){return !root.hidden}
  function show(button,yes){if(button.hidden===!!yes)button.hidden=!yes}
  function buttonLabel(key,str){
@@ -106,7 +130,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   }
  }
  function library(){
-  const s=state(),allowed=Object.keys(catalogue).filter(k=>available(s,k))
+  const s=state(),allowed=[...Object.keys(catalogue).filter(k=>available(s,k)),...Object.keys(lines).filter(k=>lineOpen(s,k))]
   const misc=allowed.filter(k=>!grouped.has(k))
   const groupMap=misc.length?{...groups,Other:misc}:groups
   sections=Object.keys(groupMap).filter(g=>groupMap[g].some(k=>allowed.includes(k)))
@@ -117,7 +141,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   signature=key
   tabs.innerHTML=sections.map(g=>'<button data-section="'+g+'" aria-pressed="'+(section===g)+'">'+g+'</button>').join('')
   items.innerHTML=choices.map((k,i)=>{
-   const a=catalogue[k],cost=free()?'Free':price(a)
+   const a=lines[k]||catalogue[k],cost=lines[k]?a.hint:free()?'Free':price(a)
    return '<button data-kind="'+k+'" aria-pressed="'+(kind===k)+'" title="'+a.hint+'">'+
     '<kbd>'+(i+1)+'</kbd>'+icon(a.icon||'build')+'<span>'+a.name+'<small>'+cost+'</small></span></button>'
   }).join('')
@@ -125,6 +149,10 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   buttons.free.setAttribute('aria-pressed',free())
   buttonLabel('free',free()?'Free build on':'Free build off')
   show(buttons.free,s.sandbox||s.o.free)
+  for(const k of ['copy','remove','undo'])show(buttons[k],!lines[kind])
+  buttonLabel('remove','Remove')
+  buttonLabel('rotate','Rotate')
+  buttonLabel('undo','Undo')
   for(const k of ['suggest','rotate','snap'])show(buttons[k],!!catalogue[kind])
   show(buttons.place,!!kind)
   buttonLabel('place',kind==='remove'?'Remove':kind==='copy'?'Copy':'Place')
@@ -137,6 +165,9 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   cam.syncPointer()
  }
  function reset(){
+  routing.reset()
+  plates()
+  guiding=false
   row=cursor=pinned=lastAim=placed=null
   caption.hidden=true
   for(const path of rowPaths)path.removeAttribute('d')
@@ -152,13 +183,14 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   setPicker(false)
  }
  function choose(k,b){
-  if(k&&!tool(k)&&(!catalogue[k]||!available(state(),k)))return
+  if(k&&!tool(k)&&!lineOpen(state(),k)&&(!catalogue[k]||!available(state(),k)))return
   reset()
   kind=k
   yaw=b?.yaw||0
   if(k&&!tool(k)){
    section=Object.keys(groups).find(g=>groups[g].includes(k))||'Other'
-   if(b&&!b.id&&Number.isFinite(b.x)&&Number.isFinite(b.z))pinned={x:b.x,z:b.z}
+   if(lines[k])routing.start(k,b?.from,b?.to)
+   else if(b&&!b.id&&Number.isFinite(b.x)&&Number.isFinite(b.z))pinned={x:b.x,z:b.z}
   }
   setPicker(!k)
   library()
@@ -167,7 +199,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
  function open(k='',b=null){
   if(!inWorld())return
   if(k==='copy'&&b){k=b.kind}
-  if(k&&!tool(k)&&(!catalogue[k]||!available(state(),k)))return notify('That plan is not available yet')
+  if(k&&!tool(k)&&!lineOpen(state(),k)&&(!catalogue[k]||!available(state(),k)))return notify('That plan is not available yet')
   if(!Object.keys(catalogue).some(k=>available(state(),k)))return notify('Finish commissioning the plant to unlock construction')
   closeCard?.()
   if(modal.open)modal.close()
@@ -188,7 +220,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   return caster.ray
  }
  function point(x,y){
-  const p=over()?cam.ground(x,y):bootsSite(ray(x,y),cam.getPosition(),catalogue[kind],height)
+  const p=over()?cam.ground(x,y):bootsSite(ray(x,y),cam.getPosition(),catalogue[kind]||{w:1,d:1},height)
   if(!p)return null
   const grid=snap?Math.round:round
   return {x:grid(p.x),z:grid(p.z)}
@@ -221,8 +253,29 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
  }
  function label(p,str,bad=false){
   if(!p||!str){caption.hidden=true;return}
-  const [x,y,depth]=project(p.x,p.z,over()?0:catalogue[p.kind].h)
+  let [x,y,depth]=project(p.x,p.z,p.rise??(over()?0:catalogue[p.kind]?.h||0))
   caption.hidden=depth>1||depth< -1
+  const guide=guiding||p.guide
+  caption.classList.toggle('suggested',!!guide&&!bad)
+  if(guide){
+   const [fx,fz]=cam.getPosition()
+   const edge=caption.hidden||x<38||x>innerWidth-38||y<60||y>barTop-20
+   let arrow=''
+   if(edge){
+    const w=innerWidth/2,h=barTop/2
+    let dx=x-w,dy=y-h
+    if(caption.hidden){
+     // A target behind the lens should indicate the shorter turn.
+     dx=(p.x-fx)*camera.matrixWorld.elements[0]+(p.z-fz)*camera.matrixWorld.elements[2]<0?-1:1
+     dy=0
+    }
+    const t=Math.min(Math.max(1,w-150)/Math.abs(dx||.001),Math.max(1,h-65)/Math.abs(dy||.001))
+    x=w+t*dx;y=h+t*dy
+    arrow='→↘↓↙←↖↑↗'[(Math.round(Math.atan2(dy,dx)*4/Math.PI)+8)%8]+' '
+    caption.hidden=false
+   }
+   str=arrow+(guiding&&!bad?'Suggested site':str)+' · '+Math.round(Math.hypot(p.x-fx,p.z-fz))+' m'
+  }
   text(caption,str)
   caption.classList.toggle('blocked',bad)
   const mid=Math.min(172,innerWidth/2)
@@ -231,21 +284,30 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   caption.style.transform='translate('+Math.round(px)+'px,'+Math.round(py)+'px) translate(-50%,-100%)'
  }
  function remember(e){
-  if(e.pointerType!=='touch'&&cam.mouseLocked)return
+  if(guiding||e.pointerType!=='touch'&&cam.mouseLocked)return
   cursor=[e.clientX,e.clientY]
   pinned=null
  }
  function check(p){
   return p?inspect(state(),p,cam,height):{error:'Aim down at the ground'}
  }
+ function lineCommand(key){
+  update()
+  if(!active())return
+  routing.command(key)
+  update()
+ }
  function undo(){
+  if(lines[kind])return lineCommand('undo')
   cancel()
+  guiding=false
   pinned=placed=null
   order('undo')
   update()
  }
  function send(){
   if(!kind||row)return
+  if(lines[kind])return lineCommand('place')
   if(tool(kind)){
    const b=lastAim
    if(!b)return notify('Point at a building')
@@ -254,7 +316,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   }else{
    const p=site(),result=check(p)
    if(result.error)return notify(result.error)
-   if(!order('place',p)){placed=p;pinned=null}
+   if(!order('place',p)){placed=p;pinned=null;guiding=false}
   }
   update()
  }
@@ -266,6 +328,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   if(action==='undo')return undo()
   if(action==='free'){order('free');update();return}
   if(action==='place')return send()
+  if(lines[kind]&&['rotate','snap','remove'].includes(action))return lineCommand(action)
   if(action==='grade'){
    const p=kind&&!tool(kind)&&site()
    if(p&&check(p).rough&&!order('grade',p))pinned=p
@@ -274,16 +337,18 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   if(tool(action)){choose(kind===action?'':action);return}
   if(!catalogue[kind])return
   if(action==='rotate')yaw=(yaw+Math.PI/2)%tau
-  if(action==='snap'){snap=!snap;pinned=null}
+  if(action==='snap'){snap=!snap;pinned=null;guiding=false}
   if(action==='suggest'){
-   const [x,z]=cam.framing
+   if(guiding){pinned=null;guiding=false;update();return}
+   const [x,z]=cam.framing||cam.getPosition()
    const p=suggestSite(s,site()||{x,z,kind,yaw},cam,height)
    if(!p)return notify('No clear site nearby')
    cursor=null
    pinned=p
    yaw=p.yaw??yaw
    const [px,py,depth]=project(p.x,p.z)
-   if(depth>1||depth< -1||px<20||py<25||px>innerWidth-20||py>barTop-25){
+   if(!over())guiding=true
+   else if(depth>1||depth< -1||px<20||py<25||px>innerWidth-20||py>barTop-25){
     cam.setCenter(p.x,p.z,Math.max(25,3*catalogue[kind].w))
     previousMode=cam.mode
    }
@@ -301,7 +366,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
  }
 
  // Shift-drag draws exact footprint outlines in the same projection as the
- // ghost. Commit from the first machine up to the first blocked lot.
+ // ghost. A blocked lot leaves a gap and consumes no stock.
  function trace(p,a){
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
   let path=''
@@ -316,23 +381,23 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
  }
  function drawRow(s){
   const sites=rowSites(),a=catalogue[kind]
-  let yes='',no='',n=0,error=''
+  let yes='',no='',n=0,firstError='',blocked=''
   for(const p of sites){
-   if(!error){
-    error=check(p).error
-    if(!free()&&!error){
-     if(a.cost*(n+1)>s.o.parts)error='Out of kits'
-     if(a.frames*(n+1)>s.o.components)error='Out of frames'
-    }
+   let error=check(p).error
+   if(!free()&&!error){
+    if(a.cost*(n+1)>s.o.parts)error='Out of kits'
+    if(a.frames*(n+1)>s.o.components)error='Out of frames'
    }
+   if(p===sites[0])firstError=error
    const d=trace(p,a)
-   if(error)no+=d
+   if(error){no+=d;blocked||=error}
    else{yes+=d;n++}
   }
   rowPaths[0].setAttribute('d',yes)
   rowPaths[1].setAttribute('d',no)
-  preview(row.start,n?'':error)
-  label(sites.at(-1),n+' / '+sites.length+' ready'+(error?' · '+error:''),!!error)
+  plates(row.start)
+  preview(row.start,firstError)
+  label(sites.at(-1),n+' / '+sites.length+' ready'+(blocked?' · '+blocked:''),!n)
   text(line,n+' × '+a.name+' · Release to place · Esc cancels')
  }
  function cancel(e){
@@ -348,19 +413,20 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   cancel()
   let n=0,error=''
   for(const p of poses){
-   error=order('place',p,true)
-   if(error)break
+   const problem=order('place',p,true)
+   if(problem){error||=problem;continue}
+   placed=p
    n++
   }
-  if(n){endBatch();placed=poses[n-1]}
-  notify((n?n+' placed · U to undo':'Row blocked')+(error?' · '+error:''))
+  if(n)endBatch()
+  notify(n?n+' placed'+(error?' · '+(poses.length-n)+' skipped':'')+' · U to undo':'Row blocked · '+error)
   update()
   return true
  }
  function move(e){
   if(!active()||!kind||e.pointerType==='touch')return false
   if(cam.mouseLocked){
-   if(e.movementX||e.movementY)pinned=null
+   if(!guiding&&(e.movementX||e.movementY))pinned=null
   }else remember(e)
   return !!row
  }
@@ -436,23 +502,30 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   if(previousMode!==cam.mode||previousLock!==cam.mouseLocked){
    cancel()
    cursor=null
-   if(previousMode!==cam.mode)pinned=null
+   if(previousMode!==cam.mode){pinned=null;guiding=false}
    previousMode=cam.mode
    previousLock=cam.mouseLocked
   }
   const s=state(),o=s.o
-  if(kind&&!tool(kind)&&!available(s,kind)){choose('');return}
+  if(kind&&!tool(kind)&&!lineOpen(s,kind)&&!available(s,kind)){choose('');return}
   library()
   text(stock,count(o.parts,'kit')+(s.sandbox||o.free||o.components||available(s,'press')?'  ·  '+count(o.components||0,'frame'):''))
   const tip=!kind?', / .   Change group':over()?tool(kind)?'Click a building':'Shift + drag a row':cam.mouseLocked?'Looking · Tab to point':'Pointing · Tab to look'
   text(help,tip)
   buttonLabel('view',over()?'Boots':'Overview')
+  barTop=strip.getBoundingClientRect().top
+  if(lines[kind]){
+   show(buttons.grade,false)
+   const [x,y]=cursor||[innerWidth/2,innerHeight/2]
+   routing.update(x,y,point(x,y))
+   plates(null,world.routeAim)
+   return
+  }
   if(buttons.snap._snapped!==snap){
    buttonLabel('snap',snap?'Grid 1 m':'Free aim')
    buttons.snap.setAttribute('aria-pressed',snap)
    buttons.snap._snapped=snap
   }
-  barTop=strip.getBoundingClientRect().top
   if(!kind){
    show(buttons.grade,false)
    text(line,'Choose a plan. Click to place, then keep building. Middle-click copies a machine.')
@@ -463,6 +536,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
    buttons.place.classList.remove('blocked')
    const b=lastAim=pick(...(cursor||[innerWidth/2,innerHeight/2]))
    const action=kind==='remove'?'Remove':'Copy'
+   plates(b)
    preview(b,b?(kind==='remove'?'Recycle':'Copy'):'')
    const held=b&&(kind==='remove'?b.starter:!available(s,b.kind))
    const reason=kind==='remove'?'Starter equipment stays in service':'Plan not available yet'
@@ -474,8 +548,10 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
    return
   }
   if(row&&over()){drawRow(s);return}
-  if(cam.moving&&pinned)pinned=null
+  buttonLabel('suggest',guiding?'Unpin':'Suggest')
+  if(cam.moving&&pinned&&!guiding)pinned=null
   const p=site(),a=catalogue[kind],{error,rough}=check(p)
+  plates(p)
   if(placed&&p&&p.x===placed.x&&p.z===placed.z&&error?.startsWith('Clear the ')){
    preview(null,'')
    label(p,'✓ '+a.name+' placed')
@@ -492,7 +568,8 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   preview(p,error)
   label(p,error||'✓ Fits · '+a.name,!!error)
  }
- const bar={open,close,clear:close,key,update,down,move,up,tap,cancel,
+ function route(mode,from,to){open(lineTool(mode),{from,to})}
+ const bar={open,route,close,clear:close,key,update,down,move,up,tap,cancel,
   get active(){return active()},get placing(){return active()&&!!kind}}
  world.buildInput=bar
  return bar

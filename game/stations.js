@@ -1,5 +1,7 @@
 // The same physical record drives picking, labels, alarms and cards. Queries
 // read only: migration and commissioning belong to the shift, never the HUD.
+import {attached,ports,nodes,links,powered,pathOf,slots} from './flow.js'
+import {carryActions} from './carry.js'
 import {channels,connected,online,measure,path,socket,setLine,reseat,running} from './circuits.js'
 import {readyToLand,landingReserve,rescue,record,plans,camp} from './occupation.js'
 import {annexSite} from './annex.js'
@@ -16,7 +18,7 @@ import {next,stages,order,location,trained} from './quarry.js'
 import {configure} from './night.js'
 import {powerSites,authorityAction} from './authority.js'
 import {transferPath} from './layout-site.js'
-import {works,reason,lineAction} from './works.js'
+import {works,reason,lineAction,cutBelt} from './works.js'
 import {trips,markSortie} from './sorties.js'
 import {goods,modes} from './supply.js'
 import {sendPod,transferHold} from './supply-transfer.js'
@@ -156,7 +158,7 @@ export function stations(s,cam,world){
  }
  for(const [id,name,points] of fixedLines){
   const [x,z]=points[Math.floor(points.length/2)]
-  add('bus'+name,name,'lines',at(x,z),[.5,.5,.24],run,'Connected','Permanent power trunk for the starter base.',bank,[focus('Inspect source',id==='east'&&!s.solar?'west':id),eco||shed||boost],false,{path:points})
+  if(!o?.flow)add('bus'+name,name,'lines',at(x,z),[.5,.5,.24],run,'Connected','Permanent power trunk for the starter base.',bank,[focus('Inspect source',id==='east'&&!s.solar?'west':id),eco||shed||boost],false,{path:points})
  }
  if(!o)return list
  const controls=(b,i,k)=>{
@@ -221,6 +223,7 @@ export function stations(s,cam,world){
   }
   add(id,name,icons[k],b,rotated(footprint[k],b.yaw),state,status,why,details,orders,dead||critical)
   for(const line of channels(b)){
+   if(o.flow&&line==='dc'&&b.dc)continue
    const wet=line==='pipe',missing=!connected(b,line),p=socket(b,line)
    const points=b[line]?path(b,line):null
    add(id+line,wet?'Water hose':'Power cable','lines',p,[.6,.6,Math.max(.54,p.rise+.22)],missing?broken:run,
@@ -231,7 +234,7 @@ export function stations(s,cam,world){
     {path:points||[],parent:id})
   }
  }
- if(!crew)return instanceCards(s,list)
+ if(!crew)return instanceCards(s,list,cam)
  const waitingForMetal=o.machine&&!o.metal&&!o.casting&&o.components<6
  const noOre=o.order&&o.raw<.00001
  const iceLine=o.sites.findIndex(f=>f.well)
@@ -239,9 +242,11 @@ export function stations(s,cam,world){
  const frame=o.machine?act('Stop frame press','off:machine'):act('Start frame press','on:machine')
  const q=o.quarry
  const carrier=o.bots?.find(b=>b.ticket==='metal'||b.job==='metal')
- const attached=o.line?.belt&&o.line.rolling
- const sending=o.line?.load||carrier?.carry&&carrier.ticket==='metal'||(attached||carrier)&&(o.ingots||q?.job==='smelt'||q?.cycle&&q.recipe==='smelt')
- const supplyMetal=sending?(attached||o.line?.load?focus('Find belt','alloyBelt'):focus('Find '+carrier.name,carrier.name)):
+ const route=cutBelt(o)
+ const attached=o.flow?route&&!route.paused:o.line?.belt&&o.line.rolling
+ const cargoInFlight=o.flow?route?.packets.length:o.line?.load
+ const sending=cargoInFlight||carrier?.carry&&carrier.ticket==='metal'||(attached||carrier)&&(o.ingots||q?.job==='smelt'||q?.cycle&&q.recipe==='smelt')
+ const supplyMetal=sending?(attached||cargoInFlight?focus('Find belt',route?'line'+route.id:'alloyBelt'):focus('Find '+carrier.name,carrier.name)):
   relay&&!running(o,'relay')?relay:!q?action('Open West cut','watch'):
   !q.job&&!next(q)&&!o.ingots?focus('Extend West cut','bank'):act('Supply alloy','alloy')
  const inProgress=waitingForMetal&&sending
@@ -452,7 +457,7 @@ export function stations(s,cam,world){
     'Cut ingots into blanks, then assemble drives or fasteners.',line.blanks+' blanks · '+line.drives+' drives · '+f(line.motor)+' kW',
     [why.includes('ingot')&&supplyMetal,tool(line.run?'Stop cell':'Start cell','run'),tool(line.product==='drive'?'Make kits':'Make drives','product:'+(line.product==='drive'?'kits':'drive')),tool(line.repeat?'One batch':'Repeat','repeat')],line.run&&!line.motor&&why.includes('ingot')&&!sending)
   }
-  if(line.belt)add('alloyBelt','Alloy conveyor','belt',at(...transferPath(o)[1]),[1.5,1.5,9],line.beltKW?run:!line.rolling?idle:hold,
+  if(line.belt&&!o.flow)add('alloyBelt','Alloy conveyor','belt',at(...transferPath(o)[1]),[1.5,1.5,9],line.beltKW?run:!line.rolling?idle:hold,
    line.beltKW?'Moving alloy':!line.rolling?'Stopped':line.load?'Grid hold':'Waiting for alloy',
    'Carries ingots from the mill to the workshop rack.',line.moved+' ingots moved · '+f(line.beltKW)+' kW',
    [tool(line.rolling?'Stop belt':'Start belt','roll'),!sending&&!o.ingots&&supplyMetal,q&&focus('West mill','mill')],false,{path:transferPath(o),rise:8.66})
@@ -515,7 +520,7 @@ export function stations(s,cam,world){
    w?.active?field(i,'Bank heat','bank'):region.received>=40&&field(i,'Begin night run','begin'),
    field(i,'Supply crew','crew'),field(i,'Feed plant','plant'),field(i,'Keep reserve','reserve')],true)
  }
- instanceCards(s,list)
+ instanceCards(s,list,cam)
  markSortie(s,cam,list)
  // A held control is a discrete order. Avoid duplicate actions when two
  // remedies point to the same backup pack or charge controller.
@@ -530,11 +535,13 @@ function supplyAlloy(o){
  if(!q)return 'Commission West cut first'
  if(o.noLink||!running(o,'relay'))return 'Restore the survey relay'
  if(o.refuge)return 'Restore life support first'
- const belt=o.line?.belt&&o.line.rolling
- const trip=o.bots?.some(b=>b.job==='metal'||b.ticket==='metal')||o.line?.load
+ const route=cutBelt(o)
+ const belt=o.flow?route&&!route.paused:o.line?.belt&&o.line.rolling
+ const loaded=o.flow?route?.packets.length:o.line?.load
+ const trip=o.bots?.some(b=>b.job==='metal'||b.ticket==='metal')||loaded
  const available=worker(o)
  if(!belt&&!trip&&!available)return 'Free a worker or start the alloy belt'
- const inTransit=o.line?.load||o.bots?.some(b=>b.carry&&b.ticket==='metal')
+ const inTransit=loaded||o.bots?.some(b=>b.carry&&b.ticket==='metal')
  if(!o.ingots&&!inTransit){
   if(!q.bank&&!q.bed&&!q.bucket&&!q.bin&&!q.batch)return 'Extend West cut before the next batch'
   if(q.batch&&q.job!=='smelt')return 'Finish the current mill batch first'
@@ -647,7 +654,7 @@ export function stationAction(s,cmd,cam){
 
 const legacyIDs={refinery:'yard',annex:'annex',pad:'port',cell:'stack',tower:'powerhub',farm:'powersolar',reactor:'powerfission',warehouse:'works',tank:'waterMain',assembly:'assembly'}
 const machines=new Set(['miner','plant','belt','pipe','bench','smelter','press','drill','thermal'])
-function instanceCards(s,list){
+function instanceCards(s,list,cam){
  const o=s.o
  if(!o.layout)return list
  const index=new Map(list.map(p=>[p.id,p]))
@@ -705,5 +712,110 @@ function instanceCards(s,list){
   }
   tools(p,b)
  }
+ if(o.flow)networkCards(s,list,cam)
  return list
+}
+
+function networkCards(s,list,cam){
+ const o=s.o,targets=new Map(),by=new Map(nodes(o).map(n=>[n.id,n])),seq={},totals={}
+ const chapter=s.story?.chapter||8
+ for(const n of by.values())totals[n.kind]=(totals[n.kind]||0)+1
+ for(const p of list){
+  const id=p.id==='hab'?'hub':p.id==='mill'?'cut':p.instance
+  const n=by.get(id)
+  if(!n)continue
+  const b=n.b,lines=attached(o,id),plant=b&&!b.starter&&b.dc===undefined
+  targets.set(id,p)
+  if(totals[n.kind]>1&&plant)p.name+=' '+(seq[n.kind]=(seq[n.kind]||0)+1)
+  const a=p.actions,copy=a.filter(v=>/^(copy|remove)\./.test(v.cmd))
+  p.actions=a.filter(v=>!copy.includes(v))
+  const pin=ports(n),cables=lines.filter(e=>e.mode==='power')
+  const down=lines.find(e=>e.paused&&e.mode!=='power')||(!powered(o,id)&&cables.find(e=>e.paused))
+  const outage=id!=='cut'&&!powered(o,id)
+  const missing=plant&&b.state===hold&&/^Needs /.test(b.why)
+  let tips=[]
+  if(plant||n.kind==='water'&&lines.some(l=>l.mode!=='power')){
+   const stores=Object.entries(b.storage).filter(([,v])=>v>1e-7).map(([k,v])=>+v.toFixed(3)+' '+k)
+   if(['warehouse','rack','refinery','assembly','tank','cell','water'].includes(n.kind)){
+    if(b.state){
+     p.state=b.state;p.status=b.why
+     if(n.kind!=='water'||online(b))p.alert=false
+    }
+    p.details=(stores.join(' · ')||'Empty')+(n.kind==='refinery'?' · '+f(b.made,3)+' kg refined':'')
+    p.reason=catalogue[n.kind].hint
+   }
+   if(b.state===run&&b.kw>0){
+    const scale=b.rate<.995?' · '+pct(b.rate)+' speed':''
+    p.status='Running · '+f(b.kw,1)+' kW'+scale
+    if(scale)p.reason='Sharing limited power. Add generation or shed load.'
+   }
+   if(b.state===full){
+    p.reason='Output full. Check the next inlet or add an outlet.'
+    p.alert=!!lines.find(e=>e.mode!=='power'&&e.why==='Full')
+   }
+   const cause=Object.entries(b.stalls||{}).sort((a,b)=>b[1]-a[1])[0]
+   if(cause&&b.samples>=20){
+    const why=cause[0].replace(/^Needs /,'Waiting for ')
+    const share=pct(cause[1]/b.samples)
+    tips.push(why+' · '+share+' of time here')
+    if(cause[0]===b.why)p.status=why+' · '+share
+   }
+   if(missing){
+    const src=lines.find(e=>e.mode!=='power'&&e.to===id&&b.why.endsWith(e.item))
+    p.alert=true;p.incidentKey=b.why
+    p.reason=src?b.why+'. '+src.id+' from '+by.get(src.from).name+' · '+src.why.toLowerCase()+'.':b.why+' at the inlet. Carry a load or connect a supply.'
+   }
+  }
+  if(outage||down){
+   p.state=outage?power:broken;p.status=outage?'No power':down.item+' disconnected'
+   p.reason=down?'Line '+down.id+' is open. Cargo stays on the line.':'Connect a cable to a live machine or Hab 01.'
+   p.alert=true
+  }
+  if((n.kind==='annex'||n.kind==='pad'||n.kind==='water'||b?.starter)&&b){
+   for(const [k,q] of Object.entries(b.storage))if(q>1e-7)tips.push('Local '+k+' · '+f(q,3))
+  }
+  if(plant||id==='hub'||id==='cut'||b?.starter||n.kind==='water'){
+   const cargo=carryActions(s,id,cam)
+   if(o.handCargo||o.porterOrder)p.actions.unshift(...cargo)
+   else p.actions.push(...cargo)
+  }
+  for(const mode of new Set(pin.map(v=>v.mode))){
+   if(chapter<({power:2,belt:3,pipe:4})[mode])continue
+   const tool=action(({power:'Wire',belt:'Lay belt',pipe:'Lay pipe'})[mode],'route.'+mode+'.'+id)
+   if(outage&&mode==='power'||!outage&&missing&&pin.some(v=>v.mode===mode&&v.side==='in'))p.actions.unshift(tool)
+   else p.actions.push(tool)
+  }
+  const cut=o.flow.breaks?.find(e=>(e.from===id||e.to===id)&&
+   !lines.some(l=>l.item===e.item&&(e.from===id?l.from===id:l.to===id)))
+  if(cut&&!down&&!outage){
+   p.state=hold;p.status='Missing '+cut.item+' '+cut.mode;p.alert=true
+   p.reason=(cut.from===id?'Output to ':'Input from ')+by.get(cut.from===id?cut.to:cut.from)?.name+' was removed. Cargo was returned.'
+   p.actions.unshift(action('Restore '+cut.mode,'edit.'+cut.id+'.mend'))
+  }
+  if(down||outage||cut)delete p.incidentKey
+  if(down)p.actions.unshift(action('Reconnect '+down.id,'edit.'+down.id+'.toggle'))
+  if(cables.length)tips.push('Power · '+cables.map(e=>e.id+(e.paused?' open':'')).join(' / '))
+  for(const e of lines)if(e.mode!=='power')tips.push(e.id+' '+e.item+' '+(e.to===id?'from '+by.get(e.from).name:'to '+by.get(e.to).name))
+  p.details=[p.details,...tips].filter(Boolean).join(' · ')
+  p.actions.push(...copy)
+ }
+ for(const e of links(o)){
+  const a=targets.get(e.from),b=targets.get(e.to)
+  if(!a||!b)continue
+  const path=pathOf(o,e),m=Math.floor((path.length-1)/2)
+  const x=(path[m][0]+path[m+1][0])/2,z=(path[m][1]+path[m+1][1])/2
+  const cable=e.mode==='power',name=cable?'Cable':e.mode==='belt'?'Belt':'Pipe'
+  const why=e.paused?'Disconnected':e.why,off=why==='No power'||e.paused
+  const status=why==='Moving'?pct(e.packets.length/slots(e))+' full':why
+  const actions=[action(e.paused?'Reconnect':cable?'Isolate':'Pause','edit.'+e.id+'.toggle')]
+  if(!cable&&e.tier<3)actions.push(action('Upgrade · Mk '+(e.tier+1),'edit.'+e.id+'.upgrade'))
+  actions.push(focus(a.name,a.id),focus(b.name,b.id),action('Recover line','edit.'+e.id+'.remove'))
+  list.push({id:'line'+e.id,name:name+' '+e.id,icon:cable?'bolt':'lines',x,z,w:.58,d:.58,h:1.1,
+   state:off?broken:why==='Full'?full:why?.startsWith('Waiting')?hold:run,status,alert:off||why==='Full',
+   reason:a.name+(cable?' ↔ ':' → ')+b.name+' · '+e.item,
+   details:f(e.length,1)+' m'+(cable?'':' · Mk '+e.tier+' · '+f(e.sent-e.delivered,3)+' on line · '+f(e.delivered,3)+' delivered'),
+   actions,path,parent:a.id,rise:1})
+ }
+ for(const p of list)if(p.actions[0]?.cmd.startsWith('copy.')&&[power,broken,hold,full].includes(p.state))
+  p.actions.unshift(action('Inspect fault','details'))
 }

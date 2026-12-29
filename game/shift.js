@@ -15,6 +15,10 @@ import {earthworks} from './earthworks.js'
 import {tabs,exchangePanel} from './exchange.js'
 import {north,overlook,available,depotState,loadContract,exchange,abandon,manifests,parked} from './depot.js'
 import {depotRig,depotObstacles} from './depot-rig.js'
+import {bindCircuit} from './circuits.js'
+import {routeRig} from './route-rig.js'
+import {editLink,initFlow,links} from './flow.js'
+import {carryOrder} from './carry.js'
 import {layoutRig} from './layout-rig.js'
 import {catalogue,initLayout,primary,layoutOrder,byId,endGroup} from './layout.js'
 import {lineAction,worksAt,works,worksBodies,monitorWorks} from './works.js'
@@ -65,7 +69,7 @@ const sym={solar:'sun',water:'drop',battery:'battery',relay:'nav',well:'ice'}
 const noAir='Connect a water station and charge the landing reserve.'
 export function shift(world,cam,audio,api){
  const modal=$('modal'),panel=$('panel')
- const units=layoutRig(world)
+ const units=layoutRig(world),routes=routeRig(world)
  const terrain=frontier(world.scene,world.height)
  let s,o,infra,arrival,drone,plan=null,goal=-1,scan=null,chart=cartography(world.height)
  let key='',wall=0,last=0,tickSave=0,failed=false,startModal=false,lastMap=-1,aim=null
@@ -180,7 +184,8 @@ export function shift(world,cam,audio,api){
   }
  }
  const northScene=depotRig(world),southScene=worksRig(world),ridgeScene=authorityRig(world)
- const lookNorth=()=>overlook,lookWorks=()=>worksAt(o),lookBelt=()=>o.line?.load?beltPose(o,world.height):worksAt(o)
+ let followedLine=''
+ const lookNorth=()=>overlook,lookWorks=()=>worksAt(o),lookBelt=()=>beltPose(o,world.height,followedLine)
  const lookPress=()=>({x:-9,z:18,aim:1.6})
  let gridView,tab='north'
  const lookGrid=()=>gridView
@@ -207,7 +212,8 @@ export function shift(world,cam,audio,api){
  const motors=motorDesk({world,cam,modal,api:{...api,civil:()=>action('civil')},show,close,write,audio})
  const desk=commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,world,write,api,audio})
  function clear(){
-  world.buildInput?.clear();units.clear()
+  $('inHand').hidden=true
+  world.buildInput?.clear();units.clear();routes.clear()
   regional(null,0);ui.index=0;ui.next=0;ui.message='';seen=seenDrop=0
   tern(null,0);board=resetBoard();notice=0;fastArrival=false
   motors.clear();civil.reset();leaveMenu();northScene(null,0);southScene(null,0);ridgeScene(null,0);power(null);ceremony=0
@@ -221,7 +227,7 @@ export function shift(world,cam,audio,api){
   if(!o)world.obstacles=()=>[]
  }
  function setScene(){
-  initLayout(o)
+  initLayout(o);initFlow(o);bindCircuit(s)
   if(o.crew){motorState(o);notice=supplyState(o).signal;const p=region(o);seen=p.events;seenDrop=p.last?.id||0}
   civil.bind(o)
   if(!infra)infra=makeInfrastructure(world.scene,world.height)
@@ -263,7 +269,7 @@ export function shift(world,cam,audio,api){
   cam.restoreRover(data.rover)
   cam.restore(data,!!o?.crew)
   if(film())document.body.classList.add('landing')
-  write();api.notify(data.legacy?(data.sim.sandbox?'Free-play copy • Original preserved':'Campaign copy • Original preserved'):data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
+  write();api.notify(data.legacy&&o?.flow?.migrated?'Free-play copy · '+o.flow.migrated+' lines laid · Ice at Hab 01, kits at workshop. Original preserved.':data.legacy?(data.sim.sandbox?'Free-play copy • Original preserved':'Campaign copy • Original preserved'):data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
  }
  function launch(){
   clear()
@@ -283,9 +289,9 @@ export function shift(world,cam,audio,api){
    const d=read(slot),label=d?time(d.sim.t)+' · '+new Date(d.saved).toLocaleString():'Empty'
    return tile(slot==='auto'?'Campaign · Auto':slot==='free'?'Open colony · Auto':slot==='freeManual'?'Open colony · Manual':slot==='air'?'First breath checkpoint':'Manual save',label,d?btn('load.'+slot,'Load'):'')
   }
-  const originals=['prior-','surface-','archive-'].map(source=>['auto','manual','air','free','freeManual'].map((slot,i)=>{
+  const originals=['layout-','prior-','surface-','archive-'].map(source=>['auto','manual','air','free','freeManual'].map((slot,i)=>{
    const d=read(source+slot)
-   return d?tile(['Campaign','Campaign manual','First breath','Open colony','Open colony manual'][i],time(d.sim.t)+' · '+new Date(d.saved).toLocaleString(),btn('load.'+source+slot,source==='prior-'?'Load 2.3 copy':source==='surface-'?'Load 2.2 copy':'Load earlier copy')):''
+   return d?tile(['Campaign','Campaign manual','First breath','Open colony','Open colony manual'][i],time(d.sim.t)+' · '+new Date(d.saved).toLocaleString(),btn('load.'+source+slot,source==='layout-'?'Load 2.4 copy':source==='prior-'?'Load 2.3 copy':source==='surface-'?'Load 2.2 copy':'Load earlier copy')):''
   }).join('')).join('')
   show('Local storage','Shift records','<p>The game saves every 10 seconds and after key actions. Saves stay in this browser on this device. Keep a manual save to try a different strategy.</p>'+buttons('auto')+buttons('air')+buttons('manual')+buttons('free')+buttons('freeManual')+(originals?'<h3>Protected originals</h3><p>Load a copy into the active autosave. Established bases open in free play. Shifts before First Breath continue the introduction.</p>'+originals:'')+row(btn('save','Save now',true,!s?.started),btn('new','New campaign'),btn('newFree','New open colony'),s.started?btn('title','Save & exit to title'):btn('guide','Field guide')))
  }
@@ -734,6 +740,7 @@ export function shift(world,cam,audio,api){
   return ''
  }
  function blueprint(p,status){
+  routes.ghost(p||null)
   if(!p)units.ghost(null)
   else units.ghost(p.kind,p.x,p.z,p.yaw,status==='Copy'||status==='Recycle'?status:!status)
  }
@@ -882,6 +889,19 @@ export function shift(world,cam,audio,api){
  function action(str){
   let [name,arg,port]=str.split('.'),i=Number(arg)
   if(film()&&name!=='skip'||plan&&!['install','cancel','unpin','direct'].includes(name))return
+  if(o&&str.startsWith('carry:')&&!(s.story?.chapter<3)){
+   api.notify(carryOrder(s,str,cam));write();return
+  }
+  if(o&&name==='route'&&['power','belt','pipe'].includes(arg)){
+   world.buildInput.route(arg,port,str.split('.')[3]);return
+  }
+  if(o&&name==='edit'){
+   const e=links(o).find(l=>l.id===arg)
+   if(!e&&port!=='mend')return
+   const msg=editLink(o,arg,port)
+   api.notify(msg||({mend:'Route restored',toggle:e?.paused?'Line isolated · cargo held':'Line live',upgrade:'Line upgraded',remove:'Line recovered · cargo returned'})[port])
+   write();return
+  }
   if(!allowed(s,name))return
   if(o){
    if(name==='build')return place('')
@@ -889,6 +909,9 @@ export function shift(world,cam,audio,api){
    if(name==='unit'||name==='add')return place(arg,goal)
    if(name==='cell'&&(arg==='install'||arg==='skid'))return place(arg==='skid'?'refinery':'cell')
    if(name==='power'&&arg==='build')return place(({hub:'tower',solar:'farm',fission:'reactor'})[port])
+   if(o.flow&&name==='line'&&arg==='add'&&port==='belt'){
+    return world.buildInput.route('belt','cut',o.layout.items.find(b=>b.starter&&b.kind==='bench')?.id)
+   }
    if(name==='line'&&arg==='add'&&port!=='belt')return place(({store:'warehouse',cell:'assembly',tank:'tank'})[port])
    if(name==='copy'||name==='remove'&&arg?.startsWith('u')){
     const b=byId(o,arg)
@@ -982,7 +1005,7 @@ export function shift(world,cam,audio,api){
    case 'look':
     if(arg==='north')inspectSite(lookNorth,26,-.36,.37)
     if(arg==='works')inspectSite(lookWorks,18,.39,.36)
-    if(arg==='belt')inspectSite(lookBelt,10)
+    if(arg==='belt'){followedLine=port||'';inspectSite(lookBelt,10)}
     break
    case 'road':
     if(loadContract(o,cam.rover,arg)){
@@ -1206,7 +1229,8 @@ export function shift(world,cam,audio,api){
   if(cam.tracking(lookGrid))return task('East Ridge   /   '+gridView.name,fixed(o.authority?.homeKW||0)+' kW to home · '+fixed(o.authority?.yardKW||0)+' kW to the skid','economy.power','Power Authority','base','Home')
   if(cam.tracking(lookWorks)||cam.tracking(lookBelt)){
    const l=o.line,belt=cam.tracking(lookBelt),cell=l.cell&&!belt,expand=cell&&l.drives>0&&o.bots.length<4
-   return task((belt?'Alloy conveyor':'South works')+'   /   '+fixed(belt?l.beltKW||0:l.kw)+' kW',monitorWorks(o,belt),
+   const title=belt&&o.flow?'Alloy belt   /   '+followedLine:(belt?'Alloy conveyor':'South works')+'   /   '+fixed(belt?l.beltKW||0:l.kw)+' kW'
+   return task(title,monitorWorks(o,belt&&(followedLine||true)),
     cell?'economy.shop':'economy.supply',cell?'Assembly':'Logistics',expand?'desk.crew':'base',expand?'Workers':'Home')
   }
   if(cam.tracking(lookPress)){
@@ -1296,6 +1320,9 @@ export function shift(world,cam,audio,api){
   const crew=!!o.crew,walk=cam.mode==='suit',drive=cam.mode==='drive',w=windowAt(o.t),r=cam.rover
   const stage=!crew?0:!running(o,'relay')?1:!o.manual?2:o.route<0?3:o.science<3?4:o.certified?6:5
   const active=current()
+  const packet=o.handCargo||o.porterOrder
+  $('inHand').hidden=!packet
+  if(packet)txt('inHand',o.handCargo?'Carrying · '+ +packet.amount.toFixed(3)+' '+packet.item:'ORBIT · Choose a destination for '+packet.item)
   $('colonyButton').classList.toggle('warn',gaps(o).length>0)
   aim=active.id
   for(let id of ['ops','waterTile'])$(id).hidden=false
@@ -1504,7 +1531,7 @@ export function shift(world,cam,audio,api){
   regional(o,now);if(cam.mode==='overview')for(const mark of regional.beacons())mark.visible=false
   civil.paint(o,now);power(o,now);northScene(o,now);tern(o,now);southScene(o,now);ridgeScene(o,now)
   if(plan?.k)drawRoute()
-  units.update(o,now)
+  units.update(o,now);routes.update(o,now)
   if(infra.update(o.buildings,o.crew&&count(o,'relay')?o.sites:[],now,s.shade,o))world.renderer.shadowMap.needsUpdate=true
   if(o.quarry&&!rig)rig=cutRig(world.scene,world.height)
   rig?.update(o.quarry)

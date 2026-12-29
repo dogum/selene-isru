@@ -61,3 +61,55 @@ for(const [x,y] of [[600,330],[1030,600],[20,520],[1330,25]]){
  assert(x<left||x>left+280||y<top||y>top+242)
 }
 console.log('Equipment rays, open ground, tall terrain, touch, hose bends, tanker labels, alert recovery and card bounds passed')
+
+// Regression at the actual HUD boundary. The reticle is deliberately
+// centred on the tank while the astronaut stands by its low hose socket.
+import {interaction} from './interact.js'
+import {socket,setLine} from './circuits.js'
+import {initLayout} from './layout.js'
+import {initFlow} from './flow.js'
+
+class Node{
+ constructor(){
+  this.children=[];this.style={};this.dataset={};this.classList={add(){},remove(){}}
+ }
+ querySelector(id){return this[id]??=new Node()}
+ append(){} before(){} setAttribute(){} addEventListener(){}
+ matches(){return false}
+ replaceChildren(...a){this.children=a}
+}
+const hud={}
+globalThis.document={body:new Node(),getElementById:id=>hud[id]??=new Node(),createElement:()=>new Node()}
+globalThis.window={addEventListener(){}}
+globalThis.innerWidth=1600
+globalThis.innerHeight=1000
+document.getElementById('level').parentElement=new Node()
+for(const key of ['e','Enter']){
+ const save=openColony(),o=save.o,b=o.buildings.find(b=>b.kind==='water')
+ delete save.sandbox;delete o.free
+ o.crew=0;o.landing=-1
+ save.story={chapter:2,flags:{},ends:[10]}
+ initLayout(o)
+ initFlow(o)
+ assert(setLine(save,b,'pipe',[],true))
+ const {x,z}=socket(b,'pipe')
+ const feet={...cam,mode:'suit',getPosition:()=>[x,z-2],syncPointer(){},
+  setCenter(){assert.fail('The marker is in reach. Stay in Boots.')}}
+ camera.position.set(x,1.67,z-2)
+ camera.lookAt(b.x,1.65,b.z)
+ camera.updateMatrixWorld()
+ const world={camera,height:flat,renderer:{shadowMap:{}}}
+ const control=interaction({cam:feet,world,colony:{film:()=>false,write(){}},audio:{event(){}},modal:{},notify(){},state:()=>save})
+ const {items,target}=control.update(performance.now())
+ assert.equal(surfacePick(camera,items,flat,800,500,1600,1000,true)?.id,'built2')
+ assert.equal(target,'built2pipe')
+ const text='Latch the water hose'
+ assert.equal(items.find(p=>p.id==='built2').actions[0].label,text)
+ assert.equal(hud['use-hint'].querySelector('span').textContent,text)
+ assert.equal(hud.actions.children[0].textContent,text)
+ if(key==='e')assert(control.key('e'))
+ else hud.actions.children[0].onclick()
+ assert(!b.pipeOpen,key+' must repair the hose')
+ assert.equal(feet.mode,'suit')
+}
+console.log('Chapter 2 overlapping tank and hose · E and the highlighted action both latch in Boots')

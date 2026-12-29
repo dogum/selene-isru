@@ -7,6 +7,8 @@ import {tune,capacity} from './robots.js'
 import {exclusion,fresh,next,stages,trained} from './quarry.js'
 import {launchHold} from './industry.js'
 import {flightThreshold} from './night.js'
+import {links,powered} from './flow.js'
+import {primary,byId} from './layout.js'
 import {regionCommand} from './region.js'
 
 function task(id,target,label,why,hint,action){
@@ -17,8 +19,6 @@ const pace=(id,target,label,why,hint,progress)=>({
  ...task(id,target,label,why,hint,'pace'),progress:Math.min(1,Math.max(0,progress))
 })
 const f=n=>n.toFixed(2)
-const hasFrame=o=>o.components||o.built||o.pad||o.refinery
-const delivered=o=>o.region?.received>0||o.trips>0||o.manual>0
 const automatic=o=>o.route>=0||o.second?.route>=0||o.region?.received>0
 
 function travel(o,r,i,why){
@@ -49,9 +49,25 @@ function kits(o){
 
 function haul(s,cam){
  const o=s.o,r=cam.rover
- if(delivered(o)&&automatic(o))return null
+ // Count unloads, never dispatches. A legacy district shipment is
+ // already a demonstrated freight service, even without a local bore.
+ if(o.region?.received>0||o.trips>=2&&automatic(o))return null
  const signal=relay(o)
  if(signal)return signal
+ if(automatic(o)){
+  const n=o.route>=0&&!o.hold||!(o.second?.route>=0)?0:1
+  const v=n?o.second:o,id='crawler'+n,site=o.sites[v.route]
+  if(v.hold)return local('resumeHaul',id,'Release the crawler','Two deliveries prove the route works.','The brake’s on.','crawler:'+n+':run')
+  if(v.wait?.startsWith('Store full')&&!o.order)return local('makeRoom','bench','Make room for field ice','The next trip needs 2.7 kg of space.','Pack the surplus into 1.2 kg pallets.','on:order')
+  if(o.trips===1&&!o.order&&!available(o))return task('coldPress','bench','Pack the first delivery','Seal 1.2 kg for export while the crawler goes back.',
+   'We’ve taught it the way. Now we get to use what it brings.',s=>{
+    s.o.order=s.o.sealOnce=true
+    return 'Cold press armed for one pallet'
+   })
+  const back=v.leg==='back',u=back?1-v.freight/2:v.freight/2
+  return pace('run'+o.trips,id,'Prove the ice route',o.trips+' / 2 deliveries · '+(v.wait||(back?f(v.pending)+' kg on the way home':'Outbound to '+site.name)),
+   'Each trip needs a radio link and space for 2.7 kg. Watch it turn around without you.',(o.trips+u)/2)
+ }
  if(o.cargo){
   if(!parked(r,camp,19))return travel(o,r,-1,'Bring the sample to the loading apron.')
   return task('deposit','rover','Unload ice','Deliver '+f(o.cargo)+' kg and teach the crawler this route.','Cargo goes in the store beside Hab 01.','drop')
@@ -65,7 +81,7 @@ function haul(s,cam){
  const i=o.manual&&home>=0?home:nav>=0?nav:at>=0?at:known>=0?known:scanned>=0?scanned:1
  const p=o.sites[i],field='field'+i
  if(o.manual&&p.well){
-  return task('delegate','rover','Dispatch Crawler 01','Hand off the run to '+p.name+' and keep ice coming.',
+  return task('delegate','rover','Dispatch Crawler 01','Hand off the run to '+p.name+'. Bring home two automatic loads.',
    'One trip was plenty. Let the crawler keep the tyre tracks warm.',
    s=>dispatch(s.o,i)?'Crawler 01 outbound to '+s.o.sites[i].name:'Check the survey link and cargo log.')
  }
@@ -105,6 +121,18 @@ function power(s,n){
 }
 export function frame(s,cam){
  const o=s.o,q=o.quarry
+ // Frames in a remote press still have to reach construction stock.
+ const shop=primary(o,'bench')
+ if(shop&&!o.components&&s.story?.chapter>=5){
+  const lane=links(o).find(l=>l.to===shop.id&&l.item==='frames'&&!l.paused)
+  if(lane?.packets.length)return pace('frameIn','line'+lane.id,'Stock the workshop','Frame on its way to construction stock.','It’s ours when it reaches the shop.',.5)
+  const press=o.layout.items.find(b=>b.kind==='press'&&b.storage.frames)
+  if(press){
+   if(lane?.from===press.id)return pace('takeFrame','line'+lane.id,'Stock the workshop',lane.why,'Check power and space at both ends.',0)
+   return task('shipFrame','unit'+press.id,'Bring a frame to the workshop',
+    'Use a belt, walk it over or send ORBIT.','The construction crew takes frames from the workshop.','route.belt.'+press.id+'.'+shop.id)
+  }
+ }
  if(!o.machine&&(o.metal||o.casting))return local('press','bench','Press a lunar frame','Shape each 20 kg ingot into a structural frame.',
   'The first two frames will hold a refinery and a launch pad.','on:machine')
  if(o.casting||o.metal)return pace('forming','bench','Track the frame press','Forming a 20 kg frame from lunar alloy.',
@@ -157,9 +185,55 @@ export function frame(s,cam){
  }
  return pace('supply','bench','Track the next load','Follow the next ingot to the workshop.','Check the crew and power if the mill stalls.',0)
 }
+// Count at the final receiver only, so one ingot passing through two
+// segments never proves a repeat delivery. Split feeds can work together.
+function feedLines(o){
+ const targets=new Set(o.layout?.items.filter(b=>b.kind==='press'||b.kind==='bench'&&b.starter).map(b=>b.id))
+ return links(o).filter(l=>l.mode==='belt'&&l.item==='metal'&&targets.has(l.to))
+}
+export function ingotsDelivered(o,lines=feedLines(o)){
+ return lines.reduce((total,l)=>total+(!l.paused?l.delivered:0),0)
+}
 function madeHere(s,cam){
- if(hasFrame(s.o))return null
- return relay(s.o)||frame(s,cam)
+ const o=s.o,q=o.quarry,lines=feedLines(o),sent=ingotsDelivered(o,lines)
+ const frames=o.built||0
+ if(sent>=2&&frames>=2)return null
+ const signal=relay(o)
+ if(signal)return signal
+ // The first handoff can be manual, by worker or already mechanised.
+ // Start pressing as soon as the first ingot arrives.
+ if(!o.machine&&(o.metal||o.casting))return frame(s,cam)
+ const active=lines.filter(l=>!l.paused)
+ if(!active.length){
+  if(lines.length)return task('beltResume','line'+lines[0].id,'Resume the alloy belt','The drive is on hold.',
+   'Open the marked belt to restart deliveries.','edit.'+lines[0].id+'.toggle')
+  const smelter=primary(o,'smelter'),press=primary(o,'press')
+  if(smelter&&press)return task('feedPress','unit'+smelter.id,'Feed the frame press',
+   'Run metal from the smelter to your press.','You can lay the belt from either end.','route.belt.'+smelter.id+'.'+press.id)
+  if(!(frames||o.casting||o.components))return frame(s,cam)
+  const shop=primary(o,'bench')
+  if(q&&shop)return task('beltRoute','mill','Lay an alloy belt','Run a belt from West mill to the workshop.',
+   'Choose the workshop inlet. Let the belt carry the next two ingots.','route.belt.cut.'+shop.id)
+  return frame(s,cam)
+ }
+ if(q&&active.some(l=>l.from==='cut')&&!o.ingots&&!active.some(l=>l.packets.length)){
+  if(q.paused||!q.job&&!q.auto||q.recipe!=='smelt')return frame(s,cam)
+  if(q.hold){const supply=power(s,2);if(supply)return supply}
+ }
+ const lane=active.find(l=>l.packets.length)||active[0]
+ const dest=byId(o,lane.to),station=dest.starter?'bench':'unit'+dest.id
+ const source=byId(o,lane.from),drill=primary(o,'drill')
+ if(source?.kind==='smelter'&&drill&&sent<2&&!links(o).some(e=>e.to===source.id&&e.item==='soil'&&!e.paused))
+  return task('feedSmelter','unit'+drill.id,'Supply the smelter','Connect the regolith drill to the smelter.',
+   'The smelter needs a steady flow of lunar soil.','route.belt.'+drill.id+'.'+source.id)
+ if(!powered(o,lane.to))return task('wirePress',station,'Power the press','The belt needs a live receiver.',
+  'Connect the inlet to the habitat grid or to a powered neighbour.','route.power.hub.'+lane.to)
+ if(sent>=2)return pace('finishFrames',station,'Press two lunar frames',frames+' / 2 frames · '+(dest.starter?
+  o.fabricatorKW?'Press working':o.shadow?'Night reserve':o.metal||o.casting?'Press starting':'Waiting for metal':dest.why||'Press starting'),
+  'Both ingots arrived. The crew gets first call on power.',(2+frames)/4)
+ const readout=Math.min(2,sent)+' / 2 ingots · '+Math.min(2,frames)+' / 2 frames'+(lane.why?' · '+lane.why:'')
+ return pace('line'+Math.min(2,sent),'line'+lane.id,'Prove the frame line',readout,
+  'Follow the ingots. If they stop, check the source and the drive.',(Math.min(2,sent)+Math.min(2,frames))/4)
 }
 
 export function unit(kind){

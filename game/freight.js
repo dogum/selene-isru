@@ -177,10 +177,10 @@ function makeCrawler(scene,height,n){
   const {x,z,length}=p
   // Look both ways along the dispatch path, even when reversing.
   const u=o.freight
-  const at=m=>transit({via:o.via,n:o.n,route:o.route,sites:o.sites,freight:clamp(u+m/length,0,1)})
+  const at=m=>transit({lane:o.lane,via:o.via,n:o.n,route:o.route,sites:o.sites,freight:clamp(u+m/length,0,1)})
   const head=at(3.4),tail=at(-3.4)
   const yaw=o.detour?p.yaw+(o.detour.reversed?Math.PI:0):atan2(head.x-tail.x,head.z-tail.z),s=sin(yaw),c=cos(yaw)
-  const meters=!last?0:o.detour?(o.detour.travel-(last.drive??0))*(o.detour.reversed?-1:1):(u-last.u)*length
+  const meters=!last?0:o.detour?(o.detour.travel-(last.drive??0))*(o.detour.reversed?-1:1):(o.leg==='back'?-1:1)*hypot(x-last.x,z-last.z)
   const travel=(last?.travel||0)+meters
   if(route!==o.route||abs(meters)>8){
    route=o.route;trail.count=stamp=0;last=null;loaded=+!!o.pending

@@ -1,4 +1,5 @@
 import {activeSortie} from './sorties.js'
+import {atMarker} from './campaign.js'
 import {storyteller} from './story-play.js'
 import {Vector3} from 'three'
 import {stations,stationAction} from './stations.js'
@@ -69,6 +70,7 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
    if(p)render(p);else close()
    notify('Conditions changed · Check the current action');return
   }
+  if(cmd==='details'){details.open=true;return}
   if(cmd.startsWith('story:')){
    story.run(cmd,true);stamp=-Infinity;return
   }
@@ -147,14 +149,21 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
  }
  function use(){
   if(!enabled()||colony.motorActive||!outside()||modal.open)return false
+  refresh()
+  const s=state()
+  // In reach, the job wins even if the reticle hits a nearby machine.
+  // An explicitly selected card keeps its printed E action.
+  const marker=items.find(a=>a.objective)
+  if(!selected&&marker&&atMarker(story.current,marker,cam)){
+   story.run(marker.actions[0].cmd)
+   stamp=-Infinity;return true
+  }
   if(selected){
    const a=orders.firstElementChild
    if(a)execute(selected,a.dataset.cmd,a.dataset.label)
    else close()
    return true
   }
-  refresh()
-  const s=state()
   const p=cam.mode==='suit'&&pick()
   const leg=items.find(a=>a.sortie)
   if(leg){
@@ -260,7 +269,9 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
    target=p?.id||''
    const job=s.story&&items.find(a=>a.objective)
    const leg=items.find(a=>a.sortie)
-   const label=leg?(p&&!p.sortie&&!leg.sortie.near?p.name:leg.actions[0].label):job?(p?.objective||s.story.chapter===1&&(!p||story.current.range)?story.fast?'Resume 1×':cam.hiking&&job.actions[0].label!==job.objective?'':job.actions[0].label:p?.name):!s.started?'Start harvester':p?.name||(!s.o&&!s.won&&!s.lost&&!s.kit?
+   const here=atMarker(story.current,job,cam)
+   if(here)target=job.id
+   const label=leg?(p&&!p.sortie&&!leg.sortie.near?p.name:leg.actions[0].label):job?(here||p?.objective||s.story.chapter===1&&(!p||story.current.range)?story.fast?'Resume 1×':!here&&cam.hiking&&job.actions[0].label!==job.objective?'':job.actions[0].label:p?.name):!s.started?'Start harvester':p?.name||(!s.o&&!s.won&&!s.lost&&!s.kit?
     !s.builtB?'Build conveyor':!s.builtP?'Lay oxygen pipe':'Find O₂ plant':'')
    hint.hidden=!label
    if(label)put(hint.querySelector('span'),label)

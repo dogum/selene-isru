@@ -23,7 +23,7 @@ function overview(s,title=false){
    <span>${icon('helmet')}${s.o?.crew||0} crew</span>
   </div>
  </div>
- <p>${chapter?'Follow the gold marker. Aim at the marked equipment and press <kbd>E</kbd>. If you need to get closer, walk to the coupling or control face. Read the card for the next step.':s.sandbox?'Your outpost is staffed. Use <kbd>O</kbd> for Fleet. Open Dispatch with <kbd>T</kbd> to assign a worker or send a crawler to the ice fields.':s.hard?'Make 1,040 g of oxygen in 110 seconds. Choose First Light below for the full campaign.':s.o?'Use the Log <kbd>L</kbd> to check your next objective. You can keep building after the station earns its permanent certification.':'Start the harvester, then follow the gold prompts to make air for your first crew. '} The base keeps running here. Press <kbd>P</kbd> to pause.</p>
+ <p>${chapter?'Follow the gold marker. Stand at the coupling or control face and press <kbd>E</kbd> or use the highlighted action. The marker wins when two machines overlap.':s.sandbox?'Your outpost is staffed. Use <kbd>O</kbd> for Fleet. Open Dispatch with <kbd>T</kbd> to assign a worker or send a crawler to the ice fields.':s.hard?'Make 1,040 g of oxygen in 110 seconds. Choose First Light below for the full campaign.':s.o?'Use the Log <kbd>L</kbd> to check your next objective. You can keep building after the station earns its permanent certification.':'Start the harvester, then follow the gold prompts to make air for your first crew. '} The base keeps running here. Press <kbd>P</kbd> to pause.</p>
  <div class="fg-actions"><button data-do="saves">${icon('log')}Saves</button><button id="restart">${icon('refresh')}Restart</button></div>
  <h3>Play your way</h3>
  <p>First Light starts with one handful of ice and aims for orbit. Open colony starts with a staffed base and every system available. Shadow Run is a 110-second oxygen challenge.</p>
@@ -38,15 +38,15 @@ function overview(s,title=false){
 const building=`
   <h3>Build where you stand</h3>
   <p>Open the bar with <kbd>B</kbd>. Choose a category and a machine. Walk the ghost into position in Boots, or point at the ground in Overview. <kbd>R</kbd> rotates it and <kbd>X</kbd> toggles the grid. Click or press <kbd>E</kbd> to place. The same plan stays in your hand.</p>
-  <p>In Overview, hold <kbd>Shift</kbd> and drag a row. Release to build up to the first blocked spot. <kbd>Q</kbd> copies a machine. <kbd>Delete</kbd> selects removal for a full refund. <kbd>U</kbd> undoes the latest order, including a whole row.</p>
-  <p>Want a suggestion? Press <kbd>Y</kbd> to find a clear patch. If the ground is rough and a grader is available, <kbd>G</kbd> sends it to level the site. Close the bar with <kbd>B</kbd>.</p>`
+  <p>In Overview, hold <kbd>Shift</kbd> and drag a row. Release to build every clear spot. Obstructions leave gaps in the row. <kbd>Q</kbd> copies a machine. <kbd>Delete</kbd> selects removal for a full refund. <kbd>U</kbd> undoes the latest order, including a whole row.</p>
+  <p>Want a suggestion? Press <kbd>Y</kbd> to find a clear patch. In Boots, follow the site marker. If the ground is rough and a grader is available, <kbd>G</kbd> sends it to level the site. Close the bar with <kbd>B</kbd>.</p>`
 
 const camera=n=>`
   <h3>Work in the world</h3>
   <p>In Boots, aim at equipment and press <kbd>E</kbd>. In Overview, select the machine or its label. Read the cause on the card and use its controls. Details shows live readings. Select an alert to find its source.</p>
   ${n>=7?'<p>Build covers construction and the quarry. Map covers districts, exploration and vehicles. Colony covers power, lines, dispatch, economy, night watch and supplies. Missions holds the log, sorties and saves.</p>':'<p>The gold marker follows the next job. Open the card on that object to use it. Select an alert to find a fault.</p>'}
   <h3>Boots</h3>
-  <p>During First Light, <kbd>Enter</kbd> takes the highlighted step. Later, Locate shows you the machine. <kbd>E</kbd> uses the machine in sight or the first order on its card.</p>
+  <p>At a gold marker, <kbd>E</kbd> and <kbd>Enter</kbd> both do the marked job. Away from it, Enter locates the job after First Light. E opens the machine in sight or uses the first order on an open card.</p>
   <p>Click open ground or press <kbd>Tab</kbd> to look with the mouse. Press <kbd>Tab</kbd> again to point. Click a machine or drag to turn. Cards and panels borrow the pointer. Close them to return. Esc releases mouse look. On touch, drag to look. Scroll or pinch between helmet, shoulder and a wide view of your work. <kbd>C</kbd> toggles helmet.</p>
   <p>Move with <kbd>WASD</kbd>, arrows or the stick. Hold <kbd>Shift</kbd> or push the stick to its edge to run. Jump with <kbd>Space</kbd>. Takeoff speed carries you through the arc.</p>
   <h3>Overview</h3>
@@ -108,12 +108,14 @@ const chapters=[
   <p>Cross three shadows, one without interruption. Survey all three ice fields, receive two automated deliveries and seal three pallets. Reach 75% oxygen, 2 L water and 90% integrity before transmitting your record.</p>
   <p class="fg-note">Open Log <kbd>L</kbd> for progress and three optional airlock sorties.</p>`],
  ['lines','Service lines',`
-  <p>The bar connects new equipment automatically. Seal the first water return by hand. You can reroute lines later.</p>
+  <p>A power line supplies each machine. Check the connections before adding more generation. Seal the first water return by hand.</p>
   <h3>Lay a route</h3>
   <p>Tap the ground between marked ports to set up to five stakes. Drag before release to adjust a bend. <kbd>Z</kbd> undoes the last stake. Straight removes every bend. Latch the power cable, then seal the purifier’s water hose.</p>
   <p>Cancel leaves the skid installed. Open Build and select Remove to recover the materials.</p>
+  <h3>Wire a machine</h3>
+  <p>Choose Cable from Build. Select a power tap, click empty ground for any bends and finish on a second machine. Select a connection to inspect its load and isolate it.</p>
   <h3>Check a seal</h3>
-  <p>Open Lines <kbd>N</kbd> to reroute, release or reconnect a line. Disconnect a water hose and select Walk to port. Find the red marker and press <kbd>E</kbd> within 3.25 m to reseat the coupling. Your first on-foot repair earns one spare kit.</p>
+  <p>Open Lines <kbd>N</kbd> to reroute, release or reconnect a line. Disconnect a water hose and select Walk to port. At the hose marker press <kbd>E</kbd> within 3.25 m to reseat the coupling. Your first on-foot repair earns one spare kit.</p>
   <p class="fg-note">Remote latch also restores service. Disconnected batteries keep their charge.</p>`],
  ['ice','The ice fields',`
   <p>Build the survey relay and open Map <kbd>M</kbd>. Pick a beacon. Select Drive or choose a course on the map. Steering takes over from autopilot.</p>
@@ -153,6 +155,8 @@ const chapters=[
   <p class="fg-note">Hold stops a crawler even on the road. Edit route adds a waypoint on the same side of the map for the next trip.</p>`],
  ['build','Settlement & flight',`
   <p>Open Build <kbd>B</kbd>. Place a crew annex for three kits. Walk up the ramp or select Enter. Prepare for four crew with extra storage and western solar.</p>
+  <h3>Trace a bottleneck</h3>
+  <p>Start at the consumer. An empty inlet means the supply is late. Follow the belt upstream to the first full outlet. Check its drive and power. Split output to share a supply, merge lines into one receiver or upgrade a busy connection. A faster belt cannot fix a mill with no soil.</p>
   <h3>Press frames</h3>
   <p>Run Alloy in Quarry. Have an ORBIT worker take the ingots to the workshop or haul one in either rover. Start the frame press under Factory. One ingot makes one frame. Open colony includes two starter frames.</p>
   <h3>Build the spaceport</h3>
@@ -216,14 +220,19 @@ const lessons={
   <h3>Bring home the first load</h3>
   <p>Select a beacon or take the suggested course. Steering takes over from the driving assist. Park within 12 m of the marker. Sweep the radar band onto the tallest echo and lock the return at three depths. Place a bore within 16 m of the surveyed beacon.</p>
   <p>Collect at least 0.45 kg. The Cruiser holds 2.7 kg. Drive back to the south apron and unload.</p>
+  <h3>Move a load</h3>
+  <p>In Boots, open the source card and choose Carry. Walk to a matching inlet and put it down. To hand off the walk, choose ORBIT at the source, then Send ORBIT here at the destination.</p>
   <h3>Let a crawler take over</h3>
-  <p>Dispatch the crawler from the vehicle card. It reserves room for a full load at departure. If the route stalls, check the relay and the ice store.</p>`],
+  <p>Dispatch the crawler from the vehicle card. Bring home two automatic loads. After the first, try packing an export pallet while the crawler goes back. It reserves 2.7 kg of space at departure. If the route stalls, check its card, the relay and the ice store.</p>`],
  4:['cut',()=>`
   <h3>Make alloy at West cut</h3>
   <p>Load two 80 kg buckets, haul the soil to the mill, tip and smelt it. Each batch yields two 20 kg ingots. Bring the tipper back empty to put the cut on repeat.</p>
-  <p>Prefer your own production line? Build a soil drill, smelter and frame press. A frame made there counts too.</p>
+  <p>Prefer your own line? Connect a regolith drill to a smelter, then the smelter to a frame press. Wire each machine. Deliver two ingots by belt and press two frames. Bring the finished frames to the original workshop by hand, by ORBIT or on a second belt to spend them on construction.</p>
   <h3>Press the first frame</h3>
-  <p>Send a worker to carry alloy to the workshop. A frame takes one ingot and 30 seconds of power. Check the worker’s charge and seals if delivery stops. The crew gets power first in shadow.</p>`],
+  <p>Send an ORBIT worker for the first ingot. Start the workshop press. Each frame needs one ingot and 30 seconds at full power. The crew gets power first in shadow.</p>
+  <h3>Run the line</h3>
+  <p>Choose Belt for solids or Pipe for fluids. Pick a machine at either end, click empty ground to bend the line, then select the other end. Use <kbd>R</kbd> to choose between matching products. Connect again to another machine to share the flow.</p>
+  <p>Choose Lay an alloy belt on West mill. Connect the outlet to the workshop inlet. Once two ingots have arrived by belt and two frames are finished, your factory is ready. If a load stops, check the belt card and the power at both ends.</p>`],
  5:['build',()=>`
   <h3>Build for flight</h3>
   <p>Choose a refinery and a Kite pad from the build bar. Each takes a frame and two kits. Leave the foundations clear of vehicles.</p>

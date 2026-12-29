@@ -90,3 +90,13 @@ body.clean #build-kit,#build-kit [hidden],#build-kit[hidden]{display:none!import
  #build-kit button[data-tool=done]{position:sticky;right:0;background:#172333}
 }
 #build-kit button[data-tool=place].blocked{background:#231b1e;border-color:#ff99825e;color:#ffb7a7}
+#build-caption.suggested{color:#ffd188;background:#241d11f5;border-color:#ffbe5b8a}
+#build-ports span{
+ position:absolute;top:0;left:0;white-space:nowrap;background:#07131bef;
+ border:1px solid currentColor;padding:3px 5px;border-radius:5px;color:#8effd8;
+ font:600 10px/1 var(--label-face);box-shadow:0 2px 6px #0008
+}
+#build-ports .power{color:#ffc66b}
+#build-ports .pipe{color:#98ddff}
+#build-ports .hot{background:#163641;box-shadow:0 0 0 2px #09101cee,0 0 13px 2px #41f8ff70}
+#build-ports .power.hot{background:#41280b;box-shadow:0 0 0 2px #09101cee,0 0 13px 2px #ffbc4270}

@@ -1,5 +1,6 @@
 // Authoritative geometry and build transactions. Positions are metres in
 // world space. Instance IDs survive sorting, demolition and save migration.
+import {initFlow,attachBuilding,removeLinks,removalHold} from './flow.js'
 import {fieldCheck,fieldHold,fieldLink} from './field-build.js'
 import {online,wire} from './circuits.js'
 import {reserved,onLane,schedule,design,certified} from './civil.js'
@@ -172,12 +173,12 @@ function insert(s,b,index){
  const o=s.o,list=utility.has(b.kind)?o.buildings:o.layout.items
  list.splice(index??list.length,0,b)
  o.parts-=b.paid[0];o.components=(o.components||0)-b.paid[1]
- link(s,b,1)
+ link(s,b,1);attachBuilding(s,b)
 }
 export function placeBuilding(s,p,cam,height,batch=false){
  if(!s.o)return 'Finish First Light'
  const o=s.o
- initLayout(o)
+ initLayout(o);initFlow(o)
  const {error}=inspect(s,p,cam,height)
  if(error)return error
  const {kind,x,z,yaw=0}=p,c=catalogue[kind]
@@ -193,6 +194,7 @@ export function placeBuilding(s,p,cam,height,batch=false){
 function hold(o,b,removing=[b]){
  if(!b||b.starter)return 'Starter equipment stays in service'
  const k=b.kind
+ const blockedLine=removalHold(o,b);if(blockedLine)return blockedLine
  if(b.field!=null)return fieldHold(o,b,removing)
  if(k==='pad'&&o.flight&&(o.flight.origin?.id===b.id||!o.flight.origin))return 'Kite is still flying'
  const last=!allBuildings(o).some(a=>a.kind===k&&!removing.includes(a))
@@ -209,6 +211,7 @@ function hold(o,b,removing=[b]){
 function detach(s,b){
  const o=s.o,list=utility.has(b.kind)?o.buildings:o.layout.items,index=list.indexOf(b)
  if(b.kind==='cell'&&primary(o,'cell')===b)b.controller=o.cell
+ removeLinks(o,b)
  list.splice(index,1)
  o.parts+=b.paid[0];o.components=(o.components||0)+b.paid[1]
  link(s,b,-1)

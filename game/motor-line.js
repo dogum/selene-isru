@@ -1,7 +1,7 @@
 // Surface fleet. One custody record per machine. Control changes never move
 // inventory. Plant time is compressed, wheel speed and steering use SI seconds.
 import {transferTrip} from './regional-events.js'
-import {motorSpecs,driveMotor,autoMotor} from './motor-drive.js'
+import {motorSpecs,driveMotor,autoMotor,machineDisks,blockedBy} from './motor-drive.js'
 import {routes,bank,extractSoil} from './civil.js'
 import {depotState,available,receive,manifests} from './depot.js'
 import {deliverPod,goods} from './supply.js'
@@ -167,10 +167,11 @@ export function districtObstacles(o){
  return a
 }
 export function motorObstacles(o){
- const a=[...depotObstacles,...powerObstacles(o),...districtObstacles(o),...o.buildings.map(p=>[p.x,p.z,p.kind==='solar'?3.1:2])]
+ const a=[...depotObstacles,...powerObstacles(o),...districtObstacles(o)]
  if(o.layout){
-  for(const b of o.layout.items)if(!b.starter&&b.field==null)a.push([b.x,b.z,b.r||({pad:6,annex:6,refinery:4})[b.kind]||2.6])
+  a.push(...machineDisks(o))
  }else{
+  a.push(...o.buildings.map(p=>[p.x,p.z,p.kind==='solar'?3.1:2]))
   if(o.pad)a.push([58,-10,6])
   if(o.refinery)a.push([55,-30,4])
   if(o.annex)a.push([o.west?-31:32,-54,6])
@@ -375,10 +376,11 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
     }
     for(const w of all)if(v!==w&&w.kind!=='digger'&&(
      w.mode==='idle'||w.mode==='hold'||dist(v,w)<19
-    ))near.push([w.x,w.z,motorSpecs[w.kind].r])
+    ))near.push([w.x,w.z,motorSpecs[w.kind].r,types[w.kind][0]])
    }
    if(manual){
     driveMotor(v,dt,input.throttle||0,input.steer||0,!!input.brake,h,near)
+    if(v.blocked)v.hold=blockedBy(v,{x:v.x+Math.cos(v.yaw)*4,z:v.z-Math.sin(v.yaw)*4},motorSpecs[k].r,near)
     if(docked&&!input.throttle)v.hold='E · '+(v.load?'Transfer cargo':'Start loading')
    }else{
     const limit=traffic(v,all)
@@ -386,7 +388,7 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
     if(stopped)v.speed=0
     if(limit<1)v.hold='Following traffic'
     v.jammed=!docked&&Math.abs(v.speed)<.06&&limit>0?(v.jammed||0)+dt:0
-    if(v.jammed>4)v.hold='Blocked · take controls'
+    if(v.jammed>4)v.hold=blockedBy(v,v.path[v.legIndex]||dest,motorSpecs[k].r,near)
    }
   }
   // One drive second models ten seconds of sustained electrical duty. Plant chargers keep the existing 60× clock.

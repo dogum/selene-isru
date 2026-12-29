@@ -4,7 +4,8 @@ import {padBusy} from './civil.js'
 import {shopFirst} from './works.js'
 // One play second = one process minute. Surface transport uses a separate
 // real-time flight clock, just like walking and crew descent.
-import {flightThreshold} from './night.js'
+import {starterOn,powered} from './flow.js'
+import {flightThreshold,feed} from './night.js'
 import {running} from './circuits.js'
 export const yard={x:55,z:-30,aim:2.95},port={x:58,z:-10,aim:3.85}
 import {manifests,available,depotState,resupply,receive,receiver} from './depot.js'
@@ -44,7 +45,11 @@ export function launchHold(o){
  if(!o.pad||!o.refinery)return 'Build the pad and skid'
  if(o.flight)return 'Kite in flight'
  if(o.noLink||!running(o,'relay'))return 'Connect the relay'
- if((o.fuel||0)<flightThreshold(o))return 'Store '+flightThreshold(o)+' kg of propellant'
+ const pad=padOf(o),fuel=o.flow?pad.storage?.propellant||0:0
+ const connected=feed(o,'pad',pad.id)
+ if(o.flow&&!powered(o,pad.id))return 'Wire departure pad to grid'
+ if(!connected&&fuel<9)return 'Connect a fuel pipe to the departure pad'
+ if(connected&&fuel+(o.fuel||0)+1e-9<flightThreshold(o))return 'Store '+flightThreshold(o)+' kg of propellant'
  return ''
 }
 export const padOf=o=>o?.flight?.origin||o?.layout?.items.find(b=>b.kind==='pad'&&b.id===o.layout.launch)||o?.layout?.items.find(b=>b.kind==='pad')||port
@@ -60,8 +65,10 @@ export function launch(o,id,pod=null){
   if(available(o)<1||!d.stock[id])return false
   d.stock[id]--;o.exported++
  }
- o.fuel-=9;o.spent+=9
- const {x,z,id:pad}=padOf(o)
+ const site=padOf(o),local=o.flow?Math.min(9,site.storage?.propellant||0):0
+ if(local)site.storage.propellant-=local
+ o.fuel=Math.max(0,o.fuel-(9-local));o.spent+=9
+ const {x,z,id:pad}=site
  o.flight=pod?{id,t:0,pod}:{id,t:0}
  if(pad)o.flight.origin={x,z,id:pad}
  return true
@@ -108,7 +115,7 @@ export function industryStep(s,dt,take,enabled,record){
  }
  if(o.layout&&o.refinery&&!enabled)refine(o,dt,take,false)
  if(!enabled)return
- if(o.machine&&(o.casting||o.metal&&(!shopFirst(o)||o.metal>1))&&o.components<6){
+ if(o.machine&&starterOn(o,'bench')&&(o.casting||o.metal&&(!shopFirst(o)||o.metal>1))&&o.components<6){
   if(!o.casting){o.metal--;o.casting=1;if(o.line)o.line.turn=true}
   const kw=Math.min(8,o.casting*8*30/dt)
   o.fabricatorKW=kw*take(kw)

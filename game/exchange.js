@@ -2,9 +2,11 @@ import {available,depotState,manifests,roadHold,north,parked} from './depot.js'
 import {capacityKg,room} from './fleet.js'
 import {flightThreshold} from './night.js'
 import {running} from './circuits.js'
-import {network,recipes,installs,worksHold,reason} from './works.js'
+import {nodes} from './flow.js'
+import {network,recipes,installs,worksHold,reason,cutBelts,workUnits,workStage} from './works.js'
 import {authorityPanel} from './authority.js'
 const fixed=x=>x.toFixed(1)
+const text=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const b=(cmd,label,on=false,lock=false)=>'<button data-do="'+cmd+'"'+(on?' class="primary"':'')+(lock?' disabled':'')+'>'+label+'</button>'
 const row=(...a)=>'<div class="ex-actions">'+a.join('')+'</div>'
 const card=(name,note,actions='')=>'<section><h3>'+name+'</h3><p>'+note+'</p>'+actions+'</section>'
@@ -36,12 +38,40 @@ function contracts(o,r){
   '<p><b>Rover</b> · '+(road||'Ready at Hab 01')+'<br><b>Kite</b> · '+(air||'Ready · 9 kg per round trip')+'</p>'+
   row(b('desk.port','Spaceport'),o.flight?b('see.pad','Watch flight'):''))
 }
+// Routed colonies show only controls backed by live machines and edges.
+// A shelf at Hab 01 and ice in a separate warehouse are distinct stores.
+function routedStore(o,l,add){
+ const bins=workUnits(o,'warehouse'),tanks=workUnits(o,'tank'),cells=workUnits(o,'assembly')
+ const workshop=workUnits(o,'bench').find(b=>b.starter),routes=cutBelts(o)
+ const total=(units,key)=>units.reduce((n,b)=>n+(b.storage[key]||0),0)
+ const names=new Map(nodes(o).map(n=>[n.id,n.name]))
+ const belt=e=>card('West mill → '+text(names.get(e.to)||e.to),
+  e.id+' · Mk '+e.tier+' · '+(e.paused?'Paused':text(e.why))+' · '+e.packets.length+' aboard · '+e.delivered+' delivered',
+  row(b('edit.'+e.id+'.toggle',e.paused?'Resume':'Pause'),b('look.belt.'+e.id,'Follow'),
+   e.tier<3?b('edit.'+e.id+'.upgrade','Upgrade to Mk '+(e.tier+1)):''))
+ const target=workshop&&!routes.some(e=>e.to===workshop.id)?'.'+workshop.id:''
+ return cols('<div class="ex-label">Hab 01 · '+o.parts+' kits · '+o.components+' frames</div>'+
+  cap('Field ice',fixed(o.raw)+' / 16.2 kg',o.raw/16.2)+
+  (bins.length?card('Warehouse ice',fixed(total(bins,'ice'))+' kg in '+bins.length+' stores. Link a belt to move stock.',row(b('look.works','View yard'),b('desk.fleet','Freight'))):add('store'))+
+  (tanks.length?card('Water mains',fixed(total(tanks,'water'))+' L at '+tanks.length+' mains. Ice comes by belt. Pipe the water to Hab 01.',
+   row(b('line.water.'+(l.mode==='off'?'auto':'off'),l.mode==='off'?'Start melting':'Hold melting'))):add('tank')),
+  '<div class="ex-label">Alloy routes</div>'+routes.map(belt).join('')+
+  (o.quarry?row(b('route.belt.cut'+target,target?'Lay belt to workshop':'Lay another belt',true)):row(b('quarry','Open West cut')))+
+  (cells.length?card('Assembly',text(reason(o))+' · '+l.drives+' servo kits at the workshop',row(b('economy.shop','Production orders',true))):add('cell')))
+}
 function store(o,l,pos){
  const add=id=>{
   const [name,k,f]=installs[id],hold=worksHold(o,id,pos)
-  return card(name,({store:'Double ice capacity to 32.4 kg and open the south yard.',tank:'Melt field ice into a 6 L buffer and top up the habitat.',belt:'Carry ingots from West cut to the workshop under grid power.',cell:'Machine alloy blanks, build kits and servo drives.'})[id]+
+  const blurb={
+   store:o.flow?'Store up to 16.2 kg of ice here. Connect a belt to fill or empty it.':'Double ice capacity to 32.4 kg and open the south yard.',
+   tank:o.flow?'Feed ice by belt and run a water pipe to Hab 01.':'Melt field ice into a 6 L buffer and top up the habitat.',
+   belt:'Carry ingots from West cut to the workshop under grid power.',
+   cell:'Machine alloy blanks, build kits and servo drives.'
+  }
+  return card(name,blurb[id]+
   '<br>'+k+' kits'+(f?' + 1 frame':'')+(hold?' · '+hold:''),row(b('line.add.'+id,'Install',!hold,!!hold)))
  }
+ if(o.flow)return routedStore(o,l,add)
  return cols('<div class="ex-label">South yard &nbsp; / &nbsp; '+o.parts+(o.parts===1?' kit':' kits')+' · '+o.components+(o.components===1?' frame':' frames')+'</div>'+
   cap('Field store',fixed(o.raw)+' / '+capacityKg(o)+' kg',o.raw/capacityKg(o))+
   '<p>'+fixed(room(o))+' kg free after crawler reservations.</p>'+
@@ -59,6 +89,20 @@ function store(o,l,pos){
 }
 function shop(o,l){
  if(!l.cell)return card('Build an assembly cell','Install a warehouse, then the cell. Get ingots by trading at North Depot or smelting alloy at West cut.',row(b('economy.supply','Logistics',true),b('economy.north','Trade')))
+ if(o.flow){
+  const cells=workUnits(o,'assembly')
+  const orders=Object.entries(recipes).map(([id,[name,kw,t,feed,output]])=>'<button class="ex-recipe" data-do="line.product.'+id+'" aria-pressed="'+(l.product===id)+'"><b>'+output+'</b><span>'+feed+' · '+kw+' kW · '+t+' s</span></button>').join('')
+  return cols('<div class="ex-label">All cells · '+text(reason(o))+'</div>'+orders+
+   row(b('line.run',l.run?'Pause':'Start order',!l.run),b('line.repeat',l.repeat?'Repeat on':'Single run',l.repeat))+
+   card('Delivered to workshop',l.drives+' drives ready · '+o.parts+' kits available',row(b('desk.crew','Workers'),b('economy.supply','Logistics'))),
+   cells.map((unit,i)=>{
+    const a=unit.storage
+    return card('Assembly '+(i+1)+' · '+text(unit.why||'Starting'),
+     cap(recipes[workStage(unit,l)][0],fixed(unit.kw||0)+' kW',unit.progress||0)+
+     (a.metal||0)+' ingots · '+(a.blanks||0)+' blanks · '+(a.drives||0)+' drives · '+(a.kits||0)+' kits',
+     row(b('route.belt.'+unit.id,'Connect belt'),b('route.power.'+unit.id,'Wire')))
+   }).join(''))
+ }
  const batch=l.batch
  return cols('<div class="ex-label">Work order &nbsp; / &nbsp; '+reason(o)+'</div>'+
   cap(batch?recipes[batch.id][0]:'Spindle',fixed(l.motor||0)+' kW',batch?.u||0)+

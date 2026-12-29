@@ -90,11 +90,11 @@ export function alerts(){
  function poll(items,now,excluded){
   const reports=items.filter(p=>p.alert||p.state==='broken')
   const faults=reports.filter(p=>!p.parent||!reports.some(q=>q.id===p.parent))
-  for(const [id,v] of seen)if(!faults.some(p=>p.id===id&&p.status===v))seen.delete(id)
+  for(const [id,v] of seen)if(!faults.some(p=>p.id===id&&(p.incidentKey||p.status)===v))seen.delete(id)
   if(active&&(!seen.has(active)||now>until||excluded===active))active=null
   if(!active){
    const next=faults.find(p=>!seen.has(p.id)&&p.id!==excluded)
-   if(next){active=next.id;until=now+8500;seen.set(next.id,next.status)}
+   if(next){active=next.id;until=now+8500;seen.set(next.id,next.incidentKey||next.status)}
   }
   return faults.find(p=>p.id===active)
  }

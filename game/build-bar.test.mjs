@@ -97,7 +97,7 @@ world.camera.lookAt(0,0,0)
 world.camera.updateMatrixWorld()
 const orders=[],notices=[]
 const bar=buildBar({
- cam,modal,world,colony:{film:()=>false},state:()=>s,notify:x=>notices.push(x),
+ cam,modal,world,colony:{film:()=>false,write(){}},state:()=>s,notify:x=>notices.push(x),
  preview(p,error){pose=p;why=error},
  aim:()=>aim,order(k,p,batch){
   orders.push([k,p,batch])
@@ -148,6 +148,19 @@ assert.equal(ended,1)
 const batch=orders.filter(([,p,b])=>b)
 assert.equal(batch.length,3)
 assert(batch.every(([,p])=>p.kind==='refinery'&&p.z===39))
+// A bad start and a blocked middle leave independent gaps. Keep one batch
+// and charge only for successful sites. The preview reflects the start lot.
+s.o.layout.items.push({...batch[0][1],id:'t1'},{...batch[2][1],id:'t2'})
+bar.down({...pointer(620,390),shiftKey:true})
+bar.move(pointer(870,390))
+bar.update()
+assert.match(why,/Clear/)
+const before=orders.length
+bar.up(pointer(870,390))
+assert.equal(ended,2)
+assert.equal(orders.length-before,4)
+assert.match(notices.at(-1),/2 placed · 2 skipped/)
+s.o.layout.items=[]
 key('u')
 assert.equal(orders.at(-1)[0],'undo')
 key('q')
@@ -179,7 +192,75 @@ assert(pose.x>64)
 assert.notDeepEqual(pose,first)
 bar.down(pointer(0,0))
 assert.equal(orders.at(-1)[1].x,pose.x)
+// Suggest with the view up at the sky, then look around and walk. The
+// marker stays on the suggested lot and the camera stays in boots.
+cam.setCenter=()=>assert.fail('suggest on foot must not change camera')
+world.camera.lookAt(64,20,44)
+world.camera.updateMatrixWorld()
+key('y')
+const pinned=pose
+assert(pinned)
+world.camera.lookAt(64,1.7,40)
+world.camera.updateMatrixWorld()
+cam.moving=true
+bar.move({...pointer(200,200),movementX:4});bar.update()
+assert.deepEqual(pose,pinned)
+key('y');assert.notDeepEqual(pose,pinned)
+cam.moving=false
 modal.open=true
 bar.update()
 assert(!bar.active&&!pose)
 console.log('Build bar · sight, snap, rows, live cost, copy, undo, repeat, removal, touch and modal handoff passed')
+
+// Exercise the same tap, E, tier and branch controls as a player uses.
+// The mock camera uses one screen pixel per decimetre in overview.
+modal.open=false
+cam.mode='overview';cam.mouseLocked=false
+const build=(kind,id,x,z)=>({kind,id,x,z,yaw:0,storage:{}})
+s.o.layout.items=[build('miner','mine',44,24),build('plant','plant',77,24),build('belt','second',95,42)]
+s.o.flow={rev:1,next:1,links:[]}
+const lines=s.o.flow.links
+bar.route('belt','mine','plant')
+assert.equal(lines.length,0)
+bar.tap(pointer(630,350))
+assert.equal(lines.length,0,'open ground drops a bend')
+key('x')
+bar.move(pointer(770,240))
+bar.update()
+assert.equal(world.routeAim.hover,'plant')
+key('e')
+assert.equal(lines.length,1)
+assert.deepEqual(lines[0].points,[[63,35]])
+assert.equal(lines[0].tier,2)
+assert.equal(lines[0].item,'ice')
+bar.tap(pointer(950,420))
+assert.equal(lines.length,2,'branch from pinned output')
+assert.equal(lines[1].from,'mine')
+assert.equal(lines[1].to,'second')
+key('x')
+assert.equal(lines[1].tier,3,'upgrade existing branch')
+key('e')
+assert(lines[1].paused)
+key('Delete')
+assert.equal(lines.length,1)
+key('u')
+assert.equal(lines.length,1,'clear source first')
+key('u')
+assert.equal(lines.length,0,'undo last connection')
+bar.route('belt','plant')
+bar.tap(pointer(660,350))
+bar.tap(pointer(550,370))
+bar.tap(pointer(440,240))
+assert.equal(lines[0].from,'mine','wire in reverse from the input')
+assert.equal(lines[0].to,'plant')
+assert.deepEqual(lines[0].points,[[55,37],[66,35]])
+bar.route('power')
+bar.tap(pointer(440,240))
+bar.tap(pointer(770,240))
+assert.equal(lines[1].mode,'power')
+bar.close()
+assert.equal(world.routeAim,null)
+s.story={chapter:2}
+bar.route('pipe','mine')
+assert(!bar.active,'no pipes before the chapter')
+console.log('Lines · live route preview, bends, split, tier, undo, pause, cut, reverse, cable and chapter gating passed')

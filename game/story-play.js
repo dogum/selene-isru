@@ -1,4 +1,4 @@
-import {highlighted,paceGuard,chapters,finales,issue,nearTarget,token,progressStory,fieldItems} from './campaign.js'
+import {atMarker,highlighted,paceGuard,chapters,finales,issue,nearTarget,token,progressStory,fieldItems} from './campaign.js'
 import {allowed} from './unlocks.js'
 
 const $=id=>document.getElementById(id)
@@ -62,7 +62,7 @@ export function storyteller({state,world,cam,colony,notify,audio,pace,close,sele
   query()
   if(cmd!==token(g))return notify('Assignment changed · Check the marker')
   if(g.cmd==='nameColony'&&!fromCard){
-   select(g.target,true)
+   select(g.target,cam.mode!=='suit')
    name.dataset.focus='yes'
    return
   }
@@ -136,18 +136,21 @@ export function storyteller({state,world,cam,colony,notify,audio,pace,close,sele
    g.cmd==='pace'?'Select the marked card for 4× until the next decision.':
    g.cmd?.startsWith('add.')?'B to build   ·   '+g.hint:
    ch.no>=3||cam.mode==='overview'?g.hint:'E at the marker   ·   WASD to move   ·   V for Overview')
-  const value=[request,action,fast,walking,cam.mode].join('/')
+  const here=atMarker(g,p,cam)
+  const value=[request,action,fast,walking,cam.mode,here].join('/')
   if(buttons!==value||!$('actions').querySelector('.story-act')){
    buttons=value
-   const label=ch.no>1?assist&&cam.mode==='drive'?'Check course':'Locate '+p.name:fast?'Resume 1×':walking?'On foot…':action
+   const label=ch.no>1&&!here?assist&&cam.mode==='drive'?'Check course':'Locate '+p.name:fast?'Resume 1×':walking?'On foot…':action
    const task=g
    const primary=make(label,()=>{
     if(state()!==s||!s.story||!query()||token(g)!==request)return
+    const marker=fieldItems(s,cam,world,g).find(a=>a.objective)
+    if(here&&!atMarker(g,marker,cam))return notify('Move back to the marker')
     highlighted(s,task,run,id=>{
      if(assist&&cam.mode==='drive')return notify(g.why)
      select(id,true)
      if(task.cmd==='nameColony')name.dataset.focus='yes'
-    })
+    },marker,cam)
    },'story-act primary')
    primary.disabled=walking&&ch.no===1
    const controls=[primary]

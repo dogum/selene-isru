@@ -3,6 +3,7 @@ import {Scene} from 'three'
 import {initial} from './sim.js'
 import {openColony} from './sandbox.js'
 import {begin} from './occupation.js'
+import {initLayout} from './layout.js'
 import {stocks} from './industry.js'
 import {direct,vehicle,transit} from './fleet.js'
 import {freightRig} from './freight.js'
@@ -108,8 +109,19 @@ try{
  assert(newest.sim.o.free&&newest.sim.sandbox&&!newest.sim.story)
  assert.equal(read('archive-manual').saved,100)
  assert.equal(read('legacy-manual').saved,450)
+ const placed=structuredClone(occupied)
+ initLayout(placed.o);delete placed.o.flow
+ const layout=old(placed,530)
+ store.set('selene.occupation.v5.manual',layout)
+ const migrated=read('layout-manual')
+ assert(migrated.sim.o.free&&migrated.sim.sandbox)
+ assert(migrated.sim.o.flow.migrated>0)
+ assert.deepEqual(migrated.sim.o.layout.items,placed.o.layout.items)
+ assert.equal(migrated.sim.o.second.freight,placed.o.second.freight)
  assert(put('manual',initial(),cam,0))
- assert(store.has('selene.occupation.v5.manual'))
+ assert.equal(store.get('selene.occupation.v5.manual'),layout)
+ assert.equal(read('layout-manual').saved,530)
+ assert(store.has('selene.occupation.v6.manual'))
  assert.equal(store.get('selene.occupation.v3.manual'),before)
  assert.equal(read('archive-manual').saved,100)
  mock.setItem=()=>{throw Error('Storage full')}

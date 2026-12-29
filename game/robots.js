@@ -82,6 +82,7 @@ export function orders(o,i){
 export function assign(o,i,id){
  if(!o.crew||!bots(o)[i]||!orders(o,i).some(t=>t.id===id&&!t.disabled))return false
  const b=o.bots[i]
+ if(b.parcel)return false
  b.job=id==='recall'?'':id
  b.wait=0
  // Never abandon reserved inventory. Finish any handoff before reassignment.
@@ -101,10 +102,11 @@ const walls=[[-13,0,5.1,2.6],[0,0,3.6,3],[12,0,4.6,3.5],[10,4,1.5,1.2],
  [-11,-12,2,1.65],[2,-12,2,1.65],[-4.8,10.6,.8,.8],[-5.9,0,3.5,1.2],[5.5,0,3.1,.8],
  [-12.5,3.7,1.4,1],[15,4.8,.9,1.2],[2.33,2.44,1,.9],[-7,-4.7,.9,1.1],[-3.8,-5.1,.9,1.1],[14,-5.5,.9,1.1],
  [-9,18,3.8,2.5],[6.7,12.9,3.95,2.96],[dock[0],dock[1]-.28,1.6,1.05],[extension[0],extension[1]-.28,1.6,1.05],[30,-23,5.6,5.4],[-55,-12,2.1,10]]
-function navigation(o){
+function navigation(o,porter=false){
  const width=129,size=width*width,at=(x,z)=>(z+64)*width+x+64
  const wall=new Uint8Array(size)
- for(const [x,z,r,d=r] of [...walls,...o.buildings.map(b=>[b.x,b.z,b.kind==='solar'?1.7:b.kind==='water'?2.35:2])]){
+ const extra=porter?(o.layout?.items||[]).filter(b=>!b.starter).map(b=>[b.x,b.z,(b.r||2)+.2]):[]
+ for(const [x,z,r,d=r] of [...walls,...extra,...o.buildings.map(b=>[b.x,b.z,b.kind==='solar'?1.7:b.kind==='water'?2.35:2])]){
   for(let u=Math.max(-64,Math.ceil(x-r));u<=Math.min(64,x+r);u++)
    for(let v=Math.max(-64,Math.ceil(z-d));v<=Math.min(64,z+d);v++)wall[at(u,v)]=1
  }
@@ -116,9 +118,10 @@ function navigation(o){
  const prev=new Int32Array(size),queue=new Int32Array(size)
  const neighbors=[1,-1,width,-width,width+1,width-1,-width+1,-width-1]
  return (a,b)=>{
+  if(Math.max(Math.abs(b[0]),Math.abs(b[1]))>64)return null
   prev.fill(-1)
   const start=at(...a)
-  let head=0,tail=1,best=3.16,end=-1
+  let head=0,tail=1,best=b[3]||3.16,end=-1
   queue[0]=prev[start]=start
   while(head<tail){
    const p=queue[head++],x=p%width,z=(p/width)|0
@@ -165,6 +168,49 @@ function repairTarget(o,district){
 export function jobsFor(b){
  return priorities[b.first].filter(job=>job==='patrol'||allowed(b.district,job==='kits'?30:-55))
 }
+// A single card-to-card run uses the ordinary ORBIT locomotion, service,
+// power and manual takeover. Reserve the pack, never the goods. A delivery
+// refused at the other end rides back to the rack on the same worker.
+export function dispatchPorter(o,from,to,item,loaded){
+ const b=loaded||bots(o).find(u=>!u.job&&!u.ticket&&!u.carry&&u.mode==='dock'&&!u.service&&u.dust<1&&!helm(o,'orbit'+(u.id+1)))
+ if(!b)return 'No free ORBIT at the rack'
+ if(b.mode!=='dock'||b.service||b.dust>=1)return b.name+' needs service or a free berth'
+ if(o.noLink||o.refuge)return o.noLink?'Relay offline':'Crew sheltering'
+ const path=navigation(o,true),start=home(b)
+ const out=loaded?[]:path(start,from)
+ const middle=out&&path(out.at(-1)||start,to)
+ const back=middle&&path(middle.at(-1)||out.at(-1)||start,start)
+ if(!back)return 'No clear path to '+(!out?from[2]:!middle?to[2]:'the rack')
+ let pos=berth(b.id),need=100
+ function cost(points,carrying){
+  for(const next of points){
+   need+=distance(pos,next)*drain(carrying)/speed(carrying)
+   pos=next
+  }
+  need+=action*drain(carrying)
+ }
+ cost([start,...out],!!loaded);cost(middle,true);cost([...back,berth(b.id)],false)
+ if(need>capacity)return 'Beyond ORBIT range · use a belt or truck'
+ if(need>b.wh)return b.name+' needs '+Math.ceil(need-b.wh)+' Wh more charge'
+ b.mode=loaded?'drop':'pick';b.ticket='porter'
+ b.item=item;b.dest=to[2];b.status='To '+(loaded?to[2]:from[2])
+ b.path=[start,...(loaded?middle:out)];b.past=[berth(b.id)];b.drop=middle;b.back=[...back,berth(b.id)]
+ b.work=0;b.kw=0
+ return b
+}
+
+export function finishPorter(o,b,success){
+ b.handoff=false
+ if(b.mode==='pick'&&success){
+  b.carry=b.item;b.mode='drop';b.path=b.drop;b.status='To '+b.dest
+  return
+ }
+ if(b.mode==='pick')b.back=b.past.reverse()
+ else if(success){b.done++;b.carry=''}
+ if(!b.carry)delete b.parcel
+ b.mode='home';b.ticket='';b.path=b.back;b.status=b.carry?'Return with '+b.item:'Returning'
+}
+
 function launch(o,b,job=b.job){
  // A shift can change duties on every return. Lower priority tasks can
  // still run when the preferred path is blocked or too long for the pack.
@@ -180,6 +226,9 @@ function launch(o,b,job=b.job){
   }
   b.status=reason||'On call'
   return
+ }
+ if(job==='metal'&&o.flow?.links.some(l=>l.from==='cut'&&l.item==='metal'&&!l.paused)){
+  b.status='Belt serving the cut';return
  }
  const j=contract(job),t=trips[j],e=progress(o)
  const cancelled=()=>{b.job='';b.status='Ready'}
@@ -221,6 +270,7 @@ function launch(o,b,job=b.job){
 function handle(s,b,record){
  const o=s.o,id=b.ticket,j=contract(id)
  let message=''
+ if(id==='porter'){b.handoff=true;return}
  if(b.mode==='fix'){
   const {x,z,k}=b.line,g=o.buildings.find(c=>c.x===x&&c.z===z)
   if(g&&reseat(s,g,k,b.x,b.z))message=k==='pipe'?'Water pipe reseated':'Power restored'
@@ -304,9 +354,11 @@ export function robotStep(s,dt,take,enabled,record=()=>{}){
     if(b.kw)b.status='Charging'
     else if(!b.job)b.status='Waiting for power'
    }else if(!b.job)b.status='Ready'
+   if(b.parcel&&b.carry)b.status='Loaded · choose a new destination'
    if(b.dust>=1)b.status=b.autoService&&o.parts<=2?'Keep 2 kits · service held':'Service due'
    continue
   }
+  if(b.handoff)continue
   const used=Math.min(b.wh,drain(b.carry)*dt)
   b.wh-=used;b.usedWh+=used
   if(b.path.length){
