@@ -1313,6 +1313,44 @@
       "sourceUrl": "https://ntrs.nasa.gov/citations/19910008686",
       "sourceLocator": "Table 5: 12 rem/yr under 50 cm and 10 rem/yr under 75 cm at 1.5 g/cm^3",
       "modelSimplification": "An early transport code and quality factor, and an organ dose rather than the whole body's. The model gives about twice as much."
+    },
+    {
+      "id": "zhang-2024-rassor-drive-power",
+      "kind": "comparison",
+      "quantity": "Wheel power of RASSOR 2.0 driving straight over a prepared simulant bed",
+      "inputs": {
+        "speedMps": [
+          0.1,
+          0.2,
+          0.3
+        ]
+      },
+      "expected": {
+        "powerW": [
+          142.9,
+          178.3,
+          194.5
+        ]
+      },
+      "source": "Zhang, Schuler, Dokos, Xu, Bell & Muller 2024, ISRU Pilot Excavator Wheel Testing in Lunar Regolith Simulant, ASCE Earth and Space",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20240001016",
+      "sourceLocator": "Fig. 10, lines 1 to 3, read from the bars and averaged over ten wheel designs",
+      "modelSimplification": "The model's straight-line fit, so this checks the fit rather than the physics. Earth gravity, empty robot, smaller wheels than its own."
+    },
+    {
+      "id": "katzan-edwards-1991-wheel-dust",
+      "kind": "comparison",
+      "quantity": "Farthest distance dust travels from a fenderless wheel that does not slip",
+      "inputs": {
+        "speedMps": 3.56
+      },
+      "expected": {
+        "reachM": 20.4
+      },
+      "source": "Katzan & Edwards 1991, Lunar Dust Transport and Potential Interactions with Power System Components, NASA CR-4404",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/19920002733",
+      "sourceLocator": "Rover Operation, Fig. 5: ejection at a wheel angle of 120 degrees",
+      "modelSimplification": "Level ground, no fender, and no credit for the wheel's own height."
     }
   ]
 }

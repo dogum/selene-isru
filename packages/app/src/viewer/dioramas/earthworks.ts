@@ -356,6 +356,58 @@ class LandingPad {
   }
 }
 
+/** Offset from the centreline as a multiple of the half width, and height over the graded bed [scene m]. */
+const ROAD_PROFILE = [[-1.42, -0.16], [-1.18, 0.15], [-1, 0.03], [-0.5, 0.05], [0, 0.06], [0.5, 0.05], [1, 0.03], [1.18, 0.15], [1.42, -0.16]] as const;
+const ROAD_HALF_WIDTH = 1.75;
+
+/** A graded, compacted soil road between low windrows, laid along `route` on the terrain. */
+export function makeHaulRoad(route: ReadonlyArray<readonly [number, number]>, sampleHeight: (x: number, z: number) => number): THREE.Mesh {
+  const curve = new THREE.CatmullRomCurve3(route.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+  const rows = Math.ceil(curve.getLength() / 0.45) + 1;
+  const stations = Array.from({ length: rows }, (_, i) => {
+    const at = curve.getPointAt(i / (rows - 1));
+    const along = curve.getTangentAt(i / (rows - 1));
+    const side = [-along.z, along.x] as const;
+    // The grader cuts to one level across the lane: high enough that no ground shows through.
+    const bed = Math.max(...ROAD_PROFILE.slice(2, 7).map(([u]) => sampleHeight(at.x + side[0] * u * ROAD_HALF_WIDTH, at.z + side[1] * u * ROAD_HALF_WIDTH)));
+    return { at, side, bed };
+  });
+  const position: number[] = [], uv: number[] = [], color: number[] = [], index: number[] = [];
+  stations.forEach(({ at, side }, i) => {
+    const near = stations.slice(Math.max(0, i - 2), i + 3);
+    const level = Math.max(stations[i]!.bed, near.reduce((sum, station) => sum + station.bed, 0) / near.length);
+    // Both ends run out onto the ground.
+    const end = THREE.MathUtils.smoothstep(Math.min(i, rows - 1 - i), 0, 4);
+    ROAD_PROFILE.forEach(([u, rise], j) => {
+      const lump = Math.abs(u) > 1 ? 1 + 0.35 * noise.noise(at.x * 0.8 + u * 9, at.z * 0.8) : 1;
+      const x = at.x + side[0] * u * ROAD_HALF_WIDTH * (Math.abs(u) > 1 ? 0.94 + 0.06 * lump : 1);
+      const z = at.z + side[1] * u * ROAD_HALF_WIDTH * (Math.abs(u) > 1 ? 0.94 + 0.06 * lump : 1);
+      const toe = Math.abs(u) > 1.3;
+      position.push(x, toe ? sampleHeight(x, z) + rise : THREE.MathUtils.lerp(sampleHeight(x, z) - 0.02, level + rise * lump, end), z);
+      uv.push(x / 240 + 0.5, 0.5 - z / 240);
+      // Rolled soil is smoother and darker than the loose windrows; wheels darken it again.
+      const shade = Math.abs(u) > 1 ? 1 : Math.abs(u) === 0.5 ? 0.6 : 0.72;
+      color.push(shade, shade, shade);
+      if (i < rows - 1 && j < ROAD_PROFILE.length - 1) {
+        const a = i * ROAD_PROFILE.length + j;
+        index.push(a, a + 1, a + ROAD_PROFILE.length, a + 1, a + ROAD_PROFILE.length + 1, a + ROAD_PROFILE.length);
+      }
+    });
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const mat = regolithMat();
+  mat.vertexColors = true;
+  const road = new THREE.Mesh(geo, mat);
+  road.name = "Haul road";
+  road.receiveShadow = true;
+  return road;
+}
+
 export interface SiteWorksOptions {
   /** landing-zone centres, nearest first; the first may be an existing pad */
   zones: readonly THREE.Vector3[];
@@ -367,6 +419,8 @@ export interface SiteWorksOptions {
   /** what the berms shield */
   toward: THREE.Vector3;
   habitat: MoundOptions;
+  /** centreline of the haul route, mine to plant to tailings [scene x, z] */
+  haulRoute: ReadonlyArray<readonly [number, number]>;
   sampleHeight: (x: number, z: number) => number;
 }
 
@@ -380,13 +434,14 @@ export class SiteWorks {
   private readonly zones: Array<{ group: THREE.Group; berm: Berm } | undefined> = [];
   private readonly pads: Array<LandingPad | undefined> = [];
   private mound: THREE.Mesh | null = null;
+  private road: THREE.Mesh | null = null;
   private thickness = 0;
 
   constructor(private readonly opts: SiteWorksOptions) {
     this.group.name = "Site preparation";
   }
 
-  apply(works: { zones: number; bermHeight: number; cover: number; pads: number; padMethod: PadMethod }): void {
+  apply(works: { zones: number; bermHeight: number; cover: number; pads: number; padMethod: PadMethod; road: boolean }): void {
     const { bermHeight, cover: coverThickness, padMethod } = works;
     const surfaced = new Set(this.opts.padOrder.slice(0, works.pads));
     let bare = works.zones;
@@ -418,6 +473,11 @@ export class SiteWorks {
       this.thickness = coverThickness;
     }
     if (this.mound !== null) this.mound.visible = coverThickness > 0;
+    if (works.road && this.road === null) {
+      this.road = makeHaulRoad(this.opts.haulRoute, this.opts.sampleHeight);
+      this.group.add(this.road);
+    }
+    if (this.road !== null) this.road.visible = works.road;
   }
 
   private buildPad(i: number): LandingPad {

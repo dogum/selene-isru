@@ -162,7 +162,7 @@ Screenshots:
 
 ## Left for later
 
-- **Haul energy.** Mining energy per kg should grow with haul distance, since
+- **Haul energy.** *(v0.59: done, see [`model-haul-roads-v059.md`](model-haul-roads-v059.md).)* Mining energy per kg should grow with haul distance, since
   most of a RASSOR's day is driving. That needs a split of `eMining` into
   digging and driving terms.
 - **Margin and spares.** NASA carries 20% growth margin and the campaign

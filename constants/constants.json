@@ -3422,6 +3422,77 @@
     "description": "What fills berms and habitat cover alongside production: dug regolith, or the plant's tailings first",
     "source": "model switch"
   },
+  "haulRoad": {
+    "value": "none",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Haul route between mine, plant, and tailings site: bare ground, or a graded and compacted soil road",
+    "source": "model switch"
+  },
+  "PDriveW": {
+    "value": 120,
+    "unit": "W",
+    "kind": "physical",
+    "description": "Excavator drive power at a crawl: a straight-line fit extended to zero speed",
+    "source": "Zhang et al. 2024, ISRU Pilot Excavator Wheel Testing in Lunar Regolith Simulant, ASCE Earth and Space (NTRS 20240001016), Fig. 10: RASSOR 2.0's wheels draw 143, 178, and 195 W at 0.1, 0.2, and 0.3 m/s, averaged over ten wheel designs and read from the bars"
+  },
+  "FDriveN": {
+    "value": 258,
+    "unit": "N",
+    "kind": "physical",
+    "description": "Excavator drive power added per m/s of speed",
+    "source": "Zhang et al. 2024, ISRU Pilot Excavator Wheel Testing in Lunar Regolith Simulant, ASCE Earth and Space (NTRS 20240001016), Fig. 10, the same fit"
+  },
+  "vDriveRefMS": {
+    "value": 0.27,
+    "unit": "m/s",
+    "kind": "physical",
+    "description": "Speed of the fleet behind the mining energy",
+    "source": "Guerrero-Gonzalez & Zabel 2023, Acta Astronautica 203:187-201 (doi:10.1016/j.actaastro.2022.11.050), Sec. 3.4.1"
+  },
+  "dDriveRefM": {
+    "value": 100,
+    "unit": "m",
+    "kind": "physical",
+    "description": "Haul distance of the fleet behind the mining energy",
+    "source": "Guerrero-Gonzalez & Zabel 2023, Acta Astronautica 203:187-201 (doi:10.1016/j.actaastro.2022.11.050), Sec. 3.4.1"
+  },
+  "mDriveRefKg": {
+    "value": 80,
+    "unit": "kg",
+    "kind": "physical",
+    "description": "Load of the fleet behind the mining energy",
+    "source": "Guerrero-Gonzalez & Zabel 2023, Acta Astronautica 203:187-201 (doi:10.1016/j.actaastro.2022.11.050), Sec. 3.4.1"
+  },
+  "fSurfaceDrive": {
+    "value": 0.15,
+    "unit": "1",
+    "kind": "physical",
+    "description": "Share of driving energy lost to soft soil and roughness, which a road saves",
+    "source": "Carrier et al. 1991, Lunar Sourcebook, Sec. 9.1.11 and Table 9.13: 0.01 of the 0.05-0.08 Wh/km/kg the Apollo rovers used"
+  },
+  "mRoadMachineKg": {
+    "value": 3020,
+    "unit": "kg",
+    "kind": "physical",
+    "description": "Landed mass of a drive unit, grader, and towed compactor",
+    "source": "University of Texas/NASA USRA 1990, Lunar road construction system design (NTRS 19900015143), Table 4"
+  },
+  "tRoadHPerKm": {
+    "value": 21.3,
+    "unit": "h/km",
+    "kind": "physical",
+    "description": "Time to grade and compact a kilometre of 8 m wide soil road",
+    "source": "University of Texas/NASA USRA 1990, Lunar road construction system design (NTRS 19900015143): 16 grading passes and five passes of a 1.5 m roller, all at 2 km/h"
+  },
+  "eRoadKWhPerKm": {
+    "value": 260,
+    "unit": "kWh/km",
+    "kind": "physical",
+    "description": "Energy to grade and compact a kilometre of 8 m wide soil road",
+    "source": "University of Texas/NASA USRA 1990, Lunar road construction system design (NTRS 19900015143): 96 MJ/km of grading and 17.5 kW of towing and vibration while compacting"
+  },
 
   "nLandingZones": {
     "value": 0,

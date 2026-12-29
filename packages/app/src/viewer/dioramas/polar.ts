@@ -490,6 +490,7 @@ export class PolarDiorama implements Diorama {
       zones: [onRidge ? new THREE.Vector3(-19, 0, 11.5) : new THREE.Vector3(20, 0, -17), new THREE.Vector3(-1, 0, onRidge ? -21 : -26), new THREE.Vector3(3, 0, 21)],
       zoneRadius: 5.6, padOrder: [1, 0, 2], toward: TENTS_POS,
       habitat: { center: new THREE.Vector3(habitatPos.x, groundAt(habitatPos), habitatPos.z), halfX: 4.4, halfZ: 3, top: 5.4, door: Math.PI / 2 },
+      haulRoute: [[-11.6, -7.2], [-9.6, -3.6], [-7.6, 0], [-4.6, 3.2]],
       sampleHeight: this.sampleTriangles
     });
     this.group.add(this.siteWorks.group);
@@ -521,7 +522,8 @@ export class PolarDiorama implements Diorama {
       bermHeight: landingBermHeight(params),
       cover: habitatCoverThickness(params),
       pads: landingPadCount(result),
-      padMethod: params.padMethod
+      padMethod: params.padMethod,
+      road: result.sitePrep.roadKm > 0
     });
 
     this.tankers?.setSchedule(tankerSchedule(result));

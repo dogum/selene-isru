@@ -4,7 +4,7 @@ import math
 from typing import Any
 
 from ..constants import c
-from .fleet import excavator_fleet
+from .fleet import excavator_fleet, mining_energy
 from .sabatier import simulate_water_electrolysis
 
 
@@ -113,7 +113,7 @@ def simulate_ilmenite(params: dict[str, Any], o2_kg_per_day: float) -> dict[str,
         "hydrogenRecycleKgPerDay": water["grossH2KgPerDay"],
         "spentSolidsKgPerDay": concentrate_kg_per_day - o2_kg_per_day,
         "ironKgPerDay": o2_kg_per_day * iron_per_kg_o2,
-        "secMining_JPerKg": params["eMining"] * moved_per_kg_o2,
+        "secMining_JPerKg": mining_energy(params)["totalJPerKg"] * moved_per_kg_o2,
         "secBeneficiation_JPerKg": beneficiation_j_per_kg * beneficiated_per_kg_o2,
         "secSensible_JPerKg": sec_sensible,
         "secReaction_JPerKg": sec_reaction,

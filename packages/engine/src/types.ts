@@ -22,6 +22,7 @@ export type IlmeniteFeed = "soil" | "basalt";
 export type FissionConverter = "brayton" | "stirling" | "thermoelectric";
 /** Site works before the first product, or alongside production on the fleet's spare capacity. */
 export type FillSource = "regolith" | "tailings";
+export type HaulRoadSurface = "none" | "graded";
 export type SitePrepTiming = "before" | "alongside";
 /** Outer ring of a reusable landing pad; the inner disc is always sintered. */
 export type PadMethod = "sintered" | "polymer" | "gravel";
@@ -691,6 +692,7 @@ export interface SimParams {
   sitePrepTiming: SitePrepTiming;
   /** tailings the excavators already haul away can fill berms and cover, once the plant runs */
   fillSource: FillSource;
+  haulRoad: HaulRoadSurface;
   /** [1] */
   nLandingZones: number;
   /** [m] */
@@ -1099,6 +1101,14 @@ export interface SimResult {
     excavatorTripsPerDay: number;
     /** [kg/day] soil one excavator moves */
     excavatorKgPerDay: number;
+    /** [J/kg soil moved] digging and driving over this haul */
+    miningJPerKg: number;
+    /** [J/kg soil moved] driving round the haul loop */
+    driveJPerKg: number;
+    /** [W] what soft soil and roughness take on bare ground, and a road saves */
+    surfaceDriveW: number;
+    /** [m] how far the excavators' wheels throw dust */
+    wheelDustReachM: number;
     /** [day] the whole fleet stripping the first stripAheadDays of overburden; 0 without overburden */
     initialStripDays: number;
     /** [1] share of the target the same fleet reaches on ice one standard error under LCROSS's; null off the pole */
@@ -1395,6 +1405,14 @@ export interface SitePrepResult {
   padEnergyKWh: number;
   /** construction equipment and polymer landed, zero without pads [kg] */
   padMassKg: number;
+  /** haul loop graded and compacted, zero on bare ground [km] */
+  roadKm: number;
+  /** building the road [day] */
+  roadDays: number;
+  /** building the road, reported but not charged to the power plant [kWh] */
+  roadEnergyKWh: number;
+  /** drive unit, grader, and compactor landed for the road [kg] */
+  roadMassKg: number;
 }
 
 export interface SimulationOptions {

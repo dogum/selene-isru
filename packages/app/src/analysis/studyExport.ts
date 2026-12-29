@@ -448,6 +448,10 @@ export function scenariosCsv(scenarios: StudyScenario[], exportedAt: Date = new 
       value: (row: CsvCaseRow) => row.result.metal[key]
     })),
     { header: "campaign.metalLeoSavedKgPerYear", value: (row) => row.result.campaign.metalLeoSavedKgPerYear },
+    { header: "excavation.miningJPerKg", value: (row) => row.result.excavation.miningJPerKg },
+    { header: "excavation.surfaceDriveW", value: (row) => row.result.excavation.surfaceDriveW },
+    { header: "sitePrep.roadKm", value: (row) => row.result.sitePrep.roadKm },
+    { header: "sitePrep.roadMassKg", value: (row) => row.result.sitePrep.roadMassKg },
     { header: "sitePrep.tailingsFillKg", value: (row) => row.result.sitePrep.tailingsFillKg },
     ...DOSE_COLUMNS.map((key) => ({
       header: `dose.${key}`,

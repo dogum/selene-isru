@@ -280,8 +280,8 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
             />
           )}
           {group.id === "construction" && defs.some((def) => def.key === "metalUsedKgPerYear") && <MetalNote />}
-          {group.id === "site-prep" && (showMode("sitePrepTiming") || showMode("fillSource") || showMode("padMethod")) && (
-            <SitePrepControls timing={showMode("sitePrepTiming")} fill={showMode("fillSource")} pad={showMode("padMethod")} />
+          {group.id === "site-prep" && (showMode("sitePrepTiming") || showMode("fillSource") || showMode("haulRoad") || showMode("padMethod")) && (
+            <SitePrepControls timing={showMode("sitePrepTiming")} fill={showMode("fillSource")} road={showMode("haulRoad")} pad={showMode("padMethod")} />
           )}
           {group.id === "refuel" && (showMode("refuelDemand") || showMode("landerFuel")) && (
             <RefuelModeControls demand={showMode("refuelDemand")} fuel={showMode("landerFuel")} />
@@ -771,12 +771,14 @@ function MetalNote(): React.JSX.Element {
   );
 }
 
-function SitePrepControls({ timing: showTiming, fill: showFill, pad: showPad }: { timing: boolean; fill: boolean; pad: boolean }): React.JSX.Element {
+function SitePrepControls({ timing: showTiming, fill: showFill, road: showRoad, pad: showPad }: { timing: boolean; fill: boolean; road: boolean; pad: boolean }): React.JSX.Element {
   const fill = useStore((s) => s.params.fillSource);
   const canHeap = useStore((s) => heapsTailings(s.params));
   const tailingsKg = useStore((s) => s.result.sitePrep.tailingsFillKg);
   const timing = useStore((s) => s.params.sitePrepTiming);
   const method = useStore((s) => s.params.padMethod);
+  const road = useStore((s) => s.params.haulRoad);
+  const savedW = useStore((s) => s.result.excavation.surfaceDriveW);
   const pads = useStore((s) => s.result.sitePrep.landingPads);
   const setParam = useStore((s) => s.setParam);
 
@@ -796,6 +798,13 @@ function SitePrepControls({ timing: showTiming, fill: showFill, pad: showPad }: 
           <option value="tailings">PLANT TAILINGS FIRST</option>
         </select>
       </label>}
+      {showRoad && <label>
+        <span>HAUL ROUTE</span>
+        <select value={road} onChange={(event) => setParam("haulRoad", event.target.value as typeof road)}>
+          <option value="none">BARE GROUND</option>
+          <option value="graded">GRADED SOIL ROAD</option>
+        </select>
+      </label>}
       {showPad && <label>
         <span>LANDING PAD OUTER RING</span>
         <select value={method} onChange={(event) => setParam("padMethod", event.target.value as typeof method)}>
@@ -810,6 +819,10 @@ function SitePrepControls({ timing: showTiming, fill: showFill, pad: showPad }: 
       </p>}
       {showFill && canHeap && tailingsKg > 0 && <p className="rail-mode-note">
         {formatQtyProse(tailingsKg, "kg")} of the fill is tailings the excavators already haul from the plant, so nobody digs it twice.
+      </p>}
+      {showRoad && <p className="rail-mode-note">
+        A road round the haul loop {road === "graded" ? "saves" : "would save"} the excavators {formatQtyProse(savedW, "W")} of
+        soft ground and bumps, for {formatQtyProse(PHYSICAL_CONSTANTS.mRoadMachineKg.value, "kg")} of machinery landed to build it.
       </p>}
       {showTiming && <CoverDose />}
       {showPad && pads > 0 && <p className="rail-mode-note">

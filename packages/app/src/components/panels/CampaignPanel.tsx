@@ -63,6 +63,7 @@ export function CampaignPanel(): React.JSX.Element {
   const { initialStripDays, reactorEarthworkDays } = result.excavation;
   const sitePrepDays = params.sitePrepTiming === "before" ? (result.sitePrep.days ?? 0) : 0;
   const padDays = params.sitePrepTiming === "before" ? result.sitePrep.padDays : 0;
+  const roadDays = params.sitePrepTiming === "before" ? result.sitePrep.roadDays : 0;
   const groundworkDays = campaign.firstProductDay - campaign.deploymentDays;
   const groundworkSets = groundworkDays > params.commissioningDays;
   const bermed = params.fissionSiting === "berm";
@@ -70,10 +71,11 @@ export function CampaignPanel(): React.JSX.Element {
   const tasks = [
     ...(sitePrepDays > 0 ? [{ label: "PREPARE SITE", prose: "preparing the site" }] : []),
     ...(padDays > 0 ? [{ label: result.sitePrep.landingPads > 1 ? "BUILD PADS" : "BUILD PAD", prose: `building ${result.sitePrep.landingPads > 1 ? "landing pads" : "a landing pad"}` }] : []),
+    ...(roadDays > 0 ? [{ label: "BUILD ROAD", prose: "building the haul road" }] : []),
     ...(reactorEarthworkDays > 0 ? [{ label: bermed ? "RAISE REACTOR BERM" : "DIG REACTOR HOLE", prose: earthwork }] : []),
     ...(initialStripDays > 0 ? [{ label: "STRIP OVERBURDEN", prose: "stripping the first overburden" }] : [])
   ];
-  const groundworkLabel = tasks.length === 1 ? tasks[0]!.label : sitePrepDays + padDays > 0 ? "GROUNDWORK" : "DIG AND STRIP";
+  const groundworkLabel = tasks.length === 1 ? tasks[0]!.label : sitePrepDays + padDays + roadDays > 0 ? "GROUNDWORK" : "DIG AND STRIP";
   const groundworkProse =
     tasks.length === 1 && initialStripDays > 0
       ? `a ${Math.round(groundworkDays)}-day initial overburden strip`
@@ -245,6 +247,11 @@ export function CampaignPanel(): React.JSX.Element {
           {result.sitePrep.landingPads > 0 && (
             <div>
               LANDING PADS <b className="num">{result.sitePrep.landingPads} · {formatQtyText(result.sitePrep.padDays, "days")}{params.sitePrepTiming === "alongside" ? " alongside" : ""} · {formatQtyText(result.sitePrep.padMassKg, "kg")} landed</b>
+            </div>
+          )}
+          {result.sitePrep.roadKm > 0 && (
+            <div>
+              HAUL ROAD <b className="num">{formatQtyText(result.sitePrep.roadKm * 1000, "m")} · {formatQtyText(result.sitePrep.roadDays, "days")}{params.sitePrepTiming === "alongside" ? " alongside" : ""} · {formatQtyText(result.sitePrep.roadMassKg, "kg")} landed</b>
             </div>
           )}
           {result.metal.usedKgPerYear > 0 && (

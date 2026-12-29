@@ -344,7 +344,9 @@ def test_whole_excavators_from_rassor_kinematics_v012() -> None:
     far = simulate({"haulDistanceM": 500})
     assert far["excavation"]["excavatorTripsPerDay"] == 9
     assert far["excavation"]["excavatorCount"] == 6  # 7 before v0.40's higher yield
-    assert far["energy"]["secTotal_kWhPerKg"] == equatorial["energy"]["secTotal_kWhPerKg"]
+    # v0.59: the driving in the mining energy follows the haul.
+    extra = far["energy"]["secTotal_kWhPerKg"] - equatorial["energy"]["secTotal_kWhPerKg"]
+    assert_rel(extra, 10536.67 * far["excavation"]["soilMovedKgPerDay"] / 1000 / 3.6e6, 1e-5)
     ilmenite = simulate({"equatorialProcess": "ilmenite"})
     assert ilmenite["excavation"]["excavatorCount"] == 121
     assert ilmenite["ilmenite"]["miningMassKg"] == ilmenite["excavation"]["fleetMassKg"]
@@ -1274,3 +1276,16 @@ def test_metal_pays_back_between_sorties() -> None:
     """v0.57: metal that outearns the spares clears the spend before the next sortie."""
     campaign = simulate({"refuelDemand": "lander", "metalUsedKgPerYear": 200000, "fMetalSubstitution": 1})["campaign"]
     assert campaign["paybackDays"] == pytest.approx(191.39, rel=1e-4)
+
+
+def test_haul_energy_and_road_v059() -> None:
+    """v0.59: driving follows the haul, and a road saves a share of it for landed machinery."""
+    plain = simulate({})["excavation"]
+    assert plain["miningJPerKg"] == 10100
+    assert plain["driveJPerKg"] == pytest.approx(2634.17, rel=1e-5)
+    far = simulate({"haulDistanceM": 1000})
+    assert far["excavation"]["miningJPerKg"] - 10100 == pytest.approx(9 * plain["driveJPerKg"], rel=1e-9)
+    road = simulate({"haulDistanceM": 1000, "haulRoad": "graded"})
+    assert road["excavation"]["driveJPerKg"] == pytest.approx(0.85 * far["excavation"]["driveJPerKg"], rel=1e-9)
+    assert road["sitePrep"]["roadDays"] == pytest.approx(3.994, rel=1e-3)
+    assert {"subsystem": "haul road machinery", "massKg": 3020} in road["logistics"]["manifest"]

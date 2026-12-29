@@ -1,6 +1,6 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
 import type { SimParams } from "../types";
-import { excavatorFleet } from "./fleet";
+import { excavatorFleet, miningEnergy, wheelDustReachM } from "./fleet";
 import { ilmeniteOverburdenPerKgO2, ilmeniteSoilPerKgO2, reducesIlmenite } from "./ilmenite";
 
 export interface ExcavationOutput {
@@ -25,6 +25,14 @@ export interface ExcavationOutput {
   groundworkKgPerDay: number;
   /** [day] */
   initialStripDays: number;
+  /** [J/kg soil moved] */
+  miningJPerKg: number;
+  /** [J/kg soil moved] */
+  driveJPerKg: number;
+  /** [W] */
+  surfaceDriveW: number;
+  /** [m] */
+  wheelDustReachM: number;
   /** [1] share of the target the same fleet reaches if the ice is one standard error under LCROSS's; null off the pole */
   leanIceOutputFraction: number | null;
 }
@@ -67,13 +75,14 @@ export function simulateExcavation(params: SimParams, xO2Effective?: number): Ex
   const soilMovedKgPerDay = params.targetKgPerDay * soilMovedPerKg;
   const fleet = excavatorFleet(params, soilMovedKgPerDay);
   const overburdenKgPerDay = params.targetKgPerDay * overburdenPerKg;
+  const mining = miningEnergy(params);
   const groundworkKgPerDay = (fleet.count + Math.floor(params.nPrepExcavators)) * fleet.kgPerDayEach;
 
   return {
     cuttingForceN,
     mechPowerW,
     fleetMassKg: fleet.massKg,
-    secExcavation_JPerKg: params.eMining * soilMovedPerKg,
+    secExcavation_JPerKg: mining.totalJPerKg * soilMovedPerKg,
     regolithPerKgProduct: regolithPerKg,
     soilMovedPerKgProduct: soilMovedPerKg,
     soilMovedKgPerDay,
@@ -82,6 +91,10 @@ export function simulateExcavation(params: SimParams, xO2Effective?: number): Ex
     excavatorTripsPerDay: fleet.tripsPerDay,
     excavatorKgPerDay: fleet.kgPerDayEach,
     groundworkKgPerDay,
+    miningJPerKg: mining.totalJPerKg,
+    driveJPerKg: mining.driveJPerKg,
+    surfaceDriveW: (mining.surfaceJPerKg * soilMovedKgPerDay) / 86_400,
+    wheelDustReachM: wheelDustReachM(params.excavatorSpeedMps),
     // Before the first ore, the whole fleet strips the cover over the first
     // stripAheadDays of mining (Kleinhenz & Paz 2020 strip the whole pit).
     leanIceOutputFraction: params.site === "polar" ? Math.min(1, leanIceFraction() / params.chiIce) : null,

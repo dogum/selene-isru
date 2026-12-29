@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { depotFlight, beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableLink, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, galacticDoseMSvPerDay, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nightStore, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, soilOxygenKgPerKg, sortiePropellantKg, terrainClearKm } from "../src/index";
+import { depotFlight, wheelDustReachM, beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableLink, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, galacticDoseMSvPerDay, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nightStore, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, soilOxygenKgPerKg, sortiePropellantKg, terrainClearKm } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -1048,6 +1048,19 @@ describe("external analytical benchmarks (separate from implementation parity)",
       expect(ratio).toBeGreaterThan(1.9);
       expect(ratio).toBeLessThan(2.4);
     });
+  });
+
+  test("excavator drive power and wheel dust follow NASA's tests and geometry", () => {
+    const power = benchmark("zhang-2024-rassor-drive-power");
+    (power.inputs!.speedMps as unknown as number[]).forEach((speed, i) => {
+      const modelled = PHYSICAL_CONSTANTS.PDriveW.value + PHYSICAL_CONSTANTS.FDriveN.value * speed;
+      expectRelative2(modelled, (power.expected as Record<string, number[]>).powerW![i]!, 0.05);
+      // What the engine charges for the haul is that power over the loop's time.
+      const { driveJPerKg } = simulate({ excavatorSpeedMps: speed }).excavation;
+      expectRelative2((driveJPerKg * DEFAULTS.excavatorPayloadKg * speed) / (3 * DEFAULTS.haulDistanceM), modelled, 1e-9);
+    });
+    const dust = benchmark("katzan-edwards-1991-wheel-dust");
+    expectRelative2(wheelDustReachM(dust.inputs!.speedMps as number), (dust.expected as Record<string, number>).reachM!, 0.01);
   });
 
   test("depot tankers burn what NASA's two do, within 4%", () => {

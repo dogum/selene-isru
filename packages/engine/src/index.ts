@@ -10,6 +10,7 @@ import { reducesIlmenite, simulateIlmenite } from "./modules/ilmenite";
 import { simulateCampaign } from "./modules/campaign";
 import { simulateLogistics } from "./modules/logistics";
 import { simulateDose } from "./modules/dose";
+export { wheelDustReachM } from "./modules/fleet";
 export { coverGPerCm2, galacticDoseMSvPerDay, stormDoseMGyEq } from "./modules/dose";
 import { simulateMetal } from "./modules/metal";
 import { materialLedger } from "./modules/materials";
@@ -17,7 +18,7 @@ import { nightStore, simulatePower } from "./modules/power";
 import { simulateSabatier, simulateWaterElectrolysis, type WaterElectrolysisOutput } from "./modules/sabatier";
 import { landingPadDesign, landingPadWarnings } from "./modules/landingPads";
 import { plantOnRidge, simulateRidgePlant, tankerFleet, tankerPowerW } from "./modules/ridgePlant";
-import { simulateSitePrep } from "./modules/sitePrep";
+import { haulRoad, simulateSitePrep } from "./modules/sitePrep";
 import { groundTemperatures, measuredRidge, resolvePolarProfile, samplePolarProfile, type GroundTemperatures } from "./modules/siteProfile";
 import { meanLight, profileSpans, ridgeLightSpans, ridgeMonth, ridgeSunFromEarthDeg, walkStore } from "./modules/light";
 import { feedSoil } from "./modules/soil";
@@ -157,6 +158,7 @@ export type {
   IlmeniteResult,
   MetalResult,
   FillSource,
+  HaulRoadSurface,
   MinePower,
   CraterSupply,
   StorageType,
@@ -335,6 +337,7 @@ export function simulate(
   );
   const shopKgPerDay = metal.usedKgPerYear / 365 / params.plantAvailability;
   const pad = landingPadDesign(params);
+  const road = haulRoad(params);
   const logistics = simulateLogistics(
     params,
     excavation.fleetMassKg + Math.floor(params.nPrepExcavators) * params.excavatorMassKg,
@@ -345,6 +348,7 @@ export function simulate(
     productKgPerDay,
     [
       { subsystem: "landing pad construction", massKg: pad.massKg },
+      { subsystem: "haul road machinery", massKg: road.massKg },
       { subsystem: "metal casting shop", massKg: metal.shopMassKg },
       ...(ridge === null
         ? []
@@ -419,6 +423,7 @@ export function simulate(
     { fleetKgPerDay: excavation.groundworkKgPerDay, miningKgPerDay: excavation.soilMovedKgPerDay },
     logistics.nMissions,
     pad,
+    road,
     // Molten regolith leaves slag, which is cast; ilmenite reduction and ice extraction leave loose grains.
     // A plant on the ridge leaves its grains down at the mine.
     (ilmenite !== null
@@ -440,12 +445,13 @@ export function simulate(
     sortieIntervalDays: refuelOutput === null ? null : refuelOutput.refuel.sortieIntervalDays,
     initialStripDays: excavation.initialStripDays,
     reactorEarthworkDays,
-    sitePrepDays: params.sitePrepTiming === "before" ? (sitePrep.days ?? 0) + sitePrep.padDays : 0,
+    sitePrepDays: params.sitePrepTiming === "before" ? (sitePrep.days ?? 0) + sitePrep.padDays + sitePrep.roadDays : 0,
     // One reactor feeds the whole plant, and one fleet digs for it; solar arrays and tanks come with their train.
     sharedMassKg:
       excavation.fleetMassKg +
       Math.floor(params.nPrepExcavators) * params.excavatorMassKg +
       pad.massKg +
+      road.massKg +
       (ridge === null ? 0 : ridge.result.linkMassKg) +
       (power.architecture === "nuclear" ? power.selectedPowerMassKg : 0),
     refuel: refuelOutput === null ? null : refuelOutput.refuel,
@@ -523,6 +529,10 @@ export function simulate(
       fleetMassKg: excavation.fleetMassKg,
       excavatorCount: excavation.excavatorCount,
       excavatorTripsPerDay: excavation.excavatorTripsPerDay,
+      miningJPerKg: excavation.miningJPerKg,
+      driveJPerKg: excavation.driveJPerKg,
+      surfaceDriveW: excavation.surfaceDriveW,
+      wheelDustReachM: excavation.wheelDustReachM,
       excavatorKgPerDay: excavation.excavatorKgPerDay,
       initialStripDays: excavation.initialStripDays,
       leanIceOutputFraction: excavation.leanIceOutputFraction,
