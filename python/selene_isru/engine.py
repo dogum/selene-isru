@@ -22,6 +22,7 @@ from .modules.landing_pads import landing_pad_design, landing_pad_warnings
 from .modules.ridge_plant import plant_on_ridge, simulate_ridge_plant, tanker_fleet, tanker_power_w
 from .modules.site_prep import simulate_site_prep
 from .modules.site_profile import resolve_polar_profile, sample_polar_profile
+from .modules.soil import OXIDE_KEYS, feed_soil
 from .modules.thermal import simulate_thermal
 from .normalize import normalize_params
 
@@ -265,7 +266,8 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     if energy_accounting["maxAbsResidualW"] > 1e-6:
         warnings.append({"id": "energy-balance", "severity": "alarm", "module": "energy", "message": "A process-node energy balance or grid allocation exceeds the conservation tolerance.", "value": energy_accounting["maxAbsResidualW"], "limit": 1e-6})
     if mre and params["oxideModel"]:
-        oxide_sum = sum(params[key] for key in ("oxideSiO2", "oxideTiO2", "oxideAl2O3", "oxideFeO", "oxideMgO", "oxideCaO"))
+        soil = feed_soil(params)
+        oxide_sum = sum(soil[key] for key in OXIDE_KEYS)
         if abs(oxide_sum - 1) > 0.05:
             warnings.append({"id": "oxide-composition-sum", "severity": "caution", "module": "electrolysis", "message": "Oxide fractions differ from unity by more than five percentage points; the model normalizes them.", "value": oxide_sum, "limit": 1})
 
@@ -307,6 +309,8 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "meltViscosityPaS": electrolysis["meltViscosityPaS"],
             "drainVelocityMPerS": electrolysis["drainVelocityMPerS"],
             "xO2Effective": electrolysis["xO2Effective"],
+            "soil": electrolysis["soil"],
+            "currentEfficiency": electrolysis["currentEfficiency"],
             "oxideYield": electrolysis["oxideYield"],
             "reversibleVoltageV": electrolysis["reversibleVoltageV"],
             "activationOverpotentialV": electrolysis["activationOverpotentialV"],

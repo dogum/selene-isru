@@ -1,6 +1,6 @@
-import { DEFAULTS, PARAM_META, RIDGE_SUNLIGHT } from "@selene-isru/engine";
+import { DEFAULTS, PARAM_META, RIDGE_SUNLIGHT, SOILS } from "@selene-isru/engine";
 import type { SimParams } from "@selene-isru/engine";
-import { setsPolarLight, upgradeLegacyParams } from "./legacyParams";
+import { setsPolarLight, setsSoil, upgradeLegacyParams } from "./legacyParams";
 
 /**
  * Compact query-string round-trip for scenario sharing (§5).
@@ -36,6 +36,10 @@ export function serializeParams(params: SimParams): string {
   // Links from before v0.39 have sunlight and no location; say which this is.
   if (params.site === "ridge" && setsPolarLight(Object.fromEntries(search))) {
     search.set("ridgeLocation", params.ridgeLocation);
+  }
+  // Links from before v0.46 have oxides and no soil; say which this is.
+  if (setsSoil(Object.fromEntries(search))) {
+    search.set("soilType", params.soilType);
   }
   return search.toString();
 }
@@ -105,6 +109,10 @@ export function parseParams(query: string): Partial<SimParams> {
       }
     } else if (key === "ridgeLocation") {
       if (raw === "manual" || Object.prototype.hasOwnProperty.call(RIDGE_SUNLIGHT, raw)) {
+        patch[key] = raw;
+      }
+    } else if (key === "soilType") {
+      if (raw === "site" || raw === "custom" || Object.prototype.hasOwnProperty.call(SOILS, raw)) {
         patch[key] = raw;
       }
     } else if (key === "fissionSiting") {

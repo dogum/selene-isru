@@ -34,23 +34,27 @@ Each line is the current model at its default settings unless it says otherwise.
 Follow a link and change anything.
 
 - **Oxygen from soil is mostly a power problem.** A tonne a day at the
-  [equator](https://dogum.github.io/selene-isru/) draws 1029 kW, and the power
-  plant is 31.9 t of the 51.7 t landed.
+  [equator](https://dogum.github.io/selene-isru/) draws 1032 kW, and the power
+  plant is 31.9 t of the 51.8 t landed.
 - **Night decides the power source.** For that load, fission weighs 31.9 t.
-  Solar with storage weighs 881 t at the equator and 262 t on the
+  Solar with storage weighs 883 t at the equator and 265 t on the
   [Moon Base ridge](https://dogum.github.io/selene-isru/?site=ridge).
 - **Where on the pole matters.** At 10 m up,
   [Connecting ridge](https://dogum.github.io/selene-isru/?site=ridge) is sunlit
   93% of the time and the
   [Leibnitz beta plateau](https://dogum.github.io/selene-isru/?site=ridge&ridgeLocation=leibnitz-beta)
-  78%, so the same solar plant weighs 262 t on one and 756 t on the other.
+  78%, so the same solar plant weighs 265 t on one and 764 t on the other.
   ([how](docs/model-ridge-sites-v039.md))
 - **Small molten-soil plants waste most of their heat.** One 10 kg/day reactor
-  needs 47 kWh per kilogram of oxygen, twice what 55 kg/day reactors need.
+  needs 46 kWh per kilogram of oxygen, twice what 55 kg/day reactors need.
   ([how](docs/model-mre-reactor-v040.md))
+- **Highland soil gives more oxygen, for the same power.** The Moon Base stands on
+  highlands, whose soil gives 0.37 kg of oxygen per kilogram against 0.26 kg from
+  mare. It digs 29% less, and the extra comes from alumina, which takes more to split.
+  ([how](docs/model-highland-soil-v046.md))
 - **A hill is worth more than a hole.** Put the reactor
   [behind natural ground](https://dogum.github.io/selene-isru/?fissionSiting=terrain&dSeparationKm=0.7)
-  and the default plant lands 49.3 t; bury it and it lands 51.1 t. All six named
+  and the default plant lands 49.4 t; bury it and it lands 51.2 t. All six named
   ridges have such ground within 300 m.
   ([how](docs/model-terrain-shield-v041.md))
 - **Less power does not mean less mass.**
@@ -202,7 +206,7 @@ stays out. Later notes correct earlier ones.
   study's and its solar option 1.9 times heavier
   ([why](docs/model-moon-base-v038.md)). Tests pin misses like that one so they
   cannot drift unnoticed.
-- **Not every input has a source.** 81 of the 281 are design assumptions.
+- **Not every input has a source.** 80 of the 281 are design assumptions.
   The default plant's reactor now follows a published study, but of a reactor
   nobody has built at that size. Treat its results as comparisons between
   designs, not predictions.

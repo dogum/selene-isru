@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, sortiePropellantKg, terrainClearKm } from "../src/index";
+import { beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, sortiePropellantKg, terrainClearKm } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -90,7 +90,7 @@ describe("external analytical benchmarks (separate from implementation parity)",
 
   test("the molten regolith reactor tracks the MIT study across reactor sizes", () => {
     const i = benchmark("schreiner-2015-mre-reactor").inputs as unknown as Record<string, number[]> & { operatingDaysPerYear: number };
-    const plant = (kgPerYear: number) => simulate({ targetKgPerDay: kgPerYear / i.operatingDaysPerYear });
+    const plant = (kgPerYear: number) => simulate({ soilType: "highTiMare", targetKgPerDay: kgPerYear / i.operatingDaysPerYear });
     const close = (actual: number, expected: number, tolerance: number) =>
       expect(Math.abs(actual / expected - 1), `${actual} vs ${expected}`).toBeLessThanOrEqual(tolerance);
     i.massKgPerYear!.forEach((size, n) => {
@@ -105,6 +105,18 @@ describe("external analytical benchmarks (separate from implementation parity)",
       const reactorKwh = (run.electrolysis.secElec_JPerKg + run.electrolysis.secThermal_JPerKg) / 3.6e6 + (run.electrolysis.shellLossW * 24) / 1000 / kg;
       close(reactorKwh, i.reactorKwhPerKg![n]!, 0.05);
     });
+    // The study's highlands reactor leaks more heat at the same size.
+    const highlands = simulate({ soilType: "highlands", targetKgPerDay: 10_000 / i.operatingDaysPerYear });
+    close(highlands.electrolysis.shellLossW / 1000, benchmark("schreiner-2015-mre-reactor").inputs!.highlandsShellLossKw!, 0.04);
+  });
+
+  test("the Moon Base's soil is close to what Chandrayaan-3 measured on the highlands", () => {
+    const measured = benchmark("chandrayaan-3-2024-highland-soil").inputs!;
+    const soil = feedSoil({ ...DEFAULTS, site: "ridge" });
+    expect(Math.abs(soil.oxideAl2O3 - measured.al2o3!)).toBeLessThanOrEqual(0.02);
+    expect(Math.abs(soil.oxideFeO + soil.oxideMgO - measured.feoPlusMgo!)).toBeLessThanOrEqual(0.02);
+    // The mare soil it used to melt is not.
+    expect(Math.abs(feedSoil(DEFAULTS).oxideAl2O3 - measured.al2o3!)).toBeGreaterThan(0.1);
   });
 
   test("polar extraction calibration reproduces the NASA baseline case", () => {

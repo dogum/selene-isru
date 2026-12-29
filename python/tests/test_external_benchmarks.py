@@ -30,7 +30,7 @@ from selene_isru import (
     simulate,
 )
 from selene_isru.modules.site_profile import RIDGE_SUNLIGHT
-from selene_isru.constants import DEFAULTS, PARAM_META, c
+from selene_isru.constants import DEFAULTS, PARAM_META, SOILS, c
 from selene_isru.modules.electrolysis import sec_elec_j_per_kg
 from selene_isru.modules.power import brayton_cycle_at, conversion_kg_per_kwe, terrain_clear_km
 from selene_isru.modules.thermal import sec_sub_j_per_kg
@@ -89,7 +89,7 @@ def test_molten_regolith_reactor_tracks_the_mit_study_across_sizes() -> None:
     i = item("schreiner-2015-mre-reactor")["inputs"]
 
     def plant(kg_per_year: float) -> dict:
-        return simulate({"targetKgPerDay": kg_per_year / i["operatingDaysPerYear"]})
+        return simulate({"soilType": "highTiMare", "targetKgPerDay": kg_per_year / i["operatingDaysPerYear"]})
 
     for size, mass in zip(i["massKgPerYear"], i["massKg"], strict=True):
         run = plant(size)
@@ -104,6 +104,15 @@ def test_molten_regolith_reactor_tracks_the_mit_study_across_sizes() -> None:
         per_kg = (cell["secElec_JPerKg"] + cell["secThermal_JPerKg"]) / 3.6e6
         per_kg += cell["shellLossW"] * 24 / 1000 / run["production"]["o2KgPerDay"]
         assert per_kg == pytest.approx(kwh, rel=0.05)
+    highlands = simulate({"soilType": "highlands", "targetKgPerDay": 10_000 / i["operatingDaysPerYear"]})
+    assert highlands["electrolysis"]["shellLossW"] / 1000 == pytest.approx(i["highlandsShellLossKw"], rel=0.04)
+
+
+def test_moon_base_soil_is_close_to_what_chandrayaan_3_measured() -> None:
+    measured = item("chandrayaan-3-2024-highland-soil")["inputs"]
+    soil = SOILS["highlands"]
+    assert soil["oxideAl2O3"] == pytest.approx(measured["al2o3"], abs=0.02)
+    assert soil["oxideFeO"] + soil["oxideMgO"] == pytest.approx(measured["feoPlusMgo"], abs=0.02)
 
 
 def test_polar_extraction_calibration_reproduces_nasa_baseline() -> None:

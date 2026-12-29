@@ -3,7 +3,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from ..constants import DEFAULTS, c
+from ..constants import c
+from .soil import feed_soil, soil_sensible_heat_j_per_kg
 
 
 OXIDES = [
@@ -20,24 +21,9 @@ def sec_elec_j_per_kg(vcell: float, eta_current: float) -> float:
     return (vcell * 4 * c("F")) / (c("M_O2") * eta_current)
 
 
-def cp_regolith_j_per_kg_k(t: float) -> float:
-    return c("cpRegMaierA") + c("cpRegMaierB") * t + c("cpRegMaierC") / t**2
-
-
-def sensible_heat_regolith_j_per_kg(tambient: float, tmelt: float, cp_scale: float) -> float:
-    a = c("cpRegMaierA")
-    b = c("cpRegMaierB")
-    c_coef = c("cpRegMaierC")
-    base_integral = (
-        a * (tmelt - tambient)
-        + (b / 2) * (tmelt**2 - tambient**2)
-        - c_coef * (1 / tmelt - 1 / tambient)
-    )
-    return base_integral * (cp_scale / DEFAULTS["cpRegMelt"])
-
-
 def melt_heat_j_per_kg(params: dict[str, Any]) -> float:
-    return sensible_heat_regolith_j_per_kg(params["Tambient"], params["Tmelt"], params["cpRegMelt"]) + params["dHfus"]
+    soil = feed_soil(params)
+    return soil_sensible_heat_j_per_kg(soil, params["Tambient"], params["Tmelt"]) + soil["dHfus"]
 
 
 def oxide_o2_kg_per_kg(oxygens: int, molar_mass_kg_per_mol: float) -> float:
@@ -64,72 +50,56 @@ def mre_voltage_losses(params: dict[str, Any]) -> dict[str, float]:
     }
 
 
-def _composition_weighted_voltage(params: dict[str, Any], active: list[bool], t: float) -> float:
+def _yield_weighted_voltage(o2_kg_per_kg: list[float], t: float) -> float:
     """Oxygen-weighted decomposition voltage at t; at 0 K, that of the reaction's whole heat, entropy included."""
-    raw_fractions = [max(0, params[oxide[1]]) for oxide in OXIDES]
-    scale = max(1, sum(raw_fractions))
-    weighted = 0.0
-    oxygen_basis = 0.0
-    for index, oxide in enumerate(OXIDES):
-        if not active[index]:
-            continue
-        _, _, oxygens, molar_mass_key, ell_a_key, ell_b_key = oxide
-        basis = raw_fractions[index] / scale * oxide_o2_kg_per_kg(oxygens, c(molar_mass_key))
-        weighted += basis * oxide_decomposition_voltage(c(ell_a_key), c(ell_b_key), t)
-        oxygen_basis += basis
-    return weighted / oxygen_basis if oxygen_basis > 0 else 0
+    weighted = sum(o2 * oxide_decomposition_voltage(c(oxide[4]), c(oxide[5]), t) for o2, oxide in zip(o2_kg_per_kg, OXIDES))
+    total = sum(o2_kg_per_kg)
+    return weighted / total if total > 0 else 0
 
 
 def oxide_model_yield(params: dict[str, Any]) -> dict[str, Any]:
+    """The cell takes the easiest oxide first.
+
+    A batch that stops at a given yield has reduced the iron, then the titanium, then most of the silicon, and left the
+    rest in the slag. Oxides beyond the available voltage stay locked.
+    """
     voltage = mre_voltage_losses(params)
-    if not params["oxideModel"]:
-        return {
-            "xO2Effective": params["xO2"] * params["fExtract"],
-            "oxideYield": [{"oxide": oxide[0], "o2KgPerKg": 0, "decomposed": False} for oxide in OXIDES],
-            "reversibleVoltageV": _composition_weighted_voltage(params, [True for _ in OXIDES], params["Tmelt"]),
-            "thermoneutralVoltageV": _composition_weighted_voltage(params, [True for _ in OXIDES], 0),
-            "availableVoltageV": voltage["availableVoltageV"],
-        }
+    soil = feed_soil(params)
+    raw_fractions = [max(0, soil[oxide[1]]) for oxide in OXIDES]
+    scale = max(1, sum(raw_fractions))
+    oxygen = [
+        fraction / scale * oxide_o2_kg_per_kg(oxide[2], c(oxide[3])) for fraction, oxide in zip(raw_fractions, OXIDES)
+    ]
+    voltages = [oxide_decomposition_voltage(c(oxide[4]), c(oxide[5]), params["Tmelt"]) for oxide in OXIDES]
+    total_oxygen = sum(oxygen)
+    aggregate = not params["oxideModel"] or total_oxygen <= 0
+    if aggregate:
+        target = params["xO2"] * params["fExtract"]
+    elif soil["yieldKgPerKg"] is None:
+        target = total_oxygen * params["fExtract"]
+    else:
+        target = soil["yieldKgPerKg"]
 
-    raw_fractions = [max(0, params[oxide[1]]) for oxide in OXIDES]
-    raw_total = sum(raw_fractions)
-    if raw_total <= 0:
-        return {
-            "xO2Effective": params["xO2"] * params["fExtract"],
-            "oxideYield": [{"oxide": oxide[0], "o2KgPerKg": 0, "decomposed": False} for oxide in OXIDES],
-            "reversibleVoltageV": 0,
-            "thermoneutralVoltageV": 0,
-            "availableVoltageV": voltage["availableVoltageV"],
-        }
+    remaining = target
+    reduced = [0.0 for _ in OXIDES]
+    for index in sorted(range(len(OXIDES)), key=lambda i: voltages[i]):
+        if not aggregate and voltages[index] > voltage["availableVoltageV"]:
+            break
+        reduced[index] = min(remaining, oxygen[index])
+        remaining -= reduced[index]
 
-    fraction_scale = max(1, raw_total)
-    x_o2_effective = 0.0
-    oxide_yield: list[dict[str, Any]] = []
-
-    for i, oxide in enumerate(OXIDES):
-        oxide_name, _, oxygens, molar_mass_key, ell_a_key, ell_b_key = oxide
-        mass_frac = raw_fractions[i] / fraction_scale
-        decomposed = oxide_decomposition_voltage(c(ell_a_key), c(ell_b_key), params["Tmelt"]) <= voltage["availableVoltageV"]
-        o2_kg_per_kg = (
-            mass_frac * oxide_o2_kg_per_kg(oxygens, c(molar_mass_key)) * params["fExtract"]
-            if decomposed
-            else 0
-        )
-        x_o2_effective += o2_kg_per_kg
-        oxide_yield.append(
-            {
-                "oxide": oxide_name,
-                "o2KgPerKg": o2_kg_per_kg,
-                "decomposed": decomposed,
-            }
-        )
-
-    active = [row["decomposed"] for row in oxide_yield]
     return {
-        "xO2Effective": max(1e-9, x_o2_effective),
-        "oxideYield": oxide_yield,
-        "reversibleVoltageV": _composition_weighted_voltage(params, active, params["Tmelt"]),
-        "thermoneutralVoltageV": _composition_weighted_voltage(params, active, 0),
+        "xO2Effective": target if aggregate else max(1e-9, sum(reduced)),
+        "oxideYield": [
+            {
+                "oxide": oxide[0],
+                "o2KgPerKg": 0 if aggregate else o2,
+                "decomposed": not aggregate and o2 > 0,
+            }
+            for oxide, o2 in zip(OXIDES, reduced)
+        ],
+        "reversibleVoltageV": _yield_weighted_voltage(reduced, params["Tmelt"]),
+        "thermoneutralVoltageV": _yield_weighted_voltage(reduced, 0),
         "availableVoltageV": voltage["availableVoltageV"],
     }
 
@@ -141,15 +111,17 @@ def mre_reactors(params: dict[str, Any]) -> dict[str, float]:
     count = math.ceil(params["targetKgPerDay"] / params["mreReactorKgPerDay"] - 1e-9)
     kg_per_day_each = params["targetKgPerDay"] / count
     size = kg_per_day_each / reference
+    shell_loss_w = params["mreShellLossKw"] * feed_soil(params)["shellLossRatio"] * 1000
     return {
         "count": count,
         "kgPerDayEach": kg_per_day_each,
         "massKg": count * params["kReactorMass"] * reference * size ** c("mreMassExponent"),
-        "shellLossW": count * params["mreShellLossKw"] * 1000 * size * ((reference + half) / (kg_per_day_each + half)),
+        "shellLossW": count * shell_loss_w * size * ((reference + half) / (kg_per_day_each + half)),
     }
 
 
 def simulate_electrolysis(params: dict[str, Any]) -> dict[str, Any]:
+    soil = feed_soil(params)
     voltage_losses = mre_voltage_losses(params)
     oxide_model = oxide_model_yield(params)
     r_reg = 1 / oxide_model["xO2Effective"]
@@ -161,13 +133,13 @@ def simulate_electrolysis(params: dict[str, Any]) -> dict[str, Any]:
     reactors = mre_reactors(params)
     sec_elec_j_per_kg_value = sec_elec_j_per_kg(oxide_model["thermoneutralVoltageV"], 1)
     shell_loss_j_per_kg = reactors["shellLossW"] / mdot_o2_kg_per_s
-    j_per_kg_per_volt = sec_elec_j_per_kg(1, params["etaCurrent"])
+    j_per_kg_per_volt = sec_elec_j_per_kg(1, soil["etaCurrent"])
     heat_balance_voltage = (sec_elec_j_per_kg_value + sec_thermal_j_per_kg + shell_loss_j_per_kg) / j_per_kg_per_volt
     operating_voltage = max(params["Vcell"], heat_balance_voltage)
     # Shell loss, and any heat beyond what the melt needs, which has to be shed too.
     sec_parasitic_j_per_kg = shell_loss_j_per_kg + (operating_voltage - heat_balance_voltage) * j_per_kg_per_volt
-    current_a = mdot_o2_kg_per_s * 4 * c("F") / (c("M_O2") * params["etaCurrent"])
-    melt_viscosity_pa_s = params["Amu"] * params["Tmelt"] * math.exp(params["Bmu"] / (params["Tmelt"] - params["T0vft"]))
+    current_a = mdot_o2_kg_per_s * 4 * c("F") / (c("M_O2") * soil["etaCurrent"])
+    melt_viscosity_pa_s = soil["Amu"] * params["Tmelt"] * math.exp(soil["Bmu"] / (params["Tmelt"] - soil["T0vft"]))
     drain_velocity_m_per_s = (
         params["rhoSlag"] * c("gL") * params["hMelt"] ** 2 * math.sin(params["thetaDrain"])
     ) / (3 * melt_viscosity_pa_s)
@@ -179,7 +151,7 @@ def simulate_electrolysis(params: dict[str, Any]) -> dict[str, Any]:
     voltage_margin = operating_voltage - modeled_required_voltage
     unallocated_voltage = max(0, voltage_margin)
     electrical_input_w = current_a * operating_voltage
-    chemical_power_w = current_a * params["etaCurrent"] * oxide_model["thermoneutralVoltageV"]
+    chemical_power_w = current_a * soil["etaCurrent"] * oxide_model["thermoneutralVoltageV"]
     modeled_loss_power_w = max(0, electrical_input_w - chemical_power_w)
     warnings: list[dict[str, Any]] = []
 
@@ -228,6 +200,8 @@ def simulate_electrolysis(params: dict[str, Any]) -> dict[str, Any]:
         "shellLossW": reactors["shellLossW"],
         "heatBalanceVoltageV": heat_balance_voltage,
         "xO2Effective": oxide_model["xO2Effective"],
+        "soil": soil["type"],
+        "currentEfficiency": soil["etaCurrent"],
         "oxideYield": oxide_model["oxideYield"],
         "reversibleVoltageV": oxide_model["reversibleVoltageV"],
         "activationOverpotentialV": voltage_losses["activationV"],

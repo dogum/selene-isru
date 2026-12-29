@@ -215,7 +215,7 @@ export function optimize(base: SimParams, constraints: MissionConstraints): Opti
 
 export function candidateDetail(candidate: Candidate): string {
   const process = minesSoil(candidate.params.site)
-    ? `${candidate.params.Vcell.toFixed(1)} V · η ${Math.round(candidate.params.etaCurrent * 100)}%`
+    ? `${candidate.params.Vcell.toFixed(1)} V · η ${Math.round(candidate.result.electrolysis.currentEfficiency * 100)}%`
     : `${(candidate.params.chiIce * 100).toFixed(1)}% ice · ${candidate.params.cpRegCold.toFixed(0)} J/(kg·K)`;
   const power = candidate.result.power.architecture === "solar"
     ? `PV η ${Math.round(candidate.params.etaCell * 100)}%`

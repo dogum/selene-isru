@@ -146,8 +146,8 @@ pnpm asset:audit               # check bounds, pivots, budgets (--adopt records 
 ### 1. `constants/constants.json` is the single source of truth
 
 Every shared value, unit, slider bound, description, and citation lives there.
-Entries are `kind: "physical"` (→ `PHYSICAL_CONSTANTS`) or `kind: "parameter"`
-(→ `PARAM_META` + `DEFAULTS`).
+Entries are `kind: "physical"` (→ `PHYSICAL_CONSTANTS`), `kind: "parameter"`
+(→ `PARAM_META` + `DEFAULTS`), or `kind: "soil"` (→ `SOILS`).
 
 - `packages/engine/src/constants.ts` is **generated**. Its header says so.
   Edit the JSON and run `pnpm --filter @selene-isru/engine gen:constants`.
@@ -189,7 +189,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
+`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -232,7 +232,8 @@ consume it, test the agreement — over duplicating an expression into the UI.
 decide most branches, so ask the one you mean rather than naming a site:
 `minesSoil(site)` (equatorial and ridge run a soil plant) and
 `hasPolarLight(site)` (polar and ridge have an illumination fraction, not a day
-and night), both in `packages/app/src/lib/sites.ts`. Only the crater plant beams
+and night), both in `packages/app/src/lib/sites.ts`. The soil melted is `feedSoil(params)`, never the oxide inputs, which only hand-set soil reads.
+Only the crater plant beams
 power, and only the equatorial plant offers ilmenite. `plantOnRidge(params)` asks whether
 the polar plant has moved up to the ridge (`polarLayout`), leaving its mine in the crater;
 that is a layout of the `polar` site, not the `ridge` site. Custom Site has no ridge
@@ -521,6 +522,7 @@ in `assets/ASSET_LICENSES.md`.
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
 | README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
+| Soils: oxides, heat, yield, and efficiency by soil and melt temperature, easiest oxide first, Chandrayaan-3 check, hand-set soil, saved oxides kept | v0.46 anchors in `regression.test.ts` / `test_regression.py`, `chandrayaan-3-2024-highland-soil` and `schreiner-2015-mre-reactor` in `external-benchmarks.test.ts`, `soil.test.tsx`, `input-activity.test.ts` |
 | Cargo on lunar propellant: flights against NASA's surface-based landers, an hour-by-hour count that never overdraws the plant, gain against landers used once, sorties served first | v0.45 tests in `campaign.test.ts`, v0.45 anchors in `regression.test.ts` / `test_regression.py`, `borowski-2020-surface-lander` in `external-benchmarks.test.ts`, `campaign-panel.test.tsx`, hauling vectors in `dynamics_vectors.json` |
 | Production trains: what lands first, starts by landing and by strip, ledger and sorties against an hour-by-hour count, payback on the whole plant, drawdown | v0.44 tests in `campaign.test.ts`, v0.44 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx`, train vectors in `dynamics_vectors.json` |
 | Polar plant on the ridge: tankers against NASA's two, mine and ridge loads, cable, beam, or reactor to the mine, crater untouched, rail, flows, scene schedule | v0.43 anchors in `regression.test.ts` / `test_regression.py`, `kleinhenz-paz-2020-ridge-tankers` in `external-benchmarks.test.ts`, `ridge-tankers.test.tsx` |
@@ -628,7 +630,8 @@ script run on a clean checkout at all.
   `model-brayton-design-point-v042.md` →
   `model-ridge-tankers-v043.md` →
   `model-production-trains-v044.md` →
-  `model-refuelled-delivery-v045.md`) is
+  `model-refuelled-delivery-v045.md` →
+  `model-highland-soil-v046.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -780,6 +783,8 @@ script run on a clean checkout at all.
 - [`docs/model-refuelled-delivery-v045.md`](docs/model-refuelled-delivery-v045.md) — spares
   and later landings brought down from orbit on the plant's own propellant, and why that
   pays only with product to spare.
+- [`docs/model-highland-soil-v046.md`](docs/model-highland-soil-v046.md) — a named
+  soil for each site, what its melt gives by temperature, and the easiest oxide first.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

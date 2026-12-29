@@ -559,21 +559,28 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · electrolysis",
     defaultUncertainty: 0.08
   },
+  soilType: {
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://dspace.mit.edu/handle/1721.1/98589",
+    sourceSection: "Schreiner 2015, MIT S.M. thesis, Figures 2-2, 2-21 and 3-11, Tables 2.2 and 2.5",
+    validity: "Average compositions of Apollo and Luna soils, not a sample from any site here. Nobody has sampled the polar ridges; Chandrayaan-3 measured highland soil at 69 degrees south with 26% alumina against 25% here. Yield and current efficiency by temperature are the study's model, not test data. The highland melt's viscosity is a terrestrial anorthosite's, at the thick end.",
+    applicability: "Molten-regolith plants (Equatorial, Moon Base) · oxides, melting heat, yield, efficiency, shell loss"
+  },
   etaCurrent: {
     rangeRationale: "Around the study's 0.59 to 0.72 for low-titanium mare melts between 1,850 and 2,200 K.",
-    validity: "Does not follow the melt temperature here, though it rises with it in the study: lower it by hand for a cooler melt. The study builds it from one assumed efficiency per oxide.",
+    validity: "Quoted for low-titanium mare at 2,200 K. Named soils scale from it and follow the melt temperature: highlands reach 82% where this says 72%. Hand-set soil uses it as it stands. The study builds it from one assumed efficiency per oxide.",
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · electrolysis",
     defaultUncertainty: 0.12
   },
   fExtract: {
     rangeRationale: "Around the study's yields: a third of the oxygen at 1,850 K, up to nine tenths above 2,275 K.",
-    validity: "Does not follow the melt temperature here. The study's 0.62 is for low-titanium mare at 2,200 K; highland soil, as at the Moon Base, will differ.",
+    validity: "Quoted for low-titanium mare at 2,200 K. Named soils scale from it and follow the melt temperature: highlands give 0.37 kg of oxygen per kilogram there, against mare's 0.26. Hand-set soil takes this share of its own oxygen at any temperature.",
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · electrolysis",
     defaultUncertainty: 0.2
   },
   Tmelt: {
     rangeRationale: "From just above mare soil's melting range to the study's 2,300 K limit.",
-    validity: "Bulk uniform temperature. It changes the heat to melt the feed and the reaction, not the yield, the current efficiency, or the shell loss, which are quoted near 2,200 K. Nothing has run this hot for long.",
+    validity: "Bulk uniform temperature. It sets the heat to melt the feed, the reaction, and, for a named soil, the yield and current efficiency, which the study gives from 1,850 to about 2,300 K. The shell loss does not follow it. Nothing has run this hot for long.",
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · thermal/electrolysis",
     defaultUncertainty: 0.05
   },
@@ -591,14 +598,14 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     defaultUncertainty: 0.3
   },
   mreShellLossKw: {
-    rangeRationale: "A fifth of to twice the study's value; its highland design loses 28 kW.",
-    validity: "Heat radiated from a reactor kept hot inside a frozen shell of its own melt. Smaller reactors lose less in total but more per kilogram, on a curve fitted to the study from 3,000 to 10,000 kg a year. It does not follow the melt temperature.",
+    rangeRationale: "A fifth of to twice the study's value.",
+    validity: "Heat radiated from a reactor kept hot inside a frozen shell of its own melt. Smaller reactors lose less in total but more per kilogram, on a curve fitted to the study from 3,000 to 10,000 kg a year. Highland soil loses 16% more at the same size, as the study's highland design does. It does not follow the melt temperature.",
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · cell voltage, power",
     defaultUncertainty: 0.3
   },
   Amu: {
     maturity: "SIMPLIFIED CORRELATION",
-    validity: "The published fit has no factor of temperature; this one is matched to it at 1,873 K and reads 18% high at 2,200 K. The measurements stop near 1,870 K, so hotter melts are extrapolated. It only sets the drain check.",
+    validity: "The published fit has no factor of temperature; this one is matched to it at 1,873 K and reads 18% high at 2,200 K. The measurements stop near 1,870 K, so hotter melts are extrapolated. It only sets the drain check, and only on hand-set soil: named soils carry their own.",
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · melt drain check",
     defaultUncertainty: 0.3
   },

@@ -19,6 +19,8 @@ export type SitePrepTiming = "before" | "alongside";
 export type PadMethod = "sintered" | "polymer" | "gravel";
 
 /** Where the Moon Base stands: a ridge with measured terrain, or "manual" sunlight. */
+/** The soil a molten regolith plant is fed: the site's own, a named one, or hand-set oxides. */
+export type SoilType = "site" | "lowTiMare" | "highTiMare" | "highlands" | "custom";
 export type RidgeLocation =
   | "manual"
   | "connecting-ridge"
@@ -177,6 +179,40 @@ export interface ParamMeta {
   source: string;
 }
 
+/** A named soil: what it is made of and how a molten regolith reactor behaves on it. */
+export interface NamedSoil {
+  kind: string;
+  label: string;
+  oxideSiO2: number;
+  oxideTiO2: number;
+  oxideAl2O3: number;
+  oxideFeO: number;
+  oxideMgO: number;
+  oxideCaO: number;
+  /** solid heat capacity A + B T + C / T^2 [J/(kg*K)] */
+  cpSolidA: number;
+  cpSolidB: number;
+  cpSolidC: number;
+  /** [J/(kg*K)] */
+  cpMolten: number;
+  /** [J/kg] */
+  dHfus: number;
+  /** [Pa*s/K] */
+  Amu: number;
+  /** [K] */
+  Bmu: number;
+  /** [K] */
+  T0vft: number;
+  /** shell heat loss against a mare reactor's [1] */
+  shellLossRatio: number;
+  /** [K, kg O2 per kg soil] by melt temperature */
+  yieldKgPerKg: number[][];
+  /** [K, 1] by melt temperature */
+  currentEfficiency: number[][];
+  unit: string;
+  source: string;
+}
+
 export interface PhysicalConstantMeta {
   value: number;
   unit: string;
@@ -245,14 +281,13 @@ export interface SimParams {
   xO2: number;
   fExtract: number;
   oxideModel: boolean;
+  soilType: SoilType;
   oxideSiO2: number;
   oxideTiO2: number;
   oxideAl2O3: number;
   oxideFeO: number;
   oxideMgO: number;
   oxideCaO: number;
-  /** [J/(kg*K)] */
-  cpRegMelt: number;
   /** [K] */
   Tmelt: number;
   /** [K] */
@@ -912,6 +947,10 @@ export interface SimResult {
     drainVelocityMPerS: number;
     /** [kg O2/kg regolith] */
     xO2Effective: number;
+    /** the soil fed */
+    soil: Exclude<SoilType, "site">;
+    /** current efficiency on that soil at the melt temperature [1] */
+    currentEfficiency: number;
     oxideYield: OxideYield[];
     /** O2-yield-weighted equilibrium decomposition voltage [V] */
     reversibleVoltageV: number;

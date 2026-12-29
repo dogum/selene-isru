@@ -896,7 +896,8 @@
         "reactorKwhPerKg": [
           30.2,
           21.0
-        ]
+        ],
+        "highlandsShellLossKw": 28.5
       },
       "expected": "mass within 3%, shell loss within 4%, and reaction, melting, and shell loss together within 5% of the study's high-titanium mare designs",
       "relativeTolerance": 0.05,
@@ -905,6 +906,22 @@
       "sourceUrl": "https://dspace.mit.edu/handle/1721.1/98589",
       "sourceLocator": "Figure 3-11, dashed lines, read from the plot; mass is the reactor, feed system, hopper, and YSZ separator; energy is electrolysis, endothermic, regolith heating, and radiative loss",
       "modelSimplification": "The mass exponent, reference mass, and loss curve are fitted to these same points, so they check the fit; the energy per kilogram is not fitted. The study picks a temperature for each size (about 2,140 K at 5,000 kg/yr) and the model holds 2,200 K. It is an optimization model of a reactor nobody has built, not test data."
+    },
+    {
+      "id": "chandrayaan-3-2024-highland-soil",
+      "kind": "comparison",
+      "quantity": "Oxide make-up of highland soil measured on the surface at 69.4 degrees south, against the highlands soil the Moon Base melts",
+      "inputs": {
+        "al2o3": 0.261,
+        "feoPlusMgo": 0.144
+      },
+      "expected": "alumina, and iron plus magnesium oxide, each within 0.02 of the measured mass fraction",
+      "relativeTolerance": 0.08,
+      "unit": "kg/kg",
+      "source": "ISRO, Chandrayaan-3 Alpha Particle X-ray Spectrometer results, Shiv Shakti station; Vadawale et al. 2024, Nature 633, 327-331",
+      "sourceUrl": "https://www.isro.gov.in/Ch3_Alpha_Particle_X-ray_Spectrometer.html",
+      "sourceLocator": "Table 1, average of 23 measurements",
+      "modelSimplification": "One highland site at 69 degrees south, not a polar ridge; it checks the make-up of the soil, not how a reactor behaves on it. Nobody has sampled the ridges themselves."
     },
     {
       "id": "mli-layer-density-units",

@@ -16,6 +16,7 @@ PHYSICAL_CONSTANTS: dict[str, dict[str, Any]] = {
 PARAM_META: dict[str, dict[str, Any]] = {
     key: value for key, value in _RAW.items() if value["kind"] == "parameter"
 }
+SOILS: dict[str, dict[str, Any]] = {key: value for key, value in _RAW.items() if value["kind"] == "soil"}
 DEFAULTS: dict[str, Any] = {key: value["value"] for key, value in PARAM_META.items()}
 
 

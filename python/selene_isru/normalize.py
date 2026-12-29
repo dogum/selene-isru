@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .constants import DEFAULTS, PARAM_META
+from .constants import DEFAULTS, PARAM_META, SOILS
 from .modules.site_profile import RIDGE_SUNLIGHT
 
 
@@ -78,6 +78,7 @@ def normalize_params(input_params: dict[str, Any] | None = None) -> tuple[dict[s
             "equatorialProcess": {"mre", "ilmenite"},
             "ilmFeed": {"soil", "basalt"},
             "fissionConverter": {"brayton", "stirling", "thermoelectric"},
+            "soilType": {"site", *SOILS, "custom"},
             "ridgeLocation": {"manual", *RIDGE_SUNLIGHT},
             "fissionSiting": {"surface", "terrain", "berm", "buried"},
             "cableForm": {"dc", "ac"},

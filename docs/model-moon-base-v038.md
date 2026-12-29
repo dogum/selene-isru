@@ -31,6 +31,8 @@ between.
 > Superseded in part by [v0.40](model-mre-reactor-v040.md): Phase 1's plant now needs
 > 19.5 kW and three landings, because one small reactor loses far more heat.
 
+*(Superseded: [v0.46](model-highland-soil-v046.md) gives the site its own soil.)*
+
 Highlands regolith in each:
 
 | | Phase 1, to 2029 | Phase 2, 2029–2032 | Phase 3, from 2032 |

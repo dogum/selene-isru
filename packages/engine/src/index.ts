@@ -1,4 +1,4 @@
-import { DEFAULTS, PARAM_META, PHYSICAL_CONSTANTS } from "./constants";
+import { DEFAULTS, PARAM_META, PHYSICAL_CONSTANTS, SOILS } from "./constants";
 import { normalizeParams } from "./normalize";
 import { simulateConstruction } from "./modules/construction";
 import { simulateCryo, type StorageDemand } from "./modules/cryo";
@@ -16,6 +16,7 @@ import { landingPadDesign, landingPadWarnings } from "./modules/landingPads";
 import { plantOnRidge, simulateRidgePlant, tankerFleet, tankerPowerW } from "./modules/ridgePlant";
 import { simulateSitePrep } from "./modules/sitePrep";
 import { resolvePolarProfile, samplePolarProfile } from "./modules/siteProfile";
+import { feedSoil } from "./modules/soil";
 import { simulateThermal } from "./modules/thermal";
 import {
   compileSiteDesign,
@@ -33,6 +34,7 @@ import type {
   IlmeniteResult,
   PowerStrategy,
   SimParams,
+  SoilType,
   SimResult,
   SitePrepResult,
   SitePrepTiming,
@@ -49,19 +51,18 @@ import type {
 const J_PER_KWH = 3_600_000;
 const SECONDS_PER_DAY = 86_400;
 
-export { DEFAULTS, PARAM_META, PHYSICAL_CONSTANTS };
+export { DEFAULTS, PARAM_META, PHYSICAL_CONSTANTS, SOILS };
 export { normalizeParams } from "./normalize";
 export type { NormalizedParams } from "./normalize";
 export { shieldFullBalanceM } from "./modules/construction";
 export {
-  cpRegolithJPerKgK,
   meltHeatJPerKg,
   oxideDecompositionVoltage,
   oxideModelYield,
   oxideO2KgPerKg,
   mreVoltageLosses,
   secElecJPerKg,
-  sensibleHeatRegolithJPerKg
+  soilOxygenKgPerKg
 } from "./modules/electrolysis";
 export { campaignAt, campaignTimeline } from "./modules/campaign";
 export {
@@ -125,6 +126,8 @@ export { plantOnRidge } from "./modules/ridgePlant";
 export { habitatCoverKg, landingZoneGeometry } from "./modules/sitePrep";
 export { sabatierKp } from "./modules/sabatier";
 export { polarLight, resolvePolarProfile, samplePolarProfile, RIDGE_SUNLIGHT } from "./modules/siteProfile";
+export { fedSoilType, feedSoil, soilCpJPerKgK, soilSensibleHeatJPerKg } from "./modules/soil";
+export type { FedSoilType, FeedSoil } from "./modules/soil";
 export { secSubDeliveredJPerKg, secSubJPerKg } from "./modules/thermal";
 export type {
   CampaignResult,
@@ -148,6 +151,7 @@ export type {
   ParamMeta,
   PowerStrategy,
   SimParams,
+  SoilType,
   SimResult,
   SimulationOptions,
   SimulationSupplementalLoad,
@@ -439,9 +443,10 @@ export function simulate(
     });
   }
   if (mre && params.oxideModel) {
+    const soil = feedSoil(params);
     const oxideSum =
-      params.oxideSiO2 + params.oxideTiO2 + params.oxideAl2O3 +
-      params.oxideFeO + params.oxideMgO + params.oxideCaO;
+      soil.oxideSiO2 + soil.oxideTiO2 + soil.oxideAl2O3 +
+      soil.oxideFeO + soil.oxideMgO + soil.oxideCaO;
     if (Math.abs(oxideSum - 1) > 0.05) {
       warnings.push({
         id: "oxide-composition-sum",
@@ -492,6 +497,8 @@ export function simulate(
       meltViscosityPaS: electrolysis.meltViscosityPaS,
       drainVelocityMPerS: electrolysis.drainVelocityMPerS,
       xO2Effective: electrolysis.xO2Effective,
+      soil: electrolysis.soil,
+      currentEfficiency: electrolysis.currentEfficiency,
       oxideYield: electrolysis.oxideYield,
       reversibleVoltageV: electrolysis.reversibleVoltageV,
       activationOverpotentialV: electrolysis.activationOverpotentialV,

@@ -178,6 +178,16 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
       continue;
     }
 
+    if (key === "soilType") {
+      if (raw === "site" || raw === "lowTiMare" || raw === "highTiMare" || raw === "highlands" || raw === "custom") {
+        assign("soilType", raw);
+      } else {
+        assign("soilType", DEFAULTS.soilType);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
     if (key === "fissionSiting") {
       if (raw === "surface" || raw === "terrain" || raw === "berm" || raw === "buried") {
         assign("fissionSiting", raw);

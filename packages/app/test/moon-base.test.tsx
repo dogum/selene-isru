@@ -82,7 +82,7 @@ describe("Moon Base (v0.38)", () => {
     expect(three!.logistics.nMissions).toBe(8);
     // Phase 1's plant needs about four times NASA's 5 kW power demonstration.
     expect(one!.energy.gridPowerW).toBeGreaterThan(18_000);
-    expect(one!.energy.gridPowerW).toBeLessThan(21_000);
+    expect(one!.energy.gridPowerW).toBeLessThan(22_000);
     for (const run of [one!, two!, three!]) expect(run.warnings.filter((warning) => warning.severity === "alarm")).toEqual([]);
     const tour = TOURS.find((item) => item.id === "moon-base-phases")!;
     expect(captionText(tour.beats[1]!.caption, two!, phase(2))).toMatch(/28\.\d\skW around the clock/);

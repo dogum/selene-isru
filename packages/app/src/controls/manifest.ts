@@ -3,6 +3,7 @@ import type { SimParams, SimResult } from "@selene-isru/engine";
 import { evidenceForParam, type ParamEvidence } from "./evidence";
 import { measuredRidge } from "../lib/ridgeSites";
 import { hasPolarLight, minesSoil } from "../lib/sites";
+import { SOIL_KEYS } from "../lib/soil";
 
 type SiteMode = SimParams["site"];
 
@@ -223,6 +224,7 @@ export const CONDITIONING_PARAM: Record<string, keyof SimParams> = {
   "co2-feed": "secCondCo2"
 };
 
+const SOIL_INPUTS = new Set<string>(SOIL_KEYS);
 const CONDITIONING_KEYS = new Set<string>(Object.values(CONDITIONING_PARAM));
 
 /** The rail state that decides which inputs a group shows. */
@@ -250,6 +252,7 @@ export type RailVisibilityParams = Pick<
   | "polarLayout"
   | "minePower"
   | "deliveryLander"
+  | "soilType"
 >;
 
 /** Fission inputs that only act on one converter; the other converter hides them. */
@@ -400,6 +403,10 @@ export function railParamsForGroup(
       ...[...paramsForGroup("electrolysis"), ...paramsForGroup("propellant")].filter((def) => shared.has(def.key))
     ];
   }
+  // A named soil brings its own oxides, melting heat, and viscosity.
+  if (group.id === "extraction-mre" && !reducesIlmenite(params) && params.soilType !== "custom") {
+    return all.filter((def) => !SOIL_INPUTS.has(def.key));
+  }
   // The MRE inputs and the slag construction inputs have nothing to act on
   // while the plant reduces ilmenite.
   if ((group.id === "extraction-mre" || group.id === "construction") && reducesIlmenite(params)) return [];
@@ -472,6 +479,7 @@ export function matchesParamQuery(def: NumericParamDef, groupLabel: string, quer
 const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
   mission: ["ridgeLocation"],
   "oxygen-process": ["equatorialProcess", "ilmFeed"],
+  "extraction-mre": ["soilType"],
   "extraction-sub": ["polarProduct"],
   layout: ["polarLayout", "minePower"],
   cryo: ["storageStream", "cryoControlMode"],
@@ -495,6 +503,7 @@ export function railModeParamsForGroup(
   if (group.id === "mission" && params.site !== "ridge") return [];
   // The feed choice belongs to the ilmenite plant.
   if (group.id === "oxygen-process" && params.equatorialProcess !== "ilmenite") return ["equatorialProcess"];
+  if (group.id === "extraction-mre" && reducesIlmenite(params)) return [];
   if (group.id === "refuel" && !makesLanderPropellant(params)) return [];
   if (group.id === "campaign" && !makesLanderPropellant(params)) return ["deploymentManifest"];
   // The mine needs its own supply only when the plant is somewhere else.

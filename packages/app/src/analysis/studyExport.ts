@@ -12,7 +12,7 @@ import type { CampaignResult, HaulResult, IlmeniteResult, ParamMeta, RefuelResul
 import { evidenceForParam } from "../controls/evidence";
 import type { StudyScenario } from "../state/store";
 import { formatInputValue, formatQtyText } from "../lib/format";
-import { upgradeLegacyParams } from "../lib/legacyParams";
+import { upgradeLegacyDesign, upgradeLegacyParams } from "../lib/legacyParams";
 import { scenarioNotes } from "../lib/scenarioNotes";
 import { nonDefaultParams, paramsToUrl } from "../lib/url";
 import { BUILD_INFO, type BuildInfo } from "../lib/build";
@@ -141,7 +141,7 @@ export function previewStudyExport(value: unknown): StudyImportPreview {
 
     const wantsCustom = payload.version === 2 && candidate.kind === "custom";
     const parsedDesign = wantsCustom
-      ? parseSiteDesign(candidate.design)
+      ? parseSiteDesign(upgradeLegacyDesign(candidate.design))
       : null;
     if (wantsCustom && parsedDesign?.document === null) {
       rejectedCount += 1;
@@ -238,7 +238,7 @@ function previewCaseFile(file: Record<string, unknown>, blocked: StudyImportPrev
 
   if (meta.kind === "custom") {
     const custom = file.customSite as { design?: unknown } | undefined;
-    const parsed = parseSiteDesign(custom?.design);
+    const parsed = parseSiteDesign(upgradeLegacyDesign(custom?.design));
     if (parsed.document === null) {
       return {
         ...blocked,

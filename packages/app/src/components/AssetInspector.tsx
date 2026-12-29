@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { assetKnowledge, flowsForAsset } from "../analysis/process";
 import { paramsForGroup, readsIlmeniteFeed } from "../controls/manifest";
 import { formatInputValue, formatQtyText } from "../lib/format";
+import { soilName } from "../lib/soil";
 import { useStore } from "../state/store";
 import { ParamRow } from "./ParamRow";
 
@@ -250,11 +251,13 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
     metrics: (r) => [
       { label: "O₂ output", value: formatQtyText(r.production.o2KgPerDay, "kg/day") },
       { label: "Reactors", value: `${r.electrolysis.reactorCount} × ${formatQtyText(r.electrolysis.reactorKgPerDay, "kg/day")}` },
+      { label: "Soil", value: soilName(r.electrolysis.soil) },
       { label: "Cell voltage", value: formatQtyText(r.electrolysis.cellVoltageV, "V") },
       { label: "Reactor heat loss", value: formatQtyText(r.electrolysis.shellLossW, "W") },
       { label: "Total cell current", value: `${(r.electrolysis.currentA / 1_000).toFixed(1)} kA` },
       { label: "Reaction energy", value: formatQtyText(r.electrolysis.secElec_JPerKg / 3.6e6, "kWh/kg") },
       { label: "Effective O₂ yield", value: formatQtyText(r.electrolysis.xO2Effective, "kg/kg", 3) },
+      { label: "Current efficiency", value: `${(r.electrolysis.currentEfficiency * 100).toFixed(1)}%` },
       { label: "Voltage margin", value: formatQtyText(r.electrolysis.voltageMarginV, "V", 4) },
       { label: "Electrode area", value: formatQtyText(r.electrolysis.electrodeAreaM2, "m²", 4) }
     ]

@@ -3,6 +3,7 @@ import type { SimParams } from "@selene-isru/engine";
 import { describe, expect, it } from "vitest";
 import { describeResultPath, inputActivity } from "../src/analysis/activity";
 import { CONDITIONING_PARAM, GROUPS, LIQUEFIER_PARAM, railParamsForGroup, SITE_ONLY_PARAMS } from "../src/controls/manifest";
+import { SOIL_KEYS } from "../src/lib/soil";
 import { simulate } from "@selene-isru/engine";
 
 const equatorial: SimParams = { ...DEFAULTS, site: "equatorial" };
@@ -21,7 +22,7 @@ describe("input activity", () => {
     const cohesion = inputActivity(equatorial, "c");
     expect(cohesion.activity).toBe("checks-only");
     expect(cohesion.reason).toMatch(/Headline results do not move/);
-    expect(inputActivity(equatorial, "Amu").changed).toContain("electrolysis.meltViscosityPaS");
+    expect(inputActivity({ ...equatorial, soilType: "custom" }, "Amu").changed).toContain("electrolysis.meltViscosityPaS");
   });
 
   it("explains solar inputs while the lighter nuclear option is selected", () => {
@@ -63,6 +64,21 @@ describe("input activity", () => {
     expect(describeResultPath("energy.balances[0].usefulOutputW")).toBe("balances · useful output");
     const named = new Map([["energy.balances[0].label", "Excavation"]]);
     expect(describeResultPath("energy.balances[0].usefulOutputW", named)).toBe("Excavation · useful output");
+  });
+
+  it("only hides the soil's own inputs where a named soil brings them", () => {
+    const group = GROUPS.find((item) => item.id === "extraction-mre")!;
+    for (const site of [equatorial, ridge]) {
+      for (const soilType of ["site", "highTiMare", "custom"] as const) {
+        const params = { ...site, soilType };
+        const shown = railParamsForGroup(group, params).map((def) => String(def.key));
+        for (const key of SOIL_KEYS) {
+          expect(shown.includes(key), `${key} on ${soilType}`).toBe(soilType === "custom");
+          if (soilType !== "custom") expect(inputActivity(params, key).activity, `${key} on ${soilType}`).toBe("no-effect");
+        }
+        for (const key of ["etaCurrent", "fExtract"] as const) expect(shown).toContain(key);
+      }
+    }
   });
 
   it("only hides site-specific inputs where they cannot act", () => {
