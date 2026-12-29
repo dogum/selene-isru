@@ -440,7 +440,7 @@ describe("methane landers (v0.55)", () => {
     expectRel(campaign.cumulativeUsedKg + haul!.productBurnedKg, made, 1e-9);
     // Oxygen alone, or both components in the engine's ratio, leave nothing.
     for (const params of [{}, { site: "polar" as const, polarProduct: "propellant" as const }]) {
-      const all = simulate({ ...params, deliveryLander: "refuelled", sparesFracPerYear: 0.3, targetKgPerDay: 20 });
+      const all = simulate({ ...params, deliveryLander: "refuelled", sparesFracPerYear: 0.3, targetKgPerDay: 10 });
       expect(all.haul!.supplyShare).toBeLessThan(1);
       expect(all.campaign.usedKgPerDay).toBe(0);
     }
