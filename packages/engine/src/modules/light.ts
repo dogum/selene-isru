@@ -25,19 +25,22 @@ export function ridgeLightSpans(ridge: MeasuredRidge): readonly LightSpan[] {
   return spans;
 }
 
-/** An imported profile as spans, each stretch between two points cut in four. */
+/**
+ * An imported profile as spans. Each stretch between two points is cut in four,
+ * and one over 16 h every 4 h, up to 64 pieces, so a long ramp keeps its dim hours.
+ */
 export function profileSpans(profile: PolarProfileSummary): LightSpan[] {
   const spans: LightSpan[] = [];
-  for (let index = 0; index < profile.points.length - 1; index += 1) {
+  profile.points.slice(1).forEach((b, index) => {
     const a = profile.points[index]!;
-    const b = profile.points[index + 1]!;
-    for (const u of [0.125, 0.375, 0.625, 0.875]) {
-      spans.push({
-        hours: (b.hour - a.hour) / 4,
-        light: (a.illumination + (b.illumination - a.illumination) * u) * (a.receiverVisibility + (b.receiverVisibility - a.receiverVisibility) * u)
-      });
+    const hours = b.hour - a.hour;
+    const cuts = Math.min(64, Math.max(4, Math.ceil(hours / 4)));
+    for (let i = 0; i < cuts; i += 1) {
+      const u = (i + 0.5) / cuts;
+      const at = (key: "illumination" | "receiverVisibility") => a[key] + (b[key] - a[key]) * u;
+      spans.push({ hours: hours / cuts, light: at("illumination") * at("receiverVisibility") });
     }
-  }
+  });
   return spans;
 }
 
@@ -100,8 +103,11 @@ export function sizeForLight(
   arrayKgPerKw: number,
   storeKgPerKwh: number
 ): { arrayRatio: number; storageHours: number } {
+  const end = spans.reduce((sum, span) => sum + span.hours, 0);
   let lo = 1;
-  let hi = 50;
+  // An array this large always refills the store, so the answer lies below it.
+  // A record with no light at all gets one too vast to choose.
+  let hi = Math.max(50, 1 / (etaRoundTrip * Math.max(meanLight(spans, 0, end), 1e-9)));
   for (let i = 0; i < 40; i += 1) {
     const mid = (lo + hi) / 2;
     const { netHours, slope } = walkStore(spans, mid, etaRoundTrip);

@@ -1342,6 +1342,26 @@ describe("regression anchors", () => {
     expect(simulate({ site: "ridge", polarLayout: "ridge" })).toEqual(simulate({ site: "ridge" }));
   });
 
+  test("sizes an imported profile for its long ramps and its dimmest light", () => {
+    const sized = (points: Array<[number, number]>) => simulate({
+      site: "ridge",
+      ridgeLocation: "manual",
+      polarProfileMode: "profile",
+      polarProfileData: JSON.stringify({ name: "ramp", points: points.map(([hour, illumination]) => ({ hour, illumination })) })
+    }).power;
+    // Light climbing over 350 h and falling again leaves 350/ratio load-hours short around the dark end.
+    const ramp = sized([[0, 0], [350, 1], [700, 0]]);
+    expectRel(ramp.solarStorageHours, 350 / ramp.solarArrayRatio, 0.01);
+    // Steady 1% light needs a hundred times the array and no store; none at all can only leave fission.
+    const dim = sized([[0, 0.01], [100, 0.01]]);
+    expectRel(dim.solarArrayRatio, 100, 1e-6);
+    expect(dim.solarStorageHours).toBeLessThan(1e-3);
+    const dark = sized([[0, 0], [100, 0]]);
+    expect(Number.isFinite(dark.solarMassKg)).toBe(true);
+    expect(dark.solarArrayRatio).toBeGreaterThan(1e6);
+    expect(dark.architecture).toBe("nuclear");
+  });
+
   test("keeps the v1 aggregate electrolysis path reachable", () => {
     const fallback = simulate({ oxideModel: false });
     const direct = oxideModelYield({ ...DEFAULTS, oxideModel: false });
