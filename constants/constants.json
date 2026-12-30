@@ -2130,7 +2130,7 @@
     "unit": "1",
     "kind": "parameter",
     "group": "power",
-    "description": "Night storage round-trip efficiency: a hydrogen/oxygen regenerative fuel cell with its balance of plant",
+    "description": "Fuel cell round-trip efficiency, with its balance of plant",
     "source": "Smith et al. 2022 (NASA GRC, NTRS 20220010931), Lunar South Pole Regenerative Fuel Cell System Efficiency Analysis: 31.7% at 1 kW, 36.3% at 25 kW; Smith et al. 2022 (NASA/TM-20210014627), equator: 38.1% at 1,500 psi and 41.3% at 500 psi"
   },
   "etaCell": {
@@ -2183,15 +2183,53 @@
     "description": "Storage discharge efficiency",
     "source": "spec"
   },
-  "SEstorage": {
-    "value": 600,
-    "min": 100,
-    "max": 1500,
+  "storageType": {
+    "value": "fuelCell",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "power",
+    "description": "What carries a solar plant through the dark: a hydrogen/oxygen regenerative fuel cell or lithium-ion batteries",
+    "source": "model switch; NASA Glenn (Jakupca 2024, NTRS 20240009304) puts the choice between them at about 10-18 h of discharge, depending on the energy stored"
+  },
+  "SEreactants": {
+    "value": 750,
+    "min": 300,
+    "max": 2000,
     "unit": "Wh/kg",
     "kind": "parameter",
     "group": "power",
-    "description": "Specific energy of regenerative fuel-cell storage, before depth of discharge and discharge efficiency",
-    "source": "spec; cross-checked against NASA's regenerative fuel cells at 10-50 kW: 490-525 Wh/kg net at the pole (NTRS 20220010931) and 560-600 at the equator (NASA/TM-20210014627), where this input nets 456 after DoD and etaDischarge"
+    "description": "Fuel cell tank and reactant specific energy, without the stacks, before depth of discharge and discharge efficiency",
+    "source": "derived from Smith et al. 2022 (NASA GRC, NTRS 20220010931), Fig. 4: 488 and 505 Wh/kg net at 10 and 50 kW through about 100 h of dark; equator (NASA/TM-20210014627), Fig. 5: about 533 and 562 Wh/kg through 354 h, all at 1,500 psi: tanks and reactants near 1.75 kg per kWh delivered, 570 Wh/kg after DoD and etaDischarge"
+  },
+  "kFuelCellKgPerKw": {
+    "value": 25,
+    "min": 0,
+    "max": 150,
+    "unit": "kg/kW",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Fuel cell stack mass: fuel cell and electrolyzer with their balance of plant, per kW the store delivers",
+    "source": "derived from the same four designs as SEreactants (NTRS 20220010931 and NASA/TM-20210014627): what is left of their mass at zero hours, 24-28 kg/kW at 10-50 kW and about 58 at 1 kW; no redundancy"
+  },
+  "SEbattery": {
+    "value": 160,
+    "min": 80,
+    "max": 350,
+    "unit": "Wh/kg",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Battery specific energy: packaged lithium-ion, before depth of discharge and discharge efficiency",
+    "source": "NASA Glenn, Fuel Cell Technologies for Energy Storage (Jakupca 2024, NTRS 20240009304): packaged Li-ion battery systems about 160 Wh/kg; Kerslake 2005 (NASA/TM-2005-213629) used 90 for a lunar habitat"
+  },
+  "etaBattery": {
+    "value": 0.85,
+    "min": 0.7,
+    "max": 0.98,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Battery round-trip efficiency, converters included",
+    "source": "NREL Annual Technology Baseline (Cole & Frazier 2020): 85% representative round trip for grid lithium-ion systems, used here for lack of a published lunar figure"
   },
   "Rarray": {
     "value": 20,

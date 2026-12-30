@@ -285,7 +285,7 @@ def test_timeseries_solar_selected_cycle_anchor() -> None:
         "targetKgPerDay": 10,
         "MshieldKg": 8000,
         "Rarray": 5,
-        "SEstorage": 1500,
+        "SEreactants": 1500,
         "kConversionKgPerKwe": 60,
     }
     result = simulate_timeseries(solar_params, {"cycles": 1, "samplesPerCycle": 12})
@@ -416,7 +416,7 @@ def test_fission_economy_of_scale_v022() -> None:
     p_crit = base["power"]["pCritW"] / 1000
     beta = base["power"]["solarMassKg"] / kw
     assert_rel(beta * p_crit, nuclear_mass_at_kwe(DEFAULTS, p_crit), 1e-9)
-    assert_rel(p_crit, 3.287, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    assert_rel(p_crit, 3.905, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     # A 10 t/day plant gains most: 261.4 t of fission system becomes 245.5 t.
     big = simulate({"targetKgPerDay": 10000})
     assert_rel(big["power"]["nuclearMassKg"] / 1000, 258.0, 0.001)  # v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.31: four power strings, each with its fixed mass
@@ -448,7 +448,7 @@ def test_fission_shield_scales_with_power_v021() -> None:
     # v0.27: the whole cable, designed for the crossover's power.
     cable = cable_mass_kg(pinned, kw / line_efficiency(pinned))
     assert_rel(beta * kw, shield + cable + base["power"]["nuclearSpecificKgPerKw"] * kw, 1e-9)
-    assert_rel(kw, 2.329, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    assert_rel(kw, 2.761, 0.001)  # v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     # A fixed shield (nShield 0) is the v0.20 model's.
     fixed = simulate({**V021_FISSION, "nShield": 0})
     assert fixed["power"]["shieldMassKg"] == V021_FISSION["MshieldKg"]
@@ -460,9 +460,9 @@ def test_ridge_sunlight_v039() -> None:
     manual = simulate({"site": "ridge", "ridgeLocation": "manual"})
     assert base["power"]["siteProfile"]["averageIllumination"] == 0.9252
     assert base["power"]["siteProfile"]["longestShadowHours"] == 101
-    assert_rel(manual["power"]["solarMassKg"] / 1000, 322.5, 0.001)
-    assert_rel(base["power"]["solarMassKg"] / 1000, 340.8, 0.001)  # v0.48: the real order of its shadows; v0.50: from 339.5, sharper ground
-    assert_rel(simulate({"site": "ridge", "ridgeLocation": "leibnitz-beta"})["power"]["solarMassKg"] / 1000, 876.6, 0.001)
+    assert_rel(manual["power"]["solarMassKg"] / 1000, 294.3, 0.001)
+    assert_rel(base["power"]["solarMassKg"] / 1000, 320.5, 0.001)  # v0.48: the real order of its shadows; v0.50: from 339.5, sharper ground
+    assert_rel(simulate({"site": "ridge", "ridgeLocation": "leibnitz-beta"})["power"]["solarMassKg"] / 1000, 745.2, 0.001)
     assert_rel(base["logistics"]["totalInfraMassKg"], manual["logistics"]["totalInfraMassKg"], 0.001)
     assert simulate({"site": "ridge", "polarIlluminationFraction": 0.4, "polarLongestShadowHours": 300})["power"] == base["power"]
     assert simulate({"site": "polar", "ridgeLocation": "malapert-massif"}) == simulate({"site": "polar"})
@@ -606,8 +606,8 @@ def test_power_strings_v031() -> None:
     # A Stirling string carries less fixed mass than a Brayton's turbomachinery.
     assert simulate({"fissionConverter": "stirling"})["power"]["stringFixedKg"] == 4 * DEFAULTS["mStringStirlingKg"]
     # The strings' fixed mass raises the solar/nuclear crossover.
-    assert_rel(base["power"]["pCritW"] / 1000, 3.287, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
-    assert_rel(simulate({"site": "polar", "craterSupply": "beam"})["power"]["pCritW"] / 1000, 2.397, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    assert_rel(base["power"]["pCritW"] / 1000, 3.905, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    assert_rel(simulate({"site": "polar", "craterSupply": "beam"})["power"]["pCritW"] / 1000, 2.454, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     # An unsupported layout resets to the default and says so.
     reset = simulate({"powerStrings": "3x33"})
     assert reset["power"]["stringFixedKg"] == base["power"]["stringFixedKg"]
@@ -1004,8 +1004,8 @@ def test_dust_on_the_solar_arrays_v037() -> None:
     beams = {"site": "polar", "chiIce": 0.05, "craterSupply": "beam"}
     polar = simulate(beams)
     assert_rel(polar["power"]["arrayDustTransmittance"], 0.9585, 0.001)
-    assert_rel(polar["power"]["solarMassKg"] / 1000, 312.6, 0.001)
-    assert_rel(simulate({})["power"]["solarMassKg"] / 1000, 883.2, 0.001)
+    assert_rel(polar["power"]["solarMassKg"] / 1000, 305.5, 0.001)
+    assert_rel(simulate({})["power"]["solarMassKg"] / 1000, 748.7, 0.001)
     landings = {**beams, "nDustLandingsPerYear": 2}
     assert_rel(simulate(landings)["power"]["arrayDustTransmittance"], 0.534, 0.002)
     assert_rel(simulate({**landings, "dustCleanYears": 1})["power"]["arrayDustTransmittance"], 0.882, 0.002)
@@ -1019,16 +1019,16 @@ def test_night_storage_and_laser_beaming_at_nasas_designs_v033() -> None:
     # v0.37: without the dust that v0.37 adds.
     clean = {"dustNaturalMgCm2Yr": 0, "craterSupply": "beam"}
     equatorial = simulate(clean)
-    assert_rel(equatorial["power"]["solarMassKg"] / 1000, 879.8, 0.001)
+    assert_rel(equatorial["power"]["solarMassKg"] / 1000, 745.3, 0.001)
     assert equatorial["power"]["beamHardwareKg"] == 0
     polar = simulate({**clean, "site": "polar", "chiIce": 0.05})
-    assert_rel(polar["power"]["solarMassKg"] / 1000, 309.7, 0.001)
+    assert_rel(polar["power"]["solarMassKg"] / 1000, 302.6, 0.001)
     assert_rel(polar["power"]["beamHardwareKg"] / 1000, 174.9, 0.001)
     assert polar["power"]["beamLinks"] == 549
     assert_rel(polar["power"]["nuclearMassKg"] / 1000, 11.14, 0.001)
     pilot = simulate({**clean, "site": "polar", "chiIce": 0.05, "targetKgPerDay": 10})
     assert pilot["power"]["architecture"] == "nuclear"
-    assert_rel(pilot["power"]["solarMassKg"], 3097, 0.001)
+    assert_rel(pilot["power"]["solarMassKg"], 3026, 0.001)
     beamed = simulate({"site": "polar", "chiIce": 0.05, "craterSupply": "beam", "targetKgPerDay": 10, "kLaserKgPerKw": 5})
     assert beamed["power"]["architecture"] == "solar"
     assert "beam-links" in warning_ids(beamed)
@@ -1047,8 +1047,8 @@ def test_polar_plant_on_the_ridge_fed_by_tankers_v043() -> None:
     assert_rel(cable["logistics"]["totalInfraMassKg"] / 1000, 35.39, 0.001)
     assert_rel(simulate({**base, "minePower": "reactor"})["logistics"]["totalInfraMassKg"] / 1000, 28.76, 0.001)
     assert_rel(simulate({**base, "minePower": "beam"})["logistics"]["totalInfraMassKg"] / 1000, 136.8, 0.001)
-    assert_rel(simulate({"site": "polar", "chiIce": 0.05, "craterSupply": "beam"})["power"]["solarMassKg"] / 1000, 312.6, 0.001)
-    assert_rel(cable["power"]["solarMassKg"] / 1000, 95.72, 0.001)
+    assert_rel(simulate({"site": "polar", "chiIce": 0.05, "craterSupply": "beam"})["power"]["solarMassKg"] / 1000, 305.5, 0.001)
+    assert_rel(cable["power"]["solarMassKg"] / 1000, 87.47, 0.001)
     assert simulate({**base, "dTankerRouteKm": 50})["ridgePlant"]["tankerCount"] == 7
     # The fleet sites the mine's own reactor too, even under a solar ridge.
     bermed = simulate({**base, "minePower": "reactor", "fissionSiting": "berm", "targetKgPerDay": 10})
@@ -1126,10 +1126,10 @@ def test_icy_soil_warms_on_the_heat_capacity_measured_for_apollo_soil_v047() -> 
 
 def test_the_mare_near_four_apollo_landings_brings_its_own_soil_and_night_v051() -> None:
     expected = {
-        "apollo-11": (355, "highTiMare", 52.1, 86.2, 896.3),
-        "apollo-12": (355, "lowTiMare", 51.8, 218.7, 885.6),
-        "apollo-15": (380, "lowTiMare", 51.8, 227.3, 951.3),
-        "apollo-17": (384, "highTiMare", 52.1, 73.3, 973.5),
+        "apollo-11": (355, "highTiMare", 52.1, 86.2, 759.8),
+        "apollo-12": (355, "lowTiMare", 51.8, 218.7, 750.8),
+        "apollo-15": (380, "lowTiMare", 51.8, 227.3, 805.2),
+        "apollo-17": (384, "highTiMare", 52.1, 73.3, 823.8),
     }
     assert set(MARE_SITES) == set(expected)
     for place, (night, soil, molten_t, ilmenite_t, solar_t) in expected.items():
@@ -1145,7 +1145,7 @@ def test_the_mare_near_four_apollo_landings_brings_its_own_soil_and_night_v051()
 
 
 def test_a_named_ridges_shadows_come_in_their_real_order_v048() -> None:
-    expected = {"connecting-ridge": 340.8, "shackleton-rim": 294.6, "peak-near-shackleton": 588.3, "de-gerlache-rim": 637.2, "leibnitz-beta": 876.6, "malapert-massif": 690.3}
+    expected = {"connecting-ridge": 320.5, "shackleton-rim": 278.6, "peak-near-shackleton": 516.8, "de-gerlache-rim": 561.0, "leibnitz-beta": 745.2, "malapert-massif": 591.1}
     for ridge, tonnes in expected.items():
         power = simulate({"site": "ridge", "ridgeLocation": ridge})["power"]
         assert_rel(power["solarMassKg"] / 1000, tonnes, 0.001)
@@ -1172,15 +1172,25 @@ def test_the_crater_plants_solar_power_by_cable_v052() -> None:
     beam = simulate({"site": "polar", "craterSupply": "beam"})
     assert cable["power"]["architecture"] == "nuclear"
     assert cable["logistics"]["totalInfraMassKg"] == beam["logistics"]["totalInfraMassKg"]
-    assert_rel(beam["power"]["solarMassKg"] / 1000, 299.2, 0.001)
-    assert_rel(cable["power"]["solarMassKg"] / 1000, 103.2, 0.001)
+    assert_rel(beam["power"]["solarMassKg"] / 1000, 292.4, 0.001)
+    assert_rel(cable["power"]["solarMassKg"] / 1000, 95.51, 0.001)
     assert_rel(cable["power"]["craterCableKg"] / 1000, 14.86, 0.001)
-    assert_rel(cable["power"]["pCritW"] / 1000, 0.6699, 0.001)
+    assert_rel(cable["power"]["pCritW"] / 1000, 0.7180, 0.001)
     assert cable["power"]["beamHardwareKg"] == 0
     assert beam["power"]["craterCableKg"] == 0
     assert simulate({"site": "polar", "dCraterCableKm": 20})["power"]["pCritW"] == 0
     for params in ({"polarLayout": "ridge", "site": "polar"}, {"site": "ridge"}, {}):
         assert simulate({**params, "craterSupply": "beam", "dCraterCableKm": 4}) == simulate(params)
+
+
+def test_batteries_and_a_fuel_cell_split_into_machinery_and_tanks_v053() -> None:
+    # Deliberate: the fuel cell's solar option gets lighter at every default site; the landed plants run on fission and stay.
+    for site, cell_t, battery_t in (("equatorial", 748.7, 3052.1), ("polar", 95.51, 305.7), ("ridge", 320.5, 896.3)):
+        cell = simulate({"site": site})
+        battery = simulate({"site": site, "storageType": "battery"})
+        assert_rel(cell["power"]["solarMassKg"] / 1000, cell_t, 0.001)
+        assert_rel(battery["power"]["solarMassKg"] / 1000, battery_t, 0.001)
+        assert battery["logistics"]["totalInfraMassKg"] == cell["logistics"]["totalInfraMassKg"]
 
 
 def test_an_imported_profile_is_sized_for_its_long_ramps_and_its_dimmest_light() -> None:

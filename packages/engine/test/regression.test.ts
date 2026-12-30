@@ -360,7 +360,7 @@ describe("regression anchors", () => {
     const pCrit = base.power.pCritW / 1000;
     const beta = base.power.solarMassKg / kw;
     expectRel(beta * pCrit, nuclearMassAtKwe(DEFAULTS, pCrit), 1e-9);
-    expectRel(pCrit, 3.287, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    expectRel(pCrit, 3.905, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     // A 10 t/day plant gains most: 261.4 t of fission system becomes 245.5 t.
     const big = simulate({ targetKgPerDay: 10000 });
     expectRel(big.power.nuclearMassKg / 1000, 258.0, 0.001);  // v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.31: four power strings, each with its fixed mass
@@ -392,7 +392,7 @@ describe("regression anchors", () => {
     // v0.27: the whole cable, designed for the crossover's power.
     const cable = cableMassKg(pinned, kw / lineEfficiency(pinned));
     expectRel(beta * kw, shield + cable + base.power.nuclearSpecificKgPerKw * kw, 1e-9);
-    expectRel(kw, 2.329, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    expectRel(kw, 2.761, 0.001);  // v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     // A fixed shield (nShield 0) is the v0.20 model's.
     expect(simulate({ ...V021_FISSION, nShield: 0 }).power.shieldMassKg).toBe(V021_FISSION.MshieldKg);
   });
@@ -563,8 +563,8 @@ describe("regression anchors", () => {
     // A Stirling string carries less fixed mass than a Brayton's turbomachinery.
     expect(simulate({ fissionConverter: "stirling" }).power.stringFixedKg).toBe(4 * DEFAULTS.mStringStirlingKg);
     // The strings' fixed mass raises the solar/nuclear crossover.
-    expectRel(base.power.pCritW / 1000, 3.287, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
-    expectRel(simulate({ site: "polar", craterSupply: "beam" }).power.pCritW / 1000, 2.397, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    expectRel(base.power.pCritW / 1000, 3.905, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    expectRel(simulate({ site: "polar", craterSupply: "beam" }).power.pCritW / 1000, 2.454, 0.001);  // v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     // An unsupported layout resets to the default and says so.
     const reset = simulate({ powerStrings: "3x33" } as unknown as Partial<SimParams>);
     expect(reset.power.stringFixedKg).toBe(base.power.stringFixedKg);
@@ -977,9 +977,9 @@ describe("regression anchors", () => {
     const manual = simulate({ site: "ridge", ridgeLocation: "manual" });
     expect(base.power.siteProfile.averageIllumination).toBe(0.9252);
     expect(base.power.siteProfile.longestShadowHours).toBe(101);
-    expectRel(manual.power.solarMassKg / 1000, 322.5, 0.001);
-    expectRel(base.power.solarMassKg / 1000, 340.8, 0.001); // v0.48: from 264.9, the real order of its shadows; v0.50: from 339.5, sharper ground
-    expectRel(simulate({ site: "ridge", ridgeLocation: "leibnitz-beta" }).power.solarMassKg / 1000, 876.6, 0.001); // v0.48: from 763.8; v0.50: from 889.6
+    expectRel(manual.power.solarMassKg / 1000, 294.3, 0.001);
+    expectRel(base.power.solarMassKg / 1000, 320.5, 0.001); // v0.48: from 264.9, the real order of its shadows; v0.50: from 339.5, sharper ground
+    expectRel(simulate({ site: "ridge", ridgeLocation: "leibnitz-beta" }).power.solarMassKg / 1000, 745.2, 0.001); // v0.48: from 763.8; v0.50: from 889.6
     // The default plant runs on fission, so its landed mass barely moves.
     expectRel(base.logistics.totalInfraMassKg, manual.logistics.totalInfraMassKg, 0.001);
     // v0.40: a pilot plant's small reactor needs twice the power, so fission now wins
@@ -1036,8 +1036,8 @@ describe("regression anchors", () => {
     const polar = simulate(beams);
     expectRel(polar.power.arrayDustMgCm2, 5 * 0.0214, 1e-9);
     expectRel(polar.power.arrayDustTransmittance, 0.9585, 0.001);
-    expectRel(polar.power.solarMassKg / 1000, 312.6, 0.001);
-    expectRel(simulate({}).power.solarMassKg / 1000, 883.2, 0.001);
+    expectRel(polar.power.solarMassKg / 1000, 305.5, 0.001);
+    expectRel(simulate({}).power.solarMassKg / 1000, 748.7, 0.001);
     // The landed plant runs on fission and does not move.
     expect(polar.logistics.totalInfraMassKg).toBe(simulate({ ...beams, dustNaturalMgCm2Yr: 0 }).logistics.totalInfraMassKg);
     // Two bare-ground landings a year at 1 km block far more than the Moon does.
@@ -1060,11 +1060,11 @@ describe("regression anchors", () => {
     // v0.37: without the dust that v0.37 adds.
     const clean = { dustNaturalMgCm2Yr: 0, craterSupply: "beam" } as const;
     const equatorial = simulate(clean);
-    expectRel(equatorial.power.solarMassKg / 1000, 879.8, 0.001);
+    expectRel(equatorial.power.solarMassKg / 1000, 745.3, 0.001);
     expect(equatorial.power.beamHardwareKg).toBe(0);
     expect(equatorial.power.beamLinks).toBe(0);
     const polar = simulate({ ...clean, site: "polar", chiIce: 0.05 });
-    expectRel(polar.power.solarMassKg / 1000, 309.7, 0.001);
+    expectRel(polar.power.solarMassKg / 1000, 302.6, 0.001);
     expectRel(polar.power.beamHardwareKg / 1000, 174.9, 0.001);
     expect(polar.power.beamLinks).toBe(549);
     // The landed plant runs on fission at both sites and does not move.
@@ -1072,7 +1072,7 @@ describe("regression anchors", () => {
     // The smallest polar plant changes hands: solar was the lighter before the lasers were charged.
     const pilot = simulate({ ...clean, site: "polar", chiIce: 0.05, targetKgPerDay: 10 });
     expect(pilot.power.architecture).toBe("nuclear");
-    expectRel(pilot.power.solarMassKg, 3097, 0.001);
+    expectRel(pilot.power.solarMassKg, 3026, 0.001);
     expectRel(pilot.power.nuclearMassKg, 2795, 0.001);
     // A solar plant is told how many of NASA's beams it needs; its floor still gets its load.
     const beamed = simulate({ site: "polar", chiIce: 0.05, craterSupply: "beam", targetKgPerDay: 10, kLaserKgPerKw: 5 });
@@ -1164,10 +1164,10 @@ describe("regression anchors", () => {
   test("the mare near four Apollo landings brings its own soil and night (v0.51)", () => {
     // Deliberate: what was measured there decides an ilmenite plant and barely moves a molten one.
     const expected = {
-      "apollo-11": { night: 355, soil: "highTiMare", mreT: 52.1, ilmeniteT: 86.2, solarT: 896.3 },
-      "apollo-12": { night: 355, soil: "lowTiMare", mreT: 51.8, ilmeniteT: 218.7, solarT: 885.6 },
-      "apollo-15": { night: 380, soil: "lowTiMare", mreT: 51.8, ilmeniteT: 227.3, solarT: 951.3 },
-      "apollo-17": { night: 384, soil: "highTiMare", mreT: 52.1, ilmeniteT: 73.3, solarT: 973.5 }
+      "apollo-11": { night: 355, soil: "highTiMare", mreT: 52.1, ilmeniteT: 86.2, solarT: 759.8 },
+      "apollo-12": { night: 355, soil: "lowTiMare", mreT: 51.8, ilmeniteT: 218.7, solarT: 750.8 },
+      "apollo-15": { night: 380, soil: "lowTiMare", mreT: 51.8, ilmeniteT: 227.3, solarT: 805.2 },
+      "apollo-17": { night: 384, soil: "highTiMare", mreT: 52.1, ilmeniteT: 73.3, solarT: 823.8 }
     } as const;
     expect(Object.keys(MARE_SITES).sort()).toEqual(Object.keys(expected));
     for (const [id, want] of Object.entries(expected) as Array<[keyof typeof expected, (typeof expected)[keyof typeof expected]]>) {
@@ -1193,7 +1193,7 @@ describe("regression anchors", () => {
   test("a named ridge's shadows come in their real order (v0.48)", () => {
     // Deliberate: solar storage has to ride out a real winter, not one average shadow.
     const solar = (ridgeLocation: SimParams["ridgeLocation"]) => simulate({ site: "ridge", ridgeLocation }).power;
-    const expected = { "connecting-ridge": 340.8, "shackleton-rim": 294.6, "peak-near-shackleton": 588.3, "de-gerlache-rim": 637.2, "leibnitz-beta": 876.6, "malapert-massif": 690.3 } as const;
+    const expected = { "connecting-ridge": 320.5, "shackleton-rim": 278.6, "peak-near-shackleton": 516.8, "de-gerlache-rim": 561.0, "leibnitz-beta": 745.2, "malapert-massif": 591.1 } as const;
     for (const [ridge, tonnes] of Object.entries(expected) as Array<[MeasuredRidge, number]>) {
       const power = solar(ridge);
       expectRel(power.solarMassKg / 1000, tonnes, 0.001);
@@ -1206,7 +1206,7 @@ describe("regression anchors", () => {
       // The store covers its deepest drawdown, and every other array size weighs more.
       const at = (ratio: number) => {
         const walk = walkStore(spans, ratio, DEFAULTS.etaRoundTrip);
-        return walk.netHours < 0 ? Infinity : (DEFAULTS.Rarray * ratio) / power.arrayDustTransmittance / DEFAULTS.etaWire + (1000 * walk.depthHours) / (DEFAULTS.DoD * DEFAULTS.etaDischarge * DEFAULTS.SEstorage);
+        return walk.netHours < 0 ? Infinity : (DEFAULTS.Rarray * ratio) / power.arrayDustTransmittance / DEFAULTS.etaWire + (1000 * walk.depthHours) / (DEFAULTS.DoD * DEFAULTS.etaDischarge * DEFAULTS.SEreactants);
       };
       expect(walkStore(spans, power.solarArrayRatio, DEFAULTS.etaRoundTrip).depthHours).toBe(power.solarStorageHours);
       for (let ratio = 1.1; ratio < 20; ratio += 0.1) expect(at(ratio)).toBeGreaterThanOrEqual(at(power.solarArrayRatio) * (1 - 1e-9));
@@ -1341,8 +1341,8 @@ describe("regression anchors", () => {
     expectRel(reactor.logistics.totalInfraMassKg / 1000, 28.76, 0.001);
     expectRel(beam.logistics.totalInfraMassKg / 1000, 136.8, 0.001);
     // The reason to go up: sunlight without beaming the whole plant's power.
-    expectRel(simulate({ site: "polar", chiIce: 0.05, craterSupply: "beam" }).power.solarMassKg / 1000, 312.6, 0.001);
-    expectRel(cable.power.solarMassKg / 1000, 95.72, 0.001);
+    expectRel(simulate({ site: "polar", chiIce: 0.05, craterSupply: "beam" }).power.solarMassKg / 1000, 305.5, 0.001);
+    expectRel(cable.power.solarMassKg / 1000, 87.47, 0.001);
     // Every load is on one side or the other, and the ridge bus carries the link's loss.
     for (const { ridgePlant: plant, energy } of [cable, reactor, beam]) {
       expectRel(plant!.minePowerW + plant!.ridgePowerW, energy.gridPowerW, 1e-12);
@@ -1380,8 +1380,8 @@ describe("regression anchors", () => {
     const beam = simulate({ site: "polar", craterSupply: "beam" });
     expect(cable.power.architecture).toBe("nuclear");
     expect(cable.logistics.totalInfraMassKg).toBe(beam.logistics.totalInfraMassKg);
-    expectRel(beam.power.solarMassKg / 1000, 299.2, 0.001);
-    expectRel(cable.power.solarMassKg / 1000, 103.2, 0.001);
+    expectRel(beam.power.solarMassKg / 1000, 292.4, 0.001);
+    expectRel(cable.power.solarMassKg / 1000, 95.51, 0.001);
     expectRel(cable.power.craterCableKg / 1000, 14.86, 0.001);
     expectRel(cable.power.craterCableV, 4899, 0.001);
     expect(cable.power.beamHardwareKg).toBe(0);
@@ -1396,7 +1396,7 @@ describe("regression anchors", () => {
     const { params } = normalizeParams({ site: "polar" });
     const kw = cable.energy.gridPowerW / 1000;
     expectRel(solarMassAtKwe(params, cable.power.solarSlopeKgPerKw, kw), cable.power.solarMassKg, 1e-9);
-    expectRel(cable.power.pCritW / 1000, 0.6699, 0.001);
+    expectRel(cable.power.pCritW / 1000, 0.7180, 0.001);
     // Where the cable alone outweighs the smallest fission plant, fission wins at every size.
     expect(simulate({ site: "polar", dCraterCableKm: 20 }).power.pCritW).toBe(0);
     // The switch belongs to the plant in the crater.
@@ -1423,6 +1423,27 @@ describe("regression anchors", () => {
     expect(Number.isFinite(dark.solarMassKg)).toBe(true);
     expect(dark.solarArrayRatio).toBeGreaterThan(1e6);
     expect(dark.architecture).toBe("nuclear");
+  });
+
+  test("batteries, and a fuel cell split into machinery and tanks (v0.53)", () => {
+    // Deliberate: the fuel cell's solar option gets lighter at every default site; the landed plants run on fission and stay.
+    for (const [site, cellT, batteryT] of [["equatorial", 748.7, 3052.1], ["polar", 95.51, 305.7], ["ridge", 320.5, 896.3]] as const) {
+      const cell = simulate({ site });
+      const battery = simulate({ site, storageType: "battery" });
+      expectRel(cell.power.solarMassKg / 1000, cellT, 0.001);
+      expectRel(battery.power.solarMassKg / 1000, batteryT, 0.001);
+      expect(battery.logistics.totalInfraMassKg).toBe(cell.logistics.totalInfraMassKg);
+      // A battery wastes less, so the array that refills it is smaller at a single day and night.
+      if (site !== "ridge") expect(battery.power.solarArrayRatio).toBeLessThan(cell.power.solarArrayRatio);
+    }
+    // Only a short dark suits batteries: under about four and a half hours at plant size.
+    const dark = (hours: number, storageType: SimParams["storageType"]) =>
+      simulate({ site: "polar", polarIlluminationFraction: 0.9, polarLongestShadowHours: hours, storageType }).power;
+    expect(dark(4, "battery").solarMassKg).toBeLessThan(dark(4, "fuelCell").solarMassKg);
+    expect(dark(5, "battery").solarMassKg).toBeGreaterThan(dark(5, "fuelCell").solarMassKg);
+    // Each store reads only its own inputs.
+    expect(simulate({ storageType: "battery", etaRoundTrip: 0.5, SEreactants: 900, kFuelCellKgPerKw: 60 }).power).toEqual(simulate({ storageType: "battery" }).power);
+    expect(simulate({ etaBattery: 0.95, SEbattery: 250 }).power).toEqual(simulate({}).power);
   });
 
   test("keeps the v1 aggregate electrolysis path reachable", () => {

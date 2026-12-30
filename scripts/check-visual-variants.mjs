@@ -10,7 +10,7 @@ const browser = await puppeteer.launch({
 });
 const evidence = [], errors = [];
 const cases = [
-  { name: 'equatorial-solar', site: 'equatorial', tier: 'high', query: 'targetKgPerDay=10&MshieldKg=8000&SEstorage=1500&Rarray=5', asset: 'Power hub' },
+  { name: 'equatorial-solar', site: 'equatorial', tier: 'high', query: 'targetKgPerDay=10&MshieldKg=8000&SEreactants=1500&Rarray=5', asset: 'Power hub' },
   { name: 'polar-solar-sabatier', site: 'polar', tier: 'ultra', query: 'targetKgPerDay=10&MshieldKg=8000&enableSabatier=true', asset: 'Receiver + Sabatier' },
   { name: 'equatorial-mobile-low', site: 'equatorial', tier: 'low', mobile: true },
   { name: 'polar-mobile-medium', site: 'polar', tier: 'medium', mobile: true },

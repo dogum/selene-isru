@@ -1099,17 +1099,50 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
       }
     ])
   ),
+  storageType: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20240009304",
+    sourceSection: "Jakupca 2024, slide 3: use batteries below about 10–18 h, fuel cells above, energy dependent",
+    validity: "A fuel cell's tanks grow with the hours and its stacks with the power; a battery's mass is all hours. At plant size the fuel cell is the lighter past about four and a half hours of dark, and the Moon's nights and winter shadows run to days or weeks. NASA rates flight batteries at technology readiness 9 and a regenerative fuel cell at 3, which mass does not show.",
+    applicability: "Every site · solar option"
+  },
   etaRoundTrip: {
-    rangeRationale: "From a kilowatt-class fuel cell carrying its own heaters (NASA models 31.7% at 1 kW) to a lithium battery's 90–95%, which would need its own, much lower, specific energy.",
-    validity: "Electricity returned over electricity stored for a regenerative fuel cell, balance of plant included. NASA models 35–36% at the pole and 38–41% at the equator for 10–50 kW, and calls 55% its goal; the model held 60% before v0.33. It sizes the extra daytime array that recharges the store, not the store itself.",
-    applicability: "Every site · solar architecture",
+    rangeRationale: "From a kilowatt-class fuel cell carrying its own heaters (NASA models 31.7% at 1 kW) toward NASA's 55% goal and beyond.",
+    validity: "Electricity returned over electricity stored for a regenerative fuel cell, balance of plant included. NASA models 35–36% at the pole and 38–41% at the equator for 10–50 kW, and calls 55% its goal. One value serves every site: moving it across NASA's whole spread changes a solar plant's mass by one to three percent. It sizes the extra daytime array that recharges the store, not the store itself.",
+    applicability: "Every site · solar architecture · fuel cells",
     defaultUncertainty: 0.15
   },
-  SEstorage: {
-    rangeRationale: "From batteries at 100–200 Wh/kg to a megawatt-hour-scale fuel cell store with light tanks.",
-    validity: "Charged on the stored energy, night load over DoD × etaDischarge, so the default nets 456 Wh/kg of delivered energy. NASA's fuel cells net 490–525 at the pole and 560–600 at the equator with spherical tanks for 10–50 kW, about 400–420 with cylindrical ones.",
-    applicability: "Every site · solar architecture",
+  SEreactants: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20220010931",
+    sourceSection: "Pole Fig. 4 and equator (NASA/TM-20210014627) Fig. 5, 1,500 psi, 10–50 kW",
+    rangeRationale: "From cylindrical or heavily margined tanks to cold, lightly built ones.",
+    validity: "Tanks, water, and gases only; the stacks are charged per kW. NASA's safety factor of 6 on the vessels and 20% spare reactant are inside it. After DoD and etaDischarge it nets 570 Wh/kg, and with the stacks the whole store comes within 5% of NASA's polar and equatorial designs.",
+    applicability: "Every site · solar architecture · fuel cells",
     defaultUncertainty: 0.25
+  },
+  kFuelCellKgPerKw: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20220010931",
+    sourceSection: "What is left of the polar and equatorial designs' mass at zero hours",
+    rangeRationale: "From nothing to several spare stacks; NASA's 1 kW design carries about 58.",
+    validity: "Fuel cell, electrolyzer, pumps, and heat rejection, with no spare. The electrolyzer is sized as NASA sized it, to recharge in about 100 h; a store that must recharge faster needs a larger one, which is not charged.",
+    applicability: "Every site · solar architecture · fuel cells",
+    defaultUncertainty: 0.4
+  },
+  SEbattery: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20240009304",
+    sourceSection: "Jakupca 2024, slide 3: packaged Li-ion systems about 160 Wh/kg",
+    rangeRationale: "From NASA's 2005 lunar habitat figure of 90 to beyond today's best cells once packaged.",
+    validity: "A packaged pack at its rated capacity; DoD and etaDischarge then leave 122 Wh/kg. Heaters for the night and fade over the years are not charged.",
+    applicability: "Every site · solar architecture · batteries",
+    defaultUncertainty: 0.25
+  },
+  etaBattery: {
+    sourceUrl: "https://atb-archive.nrel.gov/electricity/2020/index.php?t=st",
+    sourceSection: "Representative round trip, 85%",
+    rangeRationale: "From a cold, hard-driven pack to cells alone with ideal converters.",
+    validity: "A figure for grid batteries on Earth, converters included; no lunar system has published one. A battery's better round trip shrinks the array that recharges it, which saves far less than the battery adds.",
+    applicability: "Every site · solar architecture · batteries",
+    defaultUncertainty: 0.08
   },
   etaEmitter: {
     rangeRationale: "From older diode-pumped lasers to beyond NASA's assumed 50%.",

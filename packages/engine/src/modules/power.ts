@@ -49,6 +49,7 @@ export interface PowerOutput {
   solarDeliveredCapacityW: number;
   solarArrayRatio: number;
   solarStorageHours: number;
+  solarStorageKg: number;
   siteDayHours: number;
   siteNightHours: number;
   siteProfile: PolarProfileSummary;
@@ -801,6 +802,21 @@ export function siteCycleHours(params: SimParams, profile?: PolarProfileSummary)
 }
 
 /**
+ * The night store: electricity back over electricity stored [1], its mass per
+ * kWh delivered [kg/kWh], and the mass of its machinery per kW delivered
+ * [kg/kW]. A fuel cell's tanks grow with the energy and its stacks with the
+ * power; a battery is both at once.
+ */
+export function nightStore(params: SimParams): { roundTrip: number; kgPerKwh: number; kgPerKw: number } {
+  const battery = params.storageType === "battery";
+  return {
+    roundTrip: battery ? params.etaBattery : params.etaRoundTrip,
+    kgPerKwh: 1000 / (params.DoD * params.etaDischarge * (battery ? params.SEbattery : params.SEreactants)),
+    kgPerKw: battery ? 0 : params.kFuelCellKgPerKw
+  };
+}
+
+/**
  * Array output over the load [1] and the load-hours stored [h]. A single light
  * and dark cycle needs just enough array to refill the store in the light;
  * a real order of shadows is walked for the lightest pair.
@@ -810,12 +826,13 @@ function solarSizing(
   profile: PolarProfileSummary,
   cycle: { dayHours: number; nightHours: number; arrayKgPerKw: number }
 ): { arrayRatio: number; storageHours: number } {
+  const { roundTrip, kgPerKwh } = nightStore(params);
   if (profile.mode === "scalar") {
-    return { arrayRatio: 1 + cycle.nightHours / (cycle.dayHours * params.etaRoundTrip), storageHours: cycle.nightHours };
+    return { arrayRatio: 1 + cycle.nightHours / (cycle.dayHours * roundTrip), storageHours: cycle.nightHours };
   }
   const ridge = measuredRidge(params);
   const spans = profile.mode === "record" && ridge !== null ? ridgeLightSpans(ridge) : profileSpans(profile);
-  return sizeForLight(spans, params.etaRoundTrip, cycle.arrayKgPerKw, 1000 / (params.DoD * params.etaDischarge * params.SEstorage));
+  return sizeForLight(spans, roundTrip, cycle.arrayKgPerKw, kgPerKwh);
 }
 
 export function simulatePower(
@@ -848,8 +865,8 @@ export function simulatePower(
     PHYSICAL_CONSTANTS.ISOLAR.value * params.etaCell * Math.cos(params.thetaSun) * params.Fdegrade;
   const arrayKw = Parray / 1000 / dust.transmittance;
   const solarArrayM2 = (arrayKw * 1000) / Math.max(1e-9, solarDenominator);
-  const EstorageWh = (Prim * storageHours) / (params.DoD * params.etaDischarge);
-  const Mstorage = EstorageWh / params.SEstorage;
+  const store = nightStore(params);
+  const Mstorage = storageHours > 0 ? (Prim / 1000) * (store.kgPerKwh * storageHours + store.kgPerKw) : 0;
   const beam = beamed ? beamHardware(params, Parray) : NO_BEAM;
   const scaledSolarKg = params.Rarray * arrayKw + Mstorage + beam.massKg;
   const solarMassKg = scaledSolarKg + (line === null ? 0 : line.massKg);
@@ -1090,6 +1107,7 @@ export function simulatePower(
     solarDeliveredCapacityW,
     solarArrayRatio: arrayRatio,
     solarStorageHours: storageHours,
+    solarStorageKg: Mstorage,
     siteDayHours: dayHours,
     siteNightHours: nightHours,
     siteProfile: activeProfile,

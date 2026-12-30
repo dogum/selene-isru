@@ -37,17 +37,22 @@ Follow a link and change anything.
   [equator](https://dogum.github.io/selene-isru/) draws 1031 kW, and the power
   plant is 31.9 t of the 51.8 t landed.
 - **Night decides the power source.** For that load, fission weighs 31.9 t.
-  Solar with storage weighs 883 t at the equator and 341 t on the
+  Solar with storage weighs 749 t at the equator and 321 t on the
   [Moon Base ridge](https://dogum.github.io/selene-isru/?site=ridge).
 - **Where on the pole matters.** At 10 m up,
   [Connecting ridge](https://dogum.github.io/selene-isru/?site=ridge) is sunlit
   93% of the time and the
   [Leibnitz beta plateau](https://dogum.github.io/selene-isru/?site=ridge&ridgeLocation=leibnitz-beta)
-  79%, so the same solar plant weighs 341 t on one and 877 t on the other.
+  79%, so the same solar plant weighs 321 t on one and 745 t on the other.
   ([how](docs/model-ridge-sites-v039.md))
+- **Lunar nights are too long for batteries.** With lithium-ion packs in place of
+  fuel cells, the equator's solar plant weighs
+  [3052 t](https://dogum.github.io/selene-isru/?storageType=battery). They win only
+  when the dark lasts under about four and a half hours.
+  ([how](docs/model-batteries-v053.md))
 - **Short shadows beat bright days.** [Shackleton rim](https://dogum.github.io/selene-isru/?site=ridge&ridgeLocation=shackleton-rim)
   gets less sun than Connecting ridge, 86% to 93%, but its shadows are shorter, so
-  its solar plant is lighter: 295 t to 341 t.
+  its solar plant is lighter: 279 t to 321 t.
   ([how](docs/model-light-order-v048.md))
 - **Small molten-soil plants waste most of their heat.** One 10 kg/day reactor
   needs 46 kWh per kilogram of oxygen, twice what 55 kg/day reactors need.
@@ -76,13 +81,13 @@ Follow a link and change anything.
   finds 1%, it needs 700 kW to catch up, up from 257 kW.
   ([how](docs/model-ice-grade-v049.md))
 - **A cable beats lasers into the crater.** Solar power for the plant on the floor
-  weighs 103 t [by cable](https://dogum.github.io/selene-isru/?site=polar) and 299 t
+  weighs 95.5 t [by cable](https://dogum.github.io/selene-isru/?site=polar) and 292 t
   [by laser](https://dogum.github.io/selene-isru/?site=polar&craterSupply=beam). A 2021
   study for NASA, with much lighter lasers, found the opposite for small loads.
   ([how](docs/model-crater-cable-v052.md))
 - **A reactor keeps the plant in the crater.** A plant
   [on the ridge](https://dogum.github.io/selene-isru/?site=polar&polarLayout=ridge), with
-  tankers hauling its water up, needs 92 t of solar power against that 103 t. Allow a
+  tankers hauling its water up, needs 84 t of solar power against that 95.5 t. Allow a
   reactor and staying down is lighter, 22.1 t to 34.1 t.
   ([how](docs/model-ridge-tankers-v043.md))
 - **Landings dust solar arrays more than the Moon does.** Two bare-ground
@@ -107,7 +112,7 @@ Follow a link and change anything.
 
 [![The power panel, plotting solar and fission mass against plant power](docs/screenshots/readme/power.jpg)](https://dogum.github.io/selene-isru/?site=ridge)
 
-*Solar and fission mass against power on the Moon Base ridge. They cross at about 9.4 kW.*
+*Solar and fission mass against power on the Moon Base ridge. They cross at about 10.1 kW.*
 
 ### Build your own site
 
@@ -145,7 +150,7 @@ has the storyboards and capture commands.
 | Oxygen from soil | Molten regolith electrolysis; hydrogen reduction of ilmenite from soil or basalt | MIT's 2015 reactor study for molten regolith; Eagle Engineering 1988 for ilmenite |
 | Polar ice | Sublimation, capture, water splitting, methane | NASA polar propellant and Mars plant designs |
 | Storage | Liquefaction, boil-off, tanks sized to sorties | NASA polar and Mars plant designs for liquefaction; Lockheed insulation correlation; design assumptions |
-| Solar | Arrays, dust, fuel cells, a cable or lasers into the crater | NASA CR-4404, Chang'e-3, NASA Glenn |
+| Solar | Arrays, dust, fuel cells or batteries, a cable or lasers into the crater | NASA CR-4404, Chang'e-3, NASA Glenn |
 | Fission | Reactor, shield, Brayton, Stirling, or thermoelectric conversion, radiator, cable, siting | NASA Fission Surface Power and Glenn studies |
 | Site works | Landing zones, berms, habitat cover, landing pads | NASA Lunar Innovation Park; Metzger & Autry 2022 |
 | Campaign | Deployment, spares, downtime, refuelling, payback | [the campaign ledger](docs/model-campaign-v05.md) |
@@ -212,13 +217,14 @@ stays out. Later notes correct earlier ones.
 | v0.50 | Sharper ridge ground from NASA photographs | [read](docs/model-sharper-ground-v050.md) |
 | v0.51 | Real ground, soil, and night near four Apollo landings | [read](docs/model-mare-sites-v051.md) |
 | v0.52 | A cable down the crater wall for solar power, instead of lasers | [read](docs/model-crater-cable-v052.md) |
+| v0.53 | Batteries as a night store, and fuel cells split into stacks and tanks | [read](docs/model-batteries-v053.md) |
 
 </details>
 
 ## How far to trust it
 
 - **Two implementations.** The TypeScript engine the app runs and an independent
-  Python mirror agree on every number to 1 part in 10⁹, across 256 test cases.
+  Python mirror agree on every number to 1 part in 10⁹, across 258 test cases.
   CI regenerates them on every push.
 - **Conservation.** Mass and energy ledgers must close.
 - **Outside checks.** Results are compared with published NASA and industry
@@ -226,10 +232,10 @@ stays out. Later notes correct earlier ones.
   [`external-benchmarks.json`](packages/engine/test/fixtures/external-benchmarks.json).
 - **Misses are written down.** For a crew camp, the model agrees with NASA's 2020
   study that fission is lighter, but its fission option is 41% lighter than the
-  study's and its solar option 1.9 times heavier
+  study's and its solar option 1.6 times heavier
   ([why](docs/model-moon-base-v038.md)). Tests pin misses like that one so they
   cannot drift unnoticed.
-- **Not every input has a source.** 75 of the 285 are design assumptions.
+- **Not every input has a source.** 75 of the 289 are design assumptions.
   The default plant's reactor now follows a published study, but of a reactor
   nobody has built at that size. Treat its results as comparisons between
   designs, not predictions.

@@ -600,6 +600,17 @@ def beam_hardware(params: dict[str, Any], rim_power_w: float) -> dict[str, float
     }
 
 
+def night_store(params: dict[str, Any]) -> tuple[float, float, float]:
+    """The night store's round trip [1], mass per kWh delivered [kg/kWh], and machinery per kW delivered [kg/kW]."""
+    battery = params["storageType"] == "battery"
+    specific = params["SEbattery"] if battery else params["SEreactants"]
+    return (
+        params["etaBattery"] if battery else params["etaRoundTrip"],
+        1000 / (params["DoD"] * params["etaDischarge"] * specific),
+        0 if battery else params["kFuelCellKgPerKw"],
+    )
+
+
 def _solar_sizing(
     params: dict[str, Any],
     profile: dict[str, Any],
@@ -608,10 +619,11 @@ def _solar_sizing(
     array_kg_per_kw: float,
 ) -> tuple[float, float]:
     """Array output over the load and the load-hours stored: closed form for one cycle, a walk for a real order of shadows."""
+    round_trip, kg_per_kwh, _ = night_store(params)
     if profile["mode"] == "scalar":
-        return 1 + night_hours / (day_hours * params["etaRoundTrip"]), night_hours
+        return 1 + night_hours / (day_hours * round_trip), night_hours
     spans = RIDGE_SPANS[params["ridgeLocation"]] if profile["mode"] == "record" else profile_spans(profile)
-    return size_for_light(spans, params["etaRoundTrip"], array_kg_per_kw, 1000 / (params["DoD"] * params["etaDischarge"] * params["SEstorage"]))
+    return size_for_light(spans, round_trip, array_kg_per_kw, kg_per_kwh)
 
 
 def simulate_power(
@@ -639,8 +651,8 @@ def simulate_power(
     solar_denominator = c("ISOLAR") * params["etaCell"] * math.cos(params["thetaSun"]) * params["Fdegrade"]
     array_kw = p_array / 1000 / dust["transmittance"]
     solar_array_m2 = array_kw * 1000 / max(1e-9, solar_denominator)
-    e_storage_wh = p_rim * storage_hours / (params["DoD"] * params["etaDischarge"])
-    m_storage = e_storage_wh / params["SEstorage"]
+    _, store_kg_per_kwh, store_kg_per_kw = night_store(params)
+    m_storage = p_rim / 1000 * (store_kg_per_kwh * storage_hours + store_kg_per_kw) if storage_hours > 0 else 0
     beam = beam_hardware(params, p_array) if beamed else {"massKg": 0, "receiverM2": 0, "links": 0}
     scaled_solar_kg = params["Rarray"] * array_kw + m_storage + beam["massKg"]
     solar_mass_kg = scaled_solar_kg + (0 if line is None else line["massKg"])
@@ -763,6 +775,7 @@ def simulate_power(
         "solarDeliveredCapacityW": solar_delivered_capacity_w,
         "solarArrayRatio": array_ratio,
         "solarStorageHours": storage_hours,
+        "solarStorageKg": m_storage,
         "siteDayHours": day_hours,
         "siteNightHours": night_hours,
         "siteProfile": active_profile,

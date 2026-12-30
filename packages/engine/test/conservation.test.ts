@@ -51,7 +51,7 @@ describe("conservation and operating-mode invariants", () => {
       MshieldKg: 8000,
       kConversionKgPerKwe: 60,
       Rarray: 5,
-      SEstorage: 1500
+      SEreactants: 1500
     });
     expect(solar.power.architecture).toBe("solar");
     expect(solar.power.beamedFloorPowerW).not.toBeNull();

@@ -10,7 +10,7 @@ import { reducesIlmenite, simulateIlmenite } from "./modules/ilmenite";
 import { simulateCampaign } from "./modules/campaign";
 import { simulateLogistics } from "./modules/logistics";
 import { materialLedger } from "./modules/materials";
-import { simulatePower } from "./modules/power";
+import { nightStore, simulatePower } from "./modules/power";
 import { simulateSabatier, simulateWaterElectrolysis, type WaterElectrolysisOutput } from "./modules/sabatier";
 import { landingPadDesign, landingPadWarnings } from "./modules/landingPads";
 import { plantOnRidge, simulateRidgePlant, tankerFleet, tankerPowerW } from "./modules/ridgePlant";
@@ -124,6 +124,7 @@ export {
   stringFixedKg,
   shieldDistanceFactor,
   siteCycleHours,
+  nightStore,
   solarSlopeAtYear
 } from "./modules/power";
 export { arrayDust, landingDustMgCm2 } from "./modules/dust";
@@ -147,6 +148,7 @@ export type {
   IlmeniteResult,
   MinePower,
   CraterSupply,
+  StorageType,
   PolarLayout,
   PolarProduct,
   RefuelDemand,
@@ -579,6 +581,7 @@ export function simulate(
       solarDeliveredCapacityW: power.solarDeliveredCapacityW,
       solarArrayRatio: power.solarArrayRatio,
       solarStorageHours: power.solarStorageHours,
+      solarStorageKg: power.solarStorageKg,
       siteDayHours: power.siteDayHours,
       siteNightHours: power.siteNightHours,
       siteProfile: power.siteProfile
@@ -854,6 +857,7 @@ export function simulateTimeseries(
   const loadNominalW = result.energy.gridPowerW;
   const pArrayW = result.power.solarDeliveredCapacityW;
   const reserveSoC = 1 - params.DoD;
+  const { roundTrip } = nightStore(params);
   const netProductionNominalKgPerDay = Math.max(0, result.production.targetKgPerDay - result.cryo.boiloffKgPerDay);
   const points = [];
   let deliveredWh = 0;
@@ -861,7 +865,7 @@ export function simulateTimeseries(
   // A real record may still be refilling its store when the sampled stretch opens.
   let batterySoC = 1;
   if (result.power.architecture === "solar" && profile.mode !== "scalar") {
-    const { shortfallHours } = walkStore(spans, result.power.solarArrayRatio, params.etaRoundTrip, month?.startHour ?? 0);
+    const { shortfallHours } = walkStore(spans, result.power.solarArrayRatio, roundTrip, month?.startHour ?? 0);
     batterySoC = Math.max(reserveSoC, 1 - loadNominalW * shortfallHours / params.etaDischarge / storageCapacityWh);
   }
   let tankFillKg = 0;
@@ -889,7 +893,7 @@ export function simulateTimeseries(
       if (step < steps) {
         const netW = solarOutputW - loadNominalW;
         if (netW >= 0) {
-          batterySoC = Math.min(1, batterySoC + netW * dtHours * params.etaRoundTrip / storageCapacityWh);
+          batterySoC = Math.min(1, batterySoC + netW * dtHours * roundTrip / storageCapacityWh);
         } else {
           const availableWh = Math.max(0, batterySoC - reserveSoC) * storageCapacityWh;
           const requiredWh = -netW * dtHours / params.etaDischarge;

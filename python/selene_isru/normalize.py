@@ -74,6 +74,7 @@ def normalize_params(input_params: dict[str, Any] | None = None) -> tuple[dict[s
             "polarProduct": {"water", "propellant"},
             "polarLayout": {"crater", "ridge"},
             "craterSupply": {"beam", "cable"},
+            "storageType": {"fuelCell", "battery"},
             "minePower": {"beam", "cable", "reactor"},
             "refuelDemand": {"none", "lander"},
             "equatorialProcess": {"mre", "ilmenite"},

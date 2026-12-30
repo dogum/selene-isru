@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { fedSoilType, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, sizeToDemand } from "@selene-isru/engine";
+import { fedSoilType, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, simulate, sizeToDemand } from "@selene-isru/engine";
 import type { DemandSizing, RefuelResult, SimParams, Warning } from "@selene-isru/engine";
 import {
   groupsForSite,
@@ -57,18 +57,18 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
 
-  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, deliveryLander, soilType } = params;
+  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, deliveryLander, soilType } = params;
   // Custom Site plans the MRE plant and the crater plant only, so its rail has no process or layout switch.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
   const groups = useMemo(() => {
-    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, deliveryLander, soilType };
+    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, deliveryLander, soilType };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
       .filter((group) => !(customWorkspace && (group.id === "oxygen-process" || group.id === "layout")))
       .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams) }));
-  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, deliveryLander, soilType, customWorkspace, streamKey]);
+  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, deliveryLander, soilType, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.
@@ -288,6 +288,7 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
               strings={showMode("powerStrings")}
             />
           )}
+          {group.id === "power" && showMode("storageType") && <NightStoreControls />}
           {group.id === "power" && hasPolarLight(site) && showMode("polarProfileMode") && <PolarSiteProfileControls />}
           {defs.map((def) => {
             const w = warned.get(def.key);
@@ -535,6 +536,31 @@ function FissionConverterControls({
           <option value="2x100">2 × 100%, FULL POWER AFTER A FAILURE</option>
         </select>
       </label>}
+    </div>
+  );
+}
+
+function NightStoreControls(): React.JSX.Element {
+  const params = useStore((s) => s.params);
+  const power = useStore((s) => s.result.power);
+  const setParam = useStore((s) => s.setParam);
+  const battery = params.storageType === "battery";
+  const other = useMemo(() => simulate({ ...params, storageType: battery ? "fuelCell" : "battery" }).power, [params, battery]);
+
+  return (
+    <div className="rail-mode-grid">
+      <label>
+        <span>SOLAR NIGHT STORE</span>
+        <select value={params.storageType} onChange={(event) => setParam("storageType", event.target.value as typeof params.storageType)}>
+          <option value="fuelCell">HYDROGEN FUEL CELL</option>
+          <option value="battery">LITHIUM-ION BATTERIES</option>
+        </select>
+      </label>
+      <p className="rail-mode-note">
+        Riding out {formatQtyProse(power.solarStorageHours, "h")} of dark takes {formatQtyProse(power.solarStorageKg, "kg")} of{" "}
+        {battery ? "batteries" : "fuel cells and tanks"}. The whole solar option would land {formatQtyProse(power.solarMassKg, "kg")}; with{" "}
+        {battery ? "fuel cells" : "batteries"}, {formatQtyProse(other.solarMassKg, "kg")}. Batteries only win when the dark is hours long, not days.
+      </p>
     </div>
   );
 }

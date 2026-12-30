@@ -82,7 +82,7 @@ describe("ridge plant and water tankers (v0.43)", () => {
     act(() => useStore.getState().applyPatch({ site: "polar" }));
     render(<ControlGroups />);
     fireEvent.click(screen.getByRole("button", { name: /^\W*Plant layout$/ }));
-    expect(document.body.textContent).toMatch(/Solar would land 103\st, 14\.9\st of it the cable; a reactor, 10\.8\st/);
+    expect(document.body.textContent).toMatch(/Solar would land 95\.5\st, 14\.9\st of it the cable; a reactor, 10\.8\st/);
     fireEvent.change(screen.getByRole("combobox", { name: /SOLAR POWER FROM THE RIM/ }), { target: { value: "beam" } });
     const state = useStore.getState();
     expect(state.result.power.solarMassKg).toBe(simulate({ ...crater, craterSupply: "beam" }).power.solarMassKg);
