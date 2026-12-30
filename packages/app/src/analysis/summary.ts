@@ -132,7 +132,11 @@ export function caseSummary(params: SimParams, result: SimResult): string {
     result.depot === null
       ? ""
       : ` Tankers leave ${formatQtyProse(result.depot.deliveredKgPerYear, "kg/yr")} of it in an orbiting depot.`;
-  const sentence = `${parts[0]} ${parts.slice(1).join(" ")}.${refuel}${depot}${payback}`;
+  const metal =
+    result.metal.usedKgPerYear === 0
+      ? ""
+      : ` The site uses ${formatQtyProse(result.metal.usedKgPerYear, "kg/yr")} of the metal it leaves.`;
+  const sentence = `${parts[0]} ${parts.slice(1).join(" ")}.${refuel}${depot}${metal}${payback}`;
   return alarms > 0
     ? `${sentence} ${alarms} implemented constraint${alarms === 1 ? " is" : "s are"} violated.`
     : sentence;

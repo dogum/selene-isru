@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-depot-export-v056.md`](model-depot-export-v056.md)), plus the
+[`model-metal-tailings-v057.md`](model-metal-tailings-v057.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -51,7 +51,7 @@ Empty. Pick from the tables below.
 | Ilmenite stage count as a design input (Eagle's single-stage case) | S | v0.10 |
 | Reduction of TiO₂ and of FeO in other minerals | M | v0.8, v0.10 |
 | Named mare sites: ground temperature by latitude, the Sun's real height through the day, more places than four, and the planner on real ground | S | v0.51 |
-| Iron and tailings credit (iron product, bagged or bermed tailings as shielding) | M | v0.8 |
+| Metal: a base's yearly need, separating it from slag or spent solids, the shop's power, and bagged tailings | S | v0.57 |
 | Economy of scale in liquefaction and in the ilmenite bed and gas loop | M | v0.6, v0.10 |
 | Time-varying spares (infant mortality, wear-out) and probabilistic losses | M | v0.5, v0.3 |
 | Vehicle losses between sorties: boil-off, reserves, hover margins | S | v0.7 |

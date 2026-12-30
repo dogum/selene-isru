@@ -70,6 +70,7 @@ def normalize_params(input_params: dict[str, Any] | None = None) -> tuple[dict[s
             "deploymentManifest": {"dedicated", "shared"},
             "deliveryLander": {"expendable", "refuelled"},
             "sitePrepTiming": {"before", "alongside"},
+            "fillSource": {"regolith", "tailings"},
             "padMethod": {"sintered", "polymer", "gravel"},
             "polarProduct": {"water", "propellant"},
             "polarLayout": {"crater", "ridge"},

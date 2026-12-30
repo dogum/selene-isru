@@ -108,6 +108,7 @@ const ILMENITE_CONFIG: Record<string, AssetConfig> = {
       { label: "Tailings", value: formatQtyText(r.ilmenite?.tailingsKgPerDay ?? 0, "kg/day") },
       { label: "Spent solids", value: formatQtyText(r.ilmenite?.spentSolidsKgPerDay ?? 0, "kg/day") },
       { label: "Iron in spent solids", value: formatQtyText(r.ilmenite?.ironKgPerDay ?? 0, "kg/day") },
+      { label: "Iron put to use", value: formatQtyText(r.metal.usedKgPerYear, "kg/yr") },
       { label: "Slag feed", value: formatQtyText(r.production.slagKgPerDay, "kg/day") }
     ]
   },
@@ -278,6 +279,8 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
     metrics: (r) => [
       { label: "Slag feed", value: formatQtyText(r.production.slagKgPerDay, "kg/day") },
       { label: "Cast output", value: formatQtyText(r.construction.slagPerYearT, "t/yr") },
+      { label: "Metal in the melt", value: formatQtyText(r.metal.madeKgPerDay, "kg/day") },
+      { label: "Metal put to use", value: formatQtyText(r.metal.usedKgPerYear, "kg/yr") },
       { label: "Pads per year", value: formatQtyText(r.construction.padsPerYear, "pads/yr", 2) },
       { label: "Safe cooling ΔT", value: formatQtyText(r.construction.maxSafeCoolingDeltaK, "K") }
     ]

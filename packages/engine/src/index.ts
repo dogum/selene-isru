@@ -4,11 +4,12 @@ import { simulateConstruction } from "./modules/construction";
 import { simulateCryo, type StorageDemand } from "./modules/cryo";
 import { fuelsLander, landerEngine, makesLanderFuel, simulateRefuel, sortiePropellantKg, type SortiePropellant } from "./modules/refuel";
 import { energyLedger } from "./modules/energyLedger";
-import { simulateElectrolysis } from "./modules/electrolysis";
+import { metalYield, simulateElectrolysis } from "./modules/electrolysis";
 import { simulateExcavation } from "./modules/excavation";
 import { reducesIlmenite, simulateIlmenite } from "./modules/ilmenite";
 import { simulateCampaign } from "./modules/campaign";
 import { simulateLogistics } from "./modules/logistics";
+import { simulateMetal } from "./modules/metal";
 import { materialLedger } from "./modules/materials";
 import { nightStore, simulatePower } from "./modules/power";
 import { simulateSabatier, simulateWaterElectrolysis, type WaterElectrolysisOutput } from "./modules/sabatier";
@@ -152,6 +153,8 @@ export type {
   HaulPlan,
   HaulResult,
   IlmeniteResult,
+  MetalResult,
+  FillSource,
   MinePower,
   CraterSupply,
   StorageType,
@@ -320,6 +323,15 @@ export function simulate(
         : params.enableSabatier
           ? production.o2KgPerDay + production.ch4KgPerDay + production.h2KgPerDay
           : production.waterKgPerDay;
+  const metal = simulateMetal(
+    params,
+    ilmenite !== null
+      ? [{ metal: "Fe", kgPerDay: ilmenite.ironKgPerDay }]
+      : mre
+        ? metalYield(electrolysis.oxideYield).map(({ metal: name, kgPerKg }) => ({ metal: name, kgPerDay: kgPerKg * production.regolithKgPerDay }))
+        : []
+  );
+  const shopKgPerDay = metal.usedKgPerYear / 365 / params.plantAvailability;
   const pad = landingPadDesign(params);
   const logistics = simulateLogistics(
     params,
@@ -331,6 +343,7 @@ export function simulate(
     productKgPerDay,
     [
       { subsystem: "landing pad construction", massKg: pad.massKg },
+      { subsystem: "metal casting shop", massKg: metal.shopMassKg },
       ...(ridge === null
         ? []
         : [
@@ -403,7 +416,14 @@ export function simulate(
     params,
     { fleetKgPerDay: excavation.groundworkKgPerDay, miningKgPerDay: excavation.soilMovedKgPerDay },
     logistics.nMissions,
-    pad
+    pad,
+    // Molten regolith leaves slag, which is cast; ilmenite reduction and ice extraction leave loose grains.
+    // A plant on the ridge leaves its grains down at the mine.
+    (ilmenite !== null
+      ? ilmenite.tailingsKgPerDay + ilmenite.spentSolidsKgPerDay - shopKgPerDay
+      : params.site === "polar" && !plantOnRidge(params)
+        ? production.regolithKgPerDay * (1 - params.chiIce)
+        : 0) * params.plantAvailability
   );
   const { warnings: campaignWarnings, haul, depot, ...campaign } = simulateCampaign(params, logistics, {
     productKgPerDay: sellsToDepot
@@ -427,10 +447,11 @@ export function simulate(
       (ridge === null ? 0 : ridge.result.linkMassKg) +
       (power.architecture === "nuclear" ? power.selectedPowerMassKg : 0),
     refuel: refuelOutput === null ? null : refuelOutput.refuel,
-    landerSupply: makesLanderPropellant ? landerSupply : null
+    landerSupply: makesLanderPropellant ? landerSupply : null,
+    metalLandedSavedKgPerYear: metal.landedSavedKgPerYear
   });
-  const construction = simulateConstruction(params, production.slagKgPerDay);
-  const materials = materialLedger(params, production, ilmenite);
+  const construction = simulateConstruction(params, Math.max(0, production.slagKgPerDay - shopKgPerDay));
+  const materials = materialLedger(params, production, ilmenite, shopKgPerDay);
   const warnings: Warning[] = [
     ...normalized.warnings,
     ...siteProfile.warnings,
@@ -608,6 +629,7 @@ export function simulate(
     campaign,
     refuel: refuelOutput === null ? null : refuelOutput.refuel,
     haul,
+    metal,
     depot,
     ilmenite,
     materials,

@@ -224,13 +224,14 @@ stays out. Later notes correct earlier ones.
 | v0.54 | Several reactors, spares, and NASA's near-term reactor masses | [read](docs/model-reactor-fleet-v054.md) |
 | v0.55 | Landers that burn methane | [read](docs/model-methane-landers-v055.md) |
 | v0.56 | Propellant sold to an orbiting depot | [read](docs/model-depot-export-v056.md) |
+| v0.57 | Metal cast into parts, tailings heaped as berms | [read](docs/model-metal-tailings-v057.md) |
 
 </details>
 
 ## How far to trust it
 
 - **Two implementations.** The TypeScript engine the app runs and an independent
-  Python mirror agree on every number to 1 part in 10⁹, across 268 test cases.
+  Python mirror agree on every number to 1 part in 10⁹, across 273 test cases.
   CI regenerates them on every push.
 - **Conservation.** Mass and energy ledgers must close.
 - **Outside checks.** Results are compared with published NASA and industry
@@ -241,7 +242,7 @@ stays out. Later notes correct earlier ones.
   study's and its solar option 1.6 times heavier
   ([why](docs/model-moon-base-v038.md)). Tests pin misses like that one so they
   cannot drift unnoticed.
-- **Not every input has a source.** 75 of the 303 are design assumptions.
+- **Not every input has a source.** 76 of the 307 are design assumptions.
   The default plant's reactor now follows a published study, but of a reactor
   nobody has built at that size. Treat its results as comparisons between
   designs, not predictions.

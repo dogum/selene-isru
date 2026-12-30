@@ -1235,3 +1235,27 @@ def test_solar_can_win_a_band_in_the_middle_beside_a_crater_cable() -> None:
     heavy = simulate({**case, "nReactors": 2, "SEreactants": 2000, "Rarray": 5, "mNearBraytonKg": 8000})
     assert_rel(heavy["power"]["pCritW"], 178768.21395342697, 1e-6)
     assert simulate(case)["power"]["pCritW"] == 0
+
+
+def test_metal_and_tailings_put_to_use() -> None:
+    plain = simulate({})
+    used = simulate({"metalUsedKgPerYear": 20000})
+    assert_rel(plain["metal"]["madeKgPerDay"], 1282, 0.001)
+    assert plain["campaign"]["metalLeoSavedKgPerYear"] == 0
+    assert_rel(used["metal"]["shopMassKg"], 608.8, 0.001)
+    assert_rel(used["campaign"]["metalLeoSavedKgPerYear"], 5000 * used["campaign"]["leoMassPerLandedKg"], 1e-9)
+    assert used["campaign"]["paybackDays"] < plain["campaign"]["paybackDays"]
+    assert simulate({"site": "polar", "metalUsedKgPerYear": 20000})["metal"]["byMetal"] == []
+    works = {"sitePrepTiming": "alongside", "nLandingZones": 2, "tHabitatCoverM": 2.5, "equatorialProcess": "ilmenite"}
+    assert_rel(simulate(works)["sitePrep"]["days"], 542.6, 0.001)
+    heaped = simulate({**works, "fillSource": "tailings"})["sitePrep"]
+    assert_rel(heaped["days"], 273.3, 0.001)
+    assert_rel(heaped["movedKg"], heaped["zoneCutKg"], 1e-9)
+    ridge = {**works, "site": "polar", "polarLayout": "ridge"}
+    assert simulate({**ridge, "fillSource": "tailings"})["sitePrep"]["tailingsFillKg"] == 0
+
+
+def test_metal_pays_back_between_sorties() -> None:
+    """v0.57: metal that outearns the spares clears the spend before the next sortie."""
+    campaign = simulate({"refuelDemand": "lander", "metalUsedKgPerYear": 200000, "fMetalSubstitution": 1})["campaign"]
+    assert campaign["paybackDays"] == pytest.approx(191.39, rel=1e-4)

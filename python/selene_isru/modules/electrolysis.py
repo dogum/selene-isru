@@ -31,6 +31,17 @@ def oxide_o2_kg_per_kg(oxygens: int, molar_mass_kg_per_mol: float) -> float:
     return ((oxygens / 2) * c("M_O2")) / molar_mass_kg_per_mol
 
 
+METALS = ("Si", "Ti", "Al", "Fe", "Mg", "Ca")
+
+
+def metal_yield(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Metal left at the cathode by the oxygen each oxide gave [kg per kg of regolith]."""
+    return [
+        {"metal": metal, "kgPerKg": row["o2KgPerKg"] * (1 / oxide_o2_kg_per_kg(oxide[2], c(oxide[3])) - 1)}
+        for metal, oxide, row in zip(METALS, OXIDES, rows)
+    ]
+
+
 def oxide_decomposition_voltage(ell_a_j_per_mol_o2: float, ell_b_j_per_mol_o2_k: float, t: float) -> float:
     dgf_j_per_mol_o2 = ell_a_j_per_mol_o2 + ell_b_j_per_mol_o2_k * t
     return -dgf_j_per_mol_o2 / (4 * c("F"))

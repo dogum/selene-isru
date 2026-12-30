@@ -66,17 +66,27 @@ export function simulateSitePrep(
   params: SimParams,
   fleet: { fleetKgPerDay: number; miningKgPerDay: number },
   nMissions: number,
-  pad: LandingPadDesign
+  pad: LandingPadDesign,
+  /** dry tailings the plant makes [kg/day] */
+  tailingsKgPerDay = 0
 ): SitePrepOutput {
   const landingZones = Math.floor(params.nLandingZones);
   const zone = landingZoneGeometry(params);
   const zoneCutKg = landingZones * zone.cutM3 * params.rhoReg;
   const landingBermKg = landingZones * zone.bermM3 * PHYSICAL_CONSTANTS.rhoBerm.value;
   const coverKg = habitatCoverKg(params);
-  const movedKg = Math.max(zoneCutKg, landingBermKg + coverKg);
+  const heapedKg = Math.max(zoneCutKg, landingBermKg + coverKg);
   const alongside = params.sitePrepTiming === "alongside";
   const rateKgPerDay = alongside ? Math.max(0, fleet.fleetKgPerDay - fleet.miningKgPerDay) : fleet.fleetKgPerDay;
-  const days = movedKg === 0 ? 0 : rateKgPerDay > 0 ? movedKg / rateKgPerDay : null;
+  // Tailings only fill, and only once the plant runs: the zones' cuts are the fleet's either way.
+  const tailingsRate = alongside && params.fillSource === "tailings" ? tailingsKgPerDay : 0;
+  const fillShortKg = heapedKg - zoneCutKg;
+  const cutDays = zoneCutKg === 0 ? 0 : rateKgPerDay > 0 ? zoneCutKg / rateKgPerDay : null;
+  const togetherKgPerDay = rateKgPerDay + tailingsRate;
+  const days =
+    heapedKg === 0 ? 0 : cutDays === null || togetherKgPerDay <= 0 ? null : Math.max(cutDays, heapedKg / togetherKgPerDay);
+  const tailingsFillKg = days === null ? 0 : Math.min(fillShortKg, tailingsRate * days);
+  const movedKg = heapedKg - tailingsFillKg;
   const warnings: Warning[] = [];
   const ejectaLimitDeg = 2 * PHYSICAL_CONSTANTS.ejectaAngleDeg.value;
   if (landingZones > 0 && zone.ejectaAngleDeg < ejectaLimitDeg) {
@@ -117,6 +127,7 @@ export function simulateSitePrep(
     zoneCutKg,
     landingBermKg,
     habitatCoverKg: coverKg,
+    tailingsFillKg,
     movedKg,
     days,
     energyKWh: (params.eMining * movedKg) / 3_600_000,

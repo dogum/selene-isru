@@ -41,7 +41,8 @@ def habitat_cover_kg(params: dict[str, Any]) -> float:
 
 
 def simulate_site_prep(
-    params: dict[str, Any], fleet_kg_per_day: float, mining_kg_per_day: float, n_missions: int, pad: dict[str, float]
+    params: dict[str, Any], fleet_kg_per_day: float, mining_kg_per_day: float, n_missions: int, pad: dict[str, float],
+    tailings_kg_per_day: float = 0,
 ) -> dict[str, Any]:
     """Landing zones, berms, and habitat cover, moved by the plant's fleet and any excavators landed for the job.
 
@@ -52,10 +53,21 @@ def simulate_site_prep(
     zone_cut_kg = landing_zones * zone["cutM3"] * params["rhoReg"]
     landing_berm_kg = landing_zones * zone["bermM3"] * c("rhoBerm")
     cover_kg = habitat_cover_kg(params)
-    moved_kg = max(zone_cut_kg, landing_berm_kg + cover_kg)
+    heaped_kg = max(zone_cut_kg, landing_berm_kg + cover_kg)
     alongside = params["sitePrepTiming"] == "alongside"
     rate = max(0.0, fleet_kg_per_day - mining_kg_per_day) if alongside else fleet_kg_per_day
-    days = 0.0 if moved_kg == 0 else moved_kg / rate if rate > 0 else None
+    # Tailings only fill, and only once the plant runs: the zones' cuts are the fleet's either way.
+    tailings_rate = tailings_kg_per_day if alongside and params["fillSource"] == "tailings" else 0
+    cut_days = 0.0 if zone_cut_kg == 0 else zone_cut_kg / rate if rate > 0 else None
+    together = rate + tailings_rate
+    if heaped_kg == 0:
+        days: float | None = 0.0
+    elif cut_days is None or together <= 0:
+        days = None
+    else:
+        days = max(cut_days, heaped_kg / together)
+    tailings_fill_kg = 0 if days is None else min(heaped_kg - zone_cut_kg, tailings_rate * days)
+    moved_kg = heaped_kg - tailings_fill_kg
     warnings: list[dict[str, Any]] = []
     ejecta_limit_deg = 2 * c("ejectaAngleDeg")
     if landing_zones > 0 and zone["ejectaAngleDeg"] < ejecta_limit_deg:
@@ -99,6 +111,7 @@ def simulate_site_prep(
         "zoneCutKg": zone_cut_kg,
         "landingBermKg": landing_berm_kg,
         "habitatCoverKg": cover_kg,
+        "tailingsFillKg": tailings_fill_kg,
         "movedKg": moved_kg,
         "days": days,
         "energyKWh": (params["eMining"] * moved_kg) / 3_600_000,

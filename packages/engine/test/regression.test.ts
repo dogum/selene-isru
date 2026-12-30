@@ -17,6 +17,8 @@ import {
   lineEfficiency,
   nuclearMassAtKwe,
   coldSoilMeanCpJPerKgK,
+  campaignAt,
+  campaignTimeline,
   normalizeParams,
   solarMassAtKwe,
   meltHeatJPerKg,
@@ -1489,6 +1491,101 @@ describe("regression anchors", () => {
     expect(fallback.electrolysis.xO2Effective).toBe(direct.xO2Effective);
     // v0.40: the two yields come from separate sources, 0.2623 and 0.2630, no longer tied by a constant.
     expectRel(fallback.energy.secTotal_kWhPerKg, simulate({}).energy.secTotal_kWhPerKg, 1e-3);
+  });
+});
+
+describe("v0.57 metal and tailings", () => {
+  test("credits nothing until the site uses the metal, and then only what it needs", () => {
+    const plain = simulate({});
+    expectRel(plain.metal.madeKgPerDay, 1282, 0.001);
+    expect([plain.metal.usedKgPerYear, plain.metal.shopMassKg, plain.campaign.metalLeoSavedKgPerYear]).toEqual([0, 0, 0]);
+    const used = simulate({ metalUsedKgPerYear: 20000 });
+    expectRel(used.metal.shopMassKg, 608.8, 0.001);
+    expectRel(used.logistics.totalInfraMassKg - plain.logistics.totalInfraMassKg, used.metal.shopMassKg, 1e-9);
+    expectRel(used.campaign.metalLeoSavedKgPerYear, 5000 * used.campaign.leoMassPerLandedKg, 1e-9);
+    expectRel(used.campaign.leoMassSavedKg - plain.campaign.leoMassSavedKg, used.campaign.metalLeoSavedKgPerYear * DEFAULTS.missionYears, 1e-6);
+    expect(used.campaign.paybackDays!).toBeLessThan(plain.campaign.paybackDays!);
+    // Metal cast into parts is not slag.
+    expectRel(plain.construction.slagPerYearT - used.construction.slagPerYearT, 20 / DEFAULTS.plantAvailability, 1e-6);
+    expect(used.materials.maxAbsResidualKgPerDay).toBeLessThan(1e-9);
+  });
+
+  test("uses no more than the plant makes, and none where the metal is unknown or absent", () => {
+    const small = simulate({ targetKgPerDay: 100, metalUsedKgPerYear: 200000 });
+    expectRel(small.metal.usedKgPerYear, small.metal.madeKgPerDay * DEFAULTS.plantAvailability * 365, 1e-12);
+    for (const params of [{ oxideModel: false }, { site: "polar" as const }]) {
+      expect(simulate({ ...params, metalUsedKgPerYear: 20000 }).metal).toEqual({ byMetal: [], madeKgPerDay: 0, usedKgPerYear: 0, landedSavedKgPerYear: 0, shopMassKg: 0 });
+    }
+    const iron = simulate({ equatorialProcess: "ilmenite" });
+    expect(iron.metal.byMetal).toEqual([{ metal: "Fe", kgPerDay: iron.ilmenite!.ironKgPerDay }]);
+  });
+
+  test("the metal's credit and payback agree with the timeline, with sorties and trains", () => {
+    for (const params of [
+      { metalUsedKgPerYear: 20000 },
+      { metalUsedKgPerYear: 20000, refuelDemand: "lander" as const },
+      { metalUsedKgPerYear: 20000, refuelDemand: "lander" as const, deliveryLander: "refuelled" as const },
+      { metalUsedKgPerYear: 100000, site: "ridge" as const, landerPayloadKg: 12000, nPlantTrains: 8 }
+    ]) {
+      // Long enough for sorties to pay it back: past its end the timeline stops earning.
+      const { params: full } = normalizeParams({ ...DEFAULTS, missionYears: 15, ...params });
+      const result = simulate(full);
+      const end = campaignTimeline(full, result).at(-1)!;
+      expectRel(end.leoMassSavedKg, result.campaign.leoMassSavedKg, 1e-9);
+      const day = result.campaign.paybackDays!;
+      const at = campaignAt(full, result, day);
+      expect(at.leoMassSavedKg).toBeGreaterThanOrEqual(at.leoMassSpentKg * (1 - 1e-9));
+      const before = campaignAt(full, result, day - 1);
+      expect(before.leoMassSavedKg).toBeLessThan(before.leoMassSpentKg);
+    }
+  });
+
+  test("metal that outearns the spares pays back between sorties, not at the next one", () => {
+    const much = { metalUsedKgPerYear: 200000, fMetalSubstitution: 1, refuelDemand: "lander" as const };
+    expectRel(simulate(much).campaign.paybackDays!, 191.39, 1e-4);
+    let between = 0;
+    for (const params of [
+      much,
+      { ...much, metalUsedKgPerYear: 60000 },
+      { ...much, deliveryLander: "refuelled" as const },
+      { ...much, site: "ridge" as const, landerPayloadKg: 12000, nPlantTrains: 4 },
+      { ...much, site: "ridge" as const, landerPayloadKg: 12000, nPlantTrains: 4, deliveryLander: "refuelled" as const }
+    ]) {
+      const { params: full } = normalizeParams({ ...DEFAULTS, missionYears: 15, ...params });
+      const result = simulate(full);
+      const { paybackDays, firstProductDay, deploymentDays, sortieIntervalDays } = result.campaign;
+      const at = campaignAt(full, result, paybackDays!);
+      const before = campaignAt(full, result, paybackDays! - 0.01);
+      const sorties = (paybackDays! - firstProductDay) / sortieIntervalDays!;
+      if (Math.abs(sorties - Math.round(sorties)) > 1e-6 && paybackDays! > deploymentDays) {
+        between += 1;
+        expectRel(at.leoMassSavedKg, at.leoMassSpentKg, 1e-9);
+      }
+      expect(at.leoMassSavedKg).toBeGreaterThanOrEqual(at.leoMassSpentKg * (1 - 1e-9));
+      expect(before.leoMassSavedKg).toBeLessThan(before.leoMassSpentKg);
+    }
+    expect(between).toBeGreaterThanOrEqual(3);
+  });
+
+  test("tailings fill berms and cover alongside production, and the fleet still cuts the zones", () => {
+    const works = { sitePrepTiming: "alongside", nLandingZones: 2, tHabitatCoverM: 2.5, equatorialProcess: "ilmenite" } as const;
+    const dug = simulate(works).sitePrep;
+    const heaped = simulate({ ...works, fillSource: "tailings" }).sitePrep;
+    expectRel(dug.days!, 542.6, 0.001);
+    expectRel(heaped.days!, 273.3, 0.001);
+    expectRel(heaped.movedKg, heaped.zoneCutKg, 1e-9);
+    expectRel(heaped.movedKg + heaped.tailingsFillKg, dug.movedKg, 1e-9);
+    expect(heaped.energyKWh).toBeLessThan(dug.energyKWh);
+    const cover = simulate({ site: "polar", sitePrepTiming: "alongside", tHabitatCoverM: 2.5, fillSource: "tailings" }).sitePrep;
+    expectRel(cover.days!, 28.9, 0.003);
+    // Before production there are none; the melt casts its slag; a ridge plant leaves them in the crater.
+    for (const params of [
+      { ...works, sitePrepTiming: "before" as const },
+      { ...works, equatorialProcess: "mre" as const },
+      { ...works, site: "polar" as const, polarLayout: "ridge" as const }
+    ]) {
+      expect(simulate({ ...params, fillSource: "tailings" }).sitePrep).toEqual(simulate(params).sitePrep);
+    }
   });
 });
 

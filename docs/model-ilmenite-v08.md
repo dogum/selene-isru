@@ -62,7 +62,8 @@ out of the soil chain.
 
 **What it leaves.** The plant makes no castable melt, so it feeds no slag to
 construction. The spent solids carry metallic iron, 0.37 kg per kg of
-ilmenite reduced. The model reports that iron but does not credit it.
+ilmenite reduced. The model reports that iron but does not credit it. *(v0.57: credited when
+the site uses it. See [`model-metal-tailings-v057.md`](model-metal-tailings-v057.md).)*
 
 With no slag, the casting thermal-stress and pad-shear alarms no longer fire.
 Both limits are on cast slag, so with nothing cast there is nothing to exceed
@@ -192,7 +193,8 @@ What the table shows:
   recovery adds only 2.2 kWh/kg. A lean concentrate adds reactor heat but
   hardly moves payback, because nuclear power is light.
 - **The iron is free.** The spent solids carry 3.5 t of metallic iron for every
-  t of oxygen. Nothing in the model uses it yet.
+  t of oxygen. Nothing in the model uses it yet. *(v0.57: it can be cast into
+  parts.)*
 
 ## In the app
 
@@ -285,7 +287,7 @@ Screenshots: [rail](screenshots/ilmenite/ilmenite-rail.png),
   temperature and residence time done; grain size and other minerals remain.
   See [`model-ilmenite-reactor-v010.md`](model-ilmenite-reactor-v010.md).)*
 - **Iron and tailings.** Credit the metallic iron, and bag or berm the
-  tailings for shielding.
+  tailings for shielding. *(v0.57: both done, except bags.)*
 - **A dedicated scene.** A beneficiation plant, fluidized-bed reactor, and
   electrolyzer in place of the borrowed MRE model. *(Done: separation and
   reduction have their own models, with a conveyor between them and a tailings

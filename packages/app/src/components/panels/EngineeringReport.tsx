@@ -91,6 +91,9 @@ export function EngineeringReport(): React.JSX.Element {
         <div><span>PLANT-MASS THROUGHPUT EQUIV.</span><strong>{formatQtyText(result.logistics.plantMassThroughputDays, "days")}</strong></div>
         <div><span>LAUNCH-MASS PAYBACK</span><strong>{campaignStatus(result.campaign).payback}</strong></div>
         <div><span>CAMPAIGN RETURN (LEO MASS)</span><strong>{result.campaign.returnRatio.toFixed(2)}×</strong></div>
+        {result.metal.usedKgPerYear > 0 && (
+          <div><span>METAL USED ON SITE</span><strong>{formatQtyText(result.metal.usedKgPerYear, "kg/yr")}</strong></div>
+        )}
         {result.depot !== null && (
           <div><span>DELIVERED TO THE DEPOT</span><strong>{formatQtyText(result.depot.deliveredKgPerYear, "kg/yr")}</strong></div>
         )}

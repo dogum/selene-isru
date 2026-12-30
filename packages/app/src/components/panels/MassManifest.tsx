@@ -13,7 +13,7 @@ function subsystemColor(subsystem: string, architecture: "solar" | "nuclear"): s
   if (subsystem.includes("excavation") || subsystem.includes("tankers") || subsystem.includes("landing pad")) {
     return "var(--regolith)";
   }
-  if (subsystem.includes("reactor")) {
+  if (subsystem.includes("reactor") || subsystem.includes("metal")) {
     return "var(--melt)";
   }
   if (subsystem.includes("power")) {

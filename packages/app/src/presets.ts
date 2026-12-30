@@ -75,6 +75,18 @@ export const PRESETS: Preset[] = [
   },
   { id: "moon-base", label: "Moon Base", patch: { site: "ridge" } },
   {
+    // 20 t a year of the metal the melt leaves, cast into parts Earth would otherwise land.
+    id: "moon-base-metal",
+    label: "Moon Base Metal Parts",
+    patch: { site: "ridge", metalUsedKgPerYear: 20000 }
+  },
+  {
+    // An ilmenite plant heaps its own tailings over two landing berms and the habitat.
+    id: "ilmenite-tailings-berms",
+    label: "Berms from Tailings",
+    patch: { equatorialProcess: "ilmenite", sitePrepTiming: "alongside", fillSource: "tailings", nLandingZones: 2, tHabitatCoverM: 2.5 }
+  },
+  {
     // NASA's Moon Base guide, Phase 1 (to 2029): commercial landers of about
     // 2 t and no camp yet, so the smallest plant this model sizes, by itself.
     id: "moon-base-1",

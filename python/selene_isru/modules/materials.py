@@ -14,7 +14,7 @@ def _balance(node_id: str, label: str, mass_in: float, mass_out: float) -> dict[
 
 
 def material_ledger(
-    params: dict[str, Any], production: dict[str, float], ilmenite: dict[str, float] | None = None
+    params: dict[str, Any], production: dict[str, float], ilmenite: dict[str, float] | None = None, metal_kg_per_day: float = 0
 ) -> dict[str, Any]:
     flows: list[dict[str, Any]] = []
     balances: list[dict[str, Any]] = []
@@ -34,7 +34,8 @@ def material_ledger(
             {"material": "ilmenite-concentrate", "from": "beneficiation", "to": "reduction", "kgPerDay": ilmenite["concentrateKgPerDay"]},
             {"material": "hydrogen", "from": "electrolysis", "to": "reduction", "kgPerDay": ilmenite["hydrogenRecycleKgPerDay"]},
             {"material": "water", "from": "reduction", "to": "electrolysis", "kgPerDay": ilmenite["waterKgPerDay"]},
-            {"material": "spent-solids", "from": "reduction", "to": "tailings", "kgPerDay": ilmenite["spentSolidsKgPerDay"]},
+            {"material": "spent-solids", "from": "reduction", "to": "tailings", "kgPerDay": ilmenite["spentSolidsKgPerDay"] - metal_kg_per_day},
+            *([{"material": "metal", "from": "reduction", "to": "metal-shop", "kgPerDay": metal_kg_per_day}] if metal_kg_per_day > 0 else []),
             {"material": "oxygen", "from": "electrolysis", "to": "product-storage", "kgPerDay": production["o2KgPerDay"]},
         ])
         balances.extend([
@@ -56,7 +57,8 @@ def material_ledger(
         flows.extend([
             {"material": "regolith", "from": "terrain", "to": "mre", "kgPerDay": production["regolithKgPerDay"]},
             {"material": "oxygen", "from": "mre", "to": "product-storage", "kgPerDay": production["o2KgPerDay"]},
-            {"material": "deoxygenated-regolith", "from": "mre", "to": "construction", "kgPerDay": production["slagKgPerDay"]},
+            {"material": "deoxygenated-regolith", "from": "mre", "to": "construction", "kgPerDay": production["slagKgPerDay"] - metal_kg_per_day},
+            *([{"material": "metal", "from": "mre", "to": "metal-shop", "kgPerDay": metal_kg_per_day}] if metal_kg_per_day > 0 else []),
         ])
         balances.append(_balance("mre-separation", "MRE aggregate material split", production["regolithKgPerDay"], production["o2KgPerDay"] + production["slagKgPerDay"]))
     else:
