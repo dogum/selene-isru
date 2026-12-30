@@ -47,6 +47,7 @@ packages/app                 React 18 + Three.js frontend (Vite)
 python/selene_isru            independent Python mirror of the same equations
 python/tools/generate_golden.py  writes packages/engine/test/golden_vectors.json
 assets/blender/              reproducible Blender/Python hero-asset generators + .blend
+assets/colony/               converts the colony game's crew, rovers, and landers to GLB
 scripts/*.mjs                puppeteer-core capture scripts (screenshots, demos, evidence)
 docs/                        specs, audits, release evidence, screenshots, media, examples
 ```
@@ -497,7 +498,9 @@ environment lighting stay procedural/seeded math at runtime, and so does terrain
 except at the Moon Base's named ridges and the four named mare sites (`python/tools/mare_sites.py`): `python/tools/ridge_sites.py` writes their
 ground (`src/assets/terrain/*.bin`) and their sunlight constants from NASA
 elevation, and must be re-run for both together.
-`python/tools/ridge_temperatures.py` does the same for their temperatures, from NASA's Diviner. Every authored
+`python/tools/ridge_temperatures.py` does the same for their temperatures, from NASA's Diviner. The crew, rovers, and landers (`src/assets/crew/`) come from the colony game through
+[`assets/colony`](assets/colony/README.md). They load after a site's own models (`Diorama.loadCrew`), so keep them out
+of `SITE_MODELS`; the demo bridge's `ready()` waits for them. Every authored
 asset needs its generator, editable `.blend`, optimized web asset, and an entry
 in `assets/ASSET_LICENSES.md`.
 
@@ -524,6 +527,7 @@ in `assets/ASSET_LICENSES.md`.
 | Electrolysis balance of plant, NASA electrolyzer calibration, DOE PEM cross-check | v0.14 anchors in `regression.test.ts` / `test_regression.py`, `doe-pem-electrolysis-bop` in `external-benchmarks.test.ts` |
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
 | README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
+| Crew on foot, their rovers and landers: counts, late loading, joints, walk, fallback when a model is missing | `surface-crew.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
 | Named mare sites: soil, ilmenite, and night by Apollo landing, terrain files, Earth overhead, rail, link | v0.51 anchors in `regression.test.ts` / `test_regression.py`, `mare-sites.test.tsx`, `readme.test.ts` |
 | Sharper ridge ground: sunlight and solar mass re-traced on shape-from-shading maps | v0.39 and v0.48 anchors in `regression.test.ts` / `test_regression.py`, `ridge-terrain.test.tsx` |

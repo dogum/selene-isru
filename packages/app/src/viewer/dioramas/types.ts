@@ -14,5 +14,7 @@ export interface Diorama {
   faceSun?(azimuthRad: number): void;
   /** advance continuous animation; returns true while anything is moving */
   tick(dt: number, t: number, reduced: boolean): boolean;
+  /** load the crew, their rovers, and the lander, once the plant itself is on screen */
+  loadCrew?(): Promise<void>;
   dispose(): void;
 }

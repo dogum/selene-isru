@@ -7,6 +7,11 @@ import habitat from "../../assets/models/habitat.glb?url";
 import hauler from "../../assets/models/hauler.glb?url";
 import ilmeniteBeneficiation from "../../assets/models/ilmenite-beneficiation.glb?url";
 import ilmeniteReduction from "../../assets/models/ilmenite-reduction.glb?url";
+import astronaut from "../../assets/crew/astronaut.glb?url";
+import cargoLander from "../../assets/crew/cargo-lander.glb?url";
+import crewLander from "../../assets/crew/crew-lander.glb?url";
+import openRover from "../../assets/crew/open-rover.glb?url";
+import pressurizedRover from "../../assets/crew/pressurized-rover.glb?url";
 import landingSystem from "../../assets/models/landing-system.glb?url";
 import mreReactor from "../../assets/models/mre-reactor.glb?url";
 import polarCryogenicFarm from "../../assets/models/polar-cryogenic-farm.glb?url";
@@ -59,6 +64,11 @@ const SOIL_PLANT = [
   habitat,
   castingYard
 ];
+
+export type CrewModel = "astronaut" | "openRover" | "pressurizedRover" | "crewLander" | "cargoLander";
+
+/** Crew, rovers, and landers from the colony game (assets/colony). They load once a site's own models have. */
+export const CREW_URLS: Record<CrewModel, string> = { astronaut, openRover, pressurizedRover, crewLander, cargoLander };
 
 export const SITE_MODELS: Record<SiteMode, readonly string[]> = {
   equatorial: SOIL_PLANT,

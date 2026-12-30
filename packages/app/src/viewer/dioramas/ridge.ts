@@ -42,6 +42,15 @@ export function ridgeRelief(x: number, z: number, h: number): number {
 const LAYOUT: SoilSiteLayout = {
   relief: ridgeRelief,
   zones: [new THREE.Vector3(56, 0, -20), new THREE.Vector3(58, 0, 6)],
+  lander: "crewLander",
+  crew: {
+    walk: [[23.5, 24], [27.4, 26.4], [33, 28.6], [37.6, 27.2], [32, 25.9], [26, 23.4]],
+    posts: [[25.4, 21.9, -0.3], [38.8, 24.4, 0.1], [22, 22.8, -1.9]],
+    rovers: [
+      { model: "openRover", spot: [25.6, 29.6, -0.5] },
+      { model: "pressurizedRover", spot: [ROVER.x, ROVER.z, -0.6] }
+    ]
+  },
   benches: [
     { position: CAMP, radius: 13, level: HABITAT },
     { position: ROVER, radius: 5 }
@@ -87,6 +96,11 @@ export class RidgeDiorama extends EquatorialDiorama {
   /** The crest arrays stand for the solar field here, not the hub's low trackers. */
   protected override racksShown(): boolean {
     return false;
+  }
+
+  override async loadCrew(): Promise<void> {
+    await super.loadCrew();
+    if (this.crew.has("pressurizedRover")) this.camp.plainRover.visible = false;
   }
 
   override dispose(): void {
@@ -184,6 +198,8 @@ class CrewCamp {
   readonly group = new THREE.Group();
   private readonly modules: THREE.Group[] = [];
   private readonly base = new THREE.Group();
+  /** stands in for the crew's rover until its model loads, and on Low graphics */
+  readonly plainRover: THREE.Group;
 
   constructor(sample: (x: number, z: number) => number) {
     const ground = sample(CAMP.x, CAMP.z);
@@ -266,7 +282,8 @@ class CrewCamp {
       inflatable(4.6, 6.8, tunnel([4, 1.4], [4.5, 4.6])),
       rigid(4.6, -6.8, "x", tunnel([-1.1, -6.8], [1.1, -6.8]))
     );
-    this.base.add(this.rover(add, { shell, trim, glow }, sample, ground));
+    this.plainRover = this.rover(add, { shell, trim, glow }, sample, ground);
+    this.base.add(this.plainRover);
     const lamp = new THREE.PointLight(0xffcf96, 46, 24, 1.8);
     lamp.position.set(1, 5.5, 3.6);
     this.base.add(lamp);
