@@ -3967,6 +3967,7 @@ body.selene-photo-mode .custom-scene-label-overlay {
 }
 
 .custom-catalog-scroll,
+.custom-inputs-scroll,
 .custom-inspector-scroll {
   min-height: 0;
   overflow: auto;
@@ -4714,7 +4715,7 @@ body.selene-photo-mode .custom-scene-label-overlay {
 
 .custom-segmented {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   border: 1px solid var(--line);
 }
 
@@ -4737,6 +4738,22 @@ body.selene-photo-mode .custom-scene-label-overlay {
 .custom-segmented button.active.polar {
   background: var(--cryo);
   color: #06222e;
+}
+
+.custom-segmented button.active.ridge {
+  background: var(--solar);
+  color: #241a02;
+}
+
+.custom-panel-tabs {
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  border-width: 0 0 1px;
+}
+
+.custom-panel-tabs button.active {
+  background: rgba(35, 105, 126, 0.3);
+  color: var(--cryo);
 }
 
 .custom-document-meta {

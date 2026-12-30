@@ -6,8 +6,8 @@ import type {
 } from "../types";
 
 export type WorkspaceMode = "authored" | "custom";
-/** The planner covers the two plants with a catalog; the Moon Base has none. */
-export type SiteEnvironment = Exclude<SiteMode, "ridge">;
+/** Any site. The Moon Base ridge takes the soil plant's equipment, without the ilmenite route. */
+export type SiteEnvironment = SiteMode;
 export type SiteViewMode = "planner" | "explore";
 export type SiteConnectionKind = "material" | "power" | "construction" | "logistics";
 export type SitePortDirection = "input" | "output" | "bidirectional";

@@ -236,8 +236,8 @@ decide most branches, so ask the one you mean rather than naming a site:
 and night), both in `packages/app/src/lib/sites.ts`. The soil melted is `feedSoil(params)`, never the oxide inputs, which only hand-set soil reads.
 The crater plant takes solar power down a cable or by laser (`craterSupply`), and only the equatorial plant offers ilmenite. `plantOnRidge(params)` asks whether
 the polar plant has moved up to the ridge (`polarLayout`), leaving its mine in the crater;
-that is a layout of the `polar` site, not the `ridge` site. Custom Site has no ridge
-environment (`SiteEnvironment` excludes it). `ridgeLocation` names a real ridge,
+that is a layout of the `polar` site, not the `ridge` site. Custom Site's ridge takes
+the equator's molten regolith kinds (`SOIL_SITES` in the catalog), never the ilmenite ones. `ridgeLocation` names a real ridge,
 whose light `polarLight()` and ground temperatures `groundTemperatures()` return, or `manual`,
 which reads the inputs. `mareLocation` does the same at the equator: `mareSite()` returns a named
 Apollo area, whose soil and night the engine applies itself, while the rail's `marePatch` sets
@@ -334,7 +334,12 @@ When changing it:
   gives that process's steps.
 - `canonicalSiteDesign` pins `polarLayout` to `crater` and `metalUsedKgPerYear` to 0: tankers and
   the casting shop have no catalog kind. Every input the planner fixes is in
-  `PLANNER_FIXED_INPUTS`, which its rail hides.
+  `PLANNER_FIXED_INPUTS`, which its INPUTS panel hides. That panel is the authored rail's
+  `ControlGroups`; the rail itself is not shown in Custom Site, so test a planner input through
+  `CustomSiteWorkspace`.
+- `PlannerGround` (`viewer/dioramas/plannerGround.ts`) is the planner's terrain: measured where the
+  place is, with a level bench under each footprint. Anything drawn on the ground goes through its
+  `height`, `drape`, or `path`, which read the drawn triangles. The benches are not charged.
 
 Spec: [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md).
 Evidence: [`docs/custom-site-release.md`](docs/custom-site-release.md).
@@ -581,6 +586,8 @@ in `assets/ASSET_LICENSES.md`.
 | Campaign panel, status wording, CSV, URL | `campaign-panel.test.tsx` |
 | Polar propellant mode, liquefaction calibration | v0.6 anchors in `regression.test.ts`, `kleinhenz-paz-2020-polar-propellant` in `external-benchmarks.test.ts` |
 | Store clamping invariant, URL round-trip, export | `store.test.ts`, `url.test.ts`, `study-export.test.ts` |
+| Planner ground: benches, draping on measured and generated terrain, moved assets | `planner-ground.test.ts` |
+| Moon Base in Custom Site: same numbers as the authored site, INPUTS panel, named places, slider undo, example | `site-design-evaluation.test.ts`, `custom-site-workspace.test.tsx`, `custom-site-examples.test.ts` |
 | Ilmenite plant in Custom Site: process from equipment, required steps, power by load, both processes refused, seed, rail | `site-design-evaluation.test.ts`, `custom-site-workspace.test.tsx`, `custom-site-examples.test.ts` |
 | Custom Site UI/editor/perf | `custom-site-*.test.*` |
 | Input activity tags, hidden-input guard | `input-activity.test.ts` |
@@ -668,7 +675,8 @@ script run on a clean checkout at all.
   `model-metal-tailings-v057.md` →
   `model-cover-dose-v058.md` →
   `model-haul-roads-v059.md` →
-  `model-planner-ilmenite-v060.md`) is
+  `model-planner-ilmenite-v060.md` →
+  `model-planner-moon-base-v061.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -853,6 +861,8 @@ script run on a clean checkout at all.
   with the haul, a graded road that rarely pays for its machinery, and how far wheels throw dust.
 - [`docs/model-planner-ilmenite-v060.md`](docs/model-planner-ilmenite-v060.md) — an ilmenite plant in
   Custom Site, its process decided by the equipment placed, and power shared by load.
+- [`docs/model-planner-moon-base-v061.md`](docs/model-planner-moon-base-v061.md) — the Moon Base in
+  Custom Site on its real ground, level benches under each footprint, and the planner's inputs.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

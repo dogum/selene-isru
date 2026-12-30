@@ -32,13 +32,14 @@ surface:
 
 <img src="screenshots/custom-site/reference-mobile-review.png" width="390" alt="Mobile Custom Site review with an inspect-only notice, selected equipment, metrics, and no precision placement tools">
 
-Three versioned, importable designs make the review repeatable:
+Four versioned, importable designs make the review repeatable:
 
 - [Equatorial First Camp](examples/custom-equatorial-first-camp.v1.json)
 - [Mare Ilmenite Plant](examples/custom-mare-ilmenite-plant.v1.json)
+- [Connecting Ridge Base](examples/custom-connecting-ridge-base.v1.json)
 - [Shackleton Ice Camp](examples/custom-shackleton-ice-camp.v1.json)
 
-All three samples pass the version-one parser, canonical serialization,
+All four samples pass the version-one parser, canonical serialization,
 environment/port/graph validation, topology gate, and non-zero evaluation
 tests.
 
@@ -84,13 +85,13 @@ rendering on a shared host. They are sensitive to concurrent load.
 
 | Measure | Result |
 |---|---:|
-| First canvas placement commit | 1,560.8 ms |
-| Import, validate, evaluate, and render | 1,960.9 ms |
+| First canvas placement commit | 1,361.1 ms |
+| Import, validate, evaluate, and render | 1,782.0 ms |
 | Settled animation-frame median / p95 / max, 90 frames | 16.7 / 16.8 / 16.8 ms |
 | Settled reference design | 8 assets / 8 connections |
-| JavaScript heap / DOM nodes | 19.95 MB / 1,104 |
-| Production JavaScript / CSS at capture | 1,849,873 / 91,177 bytes |
-| Mobile review load under SwiftShader | 12,891.5 ms |
+| JavaScript heap / DOM nodes | 30.08 MB / 1,238 |
+| Production JavaScript / CSS at capture | 1,965,133 / 92,109 bytes |
+| Mobile review load under SwiftShader | 11,143.4 ms |
 
 The browser check skips forced GPU context loss on SwiftShader. Video
 replacement uses a separate reviewed workflow.

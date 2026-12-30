@@ -263,10 +263,10 @@ export function parseSiteDesign(value: unknown): SiteDesignParseResult {
       findings: [finding("schema.version", "error", "The site-design version is not supported by this app.")]
     };
   }
-  if (value.environment !== "equatorial" && value.environment !== "polar") {
+  if (value.environment !== "equatorial" && value.environment !== "polar" && value.environment !== "ridge") {
     return {
       document: null,
-      findings: [finding("schema.environment", "error", "The site environment must be equatorial or polar.")]
+      findings: [finding("schema.environment", "error", "The site environment must be equatorial, polar, or ridge.")]
     };
   }
   const environment = value.environment;
@@ -321,7 +321,7 @@ export function canonicalSiteDesign(design: SiteDesignDocument): SiteDesignDocum
     // The equipment placed decides the oxygen process. Water tankers have no
     // equipment here, and the rim feeds the crater by beams, which need no cable
     // kind. A plan places one power station.
-    params: { ...design.params, site: design.environment, equatorialProcess: siteSoilProcess(design), polarLayout: "crater", craterSupply: "beam", mareLocation: "manual", nReactors: 1, nReactorsSpare: 0, metalUsedKgPerYear: 0 },
+    params: { ...design.params, site: design.environment, equatorialProcess: siteSoilProcess(design), polarLayout: "crater", craterSupply: "beam", nReactors: 1, nReactorsSpare: 0, metalUsedKgPerYear: 0 },
     assets: design.assets
       .map((item) => ({
         ...item,

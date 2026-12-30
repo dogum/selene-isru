@@ -77,5 +77,5 @@ really would, 54 to 66 degrees up, so look up to find it.
   26 degrees north and run cooler.
 - **The Sun's height in the scene is illustrative.** Only its rising direction and the
   length of the night are the site's own.
-- **Custom Site** keeps its flat ground and the typical mare.
+- **Custom Site** keeps its flat ground and the typical mare (until [v0.61](model-planner-moon-base-v061.md)).
 - Nothing here weighs the Apollo sites' heritage beyond NASA's 2 km distance.

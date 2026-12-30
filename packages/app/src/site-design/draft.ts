@@ -9,6 +9,7 @@ import type {
   SiteDesignFinding,
   SiteEnvironment
 } from "@selene-isru/engine";
+import { SITE_NAMES } from "../lib/sites";
 import { upgradeLegacyDesign } from "../lib/legacyParams";
 
 export const CUSTOM_SITE_DRAFT_KEY = "selene-isru.custom-site-draft.v1";
@@ -43,7 +44,7 @@ export function createWorkingSiteDesign(
   designNonce += 1;
   return createBlankSiteDesign(environment, {
     id: `custom-${Date.now().toString(36)}-${designNonce.toString(36)}`,
-    name: `Untitled ${environment === "polar" ? "Polar" : "Equatorial"} site`,
+    name: `Untitled ${SITE_NAMES[environment]} site`,
     timestamp
   });
 }

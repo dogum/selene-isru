@@ -70,6 +70,10 @@ rover stands for its train's whole fleet.
 separation plant shows its mill only on crushed basalt. Inputs that a plan fixes itself are now
 hidden: the process, named mare site, and reactor count.
 
+> Correction in [v0.61](model-planner-moon-base-v061.md): this release changed the rail but the
+> planner did not show it, so these inputs could be set only in the design file. v0.61 adds an
+> INPUTS panel to the planner, and brings the named mare sites back.
+
 ## Limits
 
 - The planner has one power hub, no casting shop, and no tailings heap.

@@ -81,6 +81,60 @@ describe("custom site workspace", () => {
     expect(document.body.textContent).not.toContain("nReactorsSpare");
   });
 
+  it("plans the Moon Base on a ridge the rail can change", () => {
+    render(<CustomSiteWorkspace />);
+    fireEvent.click(screen.getByRole("button", { name: "START FROM MOON BASE REFERENCE" }));
+    const { customSite, params } = useStore.getState();
+    expect(customSite.design).toMatchObject({ name: "Moon Base reference copy", environment: "ridge" });
+    expect(customSite.evaluation.topologyValid).toBe(true);
+    expect(params).toMatchObject({ site: "ridge", ridgeLocation: "connecting-ridge" });
+    expect(screen.getByText("MOON BASE SYSTEMS")).toBeTruthy();
+    expect(screen.getByText("8 available types")).toBeTruthy();
+    expect(screen.queryByText("Ilmenite separation plant")).toBeNull();
+
+    // The inputs share the left panel with the equipment.
+    fireEvent.click(screen.getByRole("button", { name: "INPUTS" }));
+    expect(screen.queryByText("MOON BASE SYSTEMS")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Fly camera/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "SIZE PLANT TO DEMAND" })).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "LOCATION" }), { target: { value: "malapert-massif" } });
+    expect(useStore.getState().customSite.design.params.ridgeLocation).toBe("malapert-massif");
+    expect(useStore.getState().customSite.design.assets).toHaveLength(8);
+  });
+
+  it("makes one slider gesture one undo step of the design", () => {
+    const { seedCustomDesign } = useStore.getState();
+    seedCustomDesign("ridge");
+    const steps = (): number => useStore.getState().customSite.history.past.length;
+    const target = (): number => useStore.getState().customSite.design.params.targetKgPerDay;
+    const before = steps();
+    for (const value of [900, 800, 700]) useStore.getState().setParam("targetKgPerDay", value, { coalesce: true });
+    expect(steps()).toBe(before + 1);
+    useStore.getState().startParamGesture();
+    useStore.getState().setParam("targetKgPerDay", 600, { coalesce: true });
+    // An edit to the layout ends the gesture.
+    useStore.getState().setCustomDesignName("Ridge plan");
+    const named = steps();
+    useStore.getState().setParam("targetKgPerDay", 500, { coalesce: true });
+    expect(steps()).toBe(named + 1);
+    useStore.getState().undoCustomEdit();
+    expect(target()).toBe(600);
+    useStore.getState().setParam("targetKgPerDay", 550, { coalesce: true });
+    useStore.getState().undoCustomEdit();
+    expect(target()).toBe(600);
+  });
+
+  it("plans on a named mare and keeps the rest of the design", () => {
+    useStore.getState().seedCustomDesign("equatorial", "ilmenite");
+    useStore.getState().setParam("targetKgPerDay", 700);
+    render(<ControlGroups />);
+    fireEvent.change(screen.getByRole("combobox", { name: "LOCATION" }), { target: { value: "apollo-17" } });
+    expect(useStore.getState().workspaceMode).toBe("custom");
+    expect(useStore.getState().customSite.design.params).toMatchObject({
+      mareLocation: "apollo-17", targetKgPerDay: 700, equatorialProcess: "ilmenite", fIlmenite: 0.134
+    });
+  });
+
   it("edits the persisted name and switches the registry environment", () => {
     render(<CustomSiteWorkspace />);
 

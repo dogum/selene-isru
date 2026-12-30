@@ -31,7 +31,8 @@ The following decisions are part of the baseline contract.
 1. **Custom Site is a workspace mode, not a third physical environment.**
    Every custom design chooses an Equatorial or Polar environment. The existing
    `SiteMode` remains `"equatorial" | "polar"` and continues to control the
-   environmental physics.
+   environmental physics. *(Since [v0.61](model-planner-moon-base-v061.md) a design can also
+   stand on the Moon Base ridge, `"ridge"`, with the molten regolith plant's equipment.)*
 2. **Environment-compatible equipment is enforced initially.** Equatorial
    designs use equatorial and common equipment; Polar designs use polar and
    common equipment. The schema must allow a future explicitly experimental

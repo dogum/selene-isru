@@ -11,6 +11,8 @@ function asset(definition: SiteAssetDefinition): SiteAssetDefinition {
   return definition;
 }
 
+/** The molten regolith plant and its outpost, at the equator or on the Moon Base ridge. */
+const SOIL_SITES: readonly SiteEnvironment[] = ["equatorial", "ridge"];
 const BASELINE_THROUGHPUT_KG_PER_DAY = 1_000;
 const BASELINE_SOURCE_POWER_W = 1_250_000;
 
@@ -68,7 +70,7 @@ export const SITE_ASSET_CATALOG: readonly SiteAssetDefinition[] = [
     category: "Excavation",
     purpose: "Excavate and meter lunar regolith into the oxygen-production chain.",
     modelMaturity: "SIMPLIFIED CORRELATION",
-    compatibleEnvironments: ["equatorial"],
+    compatibleEnvironments: SOIL_SITES,
     footprint: { widthM: 4.8, depthM: 3.2, clearanceM: 2 },
     multiplicity: "multiple",
     capacityModel: throughputCapacity(
@@ -92,7 +94,7 @@ export const SITE_ASSET_CATALOG: readonly SiteAssetDefinition[] = [
     category: "Excavation",
     purpose: "Move excavated regolith from the trench to the process plant.",
     modelMaturity: "DESIGN ASSUMPTION",
-    compatibleEnvironments: ["equatorial"],
+    compatibleEnvironments: SOIL_SITES,
     footprint: { widthM: 5.2, depthM: 3.2, clearanceM: 2 },
     multiplicity: "multiple",
     capacityModel: throughputCapacity(
@@ -123,7 +125,7 @@ export const SITE_ASSET_CATALOG: readonly SiteAssetDefinition[] = [
     category: "Processing",
     purpose: "Convert molten regolith into oxygen product and construction-grade slag.",
     modelMaturity: "SIMPLIFIED CORRELATION",
-    compatibleEnvironments: ["equatorial"],
+    compatibleEnvironments: SOIL_SITES,
     footprint: { widthM: 13, depthM: 11, clearanceM: 4 },
     multiplicity: "multiple",
     process: "mre",
@@ -260,7 +262,7 @@ export const SITE_ASSET_CATALOG: readonly SiteAssetDefinition[] = [
     category: "Construction",
     purpose: "Cast hot slag into pads, shielding, and structural feedstock.",
     modelMaturity: "SIMPLIFIED CORRELATION",
-    compatibleEnvironments: ["equatorial"],
+    compatibleEnvironments: SOIL_SITES,
     footprint: { widthM: 18, depthM: 12, clearanceM: 4 },
     multiplicity: "single",
     ports: [
@@ -287,7 +289,7 @@ export const SITE_ASSET_CATALOG: readonly SiteAssetDefinition[] = [
     category: "Storage",
     purpose: "Condition and hold product inventory as an operational reserve.",
     modelMaturity: "LITERATURE-DERIVED",
-    compatibleEnvironments: ["equatorial"],
+    compatibleEnvironments: SOIL_SITES,
     footprint: { widthM: 18, depthM: 12, clearanceM: 5 },
     multiplicity: "multiple",
     capacityModel: throughputCapacity(
@@ -319,7 +321,7 @@ export const SITE_ASSET_CATALOG: readonly SiteAssetDefinition[] = [
     category: "Power",
     purpose: "Provide the selected solar or nuclear surface-power architecture.",
     modelMaturity: "SIMPLIFIED CORRELATION",
-    compatibleEnvironments: ["equatorial"],
+    compatibleEnvironments: SOIL_SITES,
     footprint: { widthM: 24, depthM: 16, clearanceM: 8 },
     multiplicity: "single",
     capacityModel: powerCapacity(
@@ -342,7 +344,7 @@ export const SITE_ASSET_CATALOG: readonly SiteAssetDefinition[] = [
     category: "Logistics",
     purpose: "Receive landed infrastructure and transfer stored mission product.",
     modelMaturity: "SIMPLIFIED CORRELATION",
-    compatibleEnvironments: ["equatorial"],
+    compatibleEnvironments: SOIL_SITES,
     footprint: { widthM: 24, depthM: 24, clearanceM: 20 },
     multiplicity: "single",
     ports: [
@@ -369,7 +371,7 @@ export const SITE_ASSET_CATALOG: readonly SiteAssetDefinition[] = [
     category: "Outpost",
     purpose: "Represent an occupied surface anchor and shielding demand.",
     modelMaturity: "DESIGN ASSUMPTION",
-    compatibleEnvironments: ["equatorial"],
+    compatibleEnvironments: SOIL_SITES,
     footprint: { widthM: 12, depthM: 10, clearanceM: 4 },
     multiplicity: "multiple",
     ports: [
@@ -636,48 +638,51 @@ export interface RequiredSiteConnection {
   toPortId: string;
 }
 
+const SOIL_SITE_CONNECTIONS: readonly RequiredSiteConnection[] = [
+  {
+    id: "equatorial-excavate-haul",
+    label: "Excavator to regolith hauler",
+    kind: "material",
+    fromKinds: ["equatorial.excavator"],
+    fromPortId: "regolith-out",
+    toKinds: ["equatorial.hauler"],
+    toPortId: "regolith-in"
+  },
+  {
+    id: "equatorial-haul-process",
+    label: "Regolith hauler to MRE reactor",
+    kind: "material",
+    fromKinds: ["equatorial.hauler"],
+    fromPortId: "regolith-out",
+    toKinds: ["equatorial.mre-reactor"],
+    toPortId: "regolith-in"
+  },
+  {
+    id: "equatorial-power-process",
+    label: "Power hub to MRE reactor",
+    kind: "power",
+    fromKinds: ["equatorial.power-hub"],
+    fromPortId: "grid-out",
+    toKinds: ["equatorial.mre-reactor"],
+    toPortId: "power-in"
+  },
+  {
+    id: "equatorial-product-storage",
+    label: "MRE oxygen product to storage",
+    kind: "material",
+    fromKinds: ["equatorial.mre-reactor"],
+    fromPortId: "oxygen-out",
+    toKinds: ["equatorial.cryo-farm"],
+    toPortId: "product-in"
+  }
+];
+
 export const REQUIRED_SITE_CONNECTIONS: Record<
   SiteEnvironment,
   readonly RequiredSiteConnection[]
 > = {
-  equatorial: [
-    {
-      id: "equatorial-excavate-haul",
-      label: "Excavator to regolith hauler",
-      kind: "material",
-      fromKinds: ["equatorial.excavator"],
-      fromPortId: "regolith-out",
-      toKinds: ["equatorial.hauler"],
-      toPortId: "regolith-in"
-    },
-    {
-      id: "equatorial-haul-process",
-      label: "Regolith hauler to MRE reactor",
-      kind: "material",
-      fromKinds: ["equatorial.hauler"],
-      fromPortId: "regolith-out",
-      toKinds: ["equatorial.mre-reactor"],
-      toPortId: "regolith-in"
-    },
-    {
-      id: "equatorial-power-process",
-      label: "Power hub to MRE reactor",
-      kind: "power",
-      fromKinds: ["equatorial.power-hub"],
-      fromPortId: "grid-out",
-      toKinds: ["equatorial.mre-reactor"],
-      toPortId: "power-in"
-    },
-    {
-      id: "equatorial-product-storage",
-      label: "MRE oxygen product to storage",
-      kind: "material",
-      fromKinds: ["equatorial.mre-reactor"],
-      fromPortId: "oxygen-out",
-      toKinds: ["equatorial.cryo-farm"],
-      toPortId: "product-in"
-    }
-  ],
+  equatorial: SOIL_SITE_CONNECTIONS,
+  ridge: SOIL_SITE_CONNECTIONS,
   polar: [
     {
       id: "polar-excavate-extract",

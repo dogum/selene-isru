@@ -98,6 +98,7 @@ solar camp falls to 1.59 times the study's mass.*
 - Ice from the crater next door, hauled up to the ridge. That stays in the
   backlog.
 - A Custom Site catalog for the ridge. Custom Site keeps its two environments.
+  (Done in [v0.61](model-planner-moon-base-v061.md).)
 - The scene lifts the Sun to about 7° so the plant can be seen; the real one
   stays within about 1.5° of the horizon. The main habitat is drawn even when
   the camp load is zero.

@@ -119,7 +119,8 @@ Follow a link and change anything.
 
 ### Build your own site
 
-**Custom Site** starts from blank terrain or a reference layout. Place equipment,
+**Custom Site** starts from blank terrain or a reference layout, at the equator, in
+a polar crater, or on a real Moon Base ridge. Place equipment,
 connect its ports, and route the links. Design Check compares what you planned
 with what the layout can deliver, and holds back output that is not connected.
 
@@ -129,6 +130,7 @@ with what the layout can deliver, and holds back output that is not connected.
 
 Try importing the [Equatorial First Camp](docs/examples/custom-equatorial-first-camp.v1.json),
 the [Mare Ilmenite Plant](docs/examples/custom-mare-ilmenite-plant.v1.json),
+the [Connecting Ridge Base](docs/examples/custom-connecting-ridge-base.v1.json),
 or the [Shackleton Ice Camp](docs/examples/custom-shackleton-ice-camp.v1.json).
 Editing needs a desktop; phones can review a design. Details are in the
 [specification](docs/custom-site-sandbox-spec.md) and
@@ -229,6 +231,7 @@ stays out. Later notes correct earlier ones.
 | v0.58 | Radiation dose behind a habitat's regolith cover | [read](docs/model-cover-dose-v058.md) |
 | v0.59 | Mining energy by haul distance, haul roads, and wheel dust | [read](docs/model-haul-roads-v059.md) |
 | v0.60 | Ilmenite equipment in Custom Site | [read](docs/model-planner-ilmenite-v060.md) |
+| v0.61 | The Moon Base in Custom Site, on its real ground | [read](docs/model-planner-moon-base-v061.md) |
 
 </details>
 

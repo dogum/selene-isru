@@ -52,7 +52,7 @@ export function AboutModal(): React.JSX.Element | null {
           <h3>Custom Site workflow</h3>
           <p>
             <strong>Custom Site</strong> opens a locally autosaved planning
-            document on Equatorial or Polar terrain. On desktop, choose an
+            document on Equatorial, Polar, or Moon Base terrain. On desktop, choose an
             equipment type, place its footprint, select an output port, connect
             it to a compatible input, and follow Design Check until the
             topology gate opens. Planner is the precise top-down working view;
