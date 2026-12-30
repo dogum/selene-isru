@@ -36,8 +36,10 @@ def _pending_inventory(params: dict[str, Any], demand: dict[str, Any], profile: 
     radius = (3 * volume / (4 * math.pi)) ** (1 / 3)
     area = 4 * math.pi * radius**2
     projected_area = math.pi * radius**2
-    illumination = profile["averageIllumination"] if params["site"] != "equatorial" else 1
-    surface_temperature = profile["maximumSurfaceTemperatureK"] if params["site"] != "equatorial" else params["Tsurface"]
+    # A crater plant keeps its tanks beside its mine, in permanent shadow.
+    shadowed = params["site"] == "polar" and params["polarLayout"] == "crater"
+    illumination = 0 if shadowed else profile["averageIllumination"] if params["site"] != "equatorial" else 1
+    surface_temperature = params["Tpsr"] if shadowed else profile["maximumSurfaceTemperatureK"]
     q_solar = params["alphaTank"] * c("ISOLAR") * projected_area * illumination
     q_albedo = params["alphaTank"] * c("ISOLAR") * c("albedoLunar") * params["Fview"] * area * illumination
     q_ir = params["epsTank"] * c("sigma") * surface_temperature**4 * params["Fview"] * area

@@ -924,6 +924,29 @@
       "modelSimplification": "One highland site at 69 degrees south, not a polar ridge; it checks the make-up of the soil, not how a reactor behaves on it. Nobody has sampled the ridges themselves."
     },
     {
+      "id": "diviner-seasonal-ridge-check",
+      "kind": "comparison",
+      "quantity": "Diviner's own readings by season and hour, against the yearly maximum the model takes from a thermal model fitted to them",
+      "inputs": {
+        "connecting-ridge": 226.0,
+        "shackleton-rim": 269.1,
+        "peak-near-shackleton": 224.1,
+        "de-gerlache-rim": 258.3,
+        "leibnitz-beta": 214.7,
+        "malapert-massif": 211.7
+      },
+      "expected": {
+        "cabeusFloorMeanK": 41.0,
+        "shoemakerFloorMeanK": 45.9
+      },
+      "relativeTolerance": 0.15,
+      "unit": "K",
+      "source": "Schorghofer & Williams 2020, Planet. Sci. J. 1, 54 (LRO Diviner seasonal Polar Cumulative Product)",
+      "sourceUrl": "https://pds-geosciences.wustl.edu/lro/urn-nasa-pds-lro_diviner_derived1/data_derived_pcp/seasonal/slon/pols/",
+      "sourceLocator": "Warmest of 144 maps (6 seasons by 24 solar longitudes) averaged over the ground within 1 km, maps with at least 15 pixels there; crater floors averaged over the same maps",
+      "modelSimplification": "Same instrument, different processing: readings averaged over 60 degrees of season and 15 of solar longitude, against a thermal model on coarse terrain. It checks the processing, not the instrument. Sampling is uneven, so the readings' averages lean warm."
+    },
+    {
       "id": "mli-layer-density-units",
       "kind": "open",
       "quantity": "MLI layer-density coefficient/unit pairing",

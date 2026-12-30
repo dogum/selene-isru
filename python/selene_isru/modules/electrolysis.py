@@ -4,6 +4,7 @@ import math
 from typing import Any
 
 from ..constants import c
+from .site_profile import ground_temperatures
 from .soil import feed_soil, soil_sensible_heat_j_per_kg
 
 
@@ -23,7 +24,7 @@ def sec_elec_j_per_kg(vcell: float, eta_current: float) -> float:
 
 def melt_heat_j_per_kg(params: dict[str, Any]) -> float:
     soil = feed_soil(params)
-    return soil_sensible_heat_j_per_kg(soil, params["Tambient"], params["Tmelt"]) + soil["dHfus"]
+    return soil_sensible_heat_j_per_kg(soil, ground_temperatures(params)[0], params["Tmelt"]) + soil["dHfus"]
 
 
 def oxide_o2_kg_per_kg(oxygens: int, molar_mass_kg_per_mol: float) -> float:

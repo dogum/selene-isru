@@ -37,6 +37,8 @@ from selene_isru.modules.power import (
     simulate_power,
 )
 from selene_isru.modules.sabatier import sabatier_kp
+from selene_isru.modules.site_profile import RIDGE_TEMPERATURES
+from selene_isru.modules.soil import cold_soil_mean_cp
 from selene_isru.modules.thermal import sec_sub_j_per_kg
 
 J_PER_KWH = 3_600_000
@@ -96,7 +98,7 @@ def test_regression_anchors() -> None:
     reduced = [row["oxide"] for row in result["electrolysis"]["oxideYield"] if row["decomposed"]]
     assert reduced == ["SiO2", "TiO2", "FeO"]
     # v0.46 moved this from 2.577 MJ/kg: heat capacity from Apollo soils when cold and Schreiner's model when hot.
-    assert_rel(melt_heat_j_per_kg(DEFAULTS), 2907782.14686, 1e-9)
+    assert_rel(melt_heat_j_per_kg(DEFAULTS), 2908666.40802, 1e-9)
     # v0.46 moved these from 24.69 and 1,029 kW: mare soil at its own heat, yield, and oxide order.
     # v0.6 moved these from 24.78 kWh/kg and 1,032 kW (LOX conditioning 2.2 -> 1.32 kWh/kg);
     # v0.9 from 23.89 and 996 kW (mining 120 -> 10.1 kJ per kg of soil).
@@ -122,8 +124,8 @@ def test_polar_chain_charges_capture_heater_and_extractor_v04() -> None:
     polar = simulate({"site": "polar"})
     assert polar["production"]["regolithKgPerDay"] == pytest.approx(1000 / (0.05 * 0.75), rel=1e-12)
     assert_rel(polar["thermal"]["extractorMassKg"], 4800, 1e-9)
-    assert_rel(polar["thermal"]["secSub_JPerKg"] / J_PER_KWH, 1.78 / 0.75, 0.01)
-    assert_rel(polar["energy"]["secTotal_kWhPerKg"], 6.478, 0.001)
+    assert_rel(polar["thermal"]["secSub_JPerKg"] / J_PER_KWH, 1.306 / 0.75, 0.001)  # v0.47: from 1.78, soil at its measured heat capacity
+    assert_rel(polar["energy"]["secTotal_kWhPerKg"], 6.455, 0.001)
     # v0.12: 17 whole RASSORs, 1,122 kg against 1,085, move landed mass from 21.48 t.
     assert_rel(polar["logistics"]["totalInfraMassKg"] / 1000, 23.07, 0.001)  # v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     assert polar["materials"]["maxAbsResidualKgPerDay"] == 0
@@ -156,14 +158,14 @@ def test_polar_propellant_mode_v06() -> None:
     assert_rel(production["excessO2KgPerDay"], production["o2KgPerDay"] - 6 * production["h2KgPerDay"], 1e-12)
     assert [item["stream"] for item in result["cryo"]["inventories"]] == ["water-ice", "lox", "lh2"]
     # v0.9 moved these from 20.78 kWh/kg, 82.35 t, day 311.3, 103.4x and 186.0x.
-    assert_rel(result["energy"]["secTotal_kWhPerKg"], 20.62, 0.001)  # v0.14: electrolysis balance of plant
-    assert_rel(result["logistics"]["totalInfraMassKg"] / 1000, 74.83, 0.001)  # v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(result["energy"]["secTotal_kWhPerKg"], 19.87, 0.001)  # v0.14: electrolysis balance of plant
+    assert_rel(result["logistics"]["totalInfraMassKg"] / 1000, 74.04, 0.001)  # v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     assert_rel(result["campaign"]["paybackDays"], 309.4, 0.001)  # v0.14: electrolysis balance of plant
     assert result["logistics"]["productKgPerDay"] == production["propellantKgPerDay"]
-    assert_rel(result["logistics"]["leverageL"], 113.8, 0.001)  # v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(result["logistics"]["leverageL"], 115.0, 0.001)  # v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     sabatier = simulate({"site": "polar", "enableSabatier": True})
     # v0.13: no longer borrows the MRE reactor mass, so leverage moves from 213.4x.
-    assert_rel(sabatier["logistics"]["leverageL"], 218.1, 0.001)  # v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(sabatier["logistics"]["leverageL"], 219.1, 0.001)  # v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
 
 
 def test_refuelling_demand_v07() -> None:
@@ -204,7 +206,7 @@ def test_excavation_on_soil_moved_v09() -> None:
     assert_rel(polar["excavation"]["overburdenKgPerDay"], 0.667 * ore, 1e-12)
     assert_rel(polar["excavation"]["soilMovedKgPerDay"], 1.667 * ore, 1e-12)
     assert polar["excavation"]["fleetMassKg"] == 1122
-    assert_rel(simulate({"site": "polar", "chiIce": 0.01})["energy"]["secTotal_kWhPerKg"], 20.72, 0.001)
+    assert_rel(simulate({"site": "polar", "chiIce": 0.01})["energy"]["secTotal_kWhPerKg"], 16.80, 0.001)
 
 
 def test_ilmenite_kinetics_and_bed_hold_up_v010() -> None:
@@ -303,8 +305,8 @@ def test_fixed_seed_uncertainty_anchor() -> None:
     # v0.12: whole excavators.
     # v0.17: the radiator charged by its area; alphaSpecific 30 -> 28 kg/kW rounds off 0.02 kg/kW.
     # v0.18: alphaSpecific split into reactor per kWt and conversion per kWe (28.003 kg/kWe at defaults).
-    assert_rel(result["plantMassThroughputDays"]["p50"], 51.565715929755555, 1e-12)  # v0.19: fission calibrated to Mason and FSP; v0.20: Brayton cycle efficiency; v0.21: shield scales with power; v0.22: fission economy of scale; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    assert_rel(result["secTotal"]["p50"], 24.758788860837416, 1e-12)
+    assert_rel(result["plantMassThroughputDays"]["p50"], 51.5613494418, 1e-12)  # v0.19: fission calibrated to Mason and FSP; v0.20: Brayton cycle efficiency; v0.21: shield scales with power; v0.22: fission economy of scale; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(result["secTotal"]["p50"], 24.7547761353, 1e-12)
 
 
 def test_public_warning_paths() -> None:
@@ -355,7 +357,7 @@ def test_sabatier_plant_mass_on_methane_v013() -> None:
     plant = next(row["massKg"] for row in result["logistics"]["manifest"] if row["subsystem"] == "reactor/plant")
     assert_rel(result["production"]["ch4KgPerDay"], 211.1, 0.001)
     assert_rel(plant / 1000, 13.23, 0.001)
-    assert_rel(result["logistics"]["totalInfraMassKg"] / 1000, 55.49, 0.001)  # v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(result["logistics"]["totalInfraMassKg"] / 1000, 55.24, 0.001)  # v0.14: electrolysis balance of plant; v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
     assert_rel(simulate({})["logistics"]["totalInfraMassKg"] / 1000, 51.75, 0.001)  # v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
 
 
@@ -572,7 +574,7 @@ def test_reactor_behind_terrain_and_converter_cooling_v041() -> None:
     assert_rel(landed({"fissionSiting": "terrain", "dSeparationKm": 0.7}), 49.36, 0.001)
     assert_rel(landed({"fissionSiting": "buried", "dSeparationKm": 0.1}), 51.20, 0.001)
     assert_rel(landed({"site": "polar", "fissionSiting": "terrain", "dSeparationKm": 0.35}), 21.40, 0.001)
-    assert_rel(landed({"site": "polar", "dSeparationKm": 1.9}), 22.55, 0.001)
+    assert_rel(landed({"site": "polar", "dSeparationKm": 1.9}), 22.53, 0.001)
     # Closer than the terrain alone allows, the crew still needs a shield, never more than a surface one.
     near = simulate({"fissionSiting": "terrain", "dSeparationKm": 0.3})
     assert "terrain-too-close" in warning_ids(near)
@@ -967,15 +969,15 @@ def test_sizing_the_plant_to_its_refuelling_demand_v016() -> None:
     assert polar_size["limitedBy"] == "hydrogen"
     assert_rel(polar_size["targetKgPerDay"], 166.71, 0.001)
     polar_sized = simulate({**polar, "targetKgPerDay": polar_size["targetKgPerDay"]})
-    assert_rel(polar_sized["logistics"]["totalInfraMassKg"] / 1000, 23.99, 0.001)  # v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    assert_rel(polar_sized["campaign"]["returnRatio"], 1.0198, 0.001)  # v0.21: shield scales with power; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.31: four power strings, each with its fixed mass
+    assert_rel(polar_sized["logistics"]["totalInfraMassKg"] / 1000, 22.64, 0.001)  # v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    assert_rel(polar_sized["campaign"]["returnRatio"], 1.0263, 0.001)  # v0.21: shield scales with power; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.31: four power strings, each with its fixed mass
     assert polar_sized["campaign"]["paybackDays"] == polar_sized["campaign"]["campaignEndDay"]
     assert simulate(polar)["campaign"]["paysBackInCampaign"] is False
     busy = {**polar, "sortiesPerYear": 20}
     busy_sized = simulate({**busy, "targetKgPerDay": size_to_demand(busy)["targetKgPerDay"]})
     assert_rel(busy_sized["production"]["targetKgPerDay"], 3334.3, 0.001)
     assert busy_sized["logistics"]["nMissions"] == 3
-    assert_rel(busy_sized["campaign"]["returnRatio"], 5.309, 0.001)  # v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost
+    assert_rel(busy_sized["campaign"]["returnRatio"], 5.323, 0.001)  # v0.19: fission calibrated to Mason and FSP; v0.21: shield scales with power; v0.22: fission economy of scale; v0.25: shield at its separation, cable to the outpost
     assert busy_sized["campaign"]["netLeoMassKg"] > simulate(busy)["campaign"]["netLeoMassKg"]
 
 
@@ -999,7 +1001,7 @@ def test_dust_on_the_solar_arrays_v037() -> None:
     # Deliberate: natural dust at Chang'e-3's rate is on by default; landings are off.
     polar = simulate({"site": "polar"})
     assert_rel(polar["power"]["arrayDustTransmittance"], 0.9585, 0.001)
-    assert_rel(polar["power"]["solarMassKg"] / 1000, 313.7, 0.001)
+    assert_rel(polar["power"]["solarMassKg"] / 1000, 312.6, 0.001)
     assert_rel(simulate({})["power"]["solarMassKg"] / 1000, 883.2, 0.001)
     landings = {"site": "polar", "nDustLandingsPerYear": 2}
     assert_rel(simulate(landings)["power"]["arrayDustTransmittance"], 0.534, 0.002)
@@ -1017,13 +1019,13 @@ def test_night_storage_and_laser_beaming_at_nasas_designs_v033() -> None:
     assert_rel(equatorial["power"]["solarMassKg"] / 1000, 879.8, 0.001)
     assert equatorial["power"]["beamHardwareKg"] == 0
     polar = simulate({**clean, "site": "polar"})
-    assert_rel(polar["power"]["solarMassKg"] / 1000, 310.8, 0.001)
-    assert_rel(polar["power"]["beamHardwareKg"] / 1000, 175.5, 0.001)
-    assert polar["power"]["beamLinks"] == 551
-    assert_rel(polar["power"]["nuclearMassKg"] / 1000, 11.16, 0.001)
+    assert_rel(polar["power"]["solarMassKg"] / 1000, 309.7, 0.001)
+    assert_rel(polar["power"]["beamHardwareKg"] / 1000, 174.9, 0.001)
+    assert polar["power"]["beamLinks"] == 549
+    assert_rel(polar["power"]["nuclearMassKg"] / 1000, 11.14, 0.001)
     pilot = simulate({**clean, "site": "polar", "targetKgPerDay": 10})
     assert pilot["power"]["architecture"] == "nuclear"
-    assert_rel(pilot["power"]["solarMassKg"], 3233, 0.001)
+    assert_rel(pilot["power"]["solarMassKg"], 3097, 0.001)
     beamed = simulate({"site": "polar", "targetKgPerDay": 10, "kLaserKgPerKw": 5})
     assert beamed["power"]["architecture"] == "solar"
     assert "beam-links" in warning_ids(beamed)
@@ -1038,11 +1040,11 @@ def test_polar_plant_on_the_ridge_fed_by_tankers_v043() -> None:
     cable = simulate(base)
     assert cable["ridgePlant"]["tankerCount"] == 3
     assert_rel(cable["ridgePlant"]["tankerMassKg"], 896.3, 0.001)
-    assert_rel(crater["logistics"]["totalInfraMassKg"] / 1000, 23.09, 0.001)
+    assert_rel(crater["logistics"]["totalInfraMassKg"] / 1000, 23.06, 0.001)
     assert_rel(cable["logistics"]["totalInfraMassKg"] / 1000, 35.39, 0.001)
     assert_rel(simulate({**base, "minePower": "reactor"})["logistics"]["totalInfraMassKg"] / 1000, 28.76, 0.001)
-    assert_rel(simulate({**base, "minePower": "beam"})["logistics"]["totalInfraMassKg"] / 1000, 136.4, 0.001)
-    assert_rel(crater["power"]["solarMassKg"] / 1000, 313.7, 0.001)
+    assert_rel(simulate({**base, "minePower": "beam"})["logistics"]["totalInfraMassKg"] / 1000, 136.8, 0.001)
+    assert_rel(crater["power"]["solarMassKg"] / 1000, 312.6, 0.001)
     assert_rel(cable["power"]["solarMassKg"] / 1000, 95.72, 0.001)
     assert simulate({**base, "dTankerRouteKm": 50})["ridgePlant"]["tankerCount"] == 7
     # The fleet sites the mine's own reactor too, even under a solar ridge.
@@ -1095,3 +1097,25 @@ def test_each_soil_brings_its_own_oxides_heat_yield_and_efficiency_v046() -> Non
     assert_rel(simulate({"site": "ridge", "fExtract": 0.31})["electrolysis"]["xO2Effective"], 0.1842, 1e-9)
     assert simulate({"oxideFeO": 0.05})["energy"] == simulate({})["energy"]
     assert simulate({"site": "polar", "soilType": "highlands"})["energy"] == simulate({"site": "polar"})["energy"]
+
+
+def test_the_ground_at_each_site_is_as_warm_as_diviner_measured_it_v047() -> None:
+    for ridge, (mean, warmest, coldest) in RIDGE_TEMPERATURES.items():
+        site = {"site": "ridge", "ridgeLocation": ridge}
+        assert coldest < mean < warmest
+        assert simulate({**site, "Tambient": 390, "Tsurface": 100})["energy"] == simulate(site)["energy"]
+        profile = simulate(site)["power"]["siteProfile"]
+        assert (profile["minimumSurfaceTemperatureK"], profile["maximumSurfaceTemperatureK"]) == (coldest, warmest)
+    assert_rel(simulate({"site": "ridge"})["energy"]["secTotal_kWhPerKg"], 24.98, 0.0005)
+    assert simulate({"Tpsr": 100})["energy"] == simulate({})["energy"]
+    propellant = {"site": "polar", "polarProduct": "propellant"}
+    _, lox, lh2 = [tank["qLeakW"] for tank in simulate(propellant)["cryo"]["inventories"]]
+    assert lox == DEFAULTS["qStrutW"]
+    assert_rel(lh2, 5.8, 0.02)
+    assert simulate({**propellant, "polarLayout": "ridge"})["cryo"]["inventories"][2]["qLeakW"] > 30 * lh2
+
+
+def test_icy_soil_warms_on_the_heat_capacity_measured_for_apollo_soil_v047() -> None:
+    assert_rel(cold_soil_mean_cp(40, 263), 419.86, 1e-4)
+    lean = simulate({"site": "polar", "chiIce": 0.01})["thermal"]
+    assert_rel((lean["secSub_JPerKg"] + lean["heaterLoss_JPerKg"]) / J_PER_KWH, 15.57, 0.001)

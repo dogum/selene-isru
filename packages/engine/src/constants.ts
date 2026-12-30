@@ -38,39 +38,39 @@ export const PHYSICAL_CONSTANTS = {
     "source": "Mason 2006, NASA/TM-2006-214120, Table 1: refractory-reactor lithium Stirling, 1050 K converter hot end"
   },
   "cpSoilCold0": {
-    "value": -23.173,
+    "value": -3.6125,
     "unit": "J/(kg*K)",
     "kind": "physical",
     "description": "Lunar soil heat capacity below 350 K, coefficient of T^0",
-    "source": "Hemingway et al. 1973, Proc. Lunar Sci. Conf. 4, 2481-2487: fit to Apollo soils, 90-350 K"
+    "source": "Hayne et al. 2017, JGR Planets 122, 2371 (doi:10.1002/2017JE005387), Table A1: fit to Apollo soils from Ledlow et al. 1992 and Hemingway et al. 1981"
   },
   "cpSoilCold1": {
-    "value": 2.127,
+    "value": 2.7431,
     "unit": "J/(kg*K^2)",
     "kind": "physical",
     "description": "Lunar soil heat capacity below 350 K, coefficient of T^1",
-    "source": "Hemingway et al. 1973, Proc. Lunar Sci. Conf. 4, 2481-2487: fit to Apollo soils, 90-350 K"
+    "source": "Hayne et al. 2017, JGR Planets 122, 2371 (doi:10.1002/2017JE005387), Table A1: fit to Apollo soils from Ledlow et al. 1992 and Hemingway et al. 1981"
   },
   "cpSoilCold2": {
-    "value": 0.015009,
+    "value": 0.0023616,
     "unit": "J/(kg*K^3)",
     "kind": "physical",
     "description": "Lunar soil heat capacity below 350 K, coefficient of T^2",
-    "source": "Hemingway et al. 1973, Proc. Lunar Sci. Conf. 4, 2481-2487: fit to Apollo soils, 90-350 K"
+    "source": "Hayne et al. 2017, JGR Planets 122, 2371 (doi:10.1002/2017JE005387), Table A1: fit to Apollo soils from Ledlow et al. 1992 and Hemingway et al. 1981"
   },
   "cpSoilCold3": {
-    "value": -0.000073699,
+    "value": -0.00001234,
     "unit": "J/(kg*K^4)",
     "kind": "physical",
     "description": "Lunar soil heat capacity below 350 K, coefficient of T^3",
-    "source": "Hemingway et al. 1973, Proc. Lunar Sci. Conf. 4, 2481-2487: fit to Apollo soils, 90-350 K"
+    "source": "Hayne et al. 2017, JGR Planets 122, 2371 (doi:10.1002/2017JE005387), Table A1: fit to Apollo soils from Ledlow et al. 1992 and Hemingway et al. 1981"
   },
   "cpSoilCold4": {
-    "value": 9.6552e-8,
+    "value": 8.9093e-9,
     "unit": "J/(kg*K^5)",
     "kind": "physical",
     "description": "Lunar soil heat capacity below 350 K, coefficient of T^4",
-    "source": "Hemingway et al. 1973, Proc. Lunar Sci. Conf. 4, 2481-2487: fit to Apollo soils, 90-350 K"
+    "source": "Hayne et al. 2017, JGR Planets 122, 2371 (doi:10.1002/2017JE005387), Table A1: fit to Apollo soils from Ledlow et al. 1992 and Hemingway et al. 1981"
   },
   "TcpSoilColdMax": {
     "value": 350,
@@ -589,6 +589,139 @@ export const PHYSICAL_CONSTANTS = {
     "kind": "physical",
     "description": "Malapert massif, 85.97°S 357.7°E: longest spell with less than half the Sun's disc in sight from 10 m up",
     "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+  },
+  "TnightEquator": {
+    "value": 95,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Ground temperature at the equator before dawn",
+    "source": "Vasavada et al. 2012 (Diviner, in Hayne et al. 2017, doi:10.1002/2017JE005387, Table A2)"
+  },
+  "TmeanConnectingRidge": {
+    "value": 129.4,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Connecting ridge: yearly mean ground temperature 2 cm down",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TmaxConnectingRidge": {
+    "value": 230.8,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Connecting ridge: warmest surface of the year",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TminConnectingRidge": {
+    "value": 65,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Connecting ridge: coldest surface, by season and hour",
+    "source": "Derived by python/tools/ridge_temperatures.py from LRO Diviner readings by season and hour (Schorghofer & Williams 2020, doi:10.3847/PSJ/abb6ff), ground within 1 km"
+  },
+  "TmeanShackletonRim": {
+    "value": 137.8,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Shackleton rim: yearly mean ground temperature 2 cm down",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TmaxShackletonRim": {
+    "value": 257.2,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Shackleton rim: warmest surface of the year",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TminShackletonRim": {
+    "value": 74.5,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Shackleton rim: coldest surface, by season and hour",
+    "source": "Derived by python/tools/ridge_temperatures.py from LRO Diviner readings by season and hour (Schorghofer & Williams 2020, doi:10.3847/PSJ/abb6ff), ground within 1 km"
+  },
+  "TmeanPeakNearShackleton": {
+    "value": 115.6,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Peak near Shackleton: yearly mean ground temperature 2 cm down",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TmaxPeakNearShackleton": {
+    "value": 209.5,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Peak near Shackleton: warmest surface of the year",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TminPeakNearShackleton": {
+    "value": 58,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Peak near Shackleton: coldest surface, by season and hour",
+    "source": "Derived by python/tools/ridge_temperatures.py from LRO Diviner readings by season and hour (Schorghofer & Williams 2020, doi:10.3847/PSJ/abb6ff), ground within 1 km"
+  },
+  "TmeanDeGerlacheRim": {
+    "value": 139.6,
+    "unit": "K",
+    "kind": "physical",
+    "description": "de Gerlache rim: yearly mean ground temperature 2 cm down",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TmaxDeGerlacheRim": {
+    "value": 244.1,
+    "unit": "K",
+    "kind": "physical",
+    "description": "de Gerlache rim: warmest surface of the year",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TminDeGerlacheRim": {
+    "value": 68.8,
+    "unit": "K",
+    "kind": "physical",
+    "description": "de Gerlache rim: coldest surface, by season and hour",
+    "source": "Derived by python/tools/ridge_temperatures.py from LRO Diviner readings by season and hour (Schorghofer & Williams 2020, doi:10.3847/PSJ/abb6ff), ground within 1 km"
+  },
+  "TmeanLeibnitzBeta": {
+    "value": 115.8,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Leibnitz beta plateau: yearly mean ground temperature 2 cm down",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TmaxLeibnitzBeta": {
+    "value": 213.1,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Leibnitz beta plateau: warmest surface of the year",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TminLeibnitzBeta": {
+    "value": 61.4,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Leibnitz beta plateau: coldest surface, by season and hour",
+    "source": "Derived by python/tools/ridge_temperatures.py from LRO Diviner readings by season and hour (Schorghofer & Williams 2020, doi:10.3847/PSJ/abb6ff), ground within 1 km"
+  },
+  "TmeanMalapertMassif": {
+    "value": 136.1,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Malapert massif: yearly mean ground temperature 2 cm down",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TmaxMalapertMassif": {
+    "value": 243.1,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Malapert massif: warmest surface of the year",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TminMalapertMassif": {
+    "value": 62.9,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Malapert massif: coldest surface, by season and hour",
+    "source": "Derived by python/tools/ridge_temperatures.py from LRO Diviner readings by season and hour (Schorghofer & Williams 2020, doi:10.3847/PSJ/abb6ff), ground within 1 km"
   },
   "rMoonM": {
     "value": 1737400,
@@ -1378,16 +1511,6 @@ export const PARAM_META = {
     "description": "Mass fraction of water ice in polar feedstock",
     "source": "spec"
   },
-  "cpRegCold": {
-    "value": 800,
-    "min": 400,
-    "max": 1200,
-    "unit": "J/(kg*K)",
-    "kind": "parameter",
-    "group": "thermal",
-    "description": "Cold-regime regolith heat capacity",
-    "source": "spec"
-  },
   "Tpsr": {
     "value": 40,
     "min": 25,
@@ -1396,7 +1519,7 @@ export const PARAM_META = {
     "kind": "parameter",
     "group": "thermal",
     "description": "Permanently shadowed region temperature",
-    "source": "spec"
+    "source": "LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726): median yearly mean 38 K at the LCROSS site, 39 K in Haworth, 43 K in Shoemaker, 52 K in Shackleton"
   },
   "Tsub": {
     "value": 263,
@@ -1572,7 +1695,7 @@ export const PARAM_META = {
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Feedstock initial ambient temperature",
-    "source": "spec"
+    "source": "Keihm et al. 1973 (Apollo 15 and 17 heat-flow probes, in Hayne et al. 2017, doi:10.1002/2017JE005387, Table A2): 252 K at 0.83 m and 256 K at 1.3 m"
   },
   "dHfus": {
     "value": 457700,
@@ -1909,14 +2032,14 @@ export const PARAM_META = {
     "source": "spec"
   },
   "Tsurface": {
-    "value": 400,
+    "value": 385,
     "min": 40,
     "max": 400,
     "unit": "K",
     "kind": "parameter",
     "group": "cryo",
-    "description": "Effective illuminated surface temperature",
-    "source": "spec"
+    "description": "Sunlit ground temperature at noon",
+    "source": "Vasavada et al. 2012 (Diviner, in Hayne et al. 2017, doi:10.1002/2017JE005387, Table A2): 385 K at the equator at noon"
   },
   "Ttank": {
     "value": 90,
@@ -3743,7 +3866,7 @@ export const PARAM_META = {
     "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, extraction efficiency"
   },
   "etaSubHeater": {
-    "value": 0.4,
+    "value": 0.29,
     "min": 0.15,
     "max": 1,
     "unit": "1",
@@ -3933,7 +4056,6 @@ export const DEFAULTS = {
   "stripAheadDays": 30,
   "overburdenRatio": 0.667,
   "chiIce": 0.05,
-  "cpRegCold": 800,
   "Tpsr": 40,
   "Tsub": 263,
   "kc": 0.0012,
@@ -3987,7 +4109,7 @@ export const DEFAULTS = {
   "alphaTank": 0.2,
   "epsTank": 0.05,
   "Fview": 0.5,
-  "Tsurface": 400,
+  "Tsurface": 385,
   "Ttank": 90,
   "Nmli": 40,
   "Nlaydens": 20,
@@ -4173,7 +4295,7 @@ export const DEFAULTS = {
   "areaHabRoof": 200,
   "fDistill": 0.1,
   "etaIceCapture": 0.75,
-  "etaSubHeater": 0.4,
+  "etaSubHeater": 0.29,
   "kIceExtractorMass": 0.18,
   "polarLayout": "crater",
   "minePower": "cable",

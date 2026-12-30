@@ -31,7 +31,7 @@ packages/engine              TypeScript physics engine (zero runtime deps, pure 
   src/site-design/             Custom Site: schema, catalog, connections, placement,
                                validate, evaluate (TS-only screening layer)
   scripts/gen-constants.ts     codegen + `--check` mode used by CI
-  scripts/check-size.mjs       320 KiB ratchet on built JS output (see below)
+  scripts/check-size.mjs       336 KiB ratchet on built JS output (see below)
   test/                        parity, conservation, regression, benchmarks, site-design
 packages/app                 React 18 + Three.js frontend (Vite)
   src/state/store.ts           zustand store: setParam → simulate() → render + URL sync
@@ -189,7 +189,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`). If a UI
+`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`, `groundTemperatures`, `RIDGE_TEMPERATURES`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -238,8 +238,8 @@ power, and only the equatorial plant offers ilmenite. `plantOnRidge(params)` ask
 the polar plant has moved up to the ridge (`polarLayout`), leaving its mine in the crater;
 that is a layout of the `polar` site, not the `ridge` site. Custom Site has no ridge
 environment (`SiteEnvironment` excludes it). `ridgeLocation` names a real ridge,
-whose light `polarLight()` returns, or `manual`, which reads the two sunlight
-inputs. `RidgeDiorama` extends
+whose light `polarLight()` and ground temperatures `groundTemperatures()` return, or `manual`,
+which reads the inputs. `RidgeDiorama` extends
 `EquatorialDiorama` with a `SoilSiteLayout`, so a change to the shared plant
 shows at both.
 
@@ -247,7 +247,7 @@ shows at both.
 
 - Zero runtime dependencies, pure ESM, strict TS (`exactOptionalPropertyTypes`,
   `noUncheckedIndexedAccess`).
-- `scripts/check-size.mjs` enforces a **320 KiB** comment/whitespace-stripped JS
+- `scripts/check-size.mjs` enforces a **336 KiB** comment/whitespace-stripped JS
   budget. See [Size budget](#the-size-budget-is-a-ratchet-not-a-ceiling) — it is
   a tripwire against accidental bulk, not a load-time target.
 - **Units are mixed and explicitly annotated — there is no SI invariant, not
@@ -276,7 +276,7 @@ shows at both.
 #### The size budget is a ratchet, not a ceiling
 
 `limitBytes` in `check-size.mjs` is not derived from a load-time target or any
-measurement. It has been raised fifteen times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 → 288 → 304 → 320 KiB —
+measurement. It has been raised sixteen times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 → 288 → 304 → 320 → 336 KiB —
 each time to a round number just above what the engine then weighed, with a
 comment naming the feature that caused the growth. Nothing breaks one KiB over;
 `three.js` alone is roughly 9× the whole engine, so the engine has never been
@@ -287,7 +287,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~314 KB of ~328 KB. A ratchet
+The current build sits at ~330 KB of ~344 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -494,7 +494,8 @@ Hero equipment is generated reproducibly from checked-in Blender/Python
 environment lighting stay procedural/seeded math at runtime, and so does terrain,
 except at the Moon Base's named ridges: `python/tools/ridge_sites.py` writes their
 ground (`src/assets/terrain/*.bin`) and their sunlight constants from NASA
-elevation, and must be re-run for both together. Every authored
+elevation, and must be re-run for both together.
+`python/tools/ridge_temperatures.py` does the same for their temperatures, from NASA's Diviner. Every authored
 asset needs its generator, editable `.blend`, optimized web asset, and an entry
 in `assets/ASSET_LICENSES.md`.
 
@@ -522,6 +523,7 @@ in `assets/ASSET_LICENSES.md`.
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
 | README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
+| Ground temperatures by site, crater tanks in shadow, icy soil's heat, Diviner's seasonal readings, retired `cpRegCold` | v0.47 anchors in `regression.test.ts` / `test_regression.py`, `diviner-seasonal-ridge-check` in `external-benchmarks.test.ts`, `soil.test.tsx`, `legacy-params.test.ts` |
 | Soils: oxides, heat, yield, and efficiency by soil and melt temperature, easiest oxide first, Chandrayaan-3 check, hand-set soil, saved oxides kept | v0.46 anchors in `regression.test.ts` / `test_regression.py`, `chandrayaan-3-2024-highland-soil` and `schreiner-2015-mre-reactor` in `external-benchmarks.test.ts`, `soil.test.tsx`, `input-activity.test.ts` |
 | Cargo on lunar propellant: flights against NASA's surface-based landers, an hour-by-hour count that never overdraws the plant, gain against landers used once, sorties served first | v0.45 tests in `campaign.test.ts`, v0.45 anchors in `regression.test.ts` / `test_regression.py`, `borowski-2020-surface-lander` in `external-benchmarks.test.ts`, `campaign-panel.test.tsx`, hauling vectors in `dynamics_vectors.json` |
 | Production trains: what lands first, starts by landing and by strip, ledger and sorties against an hour-by-hour count, payback on the whole plant, drawdown | v0.44 tests in `campaign.test.ts`, v0.44 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx`, train vectors in `dynamics_vectors.json` |
@@ -631,7 +633,8 @@ script run on a clean checkout at all.
   `model-ridge-tankers-v043.md` →
   `model-production-trains-v044.md` →
   `model-refuelled-delivery-v045.md` →
-  `model-highland-soil-v046.md`) is
+  `model-highland-soil-v046.md` →
+  `model-measured-temperatures-v047.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -785,6 +788,9 @@ script run on a clean checkout at all.
   pays only with product to spare.
 - [`docs/model-highland-soil-v046.md`](docs/model-highland-soil-v046.md) — a named
   soil for each site, what its melt gives by temperature, and the easiest oxide first.
+- [`docs/model-measured-temperatures-v047.md`](docs/model-measured-temperatures-v047.md) — ground
+  temperatures from NASA's Diviner at each ridge and crater, tanks in shadow, and icy soil
+  that warms on measured heat capacity.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

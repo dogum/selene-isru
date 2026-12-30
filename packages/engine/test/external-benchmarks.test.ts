@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, sortiePropellantKg, terrainClearKm } from "../src/index";
+import { beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, sortiePropellantKg, terrainClearKm } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -117,6 +117,17 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(Math.abs(soil.oxideFeO + soil.oxideMgO - measured.feoPlusMgo!)).toBeLessThanOrEqual(0.02);
     // The mare soil it used to melt is not.
     expect(Math.abs(feedSoil(DEFAULTS).oxideAl2O3 - measured.al2o3!)).toBeGreaterThan(0.1);
+  });
+
+  test("ridge and crater temperatures agree with Diviner's readings by season", () => {
+    const item = benchmark("diviner-seasonal-ridge-check");
+    expect(Object.keys(item.inputs!).sort()).toEqual(Object.keys(RIDGE_TEMPERATURES).sort());
+    for (const [ridge, readK] of Object.entries(item.inputs!)) {
+      const ground = RIDGE_TEMPERATURES[ridge as keyof typeof RIDGE_TEMPERATURES];
+      expect(Math.abs(ground.warmestK / readK - 1), ridge).toBeLessThanOrEqual(item.relativeTolerance!);
+    }
+    const floors = item.expected as Record<string, number>;
+    for (const floorK of Object.values(floors)) expect(Math.abs(DEFAULTS.Tpsr - floorK)).toBeLessThan(6);
   });
 
   test("polar extraction calibration reproduces the NASA baseline case", () => {

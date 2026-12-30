@@ -73,6 +73,14 @@ describe("inputs renamed or retired in v0.9", () => {
     expect(parseParams("rpBrayton=2.5&Tsink=420")).toEqual({ Tsink: 420 });
   });
 
+  it("drops the fixed icy-soil heat capacity v0.47 replaced, with the defaults refitted beside it", () => {
+    const saved = upgradeLegacyParams({ ...DEFAULTS, site: "polar" as const, cpRegCold: 800, etaSubHeater: 0.4, Tsurface: 400 });
+    for (const key of ["cpRegCold", "etaSubHeater", "Tsurface"]) expect(saved).not.toHaveProperty(key);
+    // A value someone chose stays, and so does 40% in a record made since.
+    expect(upgradeLegacyParams({ cpRegCold: 800, etaSubHeater: 0.5, Tsurface: 300 })).toEqual({ etaSubHeater: 0.5, Tsurface: 300 });
+    expect(parseParams("site=polar&etaSubHeater=0.4")).toEqual({ site: "polar", etaSubHeater: 0.4 });
+  });
+
   it("drops the reactor's loss fraction v0.40 replaced with a shell loss", () => {
     const held = upgradeLegacyParams({ ...DEFAULTS, fParasitic: 0.4, kReactorMass: 12 });
     expect(held).not.toHaveProperty("fParasitic");

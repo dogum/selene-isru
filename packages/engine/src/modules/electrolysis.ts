@@ -1,5 +1,6 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
 import type { OxideYield, SimParams, Warning } from "../types";
+import { groundTemperatures } from "./siteProfile";
 import { feedSoil, soilSensibleHeatJPerKg, type FeedSoil, type FedSoilType } from "./soil";
 
 export interface ElectrolysisOutput {
@@ -117,7 +118,7 @@ export function secElecJPerKg(Vcell: number, etaCurrent: number): number {
 
 export function meltHeatJPerKg(params: SimParams): number {
   const soil = feedSoil(params);
-  return soilSensibleHeatJPerKg(soil, params.Tambient, params.Tmelt) + soil.dHfus;
+  return soilSensibleHeatJPerKg(soil, groundTemperatures(params).meanK, params.Tmelt) + soil.dHfus;
 }
 
 export function oxideO2KgPerKg(oxygens: number, molarMassKgPerMol: number): number {

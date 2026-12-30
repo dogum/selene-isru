@@ -229,7 +229,31 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Polar propellant mode and Sabatier loop, and the equatorial ilmenite plant's water electrolysis"
   },
   Tambient: {
-    applicability: "Equatorial and Moon Base sites · feed temperature for the MRE melt and the ilmenite reactor"
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://doi.org/10.1002/2017JE005387",
+    sourceSection: "Hayne et al. 2017, Table A2: Apollo 15 and 17 heat-flow probes",
+    rangeRationale: "From ground in permanent shadow (100 K) to soil pre-warmed by waste heat (400 K).",
+    validity: "Soil a metre down at the Apollo sites holds 252-256 K through the day and night. The top few centimetres average near 215 K at the equator. Each named ridge uses its own measured mean, 116-140 K.",
+    applicability: "Equator, and a Moon Base with its ground set by hand · feed temperature for the MRE melt and the ilmenite reactor",
+    defaultUncertainty: 0.1
+  },
+  Tsurface: {
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://doi.org/10.1002/2017JE005387",
+    sourceSection: "Hayne et al. 2017, Table A2: Diviner, equator at noon",
+    rangeRationale: "From shadowed ground (40 K) to the hottest dark mare (400 K).",
+    validity: "Tanks are sized for the ground at its hottest, not its daily average. Each named ridge uses its own warmest measured surface, 210-257 K.",
+    applicability: "Equator, and a Moon Base with its ground set by hand · heat leak into the tanks",
+    defaultUncertainty: 0.05
+  },
+  Tpsr: {
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://pds-geosciences.wustl.edu/missions/lro/diviner.htm",
+    sourceSection: "LRO Diviner Polar Resource Product (Paige et al. 2010)",
+    rangeRationale: "From the coldest floors measured (25 K) to the warmest ground that keeps ice for a billion years (110 K).",
+    validity: "Median yearly means are 38 K where LCROSS struck, 39 K in Haworth, 43 K in Shoemaker, and 52 K in Shackleton. Ground outside permanent shadow can hold buried ice at up to about 110 K.",
+    applicability: "Polar site · heat to free the ice, and the ground around the crater plant's tanks",
+    defaultUncertainty: 0.1
   },
   fIlmenite: {
     applicability: "Equatorial site · ilmenite reduction · soil feed",
@@ -984,7 +1008,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   etaSubHeater: {
     maturity: "SIMPLIFIED CORRELATION",
     rangeRationale: "Poorly coupled heaters (15%) to an ideal heater with every joule reaching the feed (100%).",
-    validity: "Default 0.4 is derived: this model's thermal minimum for the NASA baseline (67 kg/day water, 5 wt%, 75% capture) divided by the study's ~16.7 kW water-extractor power before margin. That extractor is a continuous auger dryer. NASA's later breadboard auger (Collins 2023) would need about 81% by its own thermal model, an upper bound: its soil starts at 257 K and its hopper and motor are left out.",
+    validity: "Default 0.29 is derived: this model's thermal minimum for the NASA baseline (67 kg/day water, 5 wt%, 75% capture) divided by the study's ~16.7 kW water-extractor power before margin. That extractor is a continuous auger dryer. NASA's later breadboard auger (Collins 2023) would need about 81% by its own thermal model, an upper bound: its soil starts at 257 K and its hopper and motor are left out.",
     applicability: "Polar site · sublimation heater input and parasitic heat loss",
     defaultUncertainty: 0.25
   },

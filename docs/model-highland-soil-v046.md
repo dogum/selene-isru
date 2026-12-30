@@ -40,6 +40,9 @@ its oxygen comes from alumina, at a higher voltage.
 
 ![The Moon Base soil in the rail and the Mass panel](screenshots/highland-soil/moon-base-soil.png)
 
+> v0.47 replaced the 1973 fit with a later one that also holds below 90 K: see
+> [`model-measured-temperatures-v047.md`](model-measured-temperatures-v047.md).
+
 **Heat capacity is measured where it can be.** Below 350 K it is Hemingway et
 al.'s 1973 fit to Apollo soils; above, the thesis's Table 2.2 to 1,500 K and a
 constant for the melt. It replaces an uncited curve and its scale input,

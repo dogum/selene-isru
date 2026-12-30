@@ -264,7 +264,6 @@ export interface SimParams {
   overburdenRatio: number;
   chiIce: number;
   /** [J/(kg*K)] */
-  cpRegCold: number;
   /** [K] */
   Tpsr: number;
   /** [K] */

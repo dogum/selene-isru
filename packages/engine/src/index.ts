@@ -15,7 +15,7 @@ import { simulateSabatier, simulateWaterElectrolysis, type WaterElectrolysisOutp
 import { landingPadDesign, landingPadWarnings } from "./modules/landingPads";
 import { plantOnRidge, simulateRidgePlant, tankerFleet, tankerPowerW } from "./modules/ridgePlant";
 import { simulateSitePrep } from "./modules/sitePrep";
-import { resolvePolarProfile, samplePolarProfile } from "./modules/siteProfile";
+import { groundTemperatures, resolvePolarProfile, samplePolarProfile } from "./modules/siteProfile";
 import { feedSoil } from "./modules/soil";
 import { simulateThermal } from "./modules/thermal";
 import {
@@ -125,8 +125,8 @@ export { landingPadDesign } from "./modules/landingPads";
 export { plantOnRidge } from "./modules/ridgePlant";
 export { habitatCoverKg, landingZoneGeometry } from "./modules/sitePrep";
 export { sabatierKp } from "./modules/sabatier";
-export { polarLight, resolvePolarProfile, samplePolarProfile, RIDGE_SUNLIGHT } from "./modules/siteProfile";
-export { fedSoilType, feedSoil, soilCpJPerKgK, soilSensibleHeatJPerKg } from "./modules/soil";
+export { groundTemperatures, polarLight, resolvePolarProfile, samplePolarProfile, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES } from "./modules/siteProfile";
+export { coldSoilMeanCpJPerKgK, fedSoilType, feedSoil, soilCpJPerKgK, soilSensibleHeatJPerKg } from "./modules/soil";
 export type { FedSoilType, FeedSoil } from "./modules/soil";
 export { secSubDeliveredJPerKg, secSubJPerKg } from "./modules/thermal";
 export type {
@@ -816,6 +816,7 @@ export function simulateTimeseries(
   const cycles = Math.max(1, Math.trunc(opts.cycles ?? 1));
   const samplesPerCycle = Math.max(2, Math.trunc(opts.samplesPerCycle ?? 96));
   const tDay = result.power.siteDayHours;
+  const ground = groundTemperatures(params);
   const tNight = result.power.siteNightHours;
   const cycleHours = params.site !== "equatorial" ? result.power.siteProfile.cycleHours : tDay + tNight;
   const steps = cycles * samplesPerCycle;
@@ -840,7 +841,7 @@ export function simulateTimeseries(
           hour: inCycle,
           illumination: inCycle < tDay ? 1 : 0,
           receiverVisibility: 1,
-          surfaceTemperatureK: inCycle < tDay ? params.Tsurface : params.Tpsr
+          surfaceTemperatureK: inCycle < tDay ? ground.warmestK : ground.coldestK
         };
     const daylight = profilePoint.illumination > 0.05;
     let solarOutputW = 0;

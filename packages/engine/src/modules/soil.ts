@@ -78,6 +78,11 @@ function coldSoilHeatJPerKg(T: number): number {
   return COLD_CP.reduce((sum, coefficient, power) => sum + (coefficient * T ** (power + 1)) / (power + 1), 0);
 }
 
+/** Average heat capacity of soil warmed between two temperatures below 350 K [J/(kg*K)]. */
+export function coldSoilMeanCpJPerKgK(from: number, to: number): number {
+  return (coldSoilHeatJPerKg(to) - coldSoilHeatJPerKg(from)) / (to - from);
+}
+
 type SoilHeat = Pick<FeedSoil, "cpSolidA" | "cpSolidB" | "cpSolidC" | "cpMolten">;
 
 /** Soil heat capacity: the Apollo fit when cold, the silicate model when hot, constant once molten [J/(kg*K)]. */

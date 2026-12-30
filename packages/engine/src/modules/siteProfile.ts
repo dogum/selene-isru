@@ -25,6 +25,41 @@ export function polarLight(params: SimParams): PolarLight {
     : { fraction: params.polarIlluminationFraction, longestShadowHours: params.polarLongestShadowHours };
 }
 
+export interface GroundTemperatures {
+  /** soil a few centimetres down and deeper, year round [K] */
+  meanK: number;
+  /** surface at its warmest [K] */
+  warmestK: number;
+  /** surface at its coldest [K] */
+  coldestK: number;
+}
+
+/** What NASA's Diviner radiometer measured on the ground within 1 km of each named ridge. */
+export const RIDGE_TEMPERATURES: Record<Exclude<RidgeLocation, "manual">, GroundTemperatures> = {
+  "connecting-ridge": { meanK: PHYSICAL_CONSTANTS.TmeanConnectingRidge.value, warmestK: PHYSICAL_CONSTANTS.TmaxConnectingRidge.value, coldestK: PHYSICAL_CONSTANTS.TminConnectingRidge.value },
+  "shackleton-rim": { meanK: PHYSICAL_CONSTANTS.TmeanShackletonRim.value, warmestK: PHYSICAL_CONSTANTS.TmaxShackletonRim.value, coldestK: PHYSICAL_CONSTANTS.TminShackletonRim.value },
+  "peak-near-shackleton": { meanK: PHYSICAL_CONSTANTS.TmeanPeakNearShackleton.value, warmestK: PHYSICAL_CONSTANTS.TmaxPeakNearShackleton.value, coldestK: PHYSICAL_CONSTANTS.TminPeakNearShackleton.value },
+  "de-gerlache-rim": { meanK: PHYSICAL_CONSTANTS.TmeanDeGerlacheRim.value, warmestK: PHYSICAL_CONSTANTS.TmaxDeGerlacheRim.value, coldestK: PHYSICAL_CONSTANTS.TminDeGerlacheRim.value },
+  "leibnitz-beta": { meanK: PHYSICAL_CONSTANTS.TmeanLeibnitzBeta.value, warmestK: PHYSICAL_CONSTANTS.TmaxLeibnitzBeta.value, coldestK: PHYSICAL_CONSTANTS.TminLeibnitzBeta.value },
+  "malapert-massif": { meanK: PHYSICAL_CONSTANTS.TmeanMalapertMassif.value, warmestK: PHYSICAL_CONSTANTS.TmaxMalapertMassif.value, coldestK: PHYSICAL_CONSTANTS.TminMalapertMassif.value },
+};
+
+/**
+ * The ground a case's reactors dig and its arrays stand on: a named ridge's
+ * own, the inputs at the equator and on a hand-set ridge, and Shackleton rim
+ * for the arrays above a polar mine.
+ */
+export function groundTemperatures(params: SimParams): GroundTemperatures {
+  if (params.site === "ridge" && params.ridgeLocation !== "manual") return RIDGE_TEMPERATURES[params.ridgeLocation];
+  const rim = RIDGE_TEMPERATURES["shackleton-rim"];
+  if (params.site === "polar") return rim;
+  return {
+    meanK: params.Tambient,
+    warmestK: params.Tsurface,
+    coldestK: params.site === "ridge" ? rim.coldestK : PHYSICAL_CONSTANTS.TnightEquator.value
+  };
+}
+
 interface ImportedProfile {
   version?: number;
   name?: string;
@@ -45,6 +80,7 @@ function scalarProfile(params: SimParams): PolarProfileSummary {
   const equatorial = params.site === "equatorial";
   const light = equatorial ? { fraction: 0.5, longestShadowHours: PHYSICAL_CONSTANTS.tNight.value } : polarLight(params);
   const { fraction, longestShadowHours: shadow } = light;
+  const { warmestK, coldestK } = groundTemperatures(params);
   const day = shadow * fraction / (1 - fraction);
   const cycle = day + shadow;
   const transition = Math.min(1e-6, shadow / 1000);
@@ -57,13 +93,13 @@ function scalarProfile(params: SimParams): PolarProfileSummary {
     averageDeliveredFraction: fraction,
     longestShadowHours: shadow,
     longestReceiverOutageHours: shadow,
-    minimumSurfaceTemperatureK: params.Tpsr,
-    maximumSurfaceTemperatureK: params.Tsurface,
+    minimumSurfaceTemperatureK: coldestK,
+    maximumSurfaceTemperatureK: warmestK,
     points: [
-      { hour: 0, illumination: 1, receiverVisibility: 1, surfaceTemperatureK: params.Tsurface },
-      { hour: day, illumination: 1, receiverVisibility: 1, surfaceTemperatureK: params.Tsurface },
-      { hour: day + transition, illumination: 0, receiverVisibility: 1, surfaceTemperatureK: params.Tpsr },
-      { hour: cycle, illumination: 0, receiverVisibility: 1, surfaceTemperatureK: params.Tpsr }
+      { hour: 0, illumination: 1, receiverVisibility: 1, surfaceTemperatureK: warmestK },
+      { hour: day, illumination: 1, receiverVisibility: 1, surfaceTemperatureK: warmestK },
+      { hour: day + transition, illumination: 0, receiverVisibility: 1, surfaceTemperatureK: coldestK },
+      { hour: cycle, illumination: 0, receiverVisibility: 1, surfaceTemperatureK: coldestK }
     ]
   };
 }
@@ -93,7 +129,7 @@ function parseImported(params: SimParams): PolarProfileSummary | null {
     // A plant on a ridge sits beside its arrays: a receiver only counts where power is beamed into the crater.
     const beamed = params.site === "polar" && (params.polarLayout === "crater" || params.minePower === "beam");
     const receiverVisibility = beamed ? raw.receiverVisibility ?? 1 : 1;
-    const surfaceTemperatureK = raw.surfaceTemperatureK ?? params.Tsurface;
+    const surfaceTemperatureK = raw.surfaceTemperatureK ?? groundTemperatures(params).warmestK;
     if (!finite(receiverVisibility) || !finite(surfaceTemperatureK)) {
       return null;
     }

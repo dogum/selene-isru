@@ -91,7 +91,7 @@ differences favour fission, so treat a close call as leaning solar.
 - The camp itself: habitats, rovers, suits, supplies, and crew landers.
 - Where on the ridge (done in [v0.39](model-ridge-sites-v039.md)). NASA's candidate regions differ in light and shadow; the
   defaults are the polar site's Shackleton-rim study values.
-- A ridge's own surface temperature. Soil enters the melt, and the tanks see the
+- A ridge's own surface temperature (done in [v0.47](model-measured-temperatures-v047.md)). Soil enters the melt, and the tanks see the
   ground, at the same input temperatures as at the other sites.
 - Ice from the crater next door, hauled up to the ridge. That stays in the
   backlog.

@@ -157,6 +157,9 @@ export const SITE_ONLY_PARAMS: Partial<Record<keyof SimParams, readonly SiteMode
   kLaserKgPerKw: ["polar"],
   kBeamReceiverKgPerM2: ["polar"],
   IbeamReceiver: ["polar"],
+  // A polar mine digs frozen ground at Tpsr, under a rim whose surface is measured.
+  Tambient: ["equatorial", "ridge"],
+  Tsurface: ["equatorial", "ridge"],
   // Only the polar pit mine strips overburden to reach its ore.
   overburdenRatio: ["polar"]
 };
@@ -376,6 +379,8 @@ export function railParamsForGroup(
 ): NumericParamDef[] {
   const all = paramsForGroup(group.engineGroup).filter((def) =>
     !(params.oxideModel && def.key === "xO2") &&
+    // A named ridge brings its own ground temperatures.
+    !(measuredRidge(params) !== null && (def.key === "Tambient" || def.key === "Tsurface")) &&
     (SITE_ONLY_PARAMS[def.key]?.includes(params.site) ?? true)
   );
   if (group.id === "layout") {
@@ -460,6 +465,10 @@ export function railParamsForGroup(
     if (LIQUEFIER_KEYS.has(String(def.key)) && ![...activeStreams].some((stream) => LIQUEFIER_PARAM[stream] === def.key)) {
       return false;
     }
+    // Tanks beside a crater mine never see the Sun, and without it their emissivity cancels out.
+    if ((def.key === "alphaTank" || def.key === "epsTank") && params.site === "polar" && !plantOnRidge(params)) return false;
+    // An imported profile sets how warm a ridge gets.
+    if (def.key === "Tsurface" && params.site === "ridge" && params.polarProfileMode === "profile") return false;
     return def.key !== "coolerCapacityW" || params.cryoControlMode === "capacity-limited";
   });
 }

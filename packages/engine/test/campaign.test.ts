@@ -194,7 +194,8 @@ describe("campaign ledger behaviour", () => {
   });
 
   test("water lost from the Sabatier buffer slows the loop's products and CO2 draw", () => {
-    const { params, result } = run({ site: "polar", enableSabatier: true, cryoControlMode: "passive" });
+    // v0.47: tanks beside a crater mine are in shadow, so the tanks that boil off stand on the ridge.
+    const { params, result } = run({ site: "polar", polarLayout: "ridge", enableSabatier: true, cryoControlMode: "passive" });
     const { production, campaign, cryo } = result;
     const bufferLost = cryo.inventories.find((inventory) => inventory.role === "buffer")!.actualLossKgPerDay;
     const productLost = cryo.inventories
@@ -211,7 +212,7 @@ describe("campaign ledger behaviour", () => {
     expectRel(campaign.feedKgPerYear, (production.co2ImportedKgPerDay * throughput + feedLost) * params.plantAvailability * 365, 1e-12);
 
     // A water-only storage what-if is the same buffer, not a product.
-    const whatIf = run({ site: "polar", enableSabatier: true, cryoControlMode: "passive", storageStream: "water-ice" });
+    const whatIf = run({ site: "polar", polarLayout: "ridge", enableSabatier: true, cryoControlMode: "passive", storageStream: "water-ice" });
     const [tank] = whatIf.result.cryo.inventories;
     expect(tank!.stream).toBe("water-ice");
     expect(tank!.actualLossKgPerDay).toBeGreaterThan(0);
@@ -560,7 +561,7 @@ describe("production trains (v0.44)", () => {
     let sortie = 1;
     while (campaign.firstProductDay + sortie * interval < campaign.deploymentDays || net(campaign.firstProductDay + sortie * interval) < 0) sortie += 1;
     expectRel(campaign.paybackDays!, campaign.firstProductDay + sortie * interval, 1e-12);
-    expectRel(campaign.paybackDays!, 8120.833333333334, 1e-9); // and in test_campaign.py
+    expectRel(campaign.paybackDays!, 8060, 1e-9); // v0.47: less heat into shadowed tanks, two sorties sooner than 8,121; and in test_campaign.py
     expect(campaign.paysBackInCampaign).toBe(true);
   });
 
