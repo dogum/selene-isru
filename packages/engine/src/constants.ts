@@ -3739,6 +3739,46 @@ export const PARAM_META = {
     "description": "Methane lander mixture ratio (O/F)",
     "source": "Polsgrove, Thomas, Sutherlin, Stephens & Rucker 2015, Mars Ascent Vehicle Design for Human Exploration, AIAA 2015-4416 (NTRS 20160006401), pump-fed LOX/methane first-stage engine, O/F 3.5"
   },
+  "depotLoadKg": {
+    "value": 25000,
+    "min": 5000,
+    "max": 100000,
+    "unit": "kg",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Propellant lifted to the depot per flight",
+    "source": "Borowski, Ryan, McCurdy & Sauls 2020 (NTRS 20200002038), tankers lifting about 25 t of lunar oxygen to low lunar orbit"
+  },
+  "fDepotTank": {
+    "value": 0.2,
+    "min": 0.02,
+    "max": 0.5,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Depot cargo tank mass per kg it holds",
+    "source": "Borowski, Ryan, McCurdy & Sauls 2020 (NTRS 20200002038), a 5 t tank for 25 t of oxygen"
+  },
+  "depotFlightsPerTanker": {
+    "value": 5,
+    "min": 1,
+    "max": 52,
+    "unit": "1/yr",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Depot flights per tanker per year",
+    "source": "Borowski, Ryan, McCurdy & Sauls 2020 (NTRS 20200002038), 4.4 to 5 flights per lander per year"
+  },
+  "fDepotLoss": {
+    "value": 0.01,
+    "min": 0,
+    "max": 0.2,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Propellant lost on the way to the depot",
+    "source": "Perrin & Casler 2016, Architecture Study for a Fuel Depot Supplied from Lunar Assets (NTRS 20160012100), boil-off 0.5 to 1.5% of the propellant shipped"
+  },
   "MdryReusable": {
     "value": 5917,
     "min": 2000,
@@ -4614,6 +4654,10 @@ export const DEFAULTS = {
   "landerFuel": "hydrogen",
   "IspMethalox": 360,
   "mixtureRatioMethalox": 3.5,
+  "depotLoadKg": 25000,
+  "fDepotTank": 0.2,
+  "depotFlightsPerTanker": 5,
+  "fDepotLoss": 0.01,
   "MdryReusable": 5917,
   "MtankReusable": 68040,
   "IspReusable": 420,

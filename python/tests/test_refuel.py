@@ -289,3 +289,25 @@ def test_oxygen_left_over_when_hauling_runs_out_of_methane_is_credited() -> None
     made = campaign["cumulativeUsedKg"] / campaign["usedKgPerDay"] * campaign["deliveredKgPerDay"]
     assert campaign["cumulativeUsedKg"] == pytest.approx(255_500, rel=1e-3)
     assert campaign["cumulativeUsedKg"] + haul["productBurnedKg"] == pytest.approx(made, rel=1e-9)
+
+
+def test_propellant_sold_to_an_orbiting_depot() -> None:
+    soil = simulate({"refuelDemand": "depot"})
+    ice = simulate({"site": "polar", "polarProduct": "propellant", "refuelDemand": "depot"})
+    assert soil["depot"]["leoSavedPerProductKg"] == pytest.approx(1.67, rel=0.003)
+    assert ice["depot"]["leoSavedPerProductKg"] == pytest.approx(2.124, rel=0.003)
+    assert soil["depot"]["earthFuelPerFlightKg"] > 0
+    assert ice["depot"]["earthFuelPerFlightKg"] == 0
+    assert soil["campaign"]["creditPerProductKg"] == soil["depot"]["leoSavedPerProductKg"]
+    params, _ = normalize_params({"refuelDemand": "depot"})
+    end = campaign_timeline(params, soil)[-1]
+    assert end["leoMassSpentKg"] == pytest.approx(soil["campaign"]["leoMassSpentKg"], rel=1e-9)
+    # The tankers' cargo flights count towards the fleet.
+    busy = {"refuelDemand": "depot", "targetKgPerDay": 1030, "depotFlightsPerTanker": 6}
+    assert simulate(busy)["depot"]["tankers"] == 1
+    both = simulate({**busy, "deliveryLander": "refuelled"})["depot"]
+    assert (both["tankers"], both["haulTankers"]) == (2, 1)
+    nothing = simulate({"refuelDemand": "depot", "landerFuel": "methane", "depotLoadKg": 5000, "fDepotTank": 0.5, "dvDescent": 3000, "dvAscent": 3000})
+    assert nothing["depot"] is None
+    assert nothing["campaign"]["usedKgPerDay"] == 0
+    assert "depot-no-gain" in [warning["id"] for warning in nothing["warnings"]]

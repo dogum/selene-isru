@@ -114,7 +114,7 @@ export function caseSummary(params: SimParams, result: SimResult): string {
   const alarms = result.warnings.filter((warning) => warning.severity === "alarm").length;
   const { campaign } = result;
   // With a demand, only the propellant the lander burns repays anything.
-  const credited = result.refuel === null ? "Its product" : "The propellant burned";
+  const credited = result.depot !== null ? "What it sells in orbit" : result.refuel === null ? "Its product" : "The propellant burned";
   const payback =
     campaign.leoMassSpentKg === 0
       ? ""
@@ -128,7 +128,11 @@ export function caseSummary(params: SimParams, result: SimResult): string {
           result.refuel.usedKgPerDay,
           "kg/day"
         )} of it, ${Math.round(result.refuel.isruShare * 100)}% of the propellant it needs.`;
-  const sentence = `${parts[0]} ${parts.slice(1).join(" ")}.${refuel}${payback}`;
+  const depot =
+    result.depot === null
+      ? ""
+      : ` Tankers leave ${formatQtyProse(result.depot.deliveredKgPerYear, "kg/yr")} of it in an orbiting depot.`;
+  const sentence = `${parts[0]} ${parts.slice(1).join(" ")}.${refuel}${depot}${payback}`;
   return alarms > 0
     ? `${sentence} ${alarms} implemented constraint${alarms === 1 ? " is" : "s are"} violated.`
     : sentence;

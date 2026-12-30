@@ -82,7 +82,7 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["nReactorsSpare"] = params["nReactorsSpare"] if i % 8 == 6 else 0
         params["fissionMassBasis"] = "nearTerm" if i % 5 == 1 else "megawatt"
         params["minePower"] = ("cable", "beam", "reactor")[(i // 6) % 3]
-        params["refuelDemand"] = "lander" if i % 5 < 2 else "none"
+        params["refuelDemand"] = "lander" if i % 5 < 2 else "depot" if i % 5 == 3 else "none"
         params["landerFuel"] = "methane" if i % 7 in (2, 5) else "hydrogen"
         params["equatorialProcess"] = "ilmenite" if i % 4 == 2 else "mre"
         params["ilmFeed"] = "basalt" if i % 8 == 6 else "soil"
@@ -176,6 +176,11 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     # Refuelling demand: Chen et al.'s crewed sortie from LLO at the equator,
     # and an NRHO tanker cadence on polar propellant with passive storage.
     scenarios.append(("equatorial-refuel-crew-sortie", {"refuelDemand": "lander"}))
+    # Tankers to an orbiting depot: oxygen from soil, both components from ice, and the same tankers bringing cargo down.
+    scenarios.append(("equatorial-depot", {"refuelDemand": "depot"}))
+    scenarios.append(("polar-depot", {"site": "polar", "polarProduct": "propellant", "refuelDemand": "depot"}))
+    scenarios.append(("ridge-depot-hauled-trains", {"site": "ridge", "refuelDemand": "depot", "landerPayloadKg": 12000, "nPlantTrains": 8, "deliveryLander": "refuelled"}))
+    scenarios.append(("equatorial-depot-hauled-extra-tanker", {"refuelDemand": "depot", "deliveryLander": "refuelled", "targetKgPerDay": 1030, "depotFlightsPerTanker": 6}))
     # Methane landers: fuel from Earth at a soil plant, from the Sabatier loop at the pole, hauling cargo there too.
     methane = {"landerFuel": "methane", "refuelDemand": "lander"}
     scenarios.append(("equatorial-refuel-methane", methane))
@@ -231,6 +236,11 @@ CAMPAIGN_VECTORS: list[tuple[str, dict[str, Any], float]] = [
     (
         "ridge-trains-crew-sorties-timeline",
         {"site": "ridge", "landerPayloadKg": 12000, "nPlantTrains": 8, "refuelDemand": "lander", "sortiesPerYear": 12},
+        90,
+    ),
+    (
+        "ridge-depot-timeline",
+        {"site": "ridge", "refuelDemand": "depot", "landerPayloadKg": 12000, "nPlantTrains": 8, "deliveryLander": "refuelled"},
         90,
     ),
     (

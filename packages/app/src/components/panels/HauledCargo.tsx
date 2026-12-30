@@ -9,8 +9,8 @@ import { useStore } from "../../state/store";
  * gains. Every number is an engine output.
  */
 export function HauledCargo({ haul }: { haul: HaulResult }): React.JSX.Element {
-  const { gearRatio, landerFuel } = useStore((s) => s.params);
-  const { campaign, refuel } = useStore((s) => s.result);
+  const landerFuel = useStore((s) => s.params.landerFuel);
+  const { campaign, refuel, depot } = useStore((s) => s.result);
   const landings = haul.landingKg.filter((kg) => kg > 0).length;
   const gains = haul.netLeoGainKg >= 0;
 
@@ -30,7 +30,7 @@ export function HauledCargo({ haul }: { haul: HaulResult }): React.JSX.Element {
         <div>
           <span>LEO SAVED PER KG BURNED</span>
           <strong className="num">{haul.leoSavedPerProductKg.toFixed(1)}</strong>
-          <small>the gear ratio credits {gearRatio}</small>
+          <small>{depot === null ? "the gear ratio" : "selling it in orbit"} credits {depot === null ? campaign.creditPerProductKg : campaign.creditPerProductKg.toFixed(1)}</small>
         </div>
         <div>
           <span>HAULED</span>
@@ -52,7 +52,7 @@ export function HauledCargo({ haul }: { haul: HaulResult }): React.JSX.Element {
         {haul.supplyFromOutputDays > 0 ? ", from the first sortie after full output," : ""}
         {landings > 0 ? ` and cargo for ${landings} later landing${landings === 1 ? "" : "s"} of the plant` : ""}, {formatQtyProse(haul.netCargoKg, "kg")} at a time.{" "}
         {refuel === null
-          ? `The ${formatQtyProse(haul.productBurnedKg, "kg")} it burns is no longer credited as product, and sending the lander takes ${formatQtyProse(haul.landerLeoKg, "kg")} in LEO. ${
+          ? `The ${formatQtyProse(haul.productBurnedKg, "kg")} it burns is no longer ${depot === null ? "credited as product" : "sold to the depot"}, ${haul.landerLeoKg > 0 ? `and sending the lander takes ${formatQtyProse(haul.landerLeoKg, "kg")} in LEO` : `and the depot's tankers do the flying${depot !== null && depot.haulTankers > 0 ? `, with ${depot.haulTankers} more of them than the sales need` : ""}`}. ${
               gains
                 ? "The campaign still comes out ahead."
                 : "The campaign comes out behind: this ledger assumes a buyer for every kilogram, and pays more for it."

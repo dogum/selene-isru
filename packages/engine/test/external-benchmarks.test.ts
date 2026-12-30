@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableLink, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nightStore, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, sortiePropellantKg, terrainClearKm } from "../src/index";
+import { depotFlight, beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableLink, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nightStore, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, sortiePropellantKg, terrainClearKm } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -996,6 +996,19 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const load = sortiePropellantKg({ ...params, MdryReusable: liftoffKg! - expected.firstStageUsableKg!, dvAscent: ascentMS! - secondStageMS });
     expectRelative2(load.totalKg, expected.firstStageUsableKg!, 0.02);
     expectRelative2(load.oxidizerKg / load.fuelKg, expected.firstStageLoxPerMethane!, 0.03);
+  });
+
+  test("depot tankers burn what NASA's two do, within 4%", () => {
+    const item = benchmark("borowski-2020-depot-tankers");
+    const { oxygenLoadKg, oxygenTankKg, hydrogenLoadKg, hydrogenTankKg, ...lander } = item.inputs! as Record<string, number>;
+    const expected = item.expected as Record<string, number>;
+    // An ice plant makes the tanker's hydrogen, as theirs does.
+    const tanker = (loadKg: number, tankKg: number) =>
+      depotFlight({ ...DEFAULTS, ...lander, site: "polar", polarProduct: "propellant", depotLoadKg: loadKg, fDepotTank: tankKg / loadKg })!;
+    expectRelative2(tanker(oxygenLoadKg!, oxygenTankKg!).propellantPerFlightKg, expected.oxygenTankerBurnKg!, 0.04);
+    expectRelative2(tanker(hydrogenLoadKg!, hydrogenTankKg!).propellantPerFlightKg, expected.hydrogenTankerBurnKg!, 0.04);
+    expect(DEFAULTS.depotLoadKg).toBe(oxygenLoadKg);
+    expect(DEFAULTS.fDepotTank).toBe(oxygenTankKg! / oxygenLoadKg!);
   });
 
   test("a crater cable weighs what one of NASA's three does, within half", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { campaignAt, campaignTimeline, normalizeParams, PARAM_META, PHYSICAL_CONSTANTS, refuelTimeline, simulate, sizeToDemand, sortiePropellantKg } from "../src/index";
-import type { SimParams } from "../src/types";
+import { campaignAt, campaignTimeline, DEFAULTS, landerEngine, normalizeParams, PARAM_META, PHYSICAL_CONSTANTS, refuelTimeline, simulate, sizeToDemand, sortiePropellantKg } from "../src/index";
+import type { SimResult, SimParams } from "../src/types";
 
 function run(input: Partial<SimParams>): { params: SimParams; result: ReturnType<typeof simulate> } {
   const params = normalizeParams(input).params;
@@ -444,5 +444,101 @@ describe("methane landers (v0.55)", () => {
       expect(all.haul!.supplyShare).toBeLessThan(1);
       expect(all.campaign.usedKgPerDay).toBe(0);
     }
+  });
+});
+
+describe("propellant sold to an orbiting depot (v0.56)", () => {
+  const SOIL: Partial<SimParams> = { refuelDemand: "depot" };
+  const ICE: Partial<SimParams> = { site: "polar", polarProduct: "propellant", refuelDemand: "depot" };
+
+  test("a flight closes: what leaves the plant is lifted, burned, or came from orbit", () => {
+    for (const params of [SOIL, ICE, { ...SOIL, landerFuel: "methane" as const }]) {
+      const { params: full } = normalizeParams({ ...DEFAULTS, ...params });
+      const depot = simulate(full).depot!;
+      const { isp, mixtureRatio } = landerEngine(full);
+      const ve = isp * PHYSICAL_CONSTANTS.g0.value;
+      expectRel(depot.productPerFlightKg + depot.earthFuelPerFlightKg, full.depotLoadKg + depot.propellantPerFlightKg, 1e-12);
+      // Fly it: up full, down with the empty tank and the next flight's fuel.
+      const dry = full.MdryReusable + full.fDepotTank * full.depotLoadKg;
+      const top = (dry + full.depotLoadKg + depot.propellantPerFlightKg) / Math.exp(full.dvAscent / ve) - full.depotLoadKg;
+      const landed = (top + depot.earthFuelPerFlightKg) / Math.exp(full.dvDescent / ve);
+      expectRel(landed, dry + depot.earthFuelPerFlightKg, 1e-9);
+      const fuel = depot.propellantPerFlightKg / (1 + mixtureRatio);
+      expect(depot.earthFuelPerFlightKg).toBeCloseTo(params === ICE ? 0 : fuel, 6);
+    }
+  });
+
+  test("a kilogram sold in orbit is worth less than one used on the surface, and most from ice", () => {
+    const soil = simulate(SOIL);
+    const ice = simulate(ICE);
+    expectRel(soil.depot!.leoSavedPerProductKg, 1.67, 0.003);
+    expectRel(ice.depot!.leoSavedPerProductKg, 2.124, 0.003);
+    expectRel(soil.campaign.paybackDays!, 1069, 0.003);
+    expectRel(ice.campaign.paybackDays!, 1042, 0.003);
+    expect(simulate({ ...SOIL, landerFuel: "methane" }).depot!.leoSavedPerProductKg).toBeLessThan(soil.depot!.leoSavedPerProductKg);
+    // A higher depot costs more to reach, and less to supply from Earth.
+    const high = simulate({ ...ICE, dvDescent: 2700, dvAscent: 2700 }).depot!;
+    expect(high.leoSavedPerProductKg).toBeLessThan(ice.depot!.leoSavedPerProductKg);
+    expect(high.orbitLeoPerKg).toBeLessThan(ice.depot!.orbitLeoPerKg);
+    for (const { campaign, depot } of [soil, ice]) expect(campaign.creditPerProductKg).toBe(depot!.leoSavedPerProductKg);
+    expect(simulate({}).campaign.creditPerProductKg).toBe(DEFAULTS.gearRatio);
+  });
+
+  test("the plant's output sets the flights, and enough tankers to fly them", () => {
+    const { depot, campaign } = simulate(SOIL);
+    expectRel(depot!.flightsPerYear * depot!.productPerFlightKg, campaign.usedKgPerDay * 365, 1e-9);
+    expect(depot!.tankers).toBe(Math.ceil(depot!.flightsPerYear / DEFAULTS.depotFlightsPerTanker));
+    const busier = simulate({ ...SOIL, depotFlightsPerTanker: 6 });
+    expect(busier.depot!.tankers).toBe(1);
+    expectRel(busier.depot!.tankersLeoKg, depot!.tankersLeoKg / 2, 1e-9);
+    expect(campaign.leoMassSpentKg - busier.campaign.leoMassSpentKg).toBeGreaterThan(depot!.tankersLeoKg / 2);
+    expect(busier.campaign.resupplyKgPerYear).toBeLessThan(campaign.resupplyKgPerYear);
+  });
+
+  test("the timeline charges the tankers when production starts and ends on the totals", () => {
+    for (const params of [SOIL, ICE, { ...SOIL, deliveryLander: "refuelled" as const }]) {
+      const { params: full } = normalizeParams({ ...DEFAULTS, ...params });
+      const result = simulate(full);
+      const end = campaignTimeline(full, result).at(-1)!;
+      expectRel(end.leoMassSpentKg, result.campaign.leoMassSpentKg, 1e-9);
+      expectRel(end.leoMassSavedKg, result.campaign.leoMassSavedKg, 1e-9);
+    }
+  });
+
+  test("hauling cargo with the depot's tankers sends no other lander", () => {
+    expect(simulate({ ...SOIL, deliveryLander: "refuelled" }).haul!.landerLeoKg).toBe(0);
+    expect(simulate({ deliveryLander: "refuelled" }).haul!.landerLeoKg).toBeGreaterThan(0);
+  });
+
+  test("the fleet flies the hauled cargo as well as the sales", () => {
+    // Sales alone nearly fill one tanker's year; a few hauling flights need a second.
+    const full: Partial<SimParams> = { ...SOIL, targetKgPerDay: 1030, depotFlightsPerTanker: 6 };
+    const expendable = simulate(full);
+    const hauled = simulate({ ...full, deliveryLander: "refuelled" });
+    expect([expendable.depot!.tankers, expendable.depot!.haulTankers]).toEqual([1, 0]);
+    expect([hauled.depot!.tankers, hauled.depot!.haulTankers]).toEqual([2, 1]);
+    expectRel(hauled.depot!.tankersLeoKg, 2 * expendable.depot!.tankersLeoKg, 1e-12);
+    // The extra tanker and its spares count against hauling: the gain is the ledger's own difference.
+    const net = (r: SimResult): number => r.campaign.leoMassSavedKg - r.campaign.leoMassSpentKg;
+    expectRel(hauled.haul!.netLeoGainKg, net(hauled) - net(expendable), 1e-6);
+    // Any mix of plants flies within its fleet's yearly capacity.
+    for (const params of [full, SOIL, ICE, { ...SOIL, landerPayloadKg: 3000, landingsPerYear: 12 }, { ...SOIL, McargoDown: 5000, depotFlightsPerTanker: 1 }]) {
+      const { params: p } = normalizeParams({ ...DEFAULTS, ...params, deliveryLander: "refuelled" });
+      const { depot, haul, campaign } = simulate(p);
+      const supplies = (haul!.supplyShare * (campaign.resupplyKgPerYear + campaign.feedKgPerYear)) / haul!.netCargoKg;
+      expect(depot!.flightsPerYear + supplies).toBeLessThanOrEqual(depot!.tankers * p.depotFlightsPerTanker + 1e-6);
+    }
+  });
+
+  test("a flight that leaves nothing in orbit sells nothing, and says so", () => {
+    const result = simulate({ ...SOIL, landerFuel: "methane", depotLoadKg: 5000, fDepotTank: 0.5, dvDescent: 3000, dvAscent: 3000 });
+    expect(result.depot).toBeNull();
+    expect(result.campaign.usedKgPerDay).toBe(0);
+    expect(result.campaign.paybackDays).toBeNull();
+    expect(result.warnings.map((warning) => warning.id)).toContain("depot-no-gain");
+    // Oxygen for a plant whose lander it cannot fuel is not a sale either.
+    const sabatier = simulate({ site: "polar", enableSabatier: true, refuelDemand: "depot" });
+    expect(sabatier.depot).toBeNull();
+    expect(sizeToDemand(normalizeParams({ ...DEFAULTS, ...SOIL }).params)).toBeNull();
   });
 });

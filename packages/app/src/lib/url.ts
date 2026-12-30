@@ -108,7 +108,7 @@ export function parseParams(query: string): Partial<SimParams> {
         patch[key] = raw;
       }
     } else if (key === "refuelDemand") {
-      if (raw === "none" || raw === "lander") {
+      if (raw === "none" || raw === "lander" || raw === "depot") {
         patch[key] = raw;
       }
     } else if (key === "ilmFeed") {

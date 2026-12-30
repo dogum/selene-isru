@@ -791,7 +791,7 @@ function RefuelModeControls({ demand: showDemand, fuel: showFuel }: { demand: bo
   const result = useStore((s) => s.result);
   const setParam = useStore((s) => s.setParam);
   const { refuelDemand: demand, landerFuel } = params;
-  const { production, refuel } = result;
+  const { production, refuel, depot } = result;
   const fuel = LANDER_FUELS[landerFuel].name;
   const otherFuel = landerFuel === "methane" ? "hydrogen" : "methane";
   const other = useMemo(() => (refuel === null ? null : simulate({ ...params, landerFuel: otherFuel }).refuel), [params, refuel, otherFuel]);
@@ -803,6 +803,7 @@ function RefuelModeControls({ demand: showDemand, fuel: showFuel }: { demand: bo
         <select value={demand} onChange={(event) => setParam("refuelDemand", event.target.value as typeof demand)}>
           <option value="none">EVERY KG USEFUL</option>
           <option value="lander">REFUELLED LANDER</option>
+          <option value="depot">ORBITING DEPOT</option>
         </select>
       </label>}
       {showFuel && <label>
@@ -814,6 +815,13 @@ function RefuelModeControls({ demand: showDemand, fuel: showFuel }: { demand: bo
       </label>}
       {!fuelsLander(params) && (
         <p className="rail-mode-note">This plant turns its hydrogen into methane, so it can only refuel a methane lander.</p>
+      )}
+      {depot !== null && (
+        <p className="rail-mode-note">
+          Tankers based at the plant lift its {makesLanderFuel(params) ? "propellant" : "oxygen"} to a depot in the staging orbit and burn
+          the rest getting there. Each kilogram made saves {depot.leoSavedPerProductKg.toFixed(2)} kg in LEO, against {params.gearRatio} if
+          it were used on the surface.
+        </p>
       )}
       {refuel !== null && (
         <p className="rail-mode-note">

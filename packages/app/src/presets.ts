@@ -67,6 +67,12 @@ export const PRESETS: Preset[] = [
     label: "Polar Propellant Tanker",
     patch: { site: "polar", polarProduct: "propellant", refuelDemand: "lander", sortiesPerYear: 8, McargoDown: 5000 }
   },
+  {
+    // NASA's 25 t tanker load, sold in low lunar orbit from the ice plant.
+    id: "polar-depot",
+    label: "Orbiting Depot Supply",
+    patch: { site: "polar", polarProduct: "propellant", refuelDemand: "depot" }
+  },
   { id: "moon-base", label: "Moon Base", patch: { site: "ridge" } },
   {
     // NASA's Moon Base guide, Phase 1 (to 2029): commercial landers of about
