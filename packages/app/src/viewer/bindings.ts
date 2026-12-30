@@ -1,4 +1,4 @@
-import { craterCabled, plantOnRidge } from "@selene-isru/engine";
+import { craterCabled, plantOnRidge, reactorFleet } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 
 export type SiteMode = SimParams["site"];
@@ -574,6 +574,22 @@ export function landingBermHeight(params: SimParams): number {
 /** Regolith cover drawn over the habitat [scene m]; 0 leaves it bare. */
 export function habitatCoverThickness(params: SimParams): number {
   return Math.min(2.4, params.tHabitatCoverM * 0.55);
+}
+
+/** Reactors drawn beside the first; the row stands in for a larger fleet. */
+export const EXTRA_REACTOR_CAP = 3;
+export function extraReactorCount(result: SimResult): number {
+  return result.power.architecture === "nuclear" ? Math.min(EXTRA_REACTOR_CAP, Math.max(0, result.power.reactorsInstalled - 1)) : 0;
+}
+
+/** Whether the crater rim needs benches cut for more than one reactor; changing it rebuilds the polar scene. */
+export function cutsRimBenches(params: SimParams): boolean {
+  return params.site === "polar" && reactorFleet(params).installed > 1;
+}
+
+/** Radiator wings of one reactor: each carries its share of the fleet's area. */
+export function reactorRadiatorScale(result: SimResult): number {
+  return radiatorWingScale(result.power.radiatorM2 / Math.max(1, result.power.reactorsInstalled));
 }
 
 /** Berm crest height in scene units for a reactor inside one [scene m]; 0 hides it. */

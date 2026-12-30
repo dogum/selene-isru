@@ -77,6 +77,10 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["polarLayout"] = "ridge" if i % 6 in (1, 5) else "crater"
         params["craterSupply"] = "beam" if i % 4 == 0 else "cable"
         params["storageType"] = "battery" if i % 5 == 3 else "fuelCell"
+        # Several reactors in one sample of four, near-term masses in one of five.
+        params["nReactors"] = params["nReactors"] if i % 4 == 2 else 1
+        params["nReactorsSpare"] = params["nReactorsSpare"] if i % 8 == 6 else 0
+        params["fissionMassBasis"] = "nearTerm" if i % 5 == 1 else "megawatt"
         params["minePower"] = ("cable", "beam", "reactor")[(i // 6) % 3]
         params["refuelDemand"] = "lander" if i % 5 < 2 else "none"
         params["equatorialProcess"] = "ilmenite" if i % 4 == 2 else "mre"
@@ -129,6 +133,9 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("polar-beams-imported-profile", {**beams, "polarProfileMode": "profile", "polarProfileData": imported_profile}))
     scenarios.append(("equatorial-batteries", {"storageType": "battery"}))
     scenarios.append(("ridge-batteries", {"site": "ridge", "storageType": "battery"}))
+    scenarios.append(("two-reactors-one-spare", {"nReactors": 2, "nReactorsSpare": 1}))
+    scenarios.append(("near-term-brayton-units", {"fissionMassBasis": "nearTerm", "nReactors": 11}))
+    scenarios.append(("near-term-stirling-camp", {"site": "ridge", "targetKgPerDay": 100, "fissionMassBasis": "nearTerm", "fissionConverter": "stirling", "nReactors": 2, "fissionSiting": "terrain"}))
     scenarios.append(("polar-crater-cable-dc", {"site": "polar", "cableForm": "dc", "dCraterCableKm": 4, "fCraterCableLoss": 0.02}))
     scenarios.append(("ridge-imported-profile", {"site": "ridge", "polarProfileMode": "profile", "polarProfileData": imported_profile}))
     scenarios.append(("ridge-no-outpost-clps", {"site": "ridge", "outpostLoadKw": 0, "targetKgPerDay": 10, "landerPayloadKg": 2000}))

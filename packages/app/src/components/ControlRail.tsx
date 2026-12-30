@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { fedSoilType, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, simulate, sizeToDemand } from "@selene-isru/engine";
+import { fedSoilType, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, nearTermFission, reactorFleet, simulate, sizeToDemand } from "@selene-isru/engine";
 import type { DemandSizing, RefuelResult, SimParams, Warning } from "@selene-isru/engine";
 import {
   groupsForSite,
@@ -57,18 +57,18 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
 
-  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, deliveryLander, soilType } = params;
+  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType } = params;
   // Custom Site plans the MRE plant and the crater plant only, so its rail has no process or layout switch.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
   const groups = useMemo(() => {
-    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, deliveryLander, soilType };
+    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
       .filter((group) => !(customWorkspace && (group.id === "oxygen-process" || group.id === "layout")))
       .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams) }));
-  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, deliveryLander, soilType, customWorkspace, streamKey]);
+  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.
@@ -288,6 +288,7 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
               strings={showMode("powerStrings")}
             />
           )}
+          {group.id === "power" && showMode("fissionMassBasis") && <ReactorFleetControls />}
           {group.id === "power" && showMode("storageType") && <NightStoreControls />}
           {group.id === "power" && hasPolarLight(site) && showMode("polarProfileMode") && <PolarSiteProfileControls />}
           {defs.map((def) => {
@@ -460,6 +461,8 @@ function FissionConverterControls({
   const strings = useStore((s) => s.params.powerStrings);
   const siting = useStore((s) => s.params.fissionSiting);
   const cableForm = useStore((s) => s.params.cableForm);
+  // NASA's near-term units come with their own four strings.
+  const nearTerm = useStore((s) => nearTermFission(s.params));
   const setParam = useStore((s) => s.setParam);
 
   return (
@@ -525,7 +528,7 @@ function FissionConverterControls({
           <option value="dc">BIPOLAR DC</option>
         </select>
       </label>}
-      {showStrings && <label>
+      {showStrings && !nearTerm && <label>
         <span>POWER STRINGS</span>
         <select value={strings} onChange={(event) => setParam("powerStrings", event.target.value as typeof strings)}>
           <option value="4x25">4 × 25% (NASA BASELINE)</option>
@@ -536,6 +539,44 @@ function FissionConverterControls({
           <option value="2x100">2 × 100%, FULL POWER AFTER A FAILURE</option>
         </select>
       </label>}
+    </div>
+  );
+}
+
+function ReactorFleetControls(): React.JSX.Element {
+  const params = useStore((s) => s.params);
+  const power = useStore((s) => s.result.power);
+  const setParam = useStore((s) => s.setParam);
+  const near = params.fissionMassBasis === "nearTerm";
+  const other = useMemo(() => simulate({ ...params, fissionMassBasis: near ? "megawatt" : "nearTerm" }).power, [params, near]);
+  const { installed, running } = reactorFleet(params);
+  const spares = installed - running;
+
+  return (
+    <div className="rail-mode-grid">
+      <label>
+        <span>REACTOR MASSES</span>
+        <select value={params.fissionMassBasis} onChange={(event) => setParam("fissionMassBasis", event.target.value as typeof params.fissionMassBasis)}>
+          <option value="megawatt">MEGAWATT-CLASS STUDIES</option>
+          <option value="nearTerm">NASA NEAR-TERM, 10–100 KW</option>
+        </select>
+      </label>
+      {params.fissionConverter === "thermoelectric" ? (
+        <p className="rail-mode-note">NASA&apos;s near-term designs use a Brayton or a Stirling, so a thermoelectric plant keeps the megawatt-class masses.</p>
+      ) : (
+        <p className="rail-mode-note">
+          {running === 1 ? "One reactor carries" : `${running} reactors share`} the load
+          {spares > 0 && ` with ${spares} spare`}, {formatQtyProse(power.reactorUnitKwe * 1000, "W")}{installed > 1 && " each"}
+          {running > 1 && ", and their doses add, so each needs a heavier shield"}.{" "}
+          {power.outputWithReactorDown >= 1
+            ? "Losing one costs no power."
+            : power.outputWithReactorDown > 0
+              ? `Losing one leaves ${Math.round(power.outputWithReactorDown * 100)}% of it.`
+              : "Losing it stops the plant."}{" "}
+          The fission option would land {formatQtyProse(power.nuclearMassKg, "kg")}; on {near ? "the megawatt-class studies" : "NASA's near-term designs"},{" "}
+          {formatQtyProse(other.nuclearMassKg, "kg")}.
+        </p>
+      )}
     </div>
   );
 }

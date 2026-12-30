@@ -44,10 +44,15 @@ def tanker_design(params: dict[str, Any]) -> dict[str, float]:
     }
 
 
+def _lone_reactor(params: dict[str, Any]) -> dict[str, Any]:
+    """The mine's own reactor is one small unit, however many the ridge runs."""
+    return {**params, "nReactors": 1, "nReactorsSpare": 0}
+
+
 def mine_power_supply(params: dict[str, Any], mine_power_w: float) -> dict[str, float]:
     """The mine's power: a cable or laser beams from the ridge, or a fission plant of its own."""
     if params["minePower"] == "reactor":
-        return {"sentW": 0, "massKg": nuclear_mass_at_kwe(params, mine_power_w / 1000), "beamLinks": 0}
+        return {"sentW": 0, "massKg": nuclear_mass_at_kwe(_lone_reactor(params), mine_power_w / 1000), "beamLinks": 0}
     if params["minePower"] == "beam":
         reach = {**params, "zCraterDrop": params["dMineLinkKm"] * 1000}
         sent = mine_power_w / beam_efficiency(reach)
@@ -110,7 +115,7 @@ def simulate_ridge_plant(
         "linkLossW": max(0, link["sentW"] - mine_power_w),
         "linkMassKg": link["massKg"],
         "linkBeams": link["beamLinks"],
-        "mineReactorEarthworkKg": reactor_earthwork_at_kwe(params, mine_power_w / 1000) if params["minePower"] == "reactor" else 0,
+        "mineReactorEarthworkKg": reactor_earthwork_at_kwe(_lone_reactor(params), mine_power_w / 1000) if params["minePower"] == "reactor" else 0,
         "busPowerW": grid_power_w - mine_power_w + link["sentW"],
     }
     return result, warnings

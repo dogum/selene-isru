@@ -56,7 +56,11 @@ const dist = fileURLToPath(new URL("../dist", import.meta.url));
 // 336 -> 352 KiB (v0.48-v0.49 light and ice): each ridge's hardest traced year
 // of sun and shadow with the walk that sizes storage for it, and LCROSS's ice
 // with its error and the depths dug to reach it. Still zero runtime dependencies.
-const limitBytes = 352 * 1024;
+// 352 -> 368 KiB (v0.53-v0.54 power): batteries beside a fuel cell split into
+// stacks and tanks, several reactors sharing a load with spares, and NASA's
+// near-term reactor masses, every value with its citation. Still zero runtime
+// dependencies.
+const limitBytes = 368 * 1024;
 
 function jsSize(dir) {
   let total = 0;

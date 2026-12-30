@@ -9,7 +9,7 @@ import {
   isDaylight,
   loadScale,
   powerLineOpacity,
-  radiatorWingScale,
+  reactorRadiatorScale,
   habitatCoverThickness,
   landingBermHeight,
   landingPadCount,
@@ -40,6 +40,7 @@ import {
 } from "./shared";
 import { Berm, SiteWorks } from "./earthworks";
 import { facetHeight, polarRelief, RIDGE_HABITAT_XZ, RIDGE_PLANT_XZ, rimRelief } from "./geology";
+import { ReactorRow, type ReactorSpot } from "./reactorRow";
 import { WaterTankers } from "./waterTankers";
 import { PlantHardware, placeChassis } from "./plantHardware";
 import { CryoVapor, DustBurst, PlantParticles } from "./plantParticles";
@@ -59,6 +60,12 @@ const TENTS_POS = new THREE.Vector3(5, 0, 4.5);
 const TANKS_POS = new THREE.Vector3(20, 0, 5);
 const HABITAT_POS = new THREE.Vector3(-17, 0, 5);
 const STATION_POS = new THREE.Vector3(Math.sin(0.55) * RIM_R, 0, -Math.cos(0.55) * RIM_R);
+/** Along the rim past the station, each feeding the one before it. */
+const MORE_REACTORS: ReactorSpot[] = [0.87, 1.19, 1.51].map((angle) => {
+  const at = (a: number, r = RIM_R): [number, number] => [Math.sin(a) * r, -Math.cos(a) * r];
+  const [x, z] = at(angle);
+  return { x, z, turn: -angle, tray: [at(angle - 0.115), at(angle - 0.16, RIM_R + 0.6), at(angle - 0.205)] };
+});
 const TOWER_WORLD_POSITIONS = [
   new THREE.Vector3(-18, 0, -RIM_R - 3.2),
   new THREE.Vector3(0, 0, -RIM_R),
@@ -171,6 +178,7 @@ export class PolarDiorama implements Diorama {
   private hardware: THREE.InstancedMesh;
   private reactorBerm: Berm;
   private siteWorks: SiteWorks;
+  private reactorRow: ReactorRow;
   private readonly crew: SurfaceCrew;
   private readonly detailLevel: QualityProfile["detailLevel"];
   private tentWisps = new PlantParticles(3, SCENE_COLORS.cryo);
@@ -194,7 +202,7 @@ export class PolarDiorama implements Diorama {
   private solarDaylight = true;
   private solarPhase = 0;
 
-  constructor(quality: QualityProfile, onAssetReady: () => void = () => undefined, readonly scene: PolarScene = "crater") {
+  constructor(quality: QualityProfile, onAssetReady: () => void = () => undefined, readonly scene: PolarScene = "crater", readonly rimBenches = false) {
     const detail = quality.detailLevel;
     const onRidge = scene !== "crater" && scene !== "crater-cable";
     const tanksPos = onRidge ? RIDGE_TANKS_POS : TANKS_POS;
@@ -208,6 +216,7 @@ export class PolarDiorama implements Diorama {
       { position: tanksPos, radius: onRidge ? 9.6 : 8.5 },
       { position: habitatPos, radius: onRidge ? 9.8 : 7.8 },
       { position: STATION_POS, radius: 8.5 },
+      ...(rimBenches ? MORE_REACTORS : []).map(({ x, z }) => ({ position: new THREE.Vector3(x, 0, z), radius: 8.5 })),
       ...TOWER_WORLD_POSITIONS.map((position) => ({ position, radius: 3.6 }))
     ];
     const grades = gradeSpecs.map(({ position, radius }) => ({
@@ -485,6 +494,9 @@ export class PolarDiorama implements Diorama {
     });
     this.group.add(this.siteWorks.group);
 
+    this.reactorRow = new ReactorRow(MORE_REACTORS, this.sampleTriangles, detail, SCENE_COLORS.fission, equipmentReady);
+    this.group.add(this.reactorRow.group);
+
     this.equipment = [this.excavator, this.tents, this.tanks, this.towers, this.station, this.habitat];
     for (const extra of [this.receiver, this.mineReactor]) if (extra !== null) this.equipment.push(extra);
     this.modelCount = this.equipment.length + (this.tankers === null ? 0 : 1);
@@ -503,6 +515,7 @@ export class PolarDiorama implements Diorama {
     const berm = reactorBermHeight(params, result);
     this.reactorBerm.mesh.visible = berm > 0;
     if (berm > 0) this.reactorBerm.setHeight(berm);
+    this.reactorRow.setPlan(result);
     this.siteWorks.apply({
       zones: landingZoneCount(result),
       bermHeight: landingBermHeight(params),
@@ -522,7 +535,7 @@ export class PolarDiorama implements Diorama {
     this.tankCountState = tankCount(params, result);
     this.tankFillState = tankFillFraction(result);
     this.cryoVapor.setState(this.tankCountState, boiloffWispRate(result.cryo.boiloffKgPerDay));
-    this.radiatorScale = radiatorWingScale(result.power.radiatorM2);
+    this.radiatorScale = reactorRadiatorScale(result);
     this.shieldSections = shieldSectionCount(result.construction.shieldDesignM);
     this.sabatierEnabled = params.enableSabatier;
     this.applyEquipmentVisualState();
@@ -735,12 +748,13 @@ export class PolarDiorama implements Diorama {
     this.splash.visible = on;
   }
 
-  loadCrew(): Promise<void> {
-    return this.crew.load(this.detailLevel);
+  async loadCrew(): Promise<void> {
+    await Promise.all([this.crew.load(this.detailLevel), this.reactorRow.load()]);
   }
 
   dispose(): void {
     this.crew.dispose();
+    this.reactorRow.dispose();
     for (const asset of this.equipment) {
       asset.dispose();
     }

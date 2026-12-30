@@ -241,6 +241,9 @@ Screenshots:
 
 ## Left for later
 
+> v0.54 adds several reactors, spares, a converter count, and NASA's near-term
+> masses; see [`model-reactor-fleet-v054.md`](model-reactor-fleet-v054.md).
+
 - **A second reactor.** Every string shares one reactor and shield; a plant
   past one reactor's size, or two reactors for redundancy, is not modelled.
 - **Unit size limits.** A Stirling convertor is built at tens of kWe, so a

@@ -360,8 +360,67 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   powerStrings: {
     sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
     sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. III, power string number and size",
-    validity: "How the plant's conversion is split into strings, each a converter with its own radiator loop and power channel. 4 x 25% is NASA's baseline: no less than 75% of the power after any single failure. 2 x 50% is lighter but loses half the power to a failure; 1 x 100% is Mason 2006's single unit. 4 x 50% and 2 x 100% keep full power after a failure by installing twice the conversion and radiator, and 3 x 50% is Mason 2001's three engines with two needed. Each string carries a fixed mass (mStringBraytonKg or mStringStirlingKg), so fewer strings are lighter, the Brayton's most: Mason 2025 finds two 50% strings save 12% of a 40 kWe Brayton system and 7% of a Stirling. Spare capacity costs the default 1 MWe plant about 17 t. One reactor feeds every string; a second reactor is not modelled.",
+    validity: "How the plant's conversion is split into strings, each a converter with its own radiator loop and power channel. 4 x 25% is NASA's baseline: no less than 75% of the power after any single failure. 2 x 50% is lighter but loses half the power to a failure; 1 x 100% is Mason 2006's single unit. 4 x 50% and 2 x 100% keep full power after a failure by installing twice the conversion and radiator, and 3 x 50% is Mason 2001's three engines with two needed. Each string carries a fixed mass (mStringBraytonKg or mStringStirlingKg), so fewer strings are lighter, the Brayton's most: Mason 2025 finds two 50% strings save 12% of a 40 kWe Brayton system and 7% of a Stirling. Spare capacity costs the default 1 MWe plant about 17 t. Each reactor has its own strings.",
     applicability: "Every site · nuclear architecture"
+  },
+  fissionMassBasis: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Table V and Fig. 9",
+    validity: "Megawatt-class masses come from Mason 2001's 100 to 500 kWe surface studies, whose reactors gain a strong economy of scale and assume hotter, lighter machines. NASA's 2025 near-term designs of 10 to 100 kWe weigh 55 to 75% more than the same model at 40 to 100 kWe. Near-term masses are whole point designs, so temperatures and string layout change the heat and the shield but not the rest; past 100 kWe a reactor is extrapolated and the case says so. A thermoelectric has no near-term design and keeps the megawatt-class masses.",
+    applicability: "Every site · nuclear architecture · Brayton and Stirling"
+  },
+  nReactors: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. VII and Fig. 9: two 20 kWe systems weigh 119% of one 40 kWe system, four 10 kWe systems 159%",
+    rangeRationale: "From one large reactor to the forty that split the default plant into 25 kWe units.",
+    validity: "Equal reactors share the load, each with its own shield, converters, control electronics, and cable to the outpost, as NASA compares them. The crew's dose from them adds and falls with the square of distance, so each shield is sized as if the reactor stood closer by the square root of the count (Colozza 2020: 1.15 km for one reactor, 1.99 for three, 2.81 for six). NASA's own comparison leaves that out. One shared trench, spacing between reactors, and staggered delivery are not modelled. A ridge plant's mine keeps a single reactor of its own.",
+    applicability: "Every site · nuclear architecture"
+  },
+  nReactorsSpare: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. VII, redundancy of several smaller systems",
+    rangeRationale: "From no spare to four.",
+    validity: "Extra reactors of the same size, landed with their own shield and cable and kept off, so they add no dose. One spare keeps the whole load after any one reactor fails. How often reactors fail, and what a switchover takes, are not modelled; the campaign's downtime input does not change.",
+    applicability: "Every site · nuclear architecture"
+  },
+  mNearBraytonKg: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Table V, less 20% growth allowance, the shield, and the 1 km cable",
+    rangeRationale: "From an advanced unit a quarter of NASA's to one more than twice as heavy.",
+    validity: "Reactor, converters, radiators, and power electronics of one Brayton unit that delivers 40 kWe. With its exponent it reproduces NASA's five systems from 10 to 100 kWe within 5%.",
+    applicability: "Every site · nuclear architecture · Brayton · near-term masses",
+    defaultUncertainty: 0.2
+  },
+  bNearBrayton: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Table V, 10 to 100 kWe",
+    rangeRationale: "From a strong economy of scale to none.",
+    validity: "How the unit's mass grows with its power. Below 1, a larger reactor is lighter per kilowatt. Fitted between 10 and 100 kWe; NASA sized nothing larger.",
+    applicability: "Every site · nuclear architecture · Brayton · near-term masses",
+    defaultUncertainty: 0.15
+  },
+  mNearStirlingKg: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Table V, less 20% growth allowance, the shield, and the 1 km cable",
+    rangeRationale: "From an advanced unit a quarter of NASA's to one more than twice as heavy.",
+    validity: "Reactor, converters, radiators, and power electronics of one Stirling unit that delivers 40 kWe. With its exponent it reproduces NASA's five systems from 10 to 100 kWe within 4%.",
+    applicability: "Every site · nuclear architecture · Stirling · near-term masses",
+    defaultUncertainty: 0.2
+  },
+  bNearStirling: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Table V, 10 to 100 kWe",
+    rangeRationale: "From a strong economy of scale to none.",
+    validity: "How the unit's mass grows with its power. Below 1, a larger reactor is lighter per kilowatt. Fitted between 10 and 100 kWe; NASA sized nothing larger.",
+    applicability: "Every site · nuclear architecture · Stirling · near-term masses",
+    defaultUncertainty: 0.15
   },
   mStringBraytonKg: {
     maturity: "SIMPLIFIED CORRELATION",

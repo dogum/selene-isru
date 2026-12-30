@@ -1193,6 +1193,28 @@ def test_batteries_and_a_fuel_cell_split_into_machinery_and_tanks_v053() -> None
         assert battery["logistics"]["totalInfraMassKg"] == cell["logistics"]["totalInfraMassKg"]
 
 
+def test_several_reactors_spares_and_near_term_masses_v054() -> None:
+    # Deliberate: new choices only; one megawatt-class reactor is still the default and no landed mass moves.
+    for site, one, two, spare, two_and_spare, near in (
+        ("equatorial", 31.92, 38.70, 63.85, 58.05, 48.80),
+        ("polar", 10.80, 15.38, 21.60, 23.07, 19.15),
+        ("ridge", 32.90, 39.76, 65.81, 59.63, 50.00),
+    ):
+        for patch, tonnes in (
+            ({}, one),
+            ({"nReactors": 2}, two),
+            ({"nReactorsSpare": 1}, spare),
+            ({"nReactors": 2, "nReactorsSpare": 1}, two_and_spare),
+            ({"fissionMassBasis": "nearTerm"}, near),
+        ):
+            assert_rel(simulate({"site": site, **patch})["power"]["nuclearMassKg"] / 1000, tonnes, 0.001)
+    eleven = simulate({"fissionMassBasis": "nearTerm", "nReactors": 11})
+    assert_rel(eleven["power"]["nuclearMassKg"] / 1000, 152.96, 0.001)
+    assert eleven["logistics"]["nMissions"] == 3
+    assert simulate({"nReactors": 2.9})["power"] == simulate({"nReactors": 2})["power"]
+    assert simulate({"fissionConverter": "stirling"})["power"]["stirlingUnits"] == 52
+
+
 def test_an_imported_profile_is_sized_for_its_long_ramps_and_its_dimmest_light() -> None:
     def sized(*points: tuple[float, float]) -> dict:
         data = json.dumps({"name": "ramp", "points": [{"hour": hour, "illumination": light} for hour, light in points]})
@@ -1206,3 +1228,10 @@ def test_an_imported_profile_is_sized_for_its_long_ramps_and_its_dimmest_light()
     dark = sized((0, 0), (100, 0))
     assert dark["solarArrayRatio"] > 1e6
     assert dark["architecture"] == "nuclear"
+
+
+def test_solar_can_win_a_band_in_the_middle_beside_a_crater_cable() -> None:
+    case = {"site": "polar", "craterSupply": "cable", "fissionMassBasis": "nearTerm"}
+    heavy = simulate({**case, "nReactors": 2, "SEreactants": 2000, "Rarray": 5, "mNearBraytonKg": 8000})
+    assert_rel(heavy["power"]["pCritW"], 178768.21395342697, 1e-6)
+    assert simulate(case)["power"]["pCritW"] == 0

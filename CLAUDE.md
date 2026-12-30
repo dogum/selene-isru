@@ -31,7 +31,7 @@ packages/engine              TypeScript physics engine (zero runtime deps, pure 
   src/site-design/             Custom Site: schema, catalog, connections, placement,
                                validate, evaluate (TS-only screening layer)
   scripts/gen-constants.ts     codegen + `--check` mode used by CI
-  scripts/check-size.mjs       352 KiB ratchet on built JS output (see below)
+  scripts/check-size.mjs       368 KiB ratchet on built JS output (see below)
   test/                        parity, conservation, regression, benchmarks, site-design
 packages/app                 React 18 + Three.js frontend (Vite)
   src/state/store.ts           zustand store: setParam → simulate() → render + URL sync
@@ -164,7 +164,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (258 vectors) plus
+`packages/engine/test/golden_vectors.json` (261 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -190,7 +190,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `solarMassAtKwe`, `craterCabled`, `craterBeamed`, `cableLink`, `nightStore`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`, `groundTemperatures`, `RIDGE_TEMPERATURES`, `RIDGE_LIGHT`, `measuredRidge`, `MARE_SITES`, `mareSite`). If a UI
+`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `reactorFleet`, `nearTermFission`, `fissionCrossoverKw`, `solarMassAtKwe`, `craterCabled`, `craterBeamed`, `cableLink`, `nightStore`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`, `groundTemperatures`, `RIDGE_TEMPERATURES`, `RIDGE_LIGHT`, `measuredRidge`, `MARE_SITES`, `mareSite`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -249,7 +249,7 @@ shows at both.
 
 - Zero runtime dependencies, pure ESM, strict TS (`exactOptionalPropertyTypes`,
   `noUncheckedIndexedAccess`).
-- `scripts/check-size.mjs` enforces a **352 KiB** comment/whitespace-stripped JS
+- `scripts/check-size.mjs` enforces a **368 KiB** comment/whitespace-stripped JS
   budget. See [Size budget](#the-size-budget-is-a-ratchet-not-a-ceiling) — it is
   a tripwire against accidental bulk, not a load-time target.
 - **Units are mixed and explicitly annotated — there is no SI invariant, not
@@ -278,7 +278,7 @@ shows at both.
 #### The size budget is a ratchet, not a ceiling
 
 `limitBytes` in `check-size.mjs` is not derived from a load-time target or any
-measurement. It has been raised seventeen times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 → 288 → 304 → 320 → 336 → 352 KiB —
+measurement. It has been raised eighteen times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 → 288 → 304 → 320 → 336 → 352 → 368 KiB —
 each time to a round number just above what the engine then weighed, with a
 comment naming the feature that caused the growth. Nothing breaks one KiB over;
 `three.js` alone is roughly 9× the whole engine, so the engine has never been
@@ -289,7 +289,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~356 KB of ~360 KB. A ratchet
+The current build sits at ~363 KB of ~377 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -528,6 +528,7 @@ in `assets/ASSET_LICENSES.md`.
 | README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
 | Crew on foot, their rovers and landers: counts, late loading, joints, walk, fallback when a model is missing | `surface-crew.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
+| Several reactors and spares, power left after a failure, doses that add, near-term masses against NASA's ten systems and splits, Stirling converter count, rail, extra reactors in the scene | v0.54 anchors in `regression.test.ts` / `test_regression.py`, `mason-2025-system-masses` and `colozza-2020-reactor-distance` in `external-benchmarks.test.ts`, `reactor-fleet.test.tsx` |
 | Night store: fuel cell stacks per kW and tanks per kWh against NASA's pole and equator designs, batteries, the crossover against NASA's 10–18 h, retired `SEstorage` | v0.53 anchors in `regression.test.ts` / `test_regression.py`, `smith-2022-regenerative-fuel-cell` and `jakupca-2024-battery-crossover` in `external-benchmarks.test.ts`, `night-store.test.tsx` |
 | Crater plant's solar power by cable or laser, its length and loss, crossover with a fixed cable mass, saved beam cases kept, rail, scene, NASA's 2021 cable and laser comparison | v0.52 anchors in `regression.test.ts` / `test_regression.py`, `robertson-2021-crater-cable` in `external-benchmarks.test.ts`, `power-slopes.test.ts`, `ridge-tankers.test.tsx`, `legacy-params.test.ts` |
 | Named mare sites: soil, ilmenite, and night by Apollo landing, terrain files, Earth overhead, rail, link | v0.51 anchors in `regression.test.ts` / `test_regression.py`, `mare-sites.test.tsx`, `readme.test.ts` |
@@ -651,7 +652,8 @@ script run on a clean checkout at all.
   `model-sharper-ground-v050.md` →
   `model-mare-sites-v051.md` →
   `model-crater-cable-v052.md` →
-  `model-batteries-v053.md`) is
+  `model-batteries-v053.md` →
+  `model-reactor-fleet-v054.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -822,6 +824,8 @@ script run on a clean checkout at all.
 - [`docs/model-batteries-v053.md`](docs/model-batteries-v053.md) — batteries beside fuel cells
   as a solar plant's night store, the fuel cell split into stacks and tanks, and why lunar
   darkness is too long for batteries.
+- [`docs/model-reactor-fleet-v054.md`](docs/model-reactor-fleet-v054.md) — several reactors
+  sharing the load, spares, doses that add, and NASA's heavier near-term masses.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

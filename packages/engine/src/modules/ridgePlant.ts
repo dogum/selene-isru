@@ -47,13 +47,18 @@ export function tankerDesign(params: SimParams): TankerDesign {
   };
 }
 
+/** The mine's own reactor is one small unit, however many the ridge runs. */
+function loneReactor(params: SimParams): SimParams {
+  return { ...params, nReactors: 1, nReactorsSpare: 0 };
+}
+
 /**
  * The mine's power: a cable or laser beams from the ridge, or a fission plant
  * of its own, sized as the site's would be and with its separation and siting.
  */
 export function minePowerSupply(params: SimParams, minePowerW: number): MinePowerResult {
   if (params.minePower === "reactor") {
-    return { sentW: 0, massKg: nuclearMassAtKwe(params, minePowerW / 1000), beamLinks: 0 };
+    return { sentW: 0, massKg: nuclearMassAtKwe(loneReactor(params), minePowerW / 1000), beamLinks: 0 };
   }
   if (params.minePower === "beam") {
     const range: SimParams = { ...params, zCraterDrop: params.dMineLinkKm * 1000 };
@@ -157,7 +162,7 @@ export function simulateRidgePlant(
       linkLossW: Math.max(0, link.sentW - minePowerW),
       linkMassKg: link.massKg,
       linkBeams: link.beamLinks,
-      mineReactorEarthworkKg: params.minePower === "reactor" ? reactorEarthworkAtKwe(params, minePowerW / 1000) : 0,
+      mineReactorEarthworkKg: params.minePower === "reactor" ? reactorEarthworkAtKwe(loneReactor(params), minePowerW / 1000) : 0,
       busPowerW: gridPowerW - minePowerW + link.sentW
     },
     warnings

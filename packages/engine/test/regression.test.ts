@@ -1446,6 +1446,42 @@ describe("regression anchors", () => {
     expect(simulate({ etaBattery: 0.95, SEbattery: 250 }).power).toEqual(simulate({}).power);
   });
 
+  test("several reactors, spares, and NASA's near-term masses (v0.54)", () => {
+    // Deliberate: new choices only; one megawatt-class reactor is still the default and no landed mass moves.
+    for (const [site, one, two, spare, twoAndSpare, near] of [
+      ["equatorial", 31.92, 38.7, 63.85, 58.05, 48.8],
+      ["polar", 10.8, 15.38, 21.6, 23.07, 19.15],
+      ["ridge", 32.9, 39.76, 65.81, 59.63, 50.0]
+    ] as const) {
+      const at = (patch: Partial<SimParams>) => simulate({ site, ...patch }).power;
+      expectRel(at({}).nuclearMassKg / 1000, one, 0.001);
+      expectRel(at({ nReactors: 2 }).nuclearMassKg / 1000, two, 0.001);
+      expectRel(at({ nReactorsSpare: 1 }).nuclearMassKg / 1000, spare, 0.001);
+      expectRel(at({ nReactors: 2, nReactorsSpare: 1 }).nuclearMassKg / 1000, twoAndSpare, 0.001);
+      expectRel(at({ fissionMassBasis: "nearTerm" }).nuclearMassKg / 1000, near, 0.001);
+    }
+    const power = (patch: Partial<SimParams>) => simulate(patch).power;
+    // What a failure leaves, and spares that idle without adding dose.
+    expect([{}, { nReactors: 4 }, { nReactors: 2, nReactorsSpare: 1 }].map((patch) => power(patch).outputWithReactorDown)).toEqual([0, 0.75, 1]);
+    expectRel(power({ nReactors: 2, nReactorsSpare: 2 }).nuclearMassKg, 2 * power({ nReactors: 2 }).nuclearMassKg, 1e-9);
+    // Fractions round down, so 2.9 is two reactors.
+    expect(simulate({ nReactors: 2.9 }).power).toEqual(simulate({ nReactors: 2 }).power);
+    // A megawatt from near-term units: one is far past NASA's largest, eleven are inside it.
+    expect(warningIds(simulate({ fissionMassBasis: "nearTerm" })).has("near-term-range")).toBe(true);
+    const eleven = simulate({ fissionMassBasis: "nearTerm", nReactors: 11 });
+    expect(warningIds(eleven).has("near-term-range")).toBe(false);
+    expectRel(eleven.power.nuclearMassKg / 1000, 152.96, 0.001);
+    expect(eleven.logistics.nMissions).toBe(3);
+    // Stirling converters come no larger than 25 kW.
+    expect(power({ fissionConverter: "stirling" }).stirlingUnits).toBe(52);
+    expect(power({}).stirlingUnits).toBe(0);
+    // A thermoelectric has no near-term design, so the switch changes nothing.
+    expect(simulate({ fissionConverter: "thermoelectric", fissionMassBasis: "nearTerm" }).power).toEqual(simulate({ fissionConverter: "thermoelectric" }).power);
+    // Every reactor gets its own hole.
+    const holes = (nReactors: number) => power({ fissionSiting: "buried", nReactors }).reactorEarthworkKg;
+    expect(holes(4)).toBeGreaterThan(2 * holes(1));
+  });
+
   test("keeps the v1 aggregate electrolysis path reachable", () => {
     const fallback = simulate({ oxideModel: false });
     const direct = oxideModelYield({ ...DEFAULTS, oxideModel: false });
@@ -1453,6 +1489,26 @@ describe("regression anchors", () => {
     expect(fallback.electrolysis.xO2Effective).toBe(direct.xO2Effective);
     // v0.40: the two yields come from separate sources, 0.2623 and 0.2630, no longer tied by a constant.
     expectRel(fallback.energy.secTotal_kWhPerKg, simulate({}).energy.secTotal_kWhPerKg, 1e-3);
+  });
+});
+
+describe("v0.54 crossover beside a crater cable", () => {
+  test("solar can win a band in the middle, whose upper end is the crossover", () => {
+    // The cable outweighs the smallest reactor, two heavy converters outweigh solar in the middle, and scale wins the top.
+    const params: SimParams = {
+      ...DEFAULTS, site: "polar", craterSupply: "cable", fissionMassBasis: "nearTerm",
+      nReactors: 2, SEreactants: 2000, Rarray: 5, mNearBraytonKg: 8000
+    };
+    const { solarSlopeKgPerKw: beta, pCritW } = simulate(params).power;
+    const gap = (kw: number): number => solarMassAtKwe(params, beta, kw) - nuclearMassAtKwe(params, kw);
+    const crossover = pCritW / 1000;
+    expectRel(crossover, 178.76821395342697, 1e-6);
+    expect(gap(1e-3)).toBeGreaterThan(0);
+    expect(gap(40)).toBeLessThan(0);
+    expect(gap(crossover * 0.99)).toBeLessThan(0);
+    expect(gap(crossover * 1.01)).toBeGreaterThan(0);
+    // One reactor of the usual near-term mass leaves solar no band, so fission wins at every size.
+    expect(simulate({ site: "polar", craterSupply: "cable", fissionMassBasis: "nearTerm" }).power.pCritW).toBe(0);
   });
 });
 
