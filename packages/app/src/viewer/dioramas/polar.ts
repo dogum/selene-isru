@@ -9,7 +9,7 @@ import {
   isDaylight,
   loadScale,
   powerLineOpacity,
-  radiatorWingScale,
+  reactorRadiatorScale,
   habitatCoverThickness,
   landingBermHeight,
   landingPadCount,
@@ -21,6 +21,7 @@ import {
   tankCount,
   tankFillFraction,
   tentGlowIntensity,
+  surfaceCrewCount,
   tankerSchedule,
   RECEIVER_GLOW_DARK,
   SCENE_COLORS,
@@ -39,10 +40,12 @@ import {
 } from "./shared";
 import { Berm, SiteWorks } from "./earthworks";
 import { facetHeight, polarRelief, RIDGE_HABITAT_XZ, RIDGE_PLANT_XZ, rimRelief } from "./geology";
+import { ReactorRow, type ReactorSpot } from "./reactorRow";
 import { WaterTankers } from "./waterTankers";
 import { PlantHardware, placeChassis } from "./plantHardware";
 import { CryoVapor, DustBurst, PlantParticles } from "./plantParticles";
 import { enableBloom } from "../layers";
+import { SurfaceCrew } from "./surfaceCrew";
 import type { Diorama } from "./types";
 import { PolarEquipmentAsset } from "../assets/PolarEquipmentAsset";
 
@@ -57,6 +60,12 @@ const TENTS_POS = new THREE.Vector3(5, 0, 4.5);
 const TANKS_POS = new THREE.Vector3(20, 0, 5);
 const HABITAT_POS = new THREE.Vector3(-17, 0, 5);
 const STATION_POS = new THREE.Vector3(Math.sin(0.55) * RIM_R, 0, -Math.cos(0.55) * RIM_R);
+/** Along the rim past the station, each feeding the one before it. */
+const MORE_REACTORS: ReactorSpot[] = [0.87, 1.19, 1.51].map((angle) => {
+  const at = (a: number, r = RIM_R): [number, number] => [Math.sin(a) * r, -Math.cos(a) * r];
+  const [x, z] = at(angle);
+  return { x, z, turn: -angle, tray: [at(angle - 0.115), at(angle - 0.16, RIM_R + 0.6), at(angle - 0.205)] };
+});
 const TOWER_WORLD_POSITIONS = [
   new THREE.Vector3(-18, 0, -RIM_R - 3.2),
   new THREE.Vector3(0, 0, -RIM_R),
@@ -114,10 +123,10 @@ function carveRoad(x: number, z: number, height: number, low: number, high: numb
 }
 
 /** Switchgear where the ridge's cable reaches the mine: cabinets and a radiator on a skid. */
-function makeMineSubstation(): THREE.Group {
+function makeMineSubstation(assetKey = "mineSupply"): THREE.Group {
   const group = new THREE.Group();
-  group.name = "Mine substation MS-01";
-  group.userData.assetKey = "mineSupply";
+  group.name = "Crater substation";
+  group.userData.assetKey = assetKey;
   const box = (color: number, w: number, h: number, d: number, x: number, y: number, z: number, glow = 0): void => {
     const material = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.35 });
     if (glow > 0) material.emissive.setHex(color).multiplyScalar(glow);
@@ -151,6 +160,8 @@ export class PolarDiorama implements Diorama {
   private excavator: PolarEquipmentAsset;
   private tents: PolarEquipmentAsset;
   private receiver: PolarEquipmentAsset | null = null;
+  private rimCable: THREE.Object3D[] = [];
+  private rimTray: THREE.InstancedMesh | null = null;
   private mineReactor: PolarEquipmentAsset | null = null;
   private tankers: WaterTankers | null = null;
   private tanks: PolarEquipmentAsset;
@@ -167,6 +178,9 @@ export class PolarDiorama implements Diorama {
   private hardware: THREE.InstancedMesh;
   private reactorBerm: Berm;
   private siteWorks: SiteWorks;
+  private reactorRow: ReactorRow;
+  private readonly crew: SurfaceCrew;
+  private readonly detailLevel: QualityProfile["detailLevel"];
   private tentWisps = new PlantParticles(3, SCENE_COLORS.cryo);
   private dust: DustBurst;
   private cryoVapor: CryoVapor;
@@ -188,9 +202,9 @@ export class PolarDiorama implements Diorama {
   private solarDaylight = true;
   private solarPhase = 0;
 
-  constructor(quality: QualityProfile, onAssetReady: () => void = () => undefined, readonly scene: PolarScene = "crater") {
+  constructor(quality: QualityProfile, onAssetReady: () => void = () => undefined, readonly scene: PolarScene = "crater", readonly rimBenches = false) {
     const detail = quality.detailLevel;
-    const onRidge = scene !== "crater";
+    const onRidge = scene !== "crater" && scene !== "crater-cable";
     const tanksPos = onRidge ? RIDGE_TANKS_POS : TANKS_POS;
     const habitatPos = onRidge ? RIDGE_HABITAT_POS : HABITAT_POS;
 
@@ -202,6 +216,7 @@ export class PolarDiorama implements Diorama {
       { position: tanksPos, radius: onRidge ? 9.6 : 8.5 },
       { position: habitatPos, radius: onRidge ? 9.8 : 7.8 },
       { position: STATION_POS, radius: 8.5 },
+      ...(rimBenches ? MORE_REACTORS : []).map(({ x, z }) => ({ position: new THREE.Vector3(x, 0, z), radius: 8.5 })),
       ...TOWER_WORLD_POSITIONS.map((position) => ({ position, radius: 3.6 }))
     ];
     const grades = gradeSpecs.map(({ position, radius }) => ({
@@ -317,11 +332,18 @@ export class PolarDiorama implements Diorama {
     this.group.add(this.splash);
 
     // The pad beside the extractor holds whatever feeds it: beams, a reactor, or the ridge's cable.
-    if (scene === "crater" || scene === "ridge-beam") {
+    if (!onRidge || scene === "ridge-beam") {
       this.receiver = new PolarEquipmentAsset("receiver", equipmentReady, quality.detailLevel);
       this.receiver.group.position.set(RECEIVER_POS.x, receiverGround + 0.015, RECEIVER_POS.z);
       this.group.add(this.receiver.group);
       this.assets.receiver = this.receiver.group;
+      if (scene === "crater-cable") {
+        // The rim's cable ends in a converter where the beams' receiver would stand.
+        const substation = makeMineSubstation("receiver");
+        substation.scale.setScalar(0.72);
+        substation.position.set(-2.4, 0.42, 1.2);
+        this.receiver.group.add(substation);
+      }
     } else if (scene === "ridge-reactor") {
       this.mineReactor = new PolarEquipmentAsset("station", equipmentReady, quality.detailLevel);
       this.mineReactor.group.userData.assetKey = "mineSupply";
@@ -367,6 +389,15 @@ export class PolarDiorama implements Diorama {
     this.habitat.group.position.set(habitatPos.x, groundAt(habitatPos) + 0.015, habitatPos.z);
     this.group.add(this.habitat.group);
     this.assets.habitat = this.habitat.group;
+
+    this.detailLevel = detail;
+    const beside = (x: number, z: number): [number, number] => [habitatPos.x + x, habitatPos.z + z];
+    this.crew = new SurfaceCrew({
+      walk: [beside(0.6, 4.6), beside(3, 5.4), beside(4, 6.8), beside(1.6, 7.6), beside(-1.4, 6)],
+      posts: [[...beside(6.4, 6.9), 0.6]],
+      rovers: [{ model: "openRover", spot: [...beside(-4.4, 6.4), 0.4] }]
+    }, this.sampleTriangles);
+    this.group.add(this.crew.group);
 
     const shadows: Array<[THREE.Vector3, number, number]> = [
       [RECEIVER_POS, 7, 6], [TENTS_POS, 7, 5], [tanksPos, 12, 7], [habitatPos, 6, 5], [STATION_POS, 8, 6]
@@ -432,6 +463,17 @@ export class PolarDiorama implements Diorama {
         [RECEIVER_POS.x - 6.6, -3.15], [-8.25, -2.6], [-9.5, 1.15], [HABITAT_POS.x + 6.1, 2.2]
       ], SCENE_COLORS.cryo)
     );
+    if (scene === "crater-cable") {
+      // Laid only when the plant runs on the rim's sunlight; its tray is apart so it can be left out.
+      const tray = new PlantHardware(this.sampleTriangles, detail);
+      const trace = tray.feeder([
+        [-1.5, -54], [-6, -46], [-9, -36], [-8.5, -26], [-5, -17], [RECEIVER_POS.x - 2.4, RECEIVER_POS.z - 5.2]
+      ], SCENE_COLORS.solar);
+      this.lines.push(trace);
+      this.rimTray = tray.mesh();
+      this.rimCable = [this.rimTray, trace];
+      this.group.add(this.rimTray);
+    }
     this.hardware = hardware.mesh();
     this.group.add(this.hardware);
     for (const line of this.lines) {
@@ -448,9 +490,13 @@ export class PolarDiorama implements Diorama {
       zones: [onRidge ? new THREE.Vector3(-19, 0, 11.5) : new THREE.Vector3(20, 0, -17), new THREE.Vector3(-1, 0, onRidge ? -21 : -26), new THREE.Vector3(3, 0, 21)],
       zoneRadius: 5.6, padOrder: [1, 0, 2], toward: TENTS_POS,
       habitat: { center: new THREE.Vector3(habitatPos.x, groundAt(habitatPos), habitatPos.z), halfX: 4.4, halfZ: 3, top: 5.4, door: Math.PI / 2 },
+      haulRoute: [[-11.6, -7.2], [-9.6, -3.6], [-7.6, 0], [-4.6, 3.2]],
       sampleHeight: this.sampleTriangles
     });
     this.group.add(this.siteWorks.group);
+
+    this.reactorRow = new ReactorRow(MORE_REACTORS, this.sampleTriangles, detail, SCENE_COLORS.fission, equipmentReady);
+    this.group.add(this.reactorRow.group);
 
     this.equipment = [this.excavator, this.tents, this.tanks, this.towers, this.station, this.habitat];
     for (const extra of [this.receiver, this.mineReactor]) if (extra !== null) this.equipment.push(extra);
@@ -465,19 +511,23 @@ export class PolarDiorama implements Diorama {
 
     const architecture = result.power.architecture;
     this.architecture = architecture;
+    for (const part of this.rimCable) part.visible = architecture === "solar";
     this.station.group.visible = true;
     const berm = reactorBermHeight(params, result);
     this.reactorBerm.mesh.visible = berm > 0;
     if (berm > 0) this.reactorBerm.setHeight(berm);
+    this.reactorRow.setPlan(result);
     this.siteWorks.apply({
       zones: landingZoneCount(result),
       bermHeight: landingBermHeight(params),
       cover: habitatCoverThickness(params),
       pads: landingPadCount(result),
-      padMethod: params.padMethod
+      padMethod: params.padMethod,
+      road: result.sitePrep.roadKm > 0
     });
 
     this.tankers?.setSchedule(tankerSchedule(result));
+    this.crew.setCount(surfaceCrewCount(result), false);
 
     const radius = beamRadius(floorBeamW(result));
     this.setBeamState(radius > 0, radius, ms, tweens);
@@ -487,7 +537,7 @@ export class PolarDiorama implements Diorama {
     this.tankCountState = tankCount(params, result);
     this.tankFillState = tankFillFraction(result);
     this.cryoVapor.setState(this.tankCountState, boiloffWispRate(result.cryo.boiloffKgPerDay));
-    this.radiatorScale = radiatorWingScale(result.power.radiatorM2);
+    this.radiatorScale = reactorRadiatorScale(result);
     this.shieldSections = shieldSectionCount(result.construction.shieldDesignM);
     this.sabatierEnabled = params.enableSabatier;
     this.applyEquipmentVisualState();
@@ -546,6 +596,7 @@ export class PolarDiorama implements Diorama {
       }
 
       this.tankers?.place(t);
+      this.crew.tick(t);
       const dish = this.receiver?.node("Receiver_DishPivot") ?? null;
       const valve = this.receiver?.node("Receiver_SabatierValvePivot") ?? null;
       if (dish !== null) {
@@ -625,7 +676,11 @@ export class PolarDiorama implements Diorama {
     const sabatier = this.receiver?.node("Receiver_SabatierRoot") ?? null;
     if (sabatier !== null) {
       // On the ridge the receiver only powers the mine; the Sabatier loop is up with the plant.
-      sabatier.visible = this.sabatierEnabled && this.scene === "crater";
+      sabatier.visible = this.sabatierEnabled && !this.scene.startsWith("ridge");
+    }
+    const dish = this.receiver?.node("Receiver_DishPivot") ?? null;
+    if (dish !== null) {
+      dish.visible = this.scene !== "crater-cable";
     }
     const radiators = this.station.node("PolarNuclear_RadiatorRoot");
     if (radiators !== null) {
@@ -695,12 +750,19 @@ export class PolarDiorama implements Diorama {
     this.splash.visible = on;
   }
 
+  async loadCrew(): Promise<void> {
+    await Promise.all([this.crew.load(this.detailLevel), this.reactorRow.load()]);
+  }
+
   dispose(): void {
+    this.crew.dispose();
+    this.reactorRow.dispose();
     for (const asset of this.equipment) {
       asset.dispose();
     }
     this.tankers?.dispose();
     this.hardware.dispose();
+    this.rimTray?.dispose();
     disposeObject(this.group);
   }
 }

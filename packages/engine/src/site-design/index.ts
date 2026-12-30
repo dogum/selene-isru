@@ -1,8 +1,10 @@
 export {
   REQUIRED_SITE_CONNECTIONS,
   SITE_ASSET_CATALOG,
+  requiredSiteConnections,
   siteAssetDefinition,
-  siteAssetsForEnvironment
+  siteAssetsForEnvironment,
+  siteSoilProcess
 } from "./catalog";
 export {
   compatibleSitePortTargets,
@@ -64,6 +66,7 @@ export type {
   SitePortRef,
   SitePowerInterpretation,
   SiteRoutePoint,
+  SiteSoilProcess,
   SiteSpatialEvaluation,
   SiteViewMode,
   WorkspaceMode

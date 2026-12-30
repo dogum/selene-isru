@@ -50,13 +50,13 @@ describe("analysis grids stay inside the engine bounds", () => {
 
   it("keeps every brief search level inside the engine range", () => {
     for (const site of SITES) {
-      const grid = briefGrid(site);
+      const grid = briefGrid(site, DEFAULTS.chiIce);
       expectInBounds("reserveDays", grid.reserves);
       expectInBounds("etaCell", grid.pvEfficiencies);
       expectInBounds("kConversionKgPerKwe", grid.conversionSpecificMass);
       expectInBounds("kConversionStirlingKgPerKwe", grid.conversionSpecificMass);
       expectInBounds(site === "equatorial" ? "Vcell" : "chiIce", grid.processA);
-      expectInBounds(site === "equatorial" ? "etaCurrent" : "cpRegCold", grid.processB);
+      expectInBounds(site === "equatorial" ? "etaCurrent" : "etaSubHeater", grid.processB);
     }
   });
 

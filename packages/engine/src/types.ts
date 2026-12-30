@@ -9,16 +9,27 @@ export type PolarProduct = "water" | "propellant";
 export type PolarLayout = "crater" | "ridge";
 /** How the ridge layout powers its mine. */
 export type MinePower = "beam" | "cable" | "reactor";
-export type RefuelDemand = "none" | "lander";
+/** how solar power reaches a plant on the crater floor */
+export type CraterSupply = "beam" | "cable";
+/** what carries a solar plant through the dark */
+export type StorageType = "fuelCell" | "battery";
+/** whose reactor masses a fission plant uses */
+export type FissionMassBasis = "megawatt" | "nearTerm";
+export type RefuelDemand = "none" | "lander" | "depot";
+export type LanderFuel = "hydrogen" | "methane";
 export type EquatorialProcess = "mre" | "ilmenite";
 export type IlmeniteFeed = "soil" | "basalt";
 export type FissionConverter = "brayton" | "stirling" | "thermoelectric";
 /** Site works before the first product, or alongside production on the fleet's spare capacity. */
+export type FillSource = "regolith" | "tailings";
+export type HaulRoadSurface = "none" | "graded";
 export type SitePrepTiming = "before" | "alongside";
 /** Outer ring of a reusable landing pad; the inner disc is always sintered. */
 export type PadMethod = "sintered" | "polymer" | "gravel";
 
 /** Where the Moon Base stands: a ridge with measured terrain, or "manual" sunlight. */
+/** The soil a molten regolith plant is fed: the site's own, a named one, or hand-set oxides. */
+export type SoilType = "site" | "lowTiMare" | "highTiMare" | "highlands" | "custom";
 export type RidgeLocation =
   | "manual"
   | "connecting-ridge"
@@ -34,6 +45,11 @@ export type WarningSeverity = "info" | "caution" | "alarm";
 export type StorageStreamSelection = "auto" | "lox" | "water-ice" | "liquid-water" | "lh2" | "lch4" | "co2-feed" | "custom";
 export type ResolvedStorageStream = Exclude<StorageStreamSelection, "auto">;
 export type CryoControlMode = "zero-boiloff" | "passive" | "capacity-limited";
+/** A ridge whose ground and light come from NASA's maps. */
+export type MareSiteId = "apollo-11" | "apollo-12" | "apollo-15" | "apollo-17";
+export type MareLocation = "manual" | MareSiteId;
+export type MeasuredRidge = Exclude<RidgeLocation, "manual">;
+
 export type PolarProfileMode = "scalar" | "profile";
 
 export interface Warning {
@@ -140,7 +156,8 @@ export interface PolarProfilePoint {
 }
 
 export interface PolarProfileSummary {
-  mode: PolarProfileMode;
+  /** "record" is a named ridge's own year, kept in RIDGE_LIGHT; its points stay empty */
+  mode: PolarProfileMode | "record";
   name: string;
   /** [h] */
   cycleHours: number;
@@ -174,6 +191,115 @@ export interface ParamMeta {
   kind: "parameter";
   group: string;
   description: string;
+  source: string;
+}
+
+/** One year of sunlight on a 10 m mast at a named ridge, traced hour by hour. */
+export interface RidgeLight {
+  kind: string;
+  ridge: string;
+  /** [h] */
+  hours: number;
+  /** "hours:percent of full sun" in order; a bare number of hours is full sun */
+  spans: string;
+  startYear: number;
+  /** hour of the year its hardest lunar day starts [h] */
+  monthStartH: number;
+  /** the Sun's bearing from Earth's at hour 0, clockwise from above [deg] */
+  sunFromEarthDeg: number;
+  /** share of 18.6 years with Earth in view from the mast [1] */
+  earthFraction: number;
+  /** [h] */
+  longestNoEarthHours: number;
+  source: string;
+}
+
+/** Ground outside the keep-out around an Apollo lander. */
+export type DoseCurveId = "galactic" | "solarStorm";
+
+/** A radiation dose behind regolith, by the mass over each square centimetre. */
+export interface DoseCurve {
+  kind: string;
+  id: DoseCurveId;
+  unit: string;
+  /** [g/cm^2] */
+  coverGPerCm2: readonly number[];
+  /** in `unit` */
+  dose: readonly number[];
+  description: string;
+  source: string;
+}
+
+/** Radiation a crew member takes at the outpost; see modules/dose.ts. */
+export interface DoseResult {
+  /** regolith over the habitat [g/cm^2] */
+  coverGPerCm2: number;
+  /** galactic cosmic rays on the open surface, solar minimum [mSv/yr] */
+  bareMSvPerYear: number;
+  /** the same behind the cover, all year [mSv/yr] */
+  coverMSvPerYear: number;
+  /** a crew member who also works outside [mSv/yr] */
+  crewMSvPerYear: number;
+  /** stay that reaches NASA's career limit [day] */
+  careerLimitDays: number;
+  /** marrow dose from the October 1989 storms behind the cover; an upper bound past 20 g/cm^2 [mGy-Eq] */
+  stormMGyEq: number;
+}
+
+export interface MareSite {
+  kind: string;
+  id: string;
+  label: string;
+  latitudeDeg: number;
+  longitudeEDeg: number;
+  /** from the Apollo lander [km] */
+  fromLanderKm: number;
+  /** the named soil nearest the one brought home */
+  soil: "lowTiMare" | "highTiMare";
+  /** ilmenite measured in returned soil [kg/kg] */
+  fIlmenite: number;
+  /** ilmenite measured in returned high-titanium basalt [kg/kg]; null where there is none */
+  fIlmBasalt: number | null;
+  /** longest spell with less than half the Sun in view from a 10 m mast [h] */
+  nightHours: number;
+  /** titanium dioxide read from orbit; 1 stands for less than the 2 it can detect [wt%] */
+  tiO2MapPct: number;
+  /** titanium dioxide in returned soil [wt%] */
+  tiO2SoilPct: number;
+  source: string;
+}
+
+/** A named soil: what it is made of and how a molten regolith reactor behaves on it. */
+export interface NamedSoil {
+  kind: string;
+  label: string;
+  oxideSiO2: number;
+  oxideTiO2: number;
+  oxideAl2O3: number;
+  oxideFeO: number;
+  oxideMgO: number;
+  oxideCaO: number;
+  /** solid heat capacity A + B T + C / T^2 [J/(kg*K)] */
+  cpSolidA: number;
+  cpSolidB: number;
+  cpSolidC: number;
+  /** [J/(kg*K)] */
+  cpMolten: number;
+  /** [J/kg] */
+  dHfus: number;
+  /** [Pa*s/K] */
+  Amu: number;
+  /** [K] */
+  Bmu: number;
+  /** [K] */
+  T0vft: number;
+  /** shell heat loss against a mare reactor's [1] */
+  shellLossRatio: number;
+  /** [K, kg O2 per kg soil] by melt temperature */
+  yieldKgPerKg: number[][];
+  /** [K, 1] by melt temperature */
+  currentEfficiency: number[][];
+  unit: string;
   source: string;
 }
 
@@ -224,11 +350,12 @@ export interface SimParams {
   haulDistanceM: number;
   /** [day] days of mining whose overburden is stripped before production starts */
   stripAheadDays: number;
-  /** [kg/kg] polar dry overburden moved per kg of icy regolith mined */
-  overburdenRatio: number;
+  /** [m] dry soil stripped to reach the icy layer */
+  zIceCover: number;
+  /** [m] icy layer mined */
+  zIceMined: number;
   chiIce: number;
   /** [J/(kg*K)] */
-  cpRegCold: number;
   /** [K] */
   Tpsr: number;
   /** [K] */
@@ -245,14 +372,13 @@ export interface SimParams {
   xO2: number;
   fExtract: number;
   oxideModel: boolean;
+  soilType: SoilType;
   oxideSiO2: number;
   oxideTiO2: number;
   oxideAl2O3: number;
   oxideFeO: number;
   oxideMgO: number;
   oxideCaO: number;
-  /** [J/(kg*K)] */
-  cpRegMelt: number;
   /** [K] */
   Tmelt: number;
   /** [K] */
@@ -295,6 +421,11 @@ export interface SimParams {
   polarProduct: PolarProduct;
   polarLayout: PolarLayout;
   minePower: MinePower;
+  craterSupply: CraterSupply;
+  /** [km] */
+  dCraterCableKm: number;
+  /** [1] end to end */
+  fCraterCableLoss: number;
   /** [kg] */
   tankerWaterKg: number;
   /** [km] one way */
@@ -378,6 +509,7 @@ export interface SimParams {
   kLiquefierCh4: number;
   /** used at the ridge site only; a named ridge replaces the two inputs below */
   ridgeLocation: RidgeLocation;
+  mareLocation: MareLocation;
   polarIlluminationFraction: number;
   /** [h] */
   polarLongestShadowHours: number;
@@ -392,8 +524,25 @@ export interface SimParams {
   Fdegrade: number;
   DoD: number;
   etaDischarge: number;
+  storageType: StorageType;
+  fissionMassBasis: FissionMassBasis;
+  /** reactors sharing the load [count] */
+  nReactors: number;
+  /** [count] */
+  nReactorsSpare: number;
+  /** [kg] at 40 kWe */
+  mNearBraytonKg: number;
+  bNearBrayton: number;
+  /** [kg] at 40 kWe */
+  mNearStirlingKg: number;
+  bNearStirling: number;
   /** [Wh/kg] */
-  SEstorage: number;
+  SEreactants: number;
+  /** [kg/kW] */
+  kFuelCellKgPerKw: number;
+  /** [Wh/kg] */
+  SEbattery: number;
+  etaBattery: number;
   /** [kg/kW] */
   Rarray: number;
   /** [K] */
@@ -541,6 +690,9 @@ export interface SimParams {
   deploymentManifest: DeploymentManifest;
   deliveryLander: DeliveryLander;
   sitePrepTiming: SitePrepTiming;
+  /** tailings the excavators already haul away can fill berms and cover, once the plant runs */
+  fillSource: FillSource;
+  haulRoad: HaulRoadSurface;
   /** [1] */
   nLandingZones: number;
   /** [m] */
@@ -555,6 +707,7 @@ export interface SimParams {
   tHabitatCoverM: number;
   /** [m] */
   dHabitatM: number;
+  hoursOutsidePerWeek: number;
   /** [1] */
   nPlantTrains: number;
   nPrepExcavators: number;
@@ -567,6 +720,20 @@ export interface SimParams {
   ePadOuterKwhPerM2: number;
   kPadSinterKgPerKw: number;
   refuelDemand: RefuelDemand;
+  /** what the reusable lander burns with oxygen; it carries the engine's Isp and mixture ratio */
+  landerFuel: LanderFuel;
+  /** propellant a tanker lifts to the depot per flight [kg] */
+  depotLoadKg: number;
+  /** cargo tank mass per kg it holds, carried both ways [1] */
+  fDepotTank: number;
+  /** [1/yr] */
+  depotFlightsPerTanker: number;
+  /** share of the lifted propellant lost before the depot stores it [1] */
+  fDepotLoss: number;
+  /** methane lander specific impulse [s] */
+  IspMethalox: number;
+  /** methane lander oxygen over methane [kg/kg] */
+  mixtureRatioMethalox: number;
   /** [1/yr] */
   sortiesPerYear: number;
   /** [kg] */
@@ -649,6 +816,12 @@ export interface SimParams {
   /** [m] */
   shieldDesignM: number;
   /** [m^2] */
+  /** [kg/yr] */
+  metalUsedKgPerYear: number;
+  /** [kg/kg] */
+  fMetalSubstitution: number;
+  /** [kg per kg/day] */
+  kMetalShopMass: number;
   areaHabRoof: number;
   fDistill: number;
   /** captured / mobilized ice [1] */
@@ -678,6 +851,10 @@ export interface CampaignResult {
   campaignEndDay: number;
   /** average product delivered at full output, after downtime: O2, water, propellant, or the Sabatier products [kg/day] */
   deliveredKgPerDay: number;
+  /** launch mass the plant's metal saves by replacing landed parts [kg in LEO/yr] */
+  metalLeoSavedKgPerYear: number;
+  /** launch mass each kg of used product saves: `gearRatio`, or what a depot's tankers leave in orbit [kg in LEO/kg] */
+  creditPerProductKg: number;
   /** delivered product that a demand uses at full output, which the ledger credits; without a demand, all that hauling spares leaves [kg/day] */
   usedKgPerDay: number;
   /** days between the demand's sorties, which the ledger credits one at a time; null without a demand [day] */
@@ -718,16 +895,57 @@ export interface HaulPlan {
 }
 
 /** Delivery by a reusable lander refuelled at the plant, instead of landers used once. */
+/** Metal made beside the oxygen, and what the site uses of it. */
+export interface MetalResult {
+  /** at full output; empty at the pole, and for a hand-set yield with no oxides */
+  byMetal: { metal: string; kgPerDay: number }[];
+  /** [kg/day] */
+  madeKgPerDay: number;
+  /** the site's need, or everything the plant makes if that is less [kg/yr] */
+  usedKgPerYear: number;
+  /** parts from Earth it replaces [kg/yr] */
+  landedSavedKgPerYear: number;
+  /** casting shop, zero when no metal is used [kg] */
+  shopMassKg: number;
+}
+
+/** Tankers lifting the plant's propellant to a depot in the staging orbit. */
+export interface DepotResult {
+  /** in the depot, after losses [kg] */
+  deliveredPerFlightKg: number;
+  /** burned both ways [kg] */
+  propellantPerFlightKg: number;
+  /** fuel taken from orbit for the next flight; 0 when the plant makes it [kg] */
+  earthFuelPerFlightKg: number;
+  /** the plant's product lifted and burned [kg] */
+  productPerFlightKg: number;
+  /** launch mass per kg delivered to the staging orbit from Earth [kg in LEO/kg] */
+  orbitLeoPerKg: number;
+  /** launch mass each kg of the plant's product saves; replaces `gearRatio` [kg in LEO/kg] */
+  leoSavedPerProductKg: number;
+  /** at full output, after downtime [1/yr] */
+  flightsPerYear: number;
+  tankers: number;
+  /** of those, sent because the cargo they haul down takes flights as well [1] */
+  haulTankers: number;
+  /** sending the tankers, charged at production start [kg in LEO] */
+  tankersLeoKg: number;
+  /** [kg/yr] */
+  deliveredKgPerYear: number;
+  /** [kg/yr] */
+  earthFuelKgPerYear: number;
+}
+
 export interface HaulResult extends HaulPlan {
   /** launch mass per kg delivered to the staging orbit [kg in LEO/kg] */
   orbitLeoPerKg: number;
   /** launch mass per kg of net cargo landed; compare `leoMassPerLandedKg` [kg in LEO/kg] */
   leoPerLandedKg: number;
-  /** cargo each flight lands, after hydrogen from Earth for the next one [kg] */
+  /** cargo each flight lands, after fuel from Earth for the next one [kg] */
   netCargoKg: number;
   /** [kg] */
   propellantPerFlightKg: number;
-  /** hydrogen from Earth per flight; 0 when the plant makes it [kg] */
+  /** fuel from Earth per flight; 0 when the plant makes it [kg] */
   earthFuelPerFlightKg: number;
   /** the plant's product burned per kg of net cargo [kg/kg] */
   productPerCargoKg: number;
@@ -809,7 +1027,7 @@ export interface RefuelResult {
   propellantPerSortieKg: number;
   /** [kg] */
   oxidizerPerSortieKg: number;
-  /** hydrogen per sortie [kg] */
+  /** hydrogen or methane per sortie [kg] */
   fuelPerSortieKg: number;
   /** [kg/day] */
   demandO2KgPerDay: number;
@@ -817,11 +1035,11 @@ export interface RefuelResult {
   demandFuelKgPerDay: number;
   /** oxygen the plant makes, after storage losses and downtime [kg/day] */
   supplyO2KgPerDay: number;
-  /** hydrogen the plant makes, after storage losses and downtime; 0 at the equator [kg/day] */
-  supplyH2KgPerDay: number;
+  /** the lander's fuel the plant makes, after storage losses and downtime; 0 where it makes none [kg/day] */
+  supplyFuelKgPerDay: number;
   /** oxygen the plant supplies to the demand, after downtime [kg/day] */
   isruO2KgPerDay: number;
-  /** hydrogen the plant supplies to the demand, after downtime [kg/day] */
+  /** fuel the plant supplies to the demand, after downtime [kg/day] */
   isruFuelKgPerDay: number;
   /** share of the propellant burned that the plant supplies [1] */
   isruShare: number;
@@ -831,7 +1049,7 @@ export interface RefuelResult {
   surplusKgPerDay: number;
   /** sorties a year whose oxidizer the plant could supply [1/yr] */
   oxidizerSortiesPerYear: number;
-  /** sorties a year whose hydrogen the plant could supply; 0 if it makes none [1/yr] */
+  /** sorties a year whose fuel the plant could supply; 0 if it makes none [1/yr] */
   fuelSortiesPerYear: number;
   /** product the demand uses, after downtime [kg/day] */
   usedKgPerDay: number;
@@ -883,8 +1101,18 @@ export interface SimResult {
     excavatorTripsPerDay: number;
     /** [kg/day] soil one excavator moves */
     excavatorKgPerDay: number;
+    /** [J/kg soil moved] digging and driving over this haul */
+    miningJPerKg: number;
+    /** [J/kg soil moved] driving round the haul loop */
+    driveJPerKg: number;
+    /** [W] what soft soil and roughness take on bare ground, and a road saves */
+    surfaceDriveW: number;
+    /** [m] how far the excavators' wheels throw dust */
+    wheelDustReachM: number;
     /** [day] the whole fleet stripping the first stripAheadDays of overburden; 0 without overburden */
     initialStripDays: number;
+    /** [1] share of the target the same fleet reaches on ice one standard error under LCROSS's; null off the pole */
+    leanIceOutputFraction: number | null;
     /** [day] the whole fleet digging a buried reactor's hole or raising its berm before the strip; 0 on the open surface or without fission */
     reactorEarthworkDays: number;
     /** [kg/day] soil the fleet moves: the plant's feed plus any overburden */
@@ -912,6 +1140,10 @@ export interface SimResult {
     drainVelocityMPerS: number;
     /** [kg O2/kg regolith] */
     xO2Effective: number;
+    /** the soil fed */
+    soil: Exclude<SoilType, "site">;
+    /** current efficiency on that soil at the melt temperature [1] */
+    currentEfficiency: number;
     oxideYield: OxideYield[];
     /** O2-yield-weighted equilibrium decomposition voltage [V] */
     reversibleVoltageV: number;
@@ -1028,6 +1260,14 @@ export interface SimResult {
     reactorEarthworkKg: number;
     /** mass each power conversion string carries whatever its power, times the strings, part of nuclearMassKg [kg] */
     stringFixedKg: number;
+    /** fission reactors landed, spares included [count] */
+    reactorsInstalled: number;
+    /** power each running reactor delivers to the plant [kW] */
+    reactorUnitKwe: number;
+    /** share of the plant's load fission still carries with one reactor down [1] */
+    outputWithReactorDown: number;
+    /** Stirling converters needed if none is larger than the biggest NASA has built; 0 for the other converters [count] */
+    stirlingUnits: number;
     /** the cable's line-to-line voltage (RMS for AC): the lightest for its power, capped by VCableMaxV [V] */
     cableVoltageV: number;
     /** line-of-sight horizon between the reactor's core and the outpost over a smooth Moon [km] */
@@ -1040,6 +1280,14 @@ export interface SimResult {
     pCritW: number;
     /** [W] */
     pCritDynamicW: number;
+    /** arrays, storage, and beams per kW of load, the part of solarMassKg that scales with output; a crater cable is apart [kg/kW] */
+    solarSlopeKgPerKw: number;
+    /** cable down the crater wall, its converters, and their radiators, part of solarMassKg; 0 elsewhere or on beams [kg] */
+    craterCableKg: number;
+    /** power the crater cable and its converters lose, made by the rim arrays; 0 elsewhere or on beams [W] */
+    craterCableLossW: number;
+    /** crater cable voltage, line to line; 0 elsewhere or on beams [V] */
+    craterCableV: number;
     /** lasers, beam directors, and receivers that carry a polar solar plant's power to the crater floor, part of solarMassKg; 0 at the equator [kg] */
     beamHardwareKg: number;
     /** receiver area on the crater floor that keeps its cells inside their temperature; 0 at the equator [m^2] */
@@ -1052,6 +1300,12 @@ export interface SimResult {
     beamDeliveryMarginW: number | null;
     /** [W] */
     solarDeliveredCapacityW: number;
+    /** array output in full sun, delivered, over the load [1] */
+    solarArrayRatio: number;
+    /** hours of the load the storage carries [h] */
+    solarStorageHours: number;
+    /** fuel cells with their tanks, or batteries [kg] */
+    solarStorageKg: number;
     /** [h] */
     siteDayHours: number;
     /** [h] */
@@ -1076,8 +1330,11 @@ export interface SimResult {
   };
   /** deployment-to-end mass ledger in kg of LEO mass; see modules/campaign.ts */
   campaign: CampaignResult;
-  /** null unless a refuelling demand is set and the plant makes oxygen or LOX/LH2 */
+  /** null unless a refuelling demand is set and the plant makes propellant for its lander */
   refuel: RefuelResult | null;
+  metal: MetalResult;
+  /** null unless the plant sells to an orbiting depot, and each flight leaves something there */
+  depot: DepotResult | null;
   /** the refuelled delivery lander; null when landers are used once, or it cannot help */
   haul: HaulResult | null;
   /** null unless the equatorial plant reduces ilmenite */
@@ -1086,6 +1343,7 @@ export interface SimResult {
   ridgePlant: RidgePlantResult | null;
   /** landing zones, ejecta berms, and habitat cover dug by the fleet; see modules/sitePrep.ts */
   sitePrep: SitePrepResult;
+  dose: DoseResult;
   materials: {
     flows: MaterialFlow[];
     balances: ProcessBalance[];
@@ -1125,7 +1383,9 @@ export interface SitePrepResult {
   landingBermKg: number;
   /** [kg] */
   habitatCoverKg: number;
-  /** the larger of cut and fill, which the fleet moves [kg] */
+  /** plant tailings heaped as fill, which the fleet does not dig [kg] */
+  tailingsFillKg: number;
+  /** the larger of cut and fill, less any tailings, which the fleet moves [kg] */
   movedKg: number;
   /** [day]; null when alongside production leaves the fleet no spare capacity */
   days: number | null;
@@ -1145,6 +1405,14 @@ export interface SitePrepResult {
   padEnergyKWh: number;
   /** construction equipment and polymer landed, zero without pads [kg] */
   padMassKg: number;
+  /** haul loop graded and compacted, zero on bare ground [km] */
+  roadKm: number;
+  /** building the road [day] */
+  roadDays: number;
+  /** building the road, reported but not charged to the power plant [kWh] */
+  roadEnergyKWh: number;
+  /** drive unit, grader, and compactor landed for the road [kg] */
+  roadMassKg: number;
 }
 
 export interface SimulationOptions {
@@ -1190,6 +1458,8 @@ export interface TimeseriesPoint {
   receiverVisibility: number;
   /** [K] */
   surfaceTemperatureK: number;
+  /** the Sun's bearing from Earth's at a named ridge, clockwise from above; null elsewhere [deg] */
+  sunFromEarthDeg: number | null;
 }
 
 export interface TimeseriesResult {
@@ -1222,8 +1492,8 @@ export type UncertaintyResult = Record<"plantMassThroughputDays" | "secTotal" | 
 export interface DemandSizing {
   /** smallest plant target at which every component the plant makes meets its demand; in the product the target is set in [kg/day] */
   targetKgPerDay: number;
-  /** the component that meets its demand last, and so sets the size: hydrogen in polar propellant mode, oxygen at the equator */
-  limitedBy: "oxygen" | "hydrogen";
+  /** the component that meets its demand last, and so sets the size: usually hydrogen in polar propellant mode, oxygen at the equator */
+  limitedBy: "oxygen" | LanderFuel;
   /** "within" the target's bounds; "min" when even the smallest plant meets the demand; "unmet" when no size within the bounds meets it, and the target is the size that comes closest */
   bound: "within" | "min" | "unmet";
 }

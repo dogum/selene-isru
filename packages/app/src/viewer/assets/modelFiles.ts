@@ -1,4 +1,4 @@
-import type { MeasuredRidge } from "../../lib/ridgeSites";
+import type { MeasuredPlace } from "../../lib/mareSites";
 import type { SiteMode } from "../../lib/sites";
 import castingYard from "../../assets/models/casting-yard.glb?url";
 import cryogenicFarm from "../../assets/models/cryogenic-farm.glb?url";
@@ -7,6 +7,11 @@ import habitat from "../../assets/models/habitat.glb?url";
 import hauler from "../../assets/models/hauler.glb?url";
 import ilmeniteBeneficiation from "../../assets/models/ilmenite-beneficiation.glb?url";
 import ilmeniteReduction from "../../assets/models/ilmenite-reduction.glb?url";
+import astronaut from "../../assets/crew/astronaut.glb?url";
+import cargoLander from "../../assets/crew/cargo-lander.glb?url";
+import crewLander from "../../assets/crew/crew-lander.glb?url";
+import openRover from "../../assets/crew/open-rover.glb?url";
+import pressurizedRover from "../../assets/crew/pressurized-rover.glb?url";
 import landingSystem from "../../assets/models/landing-system.glb?url";
 import mreReactor from "../../assets/models/mre-reactor.glb?url";
 import polarCryogenicFarm from "../../assets/models/polar-cryogenic-farm.glb?url";
@@ -23,6 +28,10 @@ import peakNearShackleton from "../../assets/terrain/peak-near-shackleton.bin?ur
 import deGerlacheRim from "../../assets/terrain/de-gerlache-rim.bin?url";
 import leibnitzBeta from "../../assets/terrain/leibnitz-beta.bin?url";
 import malapertMassif from "../../assets/terrain/malapert-massif.bin?url";
+import apollo11 from "../../assets/terrain/apollo-11.bin?url";
+import apollo12 from "../../assets/terrain/apollo-12.bin?url";
+import apollo15 from "../../assets/terrain/apollo-15.bin?url";
+import apollo17 from "../../assets/terrain/apollo-17.bin?url";
 
 /** Hero equipment files. No Three.js here, so the shell can start downloads. */
 export const MODEL_URLS = {
@@ -56,6 +65,11 @@ const SOIL_PLANT = [
   castingYard
 ];
 
+export type CrewModel = "astronaut" | "openRover" | "pressurizedRover" | "crewLander" | "cargoLander";
+
+/** Crew, rovers, and landers from the colony game (assets/colony). They load once a site's own models have. */
+export const CREW_URLS: Record<CrewModel, string> = { astronaut, openRover, pressurizedRover, crewLander, cargoLander };
+
 export const SITE_MODELS: Record<SiteMode, readonly string[]> = {
   equatorial: SOIL_PLANT,
   ridge: SOIL_PLANT,
@@ -77,14 +91,18 @@ export const ILMENITE_MODELS: readonly string[] = [
   ...SOIL_PLANT.filter((url) => url !== mreReactor && url !== castingYard)
 ];
 
-/** NASA elevation around each named ridge, written by python/tools/ridge_sites.py. */
-export const TERRAIN_URLS: Record<MeasuredRidge, string> = {
+/** NASA elevation around each named place, written by python/tools/ridge_sites.py and mare_sites.py. */
+export const TERRAIN_URLS: Record<MeasuredPlace, string> = {
   "connecting-ridge": connectingRidge,
   "shackleton-rim": shackletonRim,
   "peak-near-shackleton": peakNearShackleton,
   "de-gerlache-rim": deGerlacheRim,
   "leibnitz-beta": leibnitzBeta,
-  "malapert-massif": malapertMassif
+  "malapert-massif": malapertMassif,
+  "apollo-11": apollo11,
+  "apollo-12": apollo12,
+  "apollo-15": apollo15,
+  "apollo-17": apollo17
 };
 
 const files = new Map<string, Promise<ArrayBuffer>>();
@@ -110,9 +128,9 @@ export function modelBytes(url: string): Promise<ArrayBuffer> {
 }
 
 /** Starts a site's downloads before its scene exists to ask for them. */
-export function prefetchSiteModels(site: SiteMode, ridge: MeasuredRidge | null = null, reducesIlmenite = false): void {
+export function prefetchSiteModels(site: SiteMode, place: MeasuredPlace | null = null, reducesIlmenite = false): void {
   const models = site === "equatorial" && reducesIlmenite ? ILMENITE_MODELS : SITE_MODELS[site];
-  for (const url of ridge === null ? models : [TERRAIN_URLS[ridge], ...models]) {
+  for (const url of place === null ? models : [TERRAIN_URLS[place], ...models]) {
     // The scene asks again and reports the failure if there is one.
     modelBytes(url).catch(() => undefined);
   }

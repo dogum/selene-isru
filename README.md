@@ -28,8 +28,8 @@ The simulator runs entirely in your browser, on a desktop or a phone.
 
 | Equator | Polar crater | Moon Base |
 |---|---|---|
-| [![Equatorial plant with its reactor, excavators, power hub, and habitat](docs/screenshots/lunar-hardware/equatorial-plant.jpg)](https://dogum.github.io/selene-isru/simulator.html) | [![Polar crater camp with ice excavators, a beam receiver, and cryogenic tanks](docs/screenshots/lunar-hardware/polar-camp.jpg)](https://dogum.github.io/selene-isru/?site=polar) | [![Moon Base on a sunlit ridge with a crew camp, an oxygen plant, and a reactor](docs/screenshots/lunar-hardware/ridge-base.jpg)](https://dogum.github.io/selene-isru/?site=ridge) |
-| Oxygen from molten soil, or from ilmenite, through a 14-day night. | Water, LOX/LH₂, or methane from ice in permanent shadow. | Oxygen and a crew camp on one power system, on a choice of six real ridges near the south pole. |
+| [![Two crew and their rover by the habitat, with the equatorial oxygen plant behind](docs/screenshots/readme/equatorial-plant.jpg)](https://dogum.github.io/selene-isru/simulator.html) | [![Polar crater camp with an ice excavator, a habitat, and cryogenic tanks](docs/screenshots/readme/polar-crater.jpg)](https://dogum.github.io/selene-isru/?site=polar) | [![Moon Base on a sunlit ridge with a crew camp, rovers, a lander, and the oxygen plant](docs/screenshots/readme/moon-base.jpg)](https://dogum.github.io/selene-isru/?site=ridge) |
+| Oxygen from molten soil, or from ilmenite, through a 14-day night, on a typical mare or beside four Apollo landings. | Water, LOX/LH₂, or methane from ice in permanent shadow. | Oxygen and a crew camp on one power system, on a choice of six real ridges near the south pole. |
 
 A fourth workspace, **Custom Site**, lets you lay out your own.
 
@@ -39,37 +39,65 @@ Each line is the current model at its default settings unless it says otherwise.
 Follow a link and change anything.
 
 - **Oxygen from soil is mostly a power problem.** A tonne a day at the
-  [equator](https://dogum.github.io/selene-isru/simulator.html) draws 1029 kW, and the power
-  plant is 31.9 t of the 51.7 t landed.
+  [equator](https://dogum.github.io/selene-isru/simulator.html) draws 1031 kW, and the power
+  plant is 31.9 t of the 51.8 t landed.
 - **Night decides the power source.** For that load, fission weighs 31.9 t.
-  Solar with storage weighs 881 t at the equator and 262 t on the
+  Solar with storage weighs 749 t at the equator and 321 t on the
   [Moon Base ridge](https://dogum.github.io/selene-isru/?site=ridge).
+- **A second reactor is cheap insurance.** [Two that share the load](https://dogum.github.io/selene-isru/?nReactors=2) weigh 38.7 t against one's 31.9 t, and losing one leaves half the power. ([how](docs/model-reactor-fleet-v054.md))
+- **Methane is worth landing, not making.** The Sabatier loop needs 2.75 kg of CO₂ from Earth for each kilogram of methane, so [a plant that refuels a methane lander](https://dogum.github.io/selene-isru/?site=polar&enableSabatier=true&refuelDemand=lander&landerFuel=methane&sortiesPerYear=8&McargoDown=5000) never pays back. ([how](docs/model-methane-landers-v055.md))
+- **Selling in orbit burns most of the product.** From the equator, [supplying a depot in lunar orbit](https://dogum.github.io/selene-isru/?refuelDemand=depot) uses 56.6 t of oxygen to leave 24.8 t there, and payback slips from day 241 to day 1,069. ([how](docs/model-depot-export-v056.md))
 - **Where on the pole matters.** At 10 m up,
   [Connecting ridge](https://dogum.github.io/selene-isru/?site=ridge) is sunlit
   93% of the time and the
   [Leibnitz beta plateau](https://dogum.github.io/selene-isru/?site=ridge&ridgeLocation=leibnitz-beta)
-  78%, so the same solar plant weighs 262 t on one and 756 t on the other.
+  79%, so the same solar plant weighs 321 t on one and 745 t on the other.
   ([how](docs/model-ridge-sites-v039.md))
+- **Lunar nights are too long for batteries.** With lithium-ion packs in place of
+  fuel cells, the equator's solar plant weighs
+  [3052 t](https://dogum.github.io/selene-isru/?storageType=battery). They win only
+  when the dark lasts under about four and a half hours.
+  ([how](docs/model-batteries-v053.md))
+- **Short shadows beat bright days.** [Shackleton rim](https://dogum.github.io/selene-isru/?site=ridge&ridgeLocation=shackleton-rim)
+  gets less sun than Connecting ridge, 86% to 93%, but its shadows are shorter, so
+  its solar plant is lighter: 279 t to 321 t.
+  ([how](docs/model-light-order-v048.md))
 - **Small molten-soil plants waste most of their heat.** One 10 kg/day reactor
-  needs 47 kWh per kilogram of oxygen, twice what 55 kg/day reactors need.
+  needs 46 kWh per kilogram of oxygen, twice what 55 kg/day reactors need.
   ([how](docs/model-mre-reactor-v040.md))
+- **Highland soil gives more oxygen, for the same power.** The Moon Base stands on
+  highlands, whose soil gives 0.37 kg of oxygen per kilogram against 0.26 kg from
+  mare. It digs 29% less, and the extra comes from alumina, which takes more to split.
+  ([how](docs/model-highland-soil-v046.md))
 - **A hill is worth more than a hole.** Put the reactor
   [behind natural ground](https://dogum.github.io/selene-isru/?fissionSiting=terrain&dSeparationKm=0.7)
-  and the default plant lands 49.3 t; bury it and it lands 51.1 t. All six named
-  ridges have such ground within 300 m.
+  and the default plant lands 49.4 t; bury it and it lands 51.2 t. All six named
+  ridges have such ground within 325 m.
   ([how](docs/model-terrain-shield-v041.md))
 - **Less power does not mean less mass.**
   [Ilmenite](https://dogum.github.io/selene-isru/?equatorialProcess=ilmenite)
-  needs 854 kW but lands 94.7 t and a second lander, so its payback slips from
+  needs 853 kW but lands 94.7 t and a second lander, so its payback slips from
   day 241 to day 586.
-- **Ice grade rules the pole.** A tonne of water a day takes 196 kW where the
-  soil is [10% ice](https://dogum.github.io/selene-isru/?site=polar&chiIce=0.1)
-  and 863 kW where it is [1%](https://dogum.github.io/selene-isru/?site=polar&chiIce=0.01).
-- **On sunlight alone, leave the crater.** A plant
+- **Ilmenite is worth going to the right place for.** The same plant lands 73.3 t near
+  [Apollo 17](https://dogum.github.io/selene-isru/?mareLocation=apollo-17&equatorialProcess=ilmenite&fIlmenite=0.134&fIlmBasalt=0.234),
+  whose soils hold 13.4% ilmenite, and 227 t near Apollo 15, at 2%.
+  ([how](docs/model-mare-sites-v051.md))
+- **Nobody knows how much ice there is.** NASA's one direct test found 5.6%, give
+  or take 2.9%. That [middle value](https://dogum.github.io/selene-isru/?site=polar)
+  gives a 22.1 t plant for a tonne of water a day; at 2.7% it takes 30.7 t. A plant
+  built for 5.6% that finds 2.7% makes 48% of its target. If it
+  finds 1%, it needs 700 kW to catch up, up from 257 kW.
+  ([how](docs/model-ice-grade-v049.md))
+- **A cable beats lasers into the crater.** Solar power for the plant on the floor
+  weighs 95.5 t [by cable](https://dogum.github.io/selene-isru/?site=polar) and 292 t
+  [by laser](https://dogum.github.io/selene-isru/?site=polar&craterSupply=beam). A 2021
+  study for NASA, with much lighter lasers, found the opposite for small loads.
+  ([how](docs/model-crater-cable-v052.md))
+- **A reactor keeps the plant in the crater.** A plant
   [on the ridge](https://dogum.github.io/selene-isru/?site=polar&polarLayout=ridge), with
-  tankers hauling its water up, needs 96 t of solar power against 314 t beamed to the
-  crater floor. Allow a reactor in the crater and staying down is lighter, 23.1 t to
-  35.4 t. ([how](docs/model-ridge-tankers-v043.md))
+  tankers hauling its water up, needs 84 t of solar power against that 95.5 t. Allow a
+  reactor and staying down is lighter, 22.1 t to 34.1 t.
+  ([how](docs/model-ridge-tankers-v043.md))
 - **Landings dust solar arrays more than the Moon does.** Two bare-ground
   landings a year, 1 km away, block 47% of an array's light in five years. The
   Moon's own dust blocks 4%. ([how](docs/model-array-dust-v037.md))
@@ -92,11 +120,12 @@ Follow a link and change anything.
 
 [![The power panel, plotting solar and fission mass against plant power](docs/screenshots/readme/power.jpg)](https://dogum.github.io/selene-isru/?site=ridge)
 
-*Solar and fission mass against power on the Moon Base ridge. They cross at about 12 kW.*
+*Solar and fission mass against power on the Moon Base ridge. They cross at about 10.1 kW.*
 
 ### Build your own site
 
-**Custom Site** starts from blank terrain or a reference layout. Place equipment,
+**Custom Site** starts from blank terrain or a reference layout, at the equator, in
+a polar crater, or on a real Moon Base ridge. Place equipment,
 connect its ports, and route the links. Design Check compares what you planned
 with what the layout can deliver, and holds back output that is not connected.
 
@@ -104,7 +133,9 @@ with what the layout can deliver, and holds back output that is not connected.
 |---|---|
 | ![A connected custom site in the top-down planner](docs/screenshots/custom-site/reference-planner-desktop.png) | ![The same custom site in 3D](docs/screenshots/custom-site/reference-explore-desktop.png) |
 
-Try importing the [Equatorial First Camp](docs/examples/custom-equatorial-first-camp.v1.json)
+Try importing the [Equatorial First Camp](docs/examples/custom-equatorial-first-camp.v1.json),
+the [Mare Ilmenite Plant](docs/examples/custom-mare-ilmenite-plant.v1.json),
+the [Connecting Ridge Base](docs/examples/custom-connecting-ridge-base.v1.json),
 or the [Shackleton Ice Camp](docs/examples/custom-shackleton-ice-camp.v1.json).
 Editing needs a desktop; phones can review a design. Details are in the
 [specification](docs/custom-site-sandbox-spec.md) and
@@ -130,7 +161,7 @@ has the storyboards and capture commands.
 | Oxygen from soil | Molten regolith electrolysis; hydrogen reduction of ilmenite from soil or basalt | MIT's 2015 reactor study for molten regolith; Eagle Engineering 1988 for ilmenite |
 | Polar ice | Sublimation, capture, water splitting, methane | NASA polar propellant and Mars plant designs |
 | Storage | Liquefaction, boil-off, tanks sized to sorties | NASA polar and Mars plant designs for liquefaction; Lockheed insulation correlation; design assumptions |
-| Solar | Arrays, dust, fuel cells, laser beaming into the crater | NASA CR-4404, Chang'e-3, NASA Glenn |
+| Solar | Arrays, dust, fuel cells or batteries, a cable or lasers into the crater | NASA CR-4404, Chang'e-3, NASA Glenn |
 | Fission | Reactor, shield, Brayton, Stirling, or thermoelectric conversion, radiator, cable, siting | NASA Fission Surface Power and Glenn studies |
 | Site works | Landing zones, berms, habitat cover, landing pads | NASA Lunar Innovation Park; Metzger & Autry 2022 |
 | Campaign | Deployment, spares, downtime, refuelling, payback | [the campaign ledger](docs/model-campaign-v05.md) |
@@ -190,13 +221,29 @@ stays out. Later notes correct earlier ones.
 | v0.43 | A polar plant on the sunlit ridge, fed by water tankers | [read](docs/model-ridge-tankers-v043.md) |
 | v0.44 | Production that starts as the plant lands, train by train | [read](docs/model-production-trains-v044.md) |
 | v0.45 | Spares and later cargo hauled down from orbit on the plant's own propellant | [read](docs/model-refuelled-delivery-v045.md) |
+| v0.46 | A soil for each site, highlands at the Moon Base | [read](docs/model-highland-soil-v046.md) |
+| v0.47 | Ground temperatures from NASA's Diviner, and crater tanks in shadow | [read](docs/model-measured-temperatures-v047.md) |
+| v0.48 | Ridge sunlight and shadow in their real order | [read](docs/model-light-order-v048.md) |
+| v0.49 | Crater ice from LCROSS, with its error | [read](docs/model-ice-grade-v049.md) |
+| v0.50 | Sharper ridge ground from NASA photographs | [read](docs/model-sharper-ground-v050.md) |
+| v0.51 | Real ground, soil, and night near four Apollo landings | [read](docs/model-mare-sites-v051.md) |
+| v0.52 | A cable down the crater wall for solar power, instead of lasers | [read](docs/model-crater-cable-v052.md) |
+| v0.53 | Batteries as a night store, and fuel cells split into stacks and tanks | [read](docs/model-batteries-v053.md) |
+| v0.54 | Several reactors, spares, and NASA's near-term reactor masses | [read](docs/model-reactor-fleet-v054.md) |
+| v0.55 | Landers that burn methane | [read](docs/model-methane-landers-v055.md) |
+| v0.56 | Propellant sold to an orbiting depot | [read](docs/model-depot-export-v056.md) |
+| v0.57 | Metal cast into parts, tailings heaped as berms | [read](docs/model-metal-tailings-v057.md) |
+| v0.58 | Radiation dose behind a habitat's regolith cover | [read](docs/model-cover-dose-v058.md) |
+| v0.59 | Mining energy by haul distance, haul roads, and wheel dust | [read](docs/model-haul-roads-v059.md) |
+| v0.60 | Ilmenite equipment in Custom Site | [read](docs/model-planner-ilmenite-v060.md) |
+| v0.61 | The Moon Base in Custom Site, on its real ground | [read](docs/model-planner-moon-base-v061.md) |
 
 </details>
 
 ## How far to trust it
 
 - **Two implementations.** The TypeScript engine the app runs and an independent
-  Python mirror agree on every number to 1 part in 10⁹, across 253 test cases.
+  Python mirror agree on every number to 1 part in 10⁹, across 277 test cases.
   CI regenerates them on every push.
 - **Conservation.** Mass and energy ledgers must close.
 - **Outside checks.** Results are compared with published NASA and industry
@@ -204,10 +251,10 @@ stays out. Later notes correct earlier ones.
   [`external-benchmarks.json`](packages/engine/test/fixtures/external-benchmarks.json).
 - **Misses are written down.** For a crew camp, the model agrees with NASA's 2020
   study that fission is lighter, but its fission option is 41% lighter than the
-  study's and its solar option 1.9 times heavier
+  study's and its solar option 1.6 times heavier
   ([why](docs/model-moon-base-v038.md)). Tests pin misses like that one so they
   cannot drift unnoticed.
-- **Not every input has a source.** 81 of the 281 are design assumptions.
+- **Not every input has a source.** 76 of the 309 are design assumptions.
   The default plant's reactor now follows a published study, but of a reactor
   nobody has built at that size. Treat its results as comparisons between
   designs, not predictions.
@@ -275,7 +322,7 @@ assets/blender/               generators and sources for the equipment models
 ```
 
 The app never re-derives physics; it draws what the engine returns. The Moon
-Base stands on NASA laser altimetry; other terrain, materials, sky, and lighting
+Base and the four Apollo sites stand on NASA elevation maps; other terrain, materials, sky, and lighting
 are generated in code. The equipment is modeled in
 Blender from checked-in scripts, and the
 [hardware gallery](docs/visual-milestone.md#in-simulator-hardware-and-landscape-pass)

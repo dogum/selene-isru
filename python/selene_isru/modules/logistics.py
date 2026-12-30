@@ -32,9 +32,11 @@ def simulate_logistics(
     product_kg_per_day: float,
     pad_mass_kg: float = 0,
     ridge_plant: dict[str, float] | None = None,
+    metal_shop_mass_kg: float = 0,
+    road_mass_kg: float = 0,
 ) -> dict[str, Any]:
     payload = payload_per_mission_kg(params)
-    total_infra_mass_kg = fleet_mass_kg + reactor_mass_kg + beneficiation_mass_kg + power_mass_kg + cryo_mass_kg + pad_mass_kg
+    total_infra_mass_kg = fleet_mass_kg + reactor_mass_kg + beneficiation_mass_kg + power_mass_kg + cryo_mass_kg + pad_mass_kg + road_mass_kg + metal_shop_mass_kg
     haul = [] if ridge_plant is None else [
         {"subsystem": "water tankers", "massKg": ridge_plant["tankerFleetKg"]},
         {"subsystem": "mine power supply", "massKg": ridge_plant["linkMassKg"]},
@@ -55,6 +57,8 @@ def simulate_logistics(
         {"subsystem": "power system", "massKg": power_mass_kg},
         {"subsystem": "cryo block", "massKg": cryo_mass_kg},
         *([{"subsystem": "landing pad construction", "massKg": pad_mass_kg}] if pad_mass_kg > 0 else []),
+        *([{"subsystem": "haul road machinery", "massKg": road_mass_kg}] if road_mass_kg > 0 else []),
+        *([{"subsystem": "metal casting shop", "massKg": metal_shop_mass_kg}] if metal_shop_mass_kg > 0 else []),
         *haul,
     ]
 

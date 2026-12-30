@@ -7,15 +7,16 @@ import type {
   SiteEnvironment
 } from "./types";
 
+const SITE_LABEL: Record<SiteEnvironment, string> = { equatorial: "Equatorial", polar: "Polar", ridge: "Moon Base" };
 const FIXTURE_TIMESTAMP = "2026-07-28T00:00:00.000Z";
 
 function optionsFor(
   environment: SiteEnvironment,
   options: SiteDesignFixtureOptions
-): Required<SiteDesignFixtureOptions> {
+): Required<Omit<SiteDesignFixtureOptions, "process">> {
   return {
     id: options.id ?? `custom-${environment}-site`,
-    name: options.name ?? `Untitled ${environment === "polar" ? "Polar" : "Equatorial"} site`,
+    name: options.name ?? `Untitled ${SITE_LABEL[environment]} site`,
     timestamp: options.timestamp ?? FIXTURE_TIMESTAMP
   };
 }
@@ -31,7 +32,7 @@ export function createBlankSiteDesign(
     id: resolved.id,
     name: resolved.name,
     environment,
-    params: { ...DEFAULTS, site: environment },
+    params: { ...DEFAULTS, site: environment, craterSupply: "beam" },
     assets: [],
     connections: [],
     planner: {
@@ -84,11 +85,12 @@ function connection(
   };
 }
 
-function equatorialSeed(options: SiteDesignFixtureOptions): SiteDesignDocument {
-  const design = createBlankSiteDesign("equatorial", {
+/** The molten regolith plant and its outpost, at the equator or on the Moon Base ridge. */
+function soilSeed(environment: "equatorial" | "ridge", options: SiteDesignFixtureOptions): SiteDesignDocument {
+  const design = createBlankSiteDesign(environment, {
     ...options,
-    id: options.id ?? "fixture-equatorial-seed",
-    name: options.name ?? "Seeded Equatorial reference"
+    id: options.id ?? `fixture-${environment}-seed`,
+    name: options.name ?? `Seeded ${SITE_LABEL[environment]} reference`
   });
   const excavator = instance("eq-excavator-1", "equatorial.excavator", "Excavation rover EX-01", -45, 0);
   const hauler = instance("eq-hauler-1", "equatorial.hauler", "Regolith hauler HV-01", -34, 3);
@@ -109,6 +111,36 @@ function equatorialSeed(options: SiteDesignFixtureOptions): SiteDesignDocument {
     connection("eq-product-logistics", "logistics", storage, "reserve-out", landing, "reserve-in"),
     connection("eq-landed-infra", "logistics", landing, "infra-out", habitat, "infra-in")
   ];
+  return design;
+}
+
+function ilmeniteSeed(options: SiteDesignFixtureOptions): SiteDesignDocument {
+  const design = createBlankSiteDesign("equatorial", {
+    ...options,
+    id: options.id ?? "fixture-ilmenite-seed",
+    name: options.name ?? "Seeded Ilmenite reference"
+  });
+  const excavator = instance("il-excavator-1", "equatorial.excavator", "Excavation rover EX-01", -48, 0);
+  const hauler = instance("il-hauler-1", "equatorial.hauler", "Regolith hauler HV-01", -38, 3);
+  const separator = instance("il-separator-1", "equatorial.ilmenite-separator", "Separation plant ISP-01", -22, 0);
+  const reactor = instance("il-reactor-1", "equatorial.ilmenite-reactor", "Reduction plant IRP-01", -2, 10);
+  const storage = instance("il-storage-1", "equatorial.cryo-farm", "Cryogenic farm CR-01", 2, -18);
+  const power = instance("il-power-1", "equatorial.power-hub", "Power hub PW-01", -32, -28);
+  const landing = instance("il-landing-1", "equatorial.landing-system", "Landing system LP-01", 48, -8);
+  const habitat = instance("il-habitat-1", "equatorial.habitat", "Surface habitat HAB-01", 20, 34);
+  design.assets = [excavator, hauler, separator, reactor, storage, power, landing, habitat];
+  design.connections = [
+    connection("il-regolith-pickup", "material", excavator, "regolith-out", hauler, "regolith-in"),
+    connection("il-separator-feed", "material", hauler, "regolith-out", separator, "regolith-in"),
+    connection("il-concentrate", "material", separator, "concentrate-out", reactor, "concentrate-in"),
+    connection("il-separator-power", "power", power, "grid-out", separator, "power-in"),
+    connection("il-reactor-power", "power", power, "grid-out", reactor, "power-in"),
+    connection("il-oxygen-storage", "material", reactor, "oxygen-out", storage, "product-in"),
+    connection("il-tailings-cover", "construction", separator, "tailings-out", habitat, "shield-in"),
+    connection("il-product-logistics", "logistics", storage, "reserve-out", landing, "reserve-in"),
+    connection("il-landed-infra", "logistics", landing, "infra-out", habitat, "infra-in")
+  ];
+  design.params = { ...design.params, equatorialProcess: "ilmenite" };
   return design;
 }
 
@@ -140,7 +172,10 @@ export function createSeededSiteDesign(
   environment: SiteEnvironment,
   options: SiteDesignFixtureOptions = {}
 ): SiteDesignDocument {
-  return environment === "equatorial" ? equatorialSeed(options) : polarSeed(options);
+  if (environment === "polar") {
+    return polarSeed(options);
+  }
+  return options.process === "ilmenite" && environment === "equatorial" ? ilmeniteSeed(options) : soilSeed(environment, options);
 }
 
 export const BLANK_SITE_DESIGN_FIXTURES = {
@@ -151,10 +186,15 @@ export const BLANK_SITE_DESIGN_FIXTURES = {
   polar: createBlankSiteDesign("polar", {
     id: "fixture-polar-blank",
     name: "Blank Polar site"
+  }),
+  ridge: createBlankSiteDesign("ridge", {
+    id: "fixture-ridge-blank",
+    name: "Blank Moon Base site"
   })
 } as const;
 
 export const SEEDED_SITE_DESIGN_FIXTURES = {
   equatorial: createSeededSiteDesign("equatorial"),
-  polar: createSeededSiteDesign("polar")
+  polar: createSeededSiteDesign("polar"),
+  ridge: createSeededSiteDesign("ridge")
 } as const;

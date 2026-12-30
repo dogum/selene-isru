@@ -5,7 +5,8 @@ from typing import Any
 
 from ..constants import c
 from .dust import array_dust
-from .site_profile import polar_light, resolve_polar_profile
+from .light import RIDGE_SPANS, profile_spans, size_for_light
+from .site_profile import mare_cycle, polar_light, resolve_polar_profile
 
 
 def shield_mass_kg(m_shield_kg: float, ref_kw: float, n_shield: float, kw: float) -> float:
@@ -14,8 +15,26 @@ def shield_mass_kg(m_shield_kg: float, ref_kw: float, n_shield: float, kw: float
 
 
 def shield_distance_factor(params: dict[str, Any]) -> float:
-    """Shield mass relative to its reference separation: (dShieldRefKm / dSeparationKm)^nShieldDistance [1]."""
-    return (c("dShieldRefKm") / params["dSeparationKm"]) ** params["nShieldDistance"]
+    """One reactor's shield relative to a lone one at the reference separation [1]."""
+    return (c("dShieldRefKm") / _dose_separation_km(params)) ** params["nShieldDistance"]
+
+
+def reactor_fleet(params: dict[str, Any]) -> tuple[int, int]:
+    """Reactors that share the load, and those landed with the spares [count]."""
+    running = max(1, math.floor(params["nReactors"]))
+    return running, running + max(0, math.floor(params["nReactorsSpare"]))
+
+
+def near_term_fission(params: dict[str, Any]) -> bool:
+    """Whether the case uses NASA's near-term reactor masses, which cover Brayton and Stirling units."""
+    return params["fissionMassBasis"] == "nearTerm" and params["fissionConverter"] != "thermoelectric"
+
+
+def _dose_separation_km(params: dict[str, Any]) -> float:
+    """Separation at which one reactor would give the crew the dose all the running ones give together [km].
+
+    Doses add and fall as 1/d^2 (Colozza 2020, NASA/CR-2020-220368: 1.15, 1.99, and 2.81 km for one, three, and six)."""
+    return params["dSeparationKm"] / math.sqrt(reactor_fleet(params)[0])
 
 
 def terrain_clear_km(params: dict[str, Any], thermal_kw: float) -> float:
@@ -35,17 +54,23 @@ def fission_shield_kg(params: dict[str, Any], thermal_kw: float) -> float:
     not depend on separation. A bermed reactor's delivered shield is mostly sized by the equipment above it:
     farther than dBermRefKm saves nothing, closer costs what a surface shield would. A reactor hidden behind terrain
     keeps only the shield that protects its own equipment past terrain_clear_km, and never more than a surface one."""
+
+    def sized(reference_kg: float) -> float:
+        # A near-term unit's shield shrinks below the reference heat as well.
+        if near_term_fission(params):
+            return reference_kg * (max(0.0, thermal_kw) / params["QshieldRefKwt"]) ** params["nShield"]
+        return shield_mass_kg(reference_kg, params["QshieldRefKwt"], params["nShield"], thermal_kw)
+
+    separation = _dose_separation_km(params)
     if params["fissionSiting"] == "buried":
-        return shield_mass_kg(params["MshieldBuriedKg"], params["QshieldRefKwt"], params["nShield"], thermal_kw)
+        return sized(params["MshieldBuriedKg"])
     if params["fissionSiting"] == "berm":
-        closer = max(1.0, c("dBermRefKm") / params["dSeparationKm"]) ** params["nShieldDistance"]
-        return shield_mass_kg(params["MshieldBermKg"], params["QshieldRefKwt"], params["nShield"], thermal_kw) * closer
-    surface = shield_mass_kg(params["MshieldKg"], params["QshieldRefKwt"], params["nShield"], thermal_kw)
-    surface *= shield_distance_factor(params)
+        closer = max(1.0, c("dBermRefKm") / separation) ** params["nShieldDistance"]
+        return sized(params["MshieldBermKg"]) * closer
+    surface = sized(params["MshieldKg"]) * shield_distance_factor(params)
     if params["fissionSiting"] == "terrain":
-        closer = max(1.0, terrain_clear_km(params, thermal_kw) / params["dSeparationKm"]) ** params["nShieldDistance"]
-        own = shield_mass_kg(params["MshieldTerrainKg"], params["QshieldRefKwt"], params["nShield"], thermal_kw)
-        return min(surface, own * closer)
+        closer = max(1.0, terrain_clear_km(params, thermal_kw) / separation) ** params["nShieldDistance"]
+        return min(surface, sized(params["MshieldTerrainKg"]) * closer)
     return surface
 
 
@@ -116,8 +141,10 @@ def reactor_earthwork_kg(params: dict[str, Any], thermal_kw: float) -> float:
 
 
 def reactor_earthwork_at_kwe(params: dict[str, Any], kwe: float) -> float:
-    """Regolith moved to site a fission plant that delivers `kwe` [kg]."""
-    return reactor_earthwork_kg(params, (kwe + params["PControlKw"]) / line_efficiency(params) / _fission_plant(params)[0])
+    """Regolith moved to site a fission plant that delivers `kwe`, a hole or berm for each reactor [kg]."""
+    running, installed = reactor_fleet(params)
+    each = (kwe / running + params["PControlKw"]) / line_efficiency(params) / _fission_plant(params)[0]
+    return installed * reactor_earthwork_kg(params, each)
 
 
 CABLE_V_MIN = 10.0
@@ -448,22 +475,44 @@ def power_strings(params: dict[str, Any]) -> tuple[int, float]:
 
     Mason 2025's 4 x 25% carries 100% of the power in four strings; 4 x 50% and 2 x 100% carry 200%, so the plant
     keeps full power after a failure; Mason 2001's three engines, two needed, carry 150%."""
-    return POWER_STRINGS[params["powerStrings"]]
+    # NASA's near-term units come with four 25% strings.
+    return POWER_STRINGS["4x25" if near_term_fission(params) else params["powerStrings"]]
 
 
 def string_fixed_kg(params: dict[str, Any]) -> float:
     """Mass each power string carries whatever its power, times the strings [kg]: a Brayton's turbomachinery
     loses its economy of scale in small units, a Stirling's convertors much less."""
+    if near_term_fission(params):
+        return 0
     per_string = {"brayton": params["mStringBraytonKg"], "stirling": params["mStringStirlingKg"]}.get(
         params["fissionConverter"], 0.0
     )
     return power_strings(params)[0] * per_string
 
 
+# Delivered power at which the near-term unit masses are quoted: NASA's 40 kWe design [kW].
+NEAR_TERM_REF_KWE = 40
+
+
+def _near_term_unit_kg(params: dict[str, Any], kwe: float) -> float:
+    """Reactor, conversion, and radiator of a near-term unit that delivers kwe [kg]: a power law through NASA's
+    10 to 100 kWe point designs (Mason 2025, Table V)."""
+    name = "Stirling" if params["fissionConverter"] == "stirling" else "Brayton"
+    return params[f"mNear{name}Kg"] * (max(0.0, kwe) / NEAR_TERM_REF_KWE) ** params[f"bNear{name}"]
+
+
+def _stirling_units_per_reactor(params: dict[str, Any], sent_kwe: float) -> int:
+    """Stirling converters one reactor needs when none is larger than the biggest built [count]."""
+    strings, capacity = power_strings(params)
+    return strings * max(1, math.ceil(sent_kwe * capacity / strings / c("PStirlingUnitMaxKwe") - 1e-9))
+
+
 def _specific_kg_per_kwe(params: dict[str, Any], plant: tuple[float, float, float, float], kwe: float) -> float:
     """Per delivered kW: reactor, conversion, and radiator, all sized on the sent power; conversion and radiator
     on the installed capacity, spare strings included; and the converters' own radiators. Converters run below
     their design temperature are bought at their design output."""
+    if near_term_fission(params):
+        return _near_term_unit_kg(params, kwe) / max(1e-12, kwe)
     eta, radiator_kg_per_kwe, design_eta, fraction = plant
     line = line_efficiency(params)
     heat_kw = kwe / line / eta
@@ -480,8 +529,9 @@ def nuclear_specific_kg_per_kw(params: dict[str, Any], kwe: float | None = None)
 
     Defaults to the output at the scaling reference heat."""
     plant = _fission_plant(params)
-    at_kwe = params["QscaleRefKwt"] * plant[0] * line_efficiency(params) if kwe is None else kwe
-    return _specific_kg_per_kwe(params, plant, at_kwe)
+    running, installed = reactor_fleet(params)
+    each_kwe = params["QscaleRefKwt"] * plant[0] * line_efficiency(params) if kwe is None else kwe / running
+    return _specific_kg_per_kwe(params, plant, each_kwe) * installed / running
 
 
 def _mass_curve(params: dict[str, Any]):
@@ -493,13 +543,17 @@ def _mass_curve(params: dict[str, Any]):
 
     # The control electronics turn their own power to heat at the outpost.
     control = params["kConverterRadiatorKgPerM2"] * 1000 * params["PControlKw"] / converter_radiator_flux(params)
+    if near_term_fission(params):
+        control = 0
+    running, installed = reactor_fleet(params)
 
     def mass(kwe: float, t_years: float) -> float:
-        load = kwe + params["PControlKw"]
+        load = kwe / running + params["PControlKw"]
         shield = fission_shield_kg(params, load / line / eta)
         cable = cable_mass_kg(params, cable_input_kw(params, load))
         specific = _specific_kg_per_kwe(params, plant, load)
-        return shield + cable + strings + control + nuclear_slope_at_year(specific, params["dNuclear"], t_years) * load
+        aged = nuclear_slope_at_year(specific, params["dNuclear"], t_years) * load
+        return installed * (shield + cable + strings + control + aged)
 
     return mass
 
@@ -509,19 +563,70 @@ def nuclear_mass_at_kwe(params: dict[str, Any], kwe: float, t_years: float = 0.0
     return _mass_curve(params)(kwe, t_years)
 
 
-def fission_crossover_kw(params: dict[str, Any], beta: float, t_years: float = 0.0) -> float | None:
-    """Electrical output above which fission is lighter than solar [kW], by bisection on a log scale.
+def crater_cabled(params: dict[str, Any]) -> bool:
+    """Whether the plant on the crater floor takes its solar power down a cable from the rim."""
+    return params["site"] == "polar" and params["polarLayout"] == "crater" and params["craterSupply"] == "cable"
 
-    Solar mass is linear and fission mass concave in output, so the gap has one root."""
-    beta_t = solar_slope_at_year(beta, params["dSolar"], t_years)
+
+def cable_link(params: dict[str, Any], length_km: float, loss_per_km: float, delivered_w: float) -> dict[str, float]:
+    """A cable from a sunlit DC bus to a load in the crater: power sent [W], cable, converters, and radiators [kg], voltage [V]."""
+    line = {**params, "dSeparationKm": length_km, "fCableLossPerKm": loss_per_km}
+    received = delivered_w / converter_efficiencies(line)[1]
+    cable = received / cable_efficiency(line)
+    # The bus in the light is DC, so the sending end is one switching stage whichever form the line takes.
+    sent = cable / params["etaDcDcConverter"]
+    heat = sent - cable + (received - delivered_w)
+    mass = (
+        cable_mass_kg(line, cable / 1000)
+        + params["kPmadKgPerKw"] * (cable + received) / 1000
+        + params["kConverterRadiatorKgPerM2"] * heat / converter_radiator_flux(params)
+    )
+    return {"sentW": sent, "massKg": mass, "voltageV": cable_design(line, cable / 1000)["voltageV"]}
+
+
+def _crater_cable(params: dict[str, Any], delivered_w: float) -> dict[str, float]:
+    return cable_link(params, params["dCraterCableKm"], params["fCraterCableLoss"] / params["dCraterCableKm"], delivered_w)
+
+
+def solar_mass_at_kwe(params: dict[str, Any], beta: float, kwe: float, t_years: float = 0.0) -> float:
+    """Solar system mass at a delivered output [kg]: what scales with it, aged, plus a crater cable."""
+    line = _crater_cable(params, kwe * 1000)["massKg"] if crater_cabled(params) else 0
+    return solar_slope_at_year(beta, params["dSolar"], t_years) * kwe + line
+
+
+# Sizes tried across the crossover's 15 decades when solar can only win in the middle.
+CROSSOVER_GRID_STEPS = 60
+
+
+def fission_crossover_kw(params: dict[str, Any], beta: float, t_years: float = 0.0) -> float | None:
+    """Electrical output above which fission stays lighter than solar [kW], by bisection on a log scale.
+
+    Fission usually has the larger mass at no output and the smaller slope, so the gap has one root. A crater cable
+    can outweigh the smallest fission plant; solar may then win only a band in the middle, and this is that band's
+    upper end, or 0 when there is no such band."""
     mass = _mass_curve(params)
 
     def gap(kw: float) -> float:
-        return beta_t * kw - mass(kw, t_years)
+        return solar_mass_at_kwe(params, beta, kw, t_years) - mass(kw, t_years)
 
     lo, hi = 1e-6, 1e9
     if gap(hi) <= 0:
         return None
+    if gap(lo) > 0:
+        # Fission wins at both ends: look for solar's best size between them.
+        step = (hi / lo) ** (1 / CROSSOVER_GRID_STEPS)
+        best = min((lo * step**i for i in range(CROSSOVER_GRID_STEPS)), key=gap)
+        left, right = best / step, best * step
+        for _ in range(25):
+            a = left ** (2 / 3) * right ** (1 / 3)
+            b = left ** (1 / 3) * right ** (2 / 3)
+            if gap(a) < gap(b):
+                right = b
+            else:
+                left = a
+        lo = math.sqrt(left * right)
+        if gap(lo) > 0:
+            return 0
     for _ in range(100):
         mid = math.sqrt(lo * hi)
         if gap(mid) > 0:
@@ -533,7 +638,7 @@ def fission_crossover_kw(params: dict[str, Any], beta: float, t_years: float = 0
 
 def site_cycle_hours(params: dict[str, Any], profile: dict[str, Any] | None = None) -> tuple[float, float]:
     if params["site"] == "equatorial":
-        return c("tDay"), c("tNight")
+        return mare_cycle(params)
     fraction, night_hours = polar_light(params)
     if profile is not None:
         fraction, night_hours = profile["averageDeliveredFraction"], profile["longestReceiverOutageHours"]
@@ -566,6 +671,32 @@ def beam_hardware(params: dict[str, Any], rim_power_w: float) -> dict[str, float
     }
 
 
+def night_store(params: dict[str, Any]) -> tuple[float, float, float]:
+    """The night store's round trip [1], mass per kWh delivered [kg/kWh], and machinery per kW delivered [kg/kW]."""
+    battery = params["storageType"] == "battery"
+    specific = params["SEbattery"] if battery else params["SEreactants"]
+    return (
+        params["etaBattery"] if battery else params["etaRoundTrip"],
+        1000 / (params["DoD"] * params["etaDischarge"] * specific),
+        0 if battery else params["kFuelCellKgPerKw"],
+    )
+
+
+def _solar_sizing(
+    params: dict[str, Any],
+    profile: dict[str, Any],
+    day_hours: float,
+    night_hours: float,
+    array_kg_per_kw: float,
+) -> tuple[float, float]:
+    """Array output over the load and the load-hours stored: closed form for one cycle, a walk for a real order of shadows."""
+    round_trip, kg_per_kwh, _ = night_store(params)
+    if profile["mode"] == "scalar":
+        return 1 + night_hours / (day_hours * round_trip), night_hours
+    spans = RIDGE_SPANS[params["ridgeLocation"]] if profile["mode"] == "record" else profile_spans(profile)
+    return size_for_light(spans, round_trip, array_kg_per_kw, kg_per_kwh)
+
+
 def simulate_power(
     params: dict[str, Any],
     grid_power_w: float,
@@ -574,62 +705,65 @@ def simulate_power(
 ) -> dict[str, Any]:
     # A ridge plant's power system also makes what the link to its mine loses.
     p_grid = grid_power_w if bus_power_w is None else bus_power_w
-    beamed = params["site"] == "polar" and params["polarLayout"] == "crater"
+    beamed = params["site"] == "polar" and params["polarLayout"] == "crater" and params["craterSupply"] == "beam"
+    # A cable keeps the store on the rim with the arrays, so it carries only the load and they supply its loss.
+    line = _crater_cable(params, p_grid) if crater_cabled(params) else None
+    p_rim = p_grid if line is None else line["sentW"]
     active_profile = resolve_polar_profile(params)["profile"] if profile is None else profile
     day_hours, night_hours = site_cycle_hours(params, active_profile)
     beam_transfer = beam_efficiency(params) if beamed else 1
     delivery_efficiency = params["etaWire"] * beam_transfer
-    p_array = p_grid / delivery_efficiency + p_grid * night_hours / (day_hours * params["etaRoundTrip"] * delivery_efficiency)
-    solar_delivered_capacity_w = p_array * delivery_efficiency * (grid_power_w / p_grid)
-    solar_denominator = c("ISOLAR") * params["etaCell"] * math.cos(params["thetaSun"]) * params["Fdegrade"]
     # The array still delivers its load under the dust it has gathered at the mission's end.
     dust = array_dust(params)
+    array_kg_per_kw = (params["Rarray"] / dust["transmittance"] + (beam_hardware(params, 1000)["massKg"] if beamed else 0)) / delivery_efficiency
+    array_ratio, storage_hours = _solar_sizing(params, active_profile, day_hours, night_hours, array_kg_per_kw)
+    p_array = p_rim * array_ratio / delivery_efficiency
+    solar_delivered_capacity_w = p_array * delivery_efficiency * (grid_power_w / p_rim)
+    solar_denominator = c("ISOLAR") * params["etaCell"] * math.cos(params["thetaSun"]) * params["Fdegrade"]
     array_kw = p_array / 1000 / dust["transmittance"]
     solar_array_m2 = array_kw * 1000 / max(1e-9, solar_denominator)
-    e_storage_wh = p_grid * night_hours / (params["DoD"] * params["etaDischarge"])
-    m_storage = e_storage_wh / params["SEstorage"]
+    _, store_kg_per_kwh, store_kg_per_kw = night_store(params)
+    m_storage = p_rim / 1000 * (store_kg_per_kwh * storage_hours + store_kg_per_kw) if storage_hours > 0 else 0
     beam = beam_hardware(params, p_array) if beamed else {"massKg": 0, "receiverM2": 0, "links": 0}
-    solar_mass_kg = params["Rarray"] * array_kw + m_storage + beam["massKg"]
-    beta_solar = solar_mass_kg / (p_grid / 1000)
+    scaled_solar_kg = params["Rarray"] * array_kw + m_storage + beam["massKg"]
+    solar_mass_kg = scaled_solar_kg + (0 if line is None else line["massKg"])
+    beta_solar = scaled_solar_kg / (p_grid / 1000)
 
     plant = _fission_plant(params)
-    eta_therm, _, design_eta, output_fraction = plant
-    # The reactor also powers the distribution module's own control electronics.
-    p_load = p_grid + params["PControlKw"] * 1000
+    eta_therm, _, _, output_fraction = plant
+    # Each reactor also powers its distribution module's own control electronics.
+    running, installed = reactor_fleet(params)
+    near_term = near_term_fission(params)
+    landed = installed / running
+    p_load = p_grid + running * params["PControlKw"] * 1000
     p_sent = p_load / line_efficiency(params)
     q_fission = p_sent / eta_therm
     q_reject = q_fission - p_sent
     radiator_flux = radiator_flux_w_per_m2(params)
     # Spare strings carry their own converters and radiators (Mason 2001: each engine has its own radiator).
     _, capacity = power_strings(params)
-    radiator_m2 = capacity * q_reject / max(1e-9, radiator_flux)
+    radiator_m2 = landed * capacity * q_reject / max(1e-9, radiator_flux)
     radiator_cold_k, radiator_hot_k = radiator_temperatures_k(params)
     radiator_effective_k = (
         (radiator_flux / (params["etaRad"] * params["epsRad"] * c("sigma")) + params["Tenv"] ** 4) ** 0.25
         if radiator_flux > 0
         else radiator_cold_k
     )
-    radiator_mass_kg = params["kRadiatorPanelKgPerM2"] * radiator_m2 + params["kHeatTransportKgPerKwt"] * capacity * q_reject / 1000
-    shield_kg = fission_shield_kg(params, q_fission / 1000)
+    radiator_mass_kg = params["kRadiatorPanelKgPerM2"] * radiator_m2 + params["kHeatTransportKgPerKwt"] * landed * capacity * q_reject / 1000
+    if near_term:
+        radiator_mass_kg = 0
+    shield_kg = installed * fission_shield_kg(params, q_fission / running / 1000)
     # The cable carries what the reactor's converter sends; the outpost's converter takes what it delivers.
     p_cable = cable_input_kw(params, p_load / 1000) * 1000
     p_cable_out = p_cable * cable_efficiency(params)
-    cable_kg = cable_mass_kg(params, p_cable / 1000)
-    design = cable_design(params, p_cable / 1000)
+    cable_kg = installed * cable_mass_kg(params, p_cable / running / 1000)
+    design = cable_design(params, p_cable / running / 1000)
     cable_voltage_v = design["voltageV"]
-    scale = fission_scale_factor(params, q_fission / 1000)
-    converter_radiator_m2 = _converter_radiator_m2_per_kw(params) * (p_load / 1000)
-    converter_radiator_m2 += params["PControlKw"] * 1000 / converter_radiator_flux(params)
-    converter_radiator_kg = params["kConverterRadiatorKgPerM2"] * converter_radiator_m2
-    nuclear_mass_kg = (
-        shield_kg
-        + params["kReactorKgPerKwt"] * (q_fission / 1000) * scale
-        + capacity * conversion_kg_per_kwe(params, p_sent / 1000 / output_fraction / design_eta) * (p_sent / 1000) / output_fraction
-        + radiator_mass_kg
-        + converter_radiator_kg
-        + cable_kg
-        + string_fixed_kg(params)
-    )
+    converter_radiator_m2 = landed * _converter_radiator_m2_per_kw(params) * (p_load / 1000)
+    converter_radiator_m2 += installed * params["PControlKw"] * 1000 / converter_radiator_flux(params)
+    converter_radiator_kg = 0 if near_term else params["kConverterRadiatorKgPerM2"] * converter_radiator_m2
+    nuclear_mass_kg = nuclear_mass_at_kwe(params, p_grid / 1000)
+    unit_kwe = p_grid / 1000 / running
     alpha_with_radiator = nuclear_specific_kg_per_kw(params, p_load / 1000)
     architecture = "solar" if solar_mass_kg <= nuclear_mass_kg else "nuclear"
     selected_power_mass_kg = solar_mass_kg if architecture == "solar" else nuclear_mass_kg
@@ -637,7 +771,7 @@ def simulate_power(
     p_crit_dynamic = fission_crossover_kw(params, beta_solar, params["missionYears"])
     warnings: list[dict[str, Any]] = []
     if p_crit is None:
-        warnings.append({"id": "beta-le-alpha", "severity": "caution", "module": "power", "message": "Solar stays lighter than fission at every power level.", "value": beta_solar, "limit": alpha_with_radiator})
+        warnings.append({"id": "beta-le-alpha", "severity": "caution", "module": "power", "message": "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.", "value": beta_solar, "limit": alpha_with_radiator})
     if params["Tsource"] <= params["Tsink"]:
         warnings.append({"id": "power-hot-side", "severity": "alarm", "module": "power", "message": "Fission hot-side temperature must exceed sink temperature.", "value": params["Tsource"], "limit": params["Tsink"]})
     cycle = brayton_operating(params)[1]
@@ -647,6 +781,8 @@ def simulate_power(
         warnings.append({"id": "stirling-hot-end", "severity": "caution", "module": "power", "message": "Stirling hot end is above NASA's 1,050 K refractory Stirling design.", "value": params["Tsource"], "limit": c("TStirlingMaxK")})
     if params["fissionConverter"] == "brayton" and params["Tsource"] > params["Tsink"] and (cycle["netWorkK"] <= 0 or cycle["heatInK"] <= 0):
         warnings.append({"id": "fission-no-net-work", "severity": "alarm" if architecture == "nuclear" else "caution", "module": "power", "message": "The Brayton cycle makes no net work at these temperatures and component efficiencies.", "value": (params["Tsource"] - params["dTBraytonDerateK"]) / params["Tsink"], "limit": cycle["netWorkK"]})
+    if architecture == "nuclear" and near_term and unit_kwe > c("PNearTermMaxKwe"):
+        warnings.append({"id": "near-term-range", "severity": "caution", "module": "power", "message": "Each reactor is larger than NASA's biggest near-term design, so its mass is extrapolated; share the load among more reactors.", "value": unit_kwe, "limit": c("PNearTermMaxKwe")})
     if architecture == "nuclear" and design["radiusToSkinDepth"] > 1:
         warnings.append({"id": "cable-skin-effect", "severity": "info", "module": "power", "message": "The AC conductor is thicker than its skin depth; it is taken as stranded (Litz wire or parallel feeds) at no extra mass, so its resistance stays its DC value.", "value": design["radiusToSkinDepth"], "limit": 1})
     if architecture == "solar" and dust["transmittance"] < 0.5:
@@ -690,19 +826,32 @@ def simulate_power(
         "terrainClearKm": terrain_km,
         "cableVoltageV": cable_voltage_v,
         "cableRadiusToSkinDepth": design["radiusToSkinDepth"],
-        "reactorEarthworkKg": reactor_earthwork_kg(params, q_fission / 1000),
-        "stringFixedKg": string_fixed_kg(params),
+        "reactorEarthworkKg": installed * reactor_earthwork_kg(params, q_fission / running / 1000),
+        "stringFixedKg": installed * string_fixed_kg(params),
+        "reactorsInstalled": installed,
+        "reactorUnitKwe": unit_kwe,
+        "outputWithReactorDown": min(1, (installed - 1) / running),
+        "stirlingUnits": installed * _stirling_units_per_reactor(params, p_sent / running / 1000)
+        if params["fissionConverter"] == "stirling"
+        else 0,
         "horizonKm": horizon,
         "fissionThermalW": q_fission,
         "nuclearSpecificKgPerKw": alpha_with_radiator,
         "pCritW": 0 if p_crit is None else p_crit * 1000,
         "pCritDynamicW": 0 if p_crit_dynamic is None else p_crit_dynamic * 1000,
+        "solarSlopeKgPerKw": beta_solar,
+        "craterCableKg": 0 if line is None else line["massKg"],
+        "craterCableLossW": p_rim - p_grid,
+        "craterCableV": 0 if line is None else line["voltageV"],
         "beamHardwareKg": beam["massKg"],
         "beamReceiverM2": beam["receiverM2"],
         "beamLinks": beam["links"],
         "beamedFloorPowerW": beamed_floor_power_w,
         "beamDeliveryMarginW": beam_delivery_margin_w,
         "solarDeliveredCapacityW": solar_delivered_capacity_w,
+        "solarArrayRatio": array_ratio,
+        "solarStorageHours": storage_hours,
+        "solarStorageKg": m_storage,
         "siteDayHours": day_hours,
         "siteNightHours": night_hours,
         "siteProfile": active_profile,

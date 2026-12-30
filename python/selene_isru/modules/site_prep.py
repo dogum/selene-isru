@@ -4,6 +4,7 @@ import math
 from typing import Any
 
 from ..constants import c
+from .fleet import mining_energy
 
 RAD = math.pi / 180
 
@@ -40,8 +41,21 @@ def habitat_cover_kg(params: dict[str, Any]) -> float:
     return c("rhoBerm") * ((2 * math.pi) / 3) * ((r + params["tHabitatCoverM"]) ** 3 - r**3)
 
 
+def haul_road(params: dict[str, Any]) -> dict[str, float]:
+    """A graded and compacted soil road round the haul loop, and the machines landed for it; mirrors `haulRoad`."""
+    km = (3 * params["haulDistanceM"]) / 1000 if params["haulRoad"] == "graded" else 0
+    return {
+        "km": km,
+        "days": (km * c("tRoadHPerKm")) / params["excavatorHoursPerDay"],
+        "energyKWh": km * c("eRoadKWhPerKm"),
+        "massKg": c("mRoadMachineKg") if km > 0 else 0,
+    }
+
+
 def simulate_site_prep(
-    params: dict[str, Any], fleet_kg_per_day: float, mining_kg_per_day: float, n_missions: int, pad: dict[str, float]
+    params: dict[str, Any], fleet_kg_per_day: float, mining_kg_per_day: float, n_missions: int, pad: dict[str, float],
+    road: dict[str, float],
+    tailings_kg_per_day: float = 0,
 ) -> dict[str, Any]:
     """Landing zones, berms, and habitat cover, moved by the plant's fleet and any excavators landed for the job.
 
@@ -52,10 +66,21 @@ def simulate_site_prep(
     zone_cut_kg = landing_zones * zone["cutM3"] * params["rhoReg"]
     landing_berm_kg = landing_zones * zone["bermM3"] * c("rhoBerm")
     cover_kg = habitat_cover_kg(params)
-    moved_kg = max(zone_cut_kg, landing_berm_kg + cover_kg)
+    heaped_kg = max(zone_cut_kg, landing_berm_kg + cover_kg)
     alongside = params["sitePrepTiming"] == "alongside"
     rate = max(0.0, fleet_kg_per_day - mining_kg_per_day) if alongside else fleet_kg_per_day
-    days = 0.0 if moved_kg == 0 else moved_kg / rate if rate > 0 else None
+    # Tailings only fill, and only once the plant runs: the zones' cuts are the fleet's either way.
+    tailings_rate = tailings_kg_per_day if alongside and params["fillSource"] == "tailings" else 0
+    cut_days = 0.0 if zone_cut_kg == 0 else zone_cut_kg / rate if rate > 0 else None
+    together = rate + tailings_rate
+    if heaped_kg == 0:
+        days: float | None = 0.0
+    elif cut_days is None or together <= 0:
+        days = None
+    else:
+        days = max(cut_days, heaped_kg / together)
+    tailings_fill_kg = 0 if days is None else min(heaped_kg - zone_cut_kg, tailings_rate * days)
+    moved_kg = heaped_kg - tailings_fill_kg
     warnings: list[dict[str, Any]] = []
     ejecta_limit_deg = 2 * c("ejectaAngleDeg")
     if landing_zones > 0 and zone["ejectaAngleDeg"] < ejecta_limit_deg:
@@ -99,9 +124,10 @@ def simulate_site_prep(
         "zoneCutKg": zone_cut_kg,
         "landingBermKg": landing_berm_kg,
         "habitatCoverKg": cover_kg,
+        "tailingsFillKg": tailings_fill_kg,
         "movedKg": moved_kg,
         "days": days,
-        "energyKWh": (params["eMining"] * moved_kg) / 3_600_000,
+        "energyKWh": (mining_energy(params)["totalJPerKg"] * moved_kg) / 3_600_000,
         "extraExcavatorKg": math.floor(params["nPrepExcavators"]) * params["excavatorMassKg"],
         "coverPressurePa": c("rhoBerm") * c("gL") * params["tHabitatCoverM"],
         "landingPads": pad["pads"],
@@ -109,5 +135,9 @@ def simulate_site_prep(
         "padDays": pad["days"],
         "padEnergyKWh": pad["energyKWh"],
         "padMassKg": pad["massKg"],
+        "roadKm": road["km"],
+        "roadDays": road["days"],
+        "roadEnergyKWh": road["energyKWh"],
+        "roadMassKg": road["massKg"],
         "warnings": warnings,
     }

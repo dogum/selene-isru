@@ -424,6 +424,44 @@ body.selene-photo-mode .app {
   line-height: 1.4;
 }
 
+.cover-dose {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cover-dose-title {
+  color: var(--text-mid);
+  font: 500 var(--fs-10)/1 var(--font-mono);
+  letter-spacing: 0.05em;
+}
+
+.cover-dose svg {
+  width: 100%;
+  height: auto;
+}
+
+.cover-dose text {
+  fill: var(--text-low);
+  font: 400 10px var(--font-mono);
+}
+
+.cover-dose-grid {
+  stroke: var(--line);
+}
+
+.cover-dose-curve {
+  fill: none;
+  stroke: var(--cryo);
+  stroke-width: 2;
+}
+
+.cover-dose-point {
+  fill: var(--text-hi);
+  stroke: var(--bg-panel);
+  stroke-width: 2;
+}
+
 .rail-sizing {
   display: flex;
   flex-direction: column;
@@ -3929,6 +3967,7 @@ body.selene-photo-mode .custom-scene-label-overlay {
 }
 
 .custom-catalog-scroll,
+.custom-inputs-scroll,
 .custom-inspector-scroll {
   min-height: 0;
   overflow: auto;
@@ -4676,7 +4715,7 @@ body.selene-photo-mode .custom-scene-label-overlay {
 
 .custom-segmented {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   border: 1px solid var(--line);
 }
 
@@ -4699,6 +4738,22 @@ body.selene-photo-mode .custom-scene-label-overlay {
 .custom-segmented button.active.polar {
   background: var(--cryo);
   color: #06222e;
+}
+
+.custom-segmented button.active.ridge {
+  background: var(--solar);
+  color: #241a02;
+}
+
+.custom-panel-tabs {
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  border-width: 0 0 1px;
+}
+
+.custom-panel-tabs button.active {
+  background: rgba(35, 105, 126, 0.3);
+  color: var(--cryo);
 }
 
 .custom-document-meta {
@@ -5485,6 +5540,27 @@ body.selene-photo-mode .intro-card {
 
 .refuel-cards {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.depot-split {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  margin: 14px 0 8px;
+}
+
+.depot-split > span {
+  flex-basis: 0;
+}
+
+.depot-split-delivered,
+.depot-key-delivered::before {
+  background: var(--cryo);
+}
+
+.depot-split-burned,
+.depot-key-burned::before {
+  background: var(--melt);
 }
 
 .refuel-key-o2::before {

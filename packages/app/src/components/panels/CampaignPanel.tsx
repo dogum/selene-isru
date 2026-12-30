@@ -8,6 +8,7 @@ import { useSize } from "../../lib/hooks";
 import { formatQty, formatQtyProse, formatQtyText } from "../../lib/format";
 import { useStore } from "../../state/store";
 import { ExportButton } from "./ExportButton";
+import { DepotSales } from "./DepotSales";
 import { HauledCargo } from "./HauledCargo";
 import { RefuelDemand } from "./RefuelDemand";
 
@@ -62,6 +63,7 @@ export function CampaignPanel(): React.JSX.Element {
   const { initialStripDays, reactorEarthworkDays } = result.excavation;
   const sitePrepDays = params.sitePrepTiming === "before" ? (result.sitePrep.days ?? 0) : 0;
   const padDays = params.sitePrepTiming === "before" ? result.sitePrep.padDays : 0;
+  const roadDays = params.sitePrepTiming === "before" ? result.sitePrep.roadDays : 0;
   const groundworkDays = campaign.firstProductDay - campaign.deploymentDays;
   const groundworkSets = groundworkDays > params.commissioningDays;
   const bermed = params.fissionSiting === "berm";
@@ -69,10 +71,11 @@ export function CampaignPanel(): React.JSX.Element {
   const tasks = [
     ...(sitePrepDays > 0 ? [{ label: "PREPARE SITE", prose: "preparing the site" }] : []),
     ...(padDays > 0 ? [{ label: result.sitePrep.landingPads > 1 ? "BUILD PADS" : "BUILD PAD", prose: `building ${result.sitePrep.landingPads > 1 ? "landing pads" : "a landing pad"}` }] : []),
+    ...(roadDays > 0 ? [{ label: "BUILD ROAD", prose: "building the haul road" }] : []),
     ...(reactorEarthworkDays > 0 ? [{ label: bermed ? "RAISE REACTOR BERM" : "DIG REACTOR HOLE", prose: earthwork }] : []),
     ...(initialStripDays > 0 ? [{ label: "STRIP OVERBURDEN", prose: "stripping the first overburden" }] : [])
   ];
-  const groundworkLabel = tasks.length === 1 ? tasks[0]!.label : sitePrepDays + padDays > 0 ? "GROUNDWORK" : "DIG AND STRIP";
+  const groundworkLabel = tasks.length === 1 ? tasks[0]!.label : sitePrepDays + padDays + roadDays > 0 ? "GROUNDWORK" : "DIG AND STRIP";
   const groundworkProse =
     tasks.length === 1 && initialStripDays > 0
       ? `a ${Math.round(groundworkDays)}-day initial overburden strip`
@@ -104,7 +107,7 @@ export function CampaignPanel(): React.JSX.Element {
 
   const xDay = (days: number): number => chart.x(days / 365);
   const dedicated = params.deploymentManifest === "dedicated";
-  const { refuel } = result;
+  const { refuel, depot } = result;
 
   return (
     <>
@@ -198,15 +201,15 @@ export function CampaignPanel(): React.JSX.Element {
             )}
           </svg>
           <div className="campaign-legend mono" aria-hidden="true">
-            <span className="campaign-key-spent">SPENT · LANDERS + SPARES{campaign.feedKgPerYear > 0 ? " + FEED" : ""}</span>
-            <span className="campaign-key-saved">SAVED · {refuel === null ? "PRODUCT" : "PROPELLANT BURNED"} × GEAR RATIO</span>
+            <span className="campaign-key-spent">SPENT · LANDERS{depot === null ? "" : " + TANKERS"} + SPARES{campaign.feedKgPerYear > 0 ? " + FEED" : ""}</span>
+            <span className="campaign-key-saved">SAVED · {refuel === null ? "PRODUCT" : "PROPELLANT BURNED"} × {depot === null ? "GEAR RATIO" : "WORTH IN ORBIT"}{campaign.metalLeoSavedKgPerYear > 0 ? " + METAL" : ""}</span>
           </div>
         </div>
 
         <p className="panel-caption">
           Both sides are mass in low Earth orbit. Spent is {dedicated ? "one full stack per infrastructure lander" : "the plant's share of each lander"},
-          plus spares at {formatQtyProse(campaign.leoMassPerLandedKg, "kg/kg", 4)} per kg landed{result.haul === null ? "" : ", less where a refuelled lander brings them down"}. Saved is{" "}
-          {refuel === null ? (result.haul === null ? "product delivered" : "product delivered, less what hauling burns,") : "the product the refuelled lander burns"} × gear ratio {params.gearRatio}.{" "}
+          plus {depot === null ? "" : "the depot's tankers and "}spares at {formatQtyProse(campaign.leoMassPerLandedKg, "kg/kg", 4)} per kg landed{result.haul === null ? "" : ", less where a refuelled lander brings them down"}. Saved is{" "}
+          {refuel === null ? (result.haul === null ? "product delivered" : "product delivered, less what hauling burns,") : "the product the refuelled lander burns"} × {depot === null ? `gear ratio ${params.gearRatio}` : `the ${depot.leoSavedPerProductKg.toFixed(2)} kg each kilogram saves once tankers have lifted it`}{campaign.metalLeoSavedKgPerYear > 0 ? ", plus the landings that metal parts made on site avoid" : ""}.{" "}
           {ramps
             ? `The plant's ${trains} production trains start in ${startWaves} steps as they land, the first on day ${Math.round(campaign.firstProductDay)} and the last on day ${Math.round(campaign.fullProductionDay)}${campaign.fullProductionDay > campaign.campaignEndDay ? ", after the campaign ends" : ""}. The ${Math.round(campaign.sharedMassFraction * 100)}% of the plant that every train needs lands first: the digging fleet${result.power.architecture === "nuclear" ? ", the reactor and its radiator," : ""} and anything else they share. Together they average`
             : `Production starts on day ${Math.round(campaign.firstProductDay)}, after the last landing and ${
@@ -219,6 +222,7 @@ export function CampaignPanel(): React.JSX.Element {
             ? "."
             : `, of which the lander burns ${formatQtyProse(campaign.usedKgPerDay, "kg/day")}, credited as each sortie flies, every ${Math.round(campaign.sortieIntervalDays ?? 0)} days.`}
           {refuel === null &&
+            depot === null &&
             result.production.propellantKgPerDay > 0 &&
             ` Only propellant usable at O/F ${params.mixtureRatio} counts as product; the ${formatQtyProse(result.production.excessO2KgPerDay, "kg/day")} of surplus oxygen is not credited.`}
           {campaign.feedKgPerYear > 0 &&
@@ -237,12 +241,22 @@ export function CampaignPanel(): React.JSX.Element {
           <div>CAMPAIGN END <b className="num">DAY {Math.round(campaign.campaignEndDay)}</b></div>
           {result.sitePrep.movedKg > 0 && (
             <div>
-              SITE WORKS <b className="num">{formatQtyText(result.sitePrep.movedKg, "kg")} · {result.sitePrep.days === null ? "never finished" : `${formatQtyText(result.sitePrep.days, "days")}${params.sitePrepTiming === "alongside" ? " alongside" : ""}`}</b>
+              SITE WORKS <b className="num">{formatQtyText(result.sitePrep.movedKg + result.sitePrep.tailingsFillKg, "kg")}{result.sitePrep.tailingsFillKg > 0 ? `, ${formatQtyText(result.sitePrep.tailingsFillKg, "kg")} of it tailings` : ""} · {result.sitePrep.days === null ? "never finished" : `${formatQtyText(result.sitePrep.days, "days")}${params.sitePrepTiming === "alongside" ? " alongside" : ""}`}</b>
             </div>
           )}
           {result.sitePrep.landingPads > 0 && (
             <div>
               LANDING PADS <b className="num">{result.sitePrep.landingPads} · {formatQtyText(result.sitePrep.padDays, "days")}{params.sitePrepTiming === "alongside" ? " alongside" : ""} · {formatQtyText(result.sitePrep.padMassKg, "kg")} landed</b>
+            </div>
+          )}
+          {result.sitePrep.roadKm > 0 && (
+            <div>
+              HAUL ROAD <b className="num">{formatQtyText(result.sitePrep.roadKm * 1000, "m")} · {formatQtyText(result.sitePrep.roadDays, "days")}{params.sitePrepTiming === "alongside" ? " alongside" : ""} · {formatQtyText(result.sitePrep.roadMassKg, "kg")} landed</b>
+            </div>
+          )}
+          {result.metal.usedKgPerYear > 0 && (
+            <div>
+              METAL USED ON SITE <b className="num">{formatQtyText(result.metal.usedKgPerYear, "kg/yr")} of {formatQtyText(result.metal.madeKgPerDay * params.plantAvailability * 365, "kg/yr")} made · saves {formatQtyText(campaign.metalLeoSavedKgPerYear, "kg/yr")} in LEO</b>
             </div>
           )}
           <div>SPARES <b className="num">{formatQtyText(campaign.resupplyKgPerYear, "kg/yr")}</b></div>
@@ -270,6 +284,7 @@ export function CampaignPanel(): React.JSX.Element {
           />
         </div>
       </div>
+      {depot !== null && <DepotSales depot={depot} />}
       {result.haul !== null && result.haul.cargoKg > 0 && <HauledCargo haul={result.haul} />}
       {refuel !== null && <RefuelDemand refuel={refuel} />}
     </>

@@ -1,5 +1,6 @@
 import { normalizeParams } from "../normalize";
 import type { SimParams } from "../types";
+import { siteSoilProcess } from "./catalog";
 import type {
   PlannerDocumentState,
   SiteAnnotation,
@@ -262,10 +263,10 @@ export function parseSiteDesign(value: unknown): SiteDesignParseResult {
       findings: [finding("schema.version", "error", "The site-design version is not supported by this app.")]
     };
   }
-  if (value.environment !== "equatorial" && value.environment !== "polar") {
+  if (value.environment !== "equatorial" && value.environment !== "polar" && value.environment !== "ridge") {
     return {
       document: null,
-      findings: [finding("schema.environment", "error", "The site environment must be equatorial or polar.")]
+      findings: [finding("schema.environment", "error", "The site environment must be equatorial, polar, or ridge.")]
     };
   }
   const environment = value.environment;
@@ -317,9 +318,10 @@ function sortedConfiguration(
 export function canonicalSiteDesign(design: SiteDesignDocument): SiteDesignDocument {
   return {
     ...design,
-    // The planner's catalogs are the MRE plant and the crater plant; ilmenite
-    // reduction and water tankers have no equipment here.
-    params: { ...design.params, site: design.environment, equatorialProcess: "mre", polarLayout: "crater" },
+    // The equipment placed decides the oxygen process. Water tankers have no
+    // equipment here, and the rim feeds the crater by beams, which need no cable
+    // kind. A plan places one power station.
+    params: { ...design.params, site: design.environment, equatorialProcess: siteSoilProcess(design), polarLayout: "crater", craterSupply: "beam", nReactors: 1, nReactorsSpare: 0, metalUsedKgPerYear: 0 },
     assets: design.assets
       .map((item) => ({
         ...item,

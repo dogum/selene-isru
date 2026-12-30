@@ -31,6 +31,8 @@ between.
 > Superseded in part by [v0.40](model-mre-reactor-v040.md): Phase 1's plant now needs
 > 19.5 kW and three landings, because one small reactor loses far more heat.
 
+*(Superseded: [v0.46](model-highland-soil-v046.md) gives the site its own soil.)*
+
 Highlands regolith in each:
 
 | | Phase 1, to 2029 | Phase 2, 2029–2032 | Phase 3, from 2032 |
@@ -83,17 +85,20 @@ NASA CR-2020-220368 sizes power for the same camp at 30° north:
 units, three for the camp; the model sizes one larger reactor. Its solar option
 is heavier because its fuel cells store 600 Wh/kg against the study's 831. Both
 differences favour fission, so treat a close call as leaning solar.
+*[v0.53](model-batteries-v053.md) puts the fuel cells at NASA's later designs, and the
+solar camp falls to 1.59 times the study's mass.*
 
 ## What stays out
 
 - The camp itself: habitats, rovers, suits, supplies, and crew landers.
 - Where on the ridge (done in [v0.39](model-ridge-sites-v039.md)). NASA's candidate regions differ in light and shadow; the
   defaults are the polar site's Shackleton-rim study values.
-- A ridge's own surface temperature. Soil enters the melt, and the tanks see the
+- A ridge's own surface temperature (done in [v0.47](model-measured-temperatures-v047.md)). Soil enters the melt, and the tanks see the
   ground, at the same input temperatures as at the other sites.
 - Ice from the crater next door, hauled up to the ridge. That stays in the
   backlog.
 - A Custom Site catalog for the ridge. Custom Site keeps its two environments.
+  (Done in [v0.61](model-planner-moon-base-v061.md).)
 - The scene lifts the Sun to about 7° so the plant can be seen; the real one
   stays within about 1.5° of the horizon. The main habitat is drawn even when
   the camp load is zero.

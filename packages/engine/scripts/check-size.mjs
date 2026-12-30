@@ -50,7 +50,24 @@ const dist = fileURLToPath(new URL("../dist", import.meta.url));
 // land, and cargo hauled down from orbit on the plant's own propellant, both
 // carried through the ledger, its timeline, and the refuelling sorties. Still
 // zero runtime dependencies.
-const limitBytes = 320 * 1024;
+// 320 -> 336 KiB (v0.46-v0.47 measured ground): three named soils with their
+// oxides, melts, and yields, and Diviner's temperatures at each named ridge,
+// every value with its citation. Still zero runtime dependencies.
+// 336 -> 352 KiB (v0.48-v0.49 light and ice): each ridge's hardest traced year
+// of sun and shadow with the walk that sizes storage for it, and LCROSS's ice
+// with its error and the depths dug to reach it. Still zero runtime dependencies.
+// 352 -> 368 KiB (v0.53-v0.54 power): batteries beside a fuel cell split into
+// stacks and tanks, several reactors sharing a load with spares, and NASA's
+// near-term reactor masses, every value with its citation. Still zero runtime
+// dependencies.
+// 368 -> 384 KiB (v0.55-v0.57 landers and coproducts): methane landers, tankers to
+// an orbiting depot, and the plant's metal and tailings put to use, with their
+// sourced inputs carried through the ledger. Still zero runtime dependencies.
+// 384 -> 400 KiB (v0.58-v0.60 site works and planner): the crew's dose behind
+// the habitat's cover, haul roads with energy that follows the distance, and
+// ilmenite equipment in Custom Site with its own process steps. Still zero
+// runtime dependencies.
+const limitBytes = 400 * 1024;
 
 function jsSize(dir) {
   let total = 0;

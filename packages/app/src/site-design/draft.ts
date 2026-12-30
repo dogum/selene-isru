@@ -9,6 +9,8 @@ import type {
   SiteDesignFinding,
   SiteEnvironment
 } from "@selene-isru/engine";
+import { SITE_NAMES } from "../lib/sites";
+import { upgradeLegacyDesign } from "../lib/legacyParams";
 
 export const CUSTOM_SITE_DRAFT_KEY = "selene-isru.custom-site-draft.v1";
 export const CUSTOM_SITE_DRAFT_BACKUP_KEY =
@@ -29,7 +31,7 @@ function parseStoredDesign(raw: string | null): SiteDesignDocument | null {
     return null;
   }
   try {
-    return parseSiteDesign(JSON.parse(raw) as unknown).document;
+    return parseSiteDesign(upgradeLegacyDesign(JSON.parse(raw))).document;
   } catch {
     return null;
   }
@@ -42,7 +44,7 @@ export function createWorkingSiteDesign(
   designNonce += 1;
   return createBlankSiteDesign(environment, {
     id: `custom-${Date.now().toString(36)}-${designNonce.toString(36)}`,
-    name: `Untitled ${environment === "polar" ? "Polar" : "Equatorial"} site`,
+    name: `Untitled ${SITE_NAMES[environment]} site`,
     timestamp
   });
 }
@@ -121,7 +123,7 @@ export function previewCustomSiteImport(
       canonicalJson: null
     };
   }
-  const parsed = parseSiteDesign(value);
+  const parsed = parseSiteDesign(upgradeLegacyDesign(value));
   if (parsed.document === null) {
     return {
       document: null,

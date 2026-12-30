@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from .depot import depot_flight
 from .haul import haul_terms, hauled_by, plan_haul
 from .logistics import launch_mass_per_mission_kg
 from .trains import day_at_output, output_days_by, plan_trains
@@ -56,7 +57,7 @@ def _used_by_sortie(
         return supply * output_by(min(sorties, short)) + need * interval_days * max(0, sorties - short)
 
     return component(demand["supplyO2KgPerDay"], demand["demandO2KgPerDay"]) + component(
-        demand["supplyH2KgPerDay"], demand["demandFuelKgPerDay"]
+        demand["supplyFuelKgPerDay"], demand["demandFuelKgPerDay"]
     )
 
 
@@ -94,60 +95,102 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
     delivered_kg_per_day = flows["productKgPerDay"] * params["plantAvailability"] if deployable else 0
     sortie_interval_days = None if flows["usedKgPerDay"] is None else flows["sortieIntervalDays"]
     # A refuelled delivery lander needs a plant that makes its propellant.
-    haul_possible = params["deliveryLander"] == "refuelled" and flows["makesHydrogen"] is not None and delivered_kg_per_day > 0
-    terms = haul_terms(params, flows["makesHydrogen"]) if haul_possible else None
+    haul_possible = params["deliveryLander"] == "refuelled" and flows["landerSupply"] is not None and delivered_kg_per_day > 0
+    terms = haul_terms(params) if haul_possible else None
     # A demand's lander is already at the plant; otherwise one is sent, and needs spares of its own.
     demand = flows["refuel"]
+    # Tankers that sell the product in orbit replace the gear ratio with what they leave there.
+    sells_to_depot = params["refuelDemand"] == "depot" and flows["landerSupply"] is not None
+    flight = depot_flight(params) if sells_to_depot and delivered_kg_per_day > 0 else None
+    credit = params["gearRatio"] if not sells_to_depot else 0 if flight is None else flight["leoSavedPerProductKg"]
+
+    def tankers_for(flights_per_year: float) -> int:
+        return math.ceil(flights_per_year / params["depotFlightsPerTanker"] - 1e-9)
+
+    sales_tankers = 0 if flight is None else tankers_for(delivered_kg_per_day * DAYS_PER_YEAR / flight["productPerFlightKg"])
+    # No lander is at the plant yet, so hauling has to send one.
+    sends_lander = demand is None and flight is None
     plant_spares_kg_per_year = params["sparesFracPerYear"] * basis["totalInfraMassKg"] if deployable else 0
-    resupply_kg_per_year = plant_spares_kg_per_year + (
-        params["sparesFracPerYear"] * params["MdryReusable"] if terms is not None and demand is None else 0
-    )
+
+    def resupply_with(count: int) -> float:
+        return (
+            plant_spares_kg_per_year
+            + (params["sparesFracPerYear"] * params["MdryReusable"] if terms is not None and sends_lander else 0)
+            + (0 if flight is None else params["sparesFracPerYear"] * count * flight["tankerDryKg"])
+        )
+
     # Feed is consumed with production, so downtime reduces it too.
     feed_kg_per_year = flows["importedFeedKgPerDay"] * params["plantAvailability"] * DAYS_PER_YEAR if deployable else 0
 
-    supplies_kg_per_day = (resupply_kg_per_year + feed_kg_per_year) / DAYS_PER_YEAR
+    def supplies_with(count: int) -> float:
+        return (resupply_with(count) + feed_kg_per_year) / DAYS_PER_YEAR
+
+    tankers = sales_tankers
     plan_haulage = None
     haul_saving = product_per_cargo_kg = plant_hauled_kg = supplies_hauled_kg_per_day = lander_leo_kg = 0.0
     if terms is not None:
-        product_per_cargo_kg = terms["o2PerKg"] + terms["h2PerKg"]
+        product_per_cargo_kg = terms["o2PerKg"] + terms["fuelPerKg"]
         if demand is None:
-            streams = [(delivered_kg_per_day, 0.0, product_per_cargo_kg)]
+            supply = flows["landerSupply"]
+            streams = [(supply["o2KgPerDay"] * params["plantAvailability"], 0.0, terms["o2PerKg"])]
+            if terms["fuelPerKg"] > 0:
+                streams.append((supply["fuelKgPerDay"] * params["plantAvailability"], 0.0, terms["fuelPerKg"]))
         else:
             streams = [(demand["supplyO2KgPerDay"], demand["demandO2KgPerDay"], terms["o2PerKg"])]
-            if terms["h2PerKg"] > 0:
-                streams.append((demand["supplyH2KgPerDay"], demand["demandFuelKgPerDay"], terms["h2PerKg"]))
+            if terms["fuelPerKg"] > 0:
+                streams.append((demand["supplyFuelKgPerDay"], demand["demandFuelKgPerDay"], terms["fuelPerKg"]))
 
         def load_kg(index: int) -> float:
             # A dedicated landing is charged whole, so the refuelled lander replaces a whole one.
             return min(capacity, basis["totalInfraMassKg"] - index * capacity) if params["deploymentManifest"] == "shared" else capacity
 
-        plan_haulage = plan_haul(
-            streams, None if demand is None else sortie_interval_days, start_days, basis["nMissions"], _landing_interval_days(params), load_kg, supplies_kg_per_day
-        )
+        def haul_with(count: int) -> dict[str, Any]:
+            interval = None if demand is None else sortie_interval_days
+            return plan_haul(streams, interval, start_days, basis["nMissions"], _landing_interval_days(params), load_kg, supplies_with(count))
+
+        plan_haulage = haul_with(tankers)
+        # Hauled cargo takes flights too, more of them than the sales it displaces, and each tanker added needs spares of
+        # its own. The fleet covers the busiest stretch between plant landings; it only grows, and output bounds it.
+        while flight is not None:
+            landing_kg = max([0, *plan_haulage["landingKg"]])
+            busiest = landing_kg / _landing_interval_days(params) + plan_haulage["supplyShare"] * supplies_with(tankers)
+            sold_kg_per_day = max(0, delivered_kg_per_day - busiest * product_per_cargo_kg)
+            needed = tankers_for((busiest / terms["netCargoKg"] + sold_kg_per_day / flight["productPerFlightKg"]) * DAYS_PER_YEAR)
+            if needed <= tankers:
+                break
+            tankers = needed
+            plan_haulage = haul_with(tankers)
         haul_saving = leo_mass_per_landed_kg - terms["leoPerLandedKg"]
         plant_hauled_kg = hauled_by(plan_haulage, basis["nMissions"])
-        supplies_hauled_kg_per_day = plan_haulage["supplyShare"] * supplies_kg_per_day
-        if demand is None and plant_hauled_kg + supplies_hauled_kg_per_day > 0:
+        supplies_hauled_kg_per_day = plan_haulage["supplyShare"] * supplies_with(tankers)
+        if sends_lander and plant_hauled_kg + supplies_hauled_kg_per_day > 0:
             lander_leo_kg = terms["landerLeoKg"]
+    tankers_leo_kg = 0 if flight is None else tankers * flight["tankerLeoKg"]
+    resupply_kg_per_year = resupply_with(tankers)
     # Only product something uses saves launch mass; without a demand, hauling takes its propellant from the credited product.
-    if not deployable:
+    if not deployable or (sells_to_depot and flight is None):
         used_kg_per_day = 0
     elif flows["usedKgPerDay"] is not None:
         used_kg_per_day = flows["usedKgPerDay"]
-    elif plan_haulage is None:
-        used_kg_per_day = delivered_kg_per_day
-    elif plan_haulage["supplyShare"] < 1 and supplies_kg_per_day > 0:
-        # Spares that outrun the plant's product leave none to credit.
-        used_kg_per_day = 0
     else:
-        used_kg_per_day = delivered_kg_per_day - supplies_hauled_kg_per_day * product_per_cargo_kg
+        # Spares that take one component whole can still leave some of the other; a remainder the size of rounding is none.
+        left_kg_per_day = delivered_kg_per_day - supplies_hauled_kg_per_day * product_per_cargo_kg
+        used_kg_per_day = left_kg_per_day if left_kg_per_day > 1e-9 * delivered_kg_per_day else 0
 
     if params["deploymentManifest"] == "shared":
         plant_leo_kg = leo_mass_per_landed_kg * basis["totalInfraMassKg"]
     else:
         plant_leo_kg = basis["nMissions"] * launch_mass_per_mission_kg(params)
-    infra_leo_kg = plant_leo_kg if plan_haulage is None else plant_leo_kg - haul_saving * plant_hauled_kg + lander_leo_kg
-    saved_per_day = params["gearRatio"] * used_kg_per_day
+    infra_leo_kg = (
+        plant_leo_kg if plan_haulage is None else plant_leo_kg - haul_saving * plant_hauled_kg + lander_leo_kg
+    ) + tankers_leo_kg
+    saved_per_day = credit * used_kg_per_day
+    # Metal replaces landed parts, worth what landing the next kilogram costs.
+    metal_leo_per_day = 0
+    if deployable and flows["metalLandedSavedKgPerYear"] != 0:
+        hauled = plan_haulage is not None and plan_haulage["supplyShare"] >= 1
+        per_landed = terms["leoPerLandedKg"] if hauled else leo_mass_per_landed_kg
+        metal_leo_per_day = per_landed * flows["metalLandedSavedKgPerYear"] / DAYS_PER_YEAR
     expendable_leo_per_day = leo_mass_per_landed_kg * (resupply_kg_per_year + feed_kg_per_year) / DAYS_PER_YEAR
     # At full output, once the refuelled lander brings its share.
     resupply_leo_per_day = (
@@ -167,31 +210,32 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
     if sortie_interval_days is None:
         # Every plant landing comes before payback can, so what hauling them burned is simply owed.
         burned_kg = product_per_cargo_kg * plant_hauled_kg
-        owed_kg = infra_leo_kg if plan_haulage is None else infra_leo_kg + params["gearRatio"] * burned_kg
+        owed_kg = infra_leo_kg if plan_haulage is None else infra_leo_kg + credit * burned_kg
         cumulative_used_kg = used_kg_per_day * operating_days - (0 if plan_haulage is None else burned_kg)
-        leo_mass_saved_kg = saved_per_day * operating_days if plan_haulage is None else params["gearRatio"] * cumulative_used_kg
+        product_saved_kg = saved_per_day * operating_days if plan_haulage is None else credit * cumulative_used_kg
+        leo_mass_saved_kg = product_saved_kg + metal_leo_per_day * operating_days
         # Trains can earn before the last lander is paid for, but payback is on the whole plant.
         payback_days = (
-            max(deployment_days, day_at_output(start_days, owed_kg / (saved_per_day - resupply_leo_per_day)))
-            if saved_per_day > resupply_leo_per_day
+            max(deployment_days, day_at_output(start_days, owed_kg / (saved_per_day + metal_leo_per_day - resupply_leo_per_day)))
+            if saved_per_day + metal_leo_per_day > resupply_leo_per_day
             else None
         )
     else:
         # Saved launch mass arrives a sortie at a time, while spares accrue
-        # daily, so payback falls on the first sortie that clears the spend.
+        # and metal accrue daily, so payback falls on the first sortie that clears
+        # the spend, unless metal gets there first.
         used_per_sortie_kg = used_kg_per_day * sortie_interval_days
 
         def used_by(sorties: int) -> float:
             return _used_by_sortie(sorties, sortie_interval_days, start_days, used_kg_per_day, flows["refuel"])
 
         cumulative_used_kg = used_by(_sorties_by(campaign_end_day - first_product_day, sortie_interval_days)) if deployable else 0
-        leo_mass_saved_kg = params["gearRatio"] * cumulative_used_kg
-        net_per_sortie_kg = params["gearRatio"] * used_per_sortie_kg - resupply_leo_per_day * sortie_interval_days
+        leo_mass_saved_kg = credit * cumulative_used_kg + (metal_leo_per_day * operating_days if deployable else 0)
+        net_per_sortie_kg = credit * used_per_sortie_kg - (resupply_leo_per_day - metal_leo_per_day) * sortie_interval_days
 
         def net_by(sorties: int) -> float:
-            return params["gearRatio"] * used_by(sorties) - resupply_leo_by(
-                output_days_by(start_days, first_product_day + sorties * sortie_interval_days)
-            )
+            output_days = output_days_by(start_days, first_product_day + sorties * sortie_interval_days)
+            return credit * used_by(sorties) + metal_leo_per_day * output_days - resupply_leo_by(output_days)
 
         ramp_days = full_production_day - first_product_day
         steady_from = math.ceil(ramp_days / sortie_interval_days) if ramp_days > 0 and deployable else 0
@@ -224,6 +268,18 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
             earned_kg = net_by(steady_from) if steady_from > 0 else 0
             paying = max(landed, steady_from + max(1, math.ceil((infra_leo_kg - earned_kg) / net_per_sortie_kg - 1e-9)))
         payback_days = None if paying is None else first_product_day + paying * sortie_interval_days
+        if paying is not None and payback_days is not None and metal_leo_per_day > resupply_leo_per_day:
+            # Metal that outearns the spares lifts the ledger between sorties too, so it can clear the spend before that one.
+            owed_kg = infra_leo_kg - credit * used_by(paying - 1)
+            hauled_from = 0 if plan_haulage is None else plan_haulage["supplyFromOutputDays"]
+            output_days = (
+                owed_kg / (metal_leo_per_day - expendable_leo_per_day) if metal_leo_per_day > expendable_leo_per_day else math.inf
+            )
+            if plan_haulage is not None and output_days > hauled_from:
+                brought_down_kg = haul_saving * supplies_hauled_kg_per_day * hauled_from
+                output_days = (owed_kg + brought_down_kg) / (metal_leo_per_day - resupply_leo_per_day)
+            since = max(deployment_days, first_product_day + (paying - 1) * sortie_interval_days)
+            payback_days = min(payback_days, max(since, day_at_output(start_days, max(0, output_days))))
 
     warnings: list[dict[str, Any]] = []
     if not deployable:
@@ -244,7 +300,7 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
                 "id": "delivery-lander-no-gain",
                 "severity": "caution",
                 "module": "logistics",
-                "message": "A refuelled delivery lander would land no cargo beyond its own hydrogen, or save no launch mass, so cargo keeps landing the old way.",
+                "message": "A refuelled delivery lander would land no cargo beyond its own fuel, or save no launch mass, so cargo keeps landing the old way.",
                 "value": params["McargoDown"],
                 "limit": 0,
             }
@@ -261,12 +317,51 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
             }
         )
 
+    if sells_to_depot and delivered_kg_per_day > 0:
+        if flight is None:
+            warnings.append(
+                {
+                    "id": "depot-no-gain",
+                    "severity": "caution",
+                    "module": "logistics",
+                    "message": "A tanker would take more from the depot than it leaves there, so nothing is sold in orbit.",
+                    "value": params["depotLoadKg"],
+                    "limit": 0,
+                }
+            )
+        elif flight["propellantPerFlightKg"] > params["MtankReusable"]:
+            warnings.append(
+                {
+                    "id": "refuel-tank-exceeded",
+                    "severity": "caution",
+                    "module": "refuel",
+                    "message": "A depot flight needs more propellant than the reusable lander's tanks hold; the ledger assumes the load fits.",
+                    "value": flight["propellantPerFlightKg"],
+                    "limit": params["MtankReusable"],
+                }
+            )
+
+    depot: dict[str, Any] | None = None
+    if flight is not None:
+        flights_per_year = used_kg_per_day * DAYS_PER_YEAR / flight["productPerFlightKg"]
+        depot = {
+            **{key: value for key, value in flight.items() if key not in ("tankerLeoKg", "tankerDryKg")},
+            "flightsPerYear": flights_per_year,
+            "tankers": tankers,
+            "haulTankers": tankers - sales_tankers,
+            "tankersLeoKg": tankers_leo_kg,
+            "deliveredKgPerYear": flights_per_year * flight["deliveredPerFlightKg"],
+            "earthFuelKgPerYear": flights_per_year * flight["earthFuelPerFlightKg"],
+        }
+
     haul: dict[str, Any] | None = None
     if terms is not None and plan_haulage is not None:
         cargo_kg = plant_hauled_kg + supplies_hauled_kg_per_day * max(0, operating_days - plan_haulage["supplyFromOutputDays"])
         # What the lander costs: its trip out, its own spares, and the credit for what it burns when all product has a buyer.
-        lander_spares_leo_kg = leo_mass_per_landed_kg * (resupply_kg_per_year - plant_spares_kg_per_year) / DAYS_PER_YEAR * operating_days
-        forgone_leo_kg = params["gearRatio"] * product_per_cargo_kg * cargo_kg if demand is None else 0
+        unhauled_spares = plant_spares_kg_per_year if sends_lander else resupply_with(sales_tankers)
+        lander_spares_leo_kg = leo_mass_per_landed_kg * (resupply_kg_per_year - unhauled_spares) / DAYS_PER_YEAR * operating_days
+        extra_tankers_leo_kg = 0 if flight is None else (tankers - sales_tankers) * flight["tankerLeoKg"]
+        forgone_leo_kg = credit * product_per_cargo_kg * cargo_kg if demand is None else 0
         haul = {
             **plan_haulage,
             "orbitLeoPerKg": terms["orbitLeoPerKg"],
@@ -280,11 +375,14 @@ def simulate_campaign(params: dict[str, Any], basis: dict[str, Any], flows: dict
             "cargoKg": cargo_kg,
             "flights": cargo_kg / terms["netCargoKg"],
             "productBurnedKg": product_per_cargo_kg * cargo_kg,
-            "netLeoGainKg": haul_saving * cargo_kg - lander_leo_kg - lander_spares_leo_kg - forgone_leo_kg,
+            "netLeoGainKg": haul_saving * cargo_kg - lander_leo_kg - extra_tankers_leo_kg - lander_spares_leo_kg - forgone_leo_kg,
         }
 
     return {
         "haul": haul,
+        "depot": depot,
+        "metalLeoSavedKgPerYear": metal_leo_per_day * DAYS_PER_YEAR,
+        "creditPerProductKg": credit,
         "leoMassPerLandedKg": leo_mass_per_landed_kg,
         "deploymentDays": deployment_days,
         "firstProductDay": first_product_day,
@@ -362,6 +460,8 @@ def _ledger_at(
                 expendable_leo_per_day, haul_saving * supplies_hauled_kg_per_day, haul["supplyFromOutputDays"], operating_days
             )
         )
+    if result["depot"] is not None and t_days >= campaign["firstProductDay"]:
+        leo_mass_spent_kg += result["depot"]["tankersLeoKg"]
     return {
         "tDays": t_days,
         "landers": landers,
@@ -369,7 +469,7 @@ def _ledger_at(
         "productKg": product_kg,
         "usedKg": used_kg,
         "leoMassSpentKg": leo_mass_spent_kg,
-        "leoMassSavedKg": params["gearRatio"] * used_kg,
+        "leoMassSavedKg": campaign["creditPerProductKg"] * used_kg + campaign["metalLeoSavedKgPerYear"] / DAYS_PER_YEAR * operating_days,
     }
 
 

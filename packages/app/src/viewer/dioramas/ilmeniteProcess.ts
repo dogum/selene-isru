@@ -8,13 +8,15 @@ import {
   ELECTROLYZER_STACK_CAP,
   gridGlowIntensity,
   HEAP_SLOPE,
+  METAL_BILLET_CAP,
+  metalBilletCount,
   processReactorActivity,
   SCENE_COLORS,
   TAILINGS_HEAP_CAP_M,
   tailingsHeapHeight
 } from "../bindings";
 import type { TweenManager } from "../tween";
-import { Heap } from "./earthworks";
+import { BilletStack, Heap } from "./earthworks";
 import { flatMat, makeContactShadow, materialMaps } from "./shared";
 import type { ProcessSite, SoilProcess } from "./soilProcess";
 
@@ -43,6 +45,7 @@ export class IlmeniteProcess implements SoilProcess {
   private readonly separator: EquatorialEquipmentAsset;
   private readonly reduction: EquatorialEquipmentAsset;
   private readonly heap: Heap;
+  private readonly billets: BilletStack;
   private readonly concentrate: Belt;
   private readonly tailings: Belt;
   private readonly traces: THREE.Mesh[];
@@ -107,6 +110,8 @@ export class IlmeniteProcess implements SoilProcess {
     hardware.conveyor(this.tailings.from, this.tailings.to);
 
     this.heap = new Heap(heapAt, HEAP_SLOPE, sampleHeight);
+    this.billets = new BilletStack(METAL_BILLET_CAP, quality.detailLevel, yard.x - 2, yard.z + 5.6, sampleHeight);
+    this.group.add(this.billets.group);
     this.assets.tailings = this.heap.group;
     this.assets.tailings.userData.assetKey = "tailings";
     this.group.add(this.assets.tailings);
@@ -137,6 +142,7 @@ export class IlmeniteProcess implements SoilProcess {
       this.heapHeight = v;
       this.heap.setHeight(v);
     });
+    this.billets.setCount(metalBilletCount(result));
     this.showState();
   }
 
@@ -162,6 +168,7 @@ export class IlmeniteProcess implements SoilProcess {
   dispose(): void {
     this.separator.dispose();
     this.reduction.dispose();
+    this.billets.dispose();
     this.concentrate.lumps.dispose();
     this.tailings.lumps.dispose();
   }

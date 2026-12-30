@@ -1,6 +1,7 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
 import { arrayDust } from "./dust";
-import { polarLight, resolvePolarProfile } from "./siteProfile";
+import { profileSpans, ridgeLightSpans, sizeForLight } from "./light";
+import { mareCycle, polarLight, resolvePolarProfile, measuredRidge } from "./siteProfile";
 import type {
   PolarProfileSummary,
   PowerStrategy,
@@ -30,18 +31,29 @@ export interface PowerOutput {
   cableRadiusToSkinDepth: number;
   reactorEarthworkKg: number;
   stringFixedKg: number;
+  reactorsInstalled: number;
+  reactorUnitKwe: number;
+  outputWithReactorDown: number;
+  stirlingUnits: number;
   cableVoltageV: number;
   horizonKm: number;
   fissionThermalW: number;
   nuclearSpecificKgPerKw: number;
   pCritW: number;
   pCritDynamicW: number;
+  solarSlopeKgPerKw: number;
+  craterCableKg: number;
+  craterCableLossW: number;
+  craterCableV: number;
   beamHardwareKg: number;
   beamReceiverM2: number;
   beamLinks: number;
   beamedFloorPowerW: number | null;
   beamDeliveryMarginW: number | null;
   solarDeliveredCapacityW: number;
+  solarArrayRatio: number;
+  solarStorageHours: number;
+  solarStorageKg: number;
   siteDayHours: number;
   siteNightHours: number;
   siteProfile: PolarProfileSummary;
@@ -59,9 +71,30 @@ export function shieldMassKg(MshieldKg: number, refKw: number, nShield: number, 
   return MshieldKg * Math.max(1, kw / refKw) ** nShield;
 }
 
-/** Shield mass relative to its reference separation: (dShieldRefKm / dSeparationKm)^nShieldDistance [1]. */
+/** Reactors that share the load, and those landed with the spares [count]. */
+export function reactorFleet(params: SimParams): { running: number; installed: number } {
+  const running = Math.max(1, Math.floor(params.nReactors));
+  return { running, installed: running + Math.max(0, Math.floor(params.nReactorsSpare)) };
+}
+
+/** Whether the case uses NASA's near-term reactor masses, which cover Brayton and Stirling units. */
+export function nearTermFission(params: SimParams): boolean {
+  return params.fissionMassBasis === "nearTerm" && params.fissionConverter !== "thermoelectric";
+}
+
+/**
+ * Separation at which one reactor would give the crew the dose that all the
+ * running ones give together [km]. Doses add and fall as 1/d^2, so N reactors
+ * have to stand sqrt(N) times farther off (Colozza 2020, NASA/CR-2020-220368:
+ * 1.15, 1.99, and 2.81 km for one, three, and six).
+ */
+function doseSeparationKm(params: SimParams): number {
+  return params.dSeparationKm / Math.sqrt(reactorFleet(params).running);
+}
+
+/** One reactor's shield relative to a lone one at the reference separation: (dShieldRefKm / doseSeparationKm)^nShieldDistance [1]. */
 export function shieldDistanceFactor(params: SimParams): number {
-  return (PHYSICAL_CONSTANTS.dShieldRefKm.value / params.dSeparationKm) ** params.nShieldDistance;
+  return (PHYSICAL_CONSTANTS.dShieldRefKm.value / doseSeparationKm(params)) ** params.nShieldDistance;
 }
 
 /**
@@ -69,7 +102,8 @@ export function shieldDistanceFactor(params: SimParams): number {
  * crew's limit [km]. NASA's Monte Carlo runs give 0.096 rem/yr at 1 km from an
  * unshielded reactor in a 3 m depression; the dose is taken as proportional to
  * reactor heat and falling as 1/d^2. The study does not state its reactor's
- * heat; it is taken as the shield's reference, NASA's 40 kWe design.
+ * heat; it is taken as the shield's reference, NASA's 40 kWe design. Pass the
+ * heat of every running reactor for the plant's own distance.
  */
 export function terrainClearKm(params: SimParams, thermalKw: number): number {
   const share = PHYSICAL_CONSTANTS.HTerrainRemPerYr.value / PHYSICAL_CONSTANTS.HCrewLimitRemPerYr.value;
@@ -77,7 +111,9 @@ export function terrainClearKm(params: SimParams, thermalKw: number): number {
 }
 
 /**
- * Fission shield at a reactor heat and the case's siting and separation [kg].
+ * One reactor's shield at its heat and the case's siting and separation [kg].
+ * Where the shield protects the crew, it allows for the other running reactors.
+ * A near-term unit's shield shrinks below the reference heat as well.
  * A surface reactor's shield follows the power law of `shieldMassKg` times the
  * distance factor: a closer outpost needs a thicker shield and a wider shadow
  * (Mason 2025's 52°, 36°, and 22° included angles at 0.5, 1, and 2 km). A
@@ -92,17 +128,22 @@ export function terrainClearKm(params: SimParams, thermalKw: number): number {
  * heavier than that shield.
  */
 export function fissionShieldKg(params: SimParams, thermalKw: number): number {
+  const sized = (referenceKg: number): number =>
+    nearTermFission(params)
+      ? referenceKg * (Math.max(0, thermalKw) / params.QshieldRefKwt) ** params.nShield
+      : shieldMassKg(referenceKg, params.QshieldRefKwt, params.nShield, thermalKw);
+  const separationKm = doseSeparationKm(params);
   if (params.fissionSiting === "buried") {
-    return shieldMassKg(params.MshieldBuriedKg, params.QshieldRefKwt, params.nShield, thermalKw);
+    return sized(params.MshieldBuriedKg);
   }
   if (params.fissionSiting === "berm") {
-    const closer = Math.max(1, PHYSICAL_CONSTANTS.dBermRefKm.value / params.dSeparationKm) ** params.nShieldDistance;
-    return shieldMassKg(params.MshieldBermKg, params.QshieldRefKwt, params.nShield, thermalKw) * closer;
+    const closer = Math.max(1, PHYSICAL_CONSTANTS.dBermRefKm.value / separationKm) ** params.nShieldDistance;
+    return sized(params.MshieldBermKg) * closer;
   }
-  const surface = shieldMassKg(params.MshieldKg, params.QshieldRefKwt, params.nShield, thermalKw) * shieldDistanceFactor(params);
+  const surface = sized(params.MshieldKg) * shieldDistanceFactor(params);
   if (params.fissionSiting === "terrain") {
-    const closer = Math.max(1, terrainClearKm(params, thermalKw) / params.dSeparationKm) ** params.nShieldDistance;
-    return Math.min(surface, shieldMassKg(params.MshieldTerrainKg, params.QshieldRefKwt, params.nShield, thermalKw) * closer);
+    const closer = Math.max(1, terrainClearKm(params, thermalKw) / separationKm) ** params.nShieldDistance;
+    return Math.min(surface, sized(params.MshieldTerrainKg) * closer);
   }
   return surface;
 }
@@ -188,9 +229,10 @@ export function reactorEarthworkKg(params: SimParams, thermalKw: number): number
   return params.rhoReg * area * params.zReactorHoleM;
 }
 
-/** Regolith moved to site a fission plant that delivers `kwe` [kg]. */
+/** Regolith moved to site a fission plant that delivers `kwe`, a hole or berm for each reactor [kg]. */
 export function reactorEarthworkAtKwe(params: SimParams, kwe: number): number {
-  return reactorEarthworkKg(params, (kwe + params.PControlKw) / lineEfficiency(params) / fissionPlant(params).eta);
+  const { running, installed } = reactorFleet(params);
+  return installed * reactorEarthworkKg(params, (kwe / running + params.PControlKw) / lineEfficiency(params) / fissionPlant(params).eta);
 }
 
 const CABLE_V_MIN = 10;
@@ -282,6 +324,52 @@ export function cableMassKg(params: SimParams, sentKwe: number): number {
   const design = cableDesign(params, sentKwe);
   const perKm = params.kCableKgPerKm + design.conductorKgPerKm + design.insulationKgPerKm + design.jacketKgPerKm;
   return params.dSeparationKm * perKm;
+}
+
+/** Whether the plant on the crater floor takes its solar power down a cable from the rim. */
+export function craterCabled(params: Pick<SimParams, "site" | "polarLayout" | "craterSupply">): boolean {
+  return params.site === "polar" && params.polarLayout === "crater" && params.craterSupply === "cable";
+}
+
+/** Whether laser beams carry power into the crater: to a plant on its floor, or to a ridge plant's mine. */
+export function craterBeamed(params: Pick<SimParams, "site" | "polarLayout" | "craterSupply" | "minePower">): boolean {
+  return params.site === "polar" && (params.polarLayout === "crater" ? params.craterSupply : params.minePower) === "beam";
+}
+
+/** A cable from a sunlit bus to a load in the crater. */
+export interface CableLink {
+  /** power taken from the sunlit bus [W] */
+  sentW: number;
+  /** cable, converters, and the converters' radiators [kg] */
+  massKg: number;
+  /** [V] */
+  voltageV: number;
+}
+
+/**
+ * The bus in the light is DC, so the sending end is one switching stage
+ * whichever form the line takes. The cable is the reactor's design at its own
+ * length and loss, with converters charged per kW through each end.
+ */
+export function cableLink(params: SimParams, lengthKm: number, lossPerKm: number, deliveredW: number): CableLink {
+  const line: SimParams = { ...params, dSeparationKm: lengthKm, fCableLossPerKm: lossPerKm };
+  const receivedW = deliveredW / converterEfficiencies(line).receiving;
+  const cableW = receivedW / cableEfficiency(line);
+  const sentW = cableW / params.etaDcDcConverter;
+  const heatW = sentW - cableW + (receivedW - deliveredW);
+  return {
+    sentW,
+    massKg:
+      cableMassKg(line, cableW / 1000) +
+      (params.kPmadKgPerKw * (cableW + receivedW)) / 1000 +
+      (params.kConverterRadiatorKgPerM2 * heatW) / converterRadiatorFlux(params),
+    voltageV: cableDesign(line, cableW / 1000).voltageV
+  };
+}
+
+/** The crater cable at a delivered load. */
+function craterCable(params: SimParams, deliveredW: number): CableLink {
+  return cableLink(params, params.dCraterCableKm, params.fCraterCableLoss / params.dCraterCableKm, deliveredW);
 }
 
 /**
@@ -596,18 +684,22 @@ export const POWER_STRINGS: Record<SimParams["powerStrings"], { strings: number;
  * The plant's power conversion strings: how many, and the installed capacity
  * over what it needs [1, 1]. Mason 2025's 4 x 25% carries 100% of the power in
  * four strings; 4 x 50% and 2 x 100% carry 200%, so the plant keeps full power
- * after a failure; Mason 2001's three engines, two needed, carry 150%.
+ * after a failure; Mason 2001's three engines, two needed, carry 150%. NASA's
+ * near-term units come with four 25% strings.
  */
 export function powerStrings(params: SimParams): { strings: number; capacity: number } {
-  return POWER_STRINGS[params.powerStrings];
+  return POWER_STRINGS[nearTermFission(params) ? "4x25" : params.powerStrings];
 }
 
 /**
- * Mass each power string carries whatever its power, times the strings [kg]: a
- * Brayton's turbomachinery loses its economy of scale in small units, a
- * Stirling's convertors much less.
+ * Mass each power string carries whatever its power, times one reactor's
+ * strings [kg]: a Brayton's turbomachinery loses its economy of scale in small
+ * units, a Stirling's convertors much less. A near-term unit's mass has it already.
  */
 export function stringFixedKg(params: SimParams): number {
+  if (nearTermFission(params)) {
+    return 0;
+  }
   const perString =
     params.fissionConverter === "stirling"
       ? params.mStringStirlingKg
@@ -615,6 +707,17 @@ export function stringFixedKg(params: SimParams): number {
         ? params.mStringBraytonKg
         : 0;
   return powerStrings(params).strings * perString;
+}
+
+/**
+ * Stirling converters one reactor needs when none is larger than the biggest
+ * built [count]. Mason 2001's Stirling masses already grow by adding modules,
+ * so the count is reported and charged no extra mass.
+ */
+function stirlingUnitsPerReactor(params: SimParams, sentKwe: number): number {
+  const { strings, capacity } = powerStrings(params);
+  const perString = (sentKwe * capacity) / strings;
+  return strings * Math.max(1, Math.ceil(perString / PHYSICAL_CONSTANTS.PStirlingUnitMaxKwe.value - 1e-9));
 }
 
 /** The running plant's efficiency and radiator, and the converters it had to buy. */
@@ -639,12 +742,29 @@ function fissionPlant(params: SimParams): FissionPlant {
 }
 
 /**
- * Per delivered kW: reactor, conversion, and radiator, all sized on the sent
+ * Reactor, conversion, and radiator of a near-term unit that delivers `kwe` [kg]:
+ * a power law through NASA's 10 to 100 kWe systems (Mason 2025, Table V). They
+ * are point designs, so temperatures and string layout do not move this mass.
+ */
+function nearTermUnitKg(params: SimParams, kwe: number): number {
+  const stirling = params.fissionConverter === "stirling";
+  const exponent = stirling ? params.bNearStirling : params.bNearBrayton;
+  return (stirling ? params.mNearStirlingKg : params.mNearBraytonKg) * (Math.max(0, kwe) / NEAR_TERM_REF_KWE) ** exponent;
+}
+
+/** Delivered power at which the near-term unit masses are quoted: NASA's 40 kWe design [kW]. */
+const NEAR_TERM_REF_KWE = 40;
+
+/**
+ * One reactor, per delivered kW: reactor, conversion, and radiator, all sized on the sent
  * power; conversion and radiator on the installed capacity, spare strings
  * included; and the converters' own radiators. Converters run below their
  * design temperature are bought at their design output.
  */
 function specificKgPerKwe(params: SimParams, plant: FissionPlant, kwe: number): number {
+  if (nearTermFission(params)) {
+    return nearTermUnitKg(params, kwe) / Math.max(1e-12, kwe);
+  }
   const { eta, radiatorKgPerKwe, designEta, outputFraction } = plant;
   const line = lineEfficiency(params);
   const heatKw = kwe / line / eta;
@@ -660,12 +780,14 @@ function specificKgPerKwe(params: SimParams, plant: FissionPlant, kwe: number): 
  * Fission specific mass per kW delivered at an output, excluding the shield
  * and the cable [kg/kW]: the reactor on the heat it makes and conversion and
  * power management on the sent output, both scaled with size, and the radiator
- * on its area, all grossed up for the cable's loss. Defaults to the output at the scaling reference heat.
+ * on its area, all grossed up for the cable's loss. Spare reactors count.
+ * Defaults to the output with each reactor at the scaling reference heat.
  */
 export function nuclearSpecificKgPerKw(params: SimParams, kwe?: number): number {
   const plant = fissionPlant(params);
-  const atKwe = kwe ?? params.QscaleRefKwt * plant.eta * lineEfficiency(params);
-  return specificKgPerKwe(params, plant, atKwe);
+  const { running, installed } = reactorFleet(params);
+  const eachKwe = kwe === undefined ? params.QscaleRefKwt * plant.eta * lineEfficiency(params) : kwe / running;
+  return (specificKgPerKwe(params, plant, eachKwe) * installed) / running;
 }
 
 /** Fission mass against delivered output and age, with the efficiency and radiator evaluated once. */
@@ -675,13 +797,14 @@ function massCurve(params: SimParams): (kwe: number, tYears: number) => number {
   const line = lineEfficiency(params);
   const strings = stringFixedKg(params);
   // The control electronics turn their own power to heat at the outpost.
-  const control = (params.kConverterRadiatorKgPerM2 * 1000 * params.PControlKw) / converterRadiatorFlux(params);
+  const control = nearTermFission(params) ? 0 : (params.kConverterRadiatorKgPerM2 * 1000 * params.PControlKw) / converterRadiatorFlux(params);
+  const { running, installed } = reactorFleet(params);
   return (kwe, tYears) => {
-    const load = kwe + params.PControlKw;
+    const load = kwe / running + params.PControlKw;
     const shield = fissionShieldKg(params, load / line / eta);
     const cable = cableMassKg(params, cableInputKw(params, load));
     const specific = specificKgPerKwe(params, plant, load);
-    return shield + cable + strings + control + nuclearSlopeAtYear(specific, params.dNuclear, tYears) * load;
+    return installed * (shield + cable + strings + control + nuclearSlopeAtYear(specific, params.dNuclear, tYears) * load);
   };
 }
 
@@ -695,18 +818,58 @@ export function nuclearMassAtKwe(params: SimParams, kwe: number, tYears = 0): nu
 }
 
 /**
- * Electrical output above which fission is lighter than solar [kW], or null
- * if it never is below 1 TW. Solar mass is linear in output and fission mass
- * concave, so the gap has one root; it is found by bisection on a log scale.
+ * Solar system mass at a delivered output after `tYears` of array degradation
+ * [kg]. `beta` is the arrays, storage, and beams per kW, which scale with
+ * output; a cable into the crater has a mass of its own at each output, and
+ * does not degrade. The power chart draws this curve.
+ */
+export function solarMassAtKwe(params: SimParams, beta: number, kwe: number, tYears = 0): number {
+  const line = craterCabled(params) ? craterCable(params, kwe * 1000).massKg : 0;
+  return solarSlopeAtYear(beta, params.dSolar, tYears) * kwe + line;
+}
+
+/** Sizes tried across the crossover's 15 decades when solar can only win in the middle. */
+const CROSSOVER_GRID_STEPS = 60;
+
+/**
+ * Electrical output above which fission stays lighter than solar [kW], or null
+ * if it does not below 1 TW. Fission usually has the larger mass at no output
+ * and the smaller slope, so the gap has one root, found by bisection on a log
+ * scale. A crater cable can outweigh the smallest fission plant; solar may
+ * then win only a band in the middle, and this is that band's upper end, or 0
+ * when there is no such band.
  */
 export function fissionCrossoverKw(params: SimParams, beta: number, tYears = 0): number | null {
-  const betaT = solarSlopeAtYear(beta, params.dSolar, tYears);
   const mass = massCurve(params);
-  const gap = (kw: number): number => betaT * kw - mass(kw, tYears);
+  const gap = (kw: number): number => solarMassAtKwe(params, beta, kw, tYears) - mass(kw, tYears);
   let lo = 1e-6;
   let hi = 1e9;
   if (gap(hi) <= 0) {
     return null;
+  }
+  if (gap(lo) > 0) {
+    // Fission wins at both ends: look for solar's best size between them.
+    const step = Math.pow(hi / lo, 1 / CROSSOVER_GRID_STEPS);
+    let best = lo;
+    let least = gap(lo);
+    for (let i = 1; i < CROSSOVER_GRID_STEPS; i++) {
+      const kw = lo * Math.pow(step, i);
+      const at = gap(kw);
+      if (at < least) {
+        best = kw;
+        least = at;
+      }
+    }
+    let left = best / step;
+    let right = best * step;
+    for (let i = 0; i < 25; i++) {
+      const a = Math.pow(left, 2 / 3) * Math.pow(right, 1 / 3);
+      const b = Math.pow(left, 1 / 3) * Math.pow(right, 2 / 3);
+      if (gap(a) < gap(b)) right = b;
+      else left = a;
+    }
+    lo = Math.sqrt(left * right);
+    if (gap(lo) > 0) return 0;
   }
   for (let i = 0; i < 100; i++) {
     const mid = Math.sqrt(lo * hi);
@@ -721,10 +884,7 @@ export function fissionCrossoverKw(params: SimParams, beta: number, tYears = 0):
 
 export function siteCycleHours(params: SimParams, profile?: PolarProfileSummary): { dayHours: number; nightHours: number } {
   if (params.site === "equatorial") {
-    return {
-      dayHours: PHYSICAL_CONSTANTS.tDay.value,
-      nightHours: PHYSICAL_CONSTANTS.tNight.value
-    };
+    return mareCycle(params);
   }
   const light = polarLight(params);
   const nightHours = profile?.longestReceiverOutageHours ?? light.longestShadowHours;
@@ -734,6 +894,40 @@ export function siteCycleHours(params: SimParams, profile?: PolarProfileSummary)
   const cycle = profile?.cycleHours ?? nightHours / (1 - fraction);
   const dayHours = Math.max(1e-6, cycle * fraction);
   return { dayHours, nightHours };
+}
+
+/**
+ * The night store: electricity back over electricity stored [1], its mass per
+ * kWh delivered [kg/kWh], and the mass of its machinery per kW delivered
+ * [kg/kW]. A fuel cell's tanks grow with the energy and its stacks with the
+ * power; a battery is both at once.
+ */
+export function nightStore(params: SimParams): { roundTrip: number; kgPerKwh: number; kgPerKw: number } {
+  const battery = params.storageType === "battery";
+  return {
+    roundTrip: battery ? params.etaBattery : params.etaRoundTrip,
+    kgPerKwh: 1000 / (params.DoD * params.etaDischarge * (battery ? params.SEbattery : params.SEreactants)),
+    kgPerKw: battery ? 0 : params.kFuelCellKgPerKw
+  };
+}
+
+/**
+ * Array output over the load [1] and the load-hours stored [h]. A single light
+ * and dark cycle needs just enough array to refill the store in the light;
+ * a real order of shadows is walked for the lightest pair.
+ */
+function solarSizing(
+  params: SimParams,
+  profile: PolarProfileSummary,
+  cycle: { dayHours: number; nightHours: number; arrayKgPerKw: number }
+): { arrayRatio: number; storageHours: number } {
+  const { roundTrip, kgPerKwh } = nightStore(params);
+  if (profile.mode === "scalar") {
+    return { arrayRatio: 1 + cycle.nightHours / (cycle.dayHours * roundTrip), storageHours: cycle.nightHours };
+  }
+  const ridge = measuredRidge(params);
+  const spans = profile.mode === "record" && ridge !== null ? ridgeLightSpans(ridge) : profileSpans(profile);
+  return sizeForLight(spans, roundTrip, cycle.arrayKgPerKw, kgPerKwh);
 }
 
 export function simulatePower(
@@ -747,37 +941,47 @@ export function simulatePower(
   const Pgrid = busPowerW;
   const activeProfile = profile ?? resolvePolarProfile(params).profile;
   const { dayHours, nightHours } = siteCycleHours(params, activeProfile);
-  const beamed = params.site === "polar" && params.polarLayout === "crater";
+  const beamed = params.polarLayout === "crater" && craterBeamed(params);
+  // A cable keeps the store on the rim with the arrays, so it carries only the load and they supply its loss.
+  const line = craterCabled(params) ? craterCable(params, Pgrid) : null;
+  const Prim = line === null ? Pgrid : line.sentW;
   const beamTransfer = beamed ? beamEfficiency(params) : 1;
   const deliveryEfficiency = params.etaWire * beamTransfer;
-  const Parray =
-    Pgrid / deliveryEfficiency +
-    (Pgrid * nightHours) / (dayHours * params.etaRoundTrip * deliveryEfficiency);
-  const solarDeliveredCapacityW = Parray * deliveryEfficiency * (gridPowerW / busPowerW);
-  const solarDenominator =
-    PHYSICAL_CONSTANTS.ISOLAR.value * params.etaCell * Math.cos(params.thetaSun) * params.Fdegrade;
   // The array still delivers its load under the dust it has gathered at the mission's end.
   const dust = arrayDust(params);
+  const { arrayRatio, storageHours } = solarSizing(params, activeProfile, {
+    dayHours,
+    nightHours,
+    arrayKgPerKw: (params.Rarray / dust.transmittance + (beamed ? beamHardware(params, 1000).massKg : 0)) / deliveryEfficiency
+  });
+  const Parray = (Prim * arrayRatio) / deliveryEfficiency;
+  const solarDeliveredCapacityW = Parray * deliveryEfficiency * (gridPowerW / Prim);
+  const solarDenominator =
+    PHYSICAL_CONSTANTS.ISOLAR.value * params.etaCell * Math.cos(params.thetaSun) * params.Fdegrade;
   const arrayKw = Parray / 1000 / dust.transmittance;
   const solarArrayM2 = (arrayKw * 1000) / Math.max(1e-9, solarDenominator);
-  const EstorageWh = (Pgrid * nightHours) / (params.DoD * params.etaDischarge);
-  const Mstorage = EstorageWh / params.SEstorage;
+  const store = nightStore(params);
+  const Mstorage = storageHours > 0 ? (Prim / 1000) * (store.kgPerKwh * storageHours + store.kgPerKw) : 0;
   const beam = beamed ? beamHardware(params, Parray) : NO_BEAM;
-  const solarMassKg = params.Rarray * arrayKw + Mstorage + beam.massKg;
-  const betaSolar = solarMassKg / (Pgrid / 1000);
+  const scaledSolarKg = params.Rarray * arrayKw + Mstorage + beam.massKg;
+  const solarMassKg = scaledSolarKg + (line === null ? 0 : line.massKg);
+  const betaSolar = scaledSolarKg / (Pgrid / 1000);
 
   const plant = fissionPlant(params);
   const etaTherm = plant.eta;
   // The reactor sends enough to cover the cable's loss to the outpost.
-  // It also powers the distribution module's own control electronics.
-  const Pload = Pgrid + params.PControlKw * 1000;
+  // Each reactor also powers its distribution module's own control electronics.
+  const { running, installed } = reactorFleet(params);
+  const nearTerm = nearTermFission(params);
+  const landed = installed / running;
+  const Pload = Pgrid + running * params.PControlKw * 1000;
   const Psent = Pload / lineEfficiency(params);
   const Qfission = Psent / etaTherm;
   const Qreject = Qfission - Psent;
   const radiatorFlux = radiatorFluxWPerM2(params);
   // Spare strings carry their own converters and radiators (Mason 2001: each engine has its own radiator).
   const { capacity } = powerStrings(params);
-  const radiatorM2 = (capacity * Qreject) / Math.max(1e-9, radiatorFlux);
+  const radiatorM2 = (landed * capacity * Qreject) / Math.max(1e-9, radiatorFlux);
   const { coldK: radiatorColdK, hotK: radiatorHotK } = radiatorTemperaturesK(params);
   const radiatorEffectiveK =
     radiatorFlux > 0
@@ -786,26 +990,21 @@ export function simulatePower(
   // The reactor is charged on the heat it makes and the radiator on its area,
   // so both follow the cycle's efficiency and temperatures; conversion and
   // power management scale with electrical output.
-  const radiatorMassKg = params.kRadiatorPanelKgPerM2 * radiatorM2 + (params.kHeatTransportKgPerKwt * capacity * Qreject) / 1000;
-  const shieldKg = fissionShieldKg(params, Qfission / 1000);
+  const radiatorMassKg = nearTerm
+    ? 0
+    : params.kRadiatorPanelKgPerM2 * radiatorM2 + (params.kHeatTransportKgPerKwt * landed * capacity * Qreject) / 1000;
+  const shieldKg = installed * fissionShieldKg(params, Qfission / running / 1000);
   // The cable carries what the reactor's converter sends; the outpost's converter takes what it delivers.
   const Pcable = cableInputKw(params, Pload / 1000) * 1000;
   const PcableOut = Pcable * cableEfficiency(params);
-  const cableKg = cableMassKg(params, Pcable / 1000);
-  const design = cableDesign(params, Pcable / 1000);
+  const cableKg = installed * cableMassKg(params, Pcable / running / 1000);
+  const design = cableDesign(params, Pcable / running / 1000);
   const cableVoltageV = design.voltageV;
-  const scale = fissionScaleFactor(params, Qfission / 1000);
   const converterRadiatorM2 =
-    converterRadiatorM2PerKw(params) * (Pload / 1000) + (params.PControlKw * 1000) / converterRadiatorFlux(params);
-  const converterRadiatorKg = params.kConverterRadiatorKgPerM2 * converterRadiatorM2;
-  const nuclearMassKg =
-    shieldKg +
-    params.kReactorKgPerKwt * (Qfission / 1000) * scale +
-    (capacity * conversionKgPerKwe(params, Psent / 1000 / plant.outputFraction / plant.designEta) * (Psent / 1000)) / plant.outputFraction +
-    radiatorMassKg +
-    converterRadiatorKg +
-    cableKg +
-    stringFixedKg(params);
+    landed * converterRadiatorM2PerKw(params) * (Pload / 1000) + (installed * params.PControlKw * 1000) / converterRadiatorFlux(params);
+  const converterRadiatorKg = nearTerm ? 0 : params.kConverterRadiatorKgPerM2 * converterRadiatorM2;
+  const nuclearMassKg = nuclearMassAtKwe(params, Pgrid / 1000);
+  const unitKwe = Pgrid / 1000 / running;
   const alphaWithRadiator = nuclearSpecificKgPerKw(params, Pload / 1000);
   const architecture = strategy === "auto"
     ? solarMassKg <= nuclearMassKg ? "solar" : "nuclear"
@@ -820,7 +1019,7 @@ export function simulatePower(
       id: "beta-le-alpha",
       severity: "caution",
       module: "power",
-      message: "Solar stays lighter than fission at every power level.",
+      message: "Solar stays lighter than fission at large sizes, so there is no output above which fission wins.",
       value: betaSolar,
       limit: alphaWithRadiator
     });
@@ -867,6 +1066,16 @@ export function simulatePower(
       limit: cycle.netWorkK
     });
   }
+  if (architecture === "nuclear" && nearTerm && unitKwe > PHYSICAL_CONSTANTS.PNearTermMaxKwe.value) {
+    warnings.push({
+      id: "near-term-range",
+      severity: "caution",
+      module: "power",
+      message: "Each reactor is larger than NASA's biggest near-term design, so its mass is extrapolated; share the load among more reactors.",
+      value: unitKwe,
+      limit: PHYSICAL_CONSTANTS.PNearTermMaxKwe.value
+    });
+  }
   if (architecture === "nuclear" && design.radiusToSkinDepth > 1) {
     warnings.push({
       id: "cable-skin-effect",
@@ -889,6 +1098,7 @@ export function simulatePower(
     });
   }
   const horizon = horizonKm(params);
+  // Every running reactor adds to the dose, so their heats count together.
   const terrainKm = terrainClearKm(params, Qfission / 1000);
   if (architecture === "nuclear" && params.fissionSiting === "terrain" && params.dSeparationKm < terrainKm) {
     warnings.push({
@@ -981,20 +1191,32 @@ export function simulatePower(
     converterRadiatorKg,
     terrainClearKm: terrainKm,
     cableRadiusToSkinDepth: design.radiusToSkinDepth,
-    reactorEarthworkKg: reactorEarthworkKg(params, Qfission / 1000),
-    stringFixedKg: stringFixedKg(params),
+    reactorEarthworkKg: installed * reactorEarthworkKg(params, Qfission / running / 1000),
+    stringFixedKg: installed * stringFixedKg(params),
+    reactorsInstalled: installed,
+    reactorUnitKwe: unitKwe,
+    outputWithReactorDown: Math.min(1, (installed - 1) / running),
+    stirlingUnits:
+      params.fissionConverter === "stirling" ? installed * stirlingUnitsPerReactor(params, Psent / running / 1000) : 0,
     cableVoltageV,
     horizonKm: horizon,
     fissionThermalW: Qfission,
     nuclearSpecificKgPerKw: alphaWithRadiator,
     pCritW: pCrit === null ? 0 : pCrit * 1000,
     pCritDynamicW: pCritDynamic === null ? 0 : pCritDynamic * 1000,
+    solarSlopeKgPerKw: betaSolar,
+    craterCableKg: line === null ? 0 : line.massKg,
+    craterCableLossW: Prim - Pgrid,
+    craterCableV: line === null ? 0 : line.voltageV,
     beamHardwareKg: beam.massKg,
     beamReceiverM2: beam.receiverM2,
     beamLinks: beam.links,
     beamedFloorPowerW,
     beamDeliveryMarginW,
     solarDeliveredCapacityW,
+    solarArrayRatio: arrayRatio,
+    solarStorageHours: storageHours,
+    solarStorageKg: Mstorage,
     siteDayHours: dayHours,
     siteNightHours: nightHours,
     siteProfile: activeProfile,

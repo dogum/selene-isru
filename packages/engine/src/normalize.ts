@@ -1,4 +1,4 @@
-import { DEFAULTS, PARAM_META } from "./constants";
+import { DEFAULTS, MARE_SITES, PARAM_META } from "./constants";
 import { POWER_STRINGS } from "./modules/power";
 import { RIDGE_SUNLIGHT } from "./modules/siteProfile";
 import type { SimParams, Warning } from "./types";
@@ -127,6 +127,36 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
       continue;
     }
 
+    if (key === "craterSupply") {
+      if (raw === "cable" || raw === "beam") {
+        assign("craterSupply", raw);
+      } else {
+        assign("craterSupply", DEFAULTS.craterSupply);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
+    if (key === "storageType") {
+      if (raw === "fuelCell" || raw === "battery") {
+        assign("storageType", raw);
+      } else {
+        assign("storageType", DEFAULTS.storageType);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
+    if (key === "fissionMassBasis") {
+      if (raw === "megawatt" || raw === "nearTerm") {
+        assign("fissionMassBasis", raw);
+      } else {
+        assign("fissionMassBasis", DEFAULTS.fissionMassBasis);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
     if (key === "minePower") {
       if (raw === "beam" || raw === "cable" || raw === "reactor") {
         assign("minePower", raw);
@@ -178,6 +208,26 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
       continue;
     }
 
+    if (key === "mareLocation") {
+      if (raw === "manual" || (typeof raw === "string" && Object.prototype.hasOwnProperty.call(MARE_SITES, raw))) {
+        assign("mareLocation", raw as SimParams["mareLocation"]);
+      } else {
+        assign("mareLocation", DEFAULTS.mareLocation);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
+    if (key === "soilType") {
+      if (raw === "site" || raw === "lowTiMare" || raw === "highTiMare" || raw === "highlands" || raw === "custom") {
+        assign("soilType", raw);
+      } else {
+        assign("soilType", DEFAULTS.soilType);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
     if (key === "fissionSiting") {
       if (raw === "surface" || raw === "terrain" || raw === "berm" || raw === "buried") {
         assign("fissionSiting", raw);
@@ -208,8 +258,18 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
       continue;
     }
 
+    if (key === "landerFuel") {
+      if (raw === "hydrogen" || raw === "methane") {
+        assign("landerFuel", raw);
+      } else {
+        assign("landerFuel", DEFAULTS.landerFuel);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
     if (key === "refuelDemand") {
-      if (raw === "none" || raw === "lander") {
+      if (raw === "none" || raw === "lander" || raw === "depot") {
         assign("refuelDemand", raw);
       } else {
         assign("refuelDemand", DEFAULTS.refuelDemand);
@@ -223,6 +283,26 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
         assign("padMethod", raw);
       } else {
         assign("padMethod", DEFAULTS.padMethod);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
+    if (key === "haulRoad") {
+      if (raw === "none" || raw === "graded") {
+        assign("haulRoad", raw);
+      } else {
+        assign("haulRoad", DEFAULTS.haulRoad);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
+    if (key === "fillSource") {
+      if (raw === "regolith" || raw === "tailings") {
+        assign("fillSource", raw);
+      } else {
+        assign("fillSource", DEFAULTS.fillSource);
         warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
       }
       continue;

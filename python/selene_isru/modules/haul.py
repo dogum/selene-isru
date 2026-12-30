@@ -6,45 +6,52 @@ from typing import Any
 
 from ..constants import c
 from .logistics import launch_mass_per_mission_kg, payload_per_mission_kg
-from .refuel import sortie_propellant_kg
+from .refuel import makes_lander_fuel, sortie_propellant_kg
 from .trains import output_days_by
 
 # Landings hauled one by one; a near-empty lander can need millions.
 MAX_HAULED_LANDINGS = 1000
 
 
-def haul_terms(params: dict[str, Any], makes_hydrogen: bool) -> dict[str, float] | None:
+def orbit_leo_per_kg(params: dict[str, Any]) -> float | None:
+    """Launch mass per kg delivered to the staging orbit; None when nothing arrives."""
+    payload = (
+        params["M0leo"] * math.exp(-(params["dvTotal"] - params["dvDescent"]) / (params["IspLander"] * c("g0")))
+        - params["MdryLander"]
+        - params["MresidProp"]
+    )
+    return params["M0leo"] / (params["etaPack"] * payload) if payload > 0 and params["etaPack"] > 0 else None
+
+
+def haul_terms(params: dict[str, Any]) -> dict[str, float] | None:
     """Delivery by a lander refuelled at the plant: launch mass and product per kg of cargo it lands.
 
     Launch vehicles stop in the staging orbit (dvTotal less the landing); the lander climbs empty and lands a load on
-    propellant loaded on the surface. Hydrogen the plant does not make lands as part of the cargo. None when a flight
+    propellant loaded on the surface. Fuel the plant does not make lands as part of the cargo. None when a flight
     lands nothing net, or costs as much launch mass as an expendable landing."""
     landing = launch_mass_per_mission_kg(params) / (params["etaPack"] * payload_per_mission_kg(params))
     if not landing > 0:
         return None
     flight = sortie_propellant_kg({**params, "McargoUp": 0})
-    earth_fuel = 0 if makes_hydrogen else flight["fuelKg"]
+    earth_fuel = 0 if makes_lander_fuel(params) else flight["fuelKg"]
     net_cargo = params["McargoDown"] - earth_fuel
     if net_cargo <= 0:
         return None
-    orbit_payload = (
-        params["M0leo"] * math.exp(-(params["dvTotal"] - params["dvDescent"]) / (params["IspLander"] * c("g0")))
-        - params["MdryLander"]
-        - params["MresidProp"]
-    )
-    orbit_leo_per_kg = params["M0leo"] / (params["etaPack"] * orbit_payload)
-    leo_per_landed_kg = orbit_leo_per_kg * params["McargoDown"] / net_cargo
+    orbit = orbit_leo_per_kg(params)
+    if orbit is None:
+        return None
+    leo_per_landed_kg = orbit * params["McargoDown"] / net_cargo
     if leo_per_landed_kg >= landing:
         return None
     return {
-        "orbitLeoPerKg": orbit_leo_per_kg,
+        "orbitLeoPerKg": orbit,
         "netCargoKg": net_cargo,
         "propellantPerFlightKg": flight["totalKg"],
         "earthFuelPerFlightKg": earth_fuel,
         "leoPerLandedKg": leo_per_landed_kg,
         "o2PerKg": flight["oxidizerKg"] / net_cargo,
-        "h2PerKg": flight["fuelKg"] / net_cargo if makes_hydrogen else 0,
-        "landerLeoKg": orbit_leo_per_kg * (params["MdryReusable"] + sortie_propellant_kg({**params, "McargoDown": 0})["descentKg"]),
+        "fuelPerKg": flight["fuelKg"] / net_cargo if makes_lander_fuel(params) else 0,
+        "landerLeoKg": orbit * (params["MdryReusable"] + sortie_propellant_kg({**params, "McargoDown": 0})["descentKg"]),
     }
 
 

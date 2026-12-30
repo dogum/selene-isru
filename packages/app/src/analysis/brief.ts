@@ -57,7 +57,7 @@ export const GOALS: BriefGoal[] = [
     title: "Polar water camp",
     prompt: "Find a polar chain with no implemented constraint violations under the active caps.",
     constraints: { site: "polar", objective: "landed-mass", targetKgPerDay: 1000, missionYears: 5, maxMissions: 30, maxPowerMw: 20, maxInfraT: 250, allowSabatier: false },
-    caveats: ["Ice fraction is treated as a uniform bulk assay.", "Thermal transport uses a representative pore scale and steady-state bed model."]
+    caveats: ["Ice stays at your case's grade, spread evenly: the ground sets it, not the design.", "Thermal transport uses a representative pore scale and steady-state bed model."]
   },
   {
     id: "landed-mass",
@@ -123,9 +123,9 @@ export interface BriefGrid {
   pvEfficiencies: number[];
   /** fission conversion and power management (kg/kW): the nuclear option's lever */
   conversionSpecificMass: number[];
-  /** Vcell (V) for the soil plants, chiIce (kg/kg) for the polar ice plant. */
+  /** Vcell (V) for the soil plants, chiIce (kg/kg) for the polar ice plant: the case's own, since the ground sets it. */
   processA: number[];
-  /** etaCurrent for the soil plants, cpRegCold (J/(kg*K)) for the polar ice plant. */
+  /** etaCurrent for the soil plants, etaSubHeater for the polar ice plant. */
   processB: number[];
 }
 
@@ -134,13 +134,13 @@ export interface BriefGrid {
  * level the engine clamps is simulated at a different value than the brief
  * labels and later applies (asserted in analysis-tools.test.ts).
  */
-export function briefGrid(site: SimParams["site"]): BriefGrid {
+export function briefGrid(site: SimParams["site"], chiIce: number): BriefGrid {
   return {
     reserves: [5, 14, 30],
     pvEfficiencies: [0.2, 0.29, 0.38],
     conversionSpecificMass: [4, 12, 30],
-    processA: minesSoil(site) ? [3.6, 5, 6.5] : [0.01, 0.03, 0.06, 0.1],
-    processB: minesSoil(site) ? [0.55, 0.72, 0.88] : [650, 800, 1050]
+    processA: minesSoil(site) ? [3.6, 5, 6.5] : [chiIce],
+    processB: minesSoil(site) ? [0.55, 0.72, 0.88] : [0.2, 0.29, 0.45]
   };
 }
 
@@ -148,7 +148,7 @@ export function optimize(base: SimParams, constraints: MissionConstraints): Opti
   const sites: SimParams["site"][] = constraints.site === "either" ? ["equatorial", "polar"] : [constraints.site];
   const candidates: Candidate[] = [];
   for (const site of sites) {
-    const { reserves, pvEfficiencies, conversionSpecificMass, processA, processB } = briefGrid(site);
+    const { reserves, pvEfficiencies, conversionSpecificMass, processA, processB } = briefGrid(site, base.chiIce);
     const sabatierStates = site === "polar" && constraints.allowSabatier ? [false, true] : [false];
     for (const reserveDays of reserves) {
       for (const etaCell of pvEfficiencies) {
@@ -171,7 +171,7 @@ export function optimize(base: SimParams, constraints: MissionConstraints): Opti
                       : { kConversionKgPerKwe: conversionKgPerKwe }),
                   enableSabatier,
                   // The soil plants' levers are MRE's, so its candidates run MRE.
-                  ...(minesSoil(site) ? { equatorialProcess: "mre" as const, Vcell: a, etaCurrent: b } : { chiIce: a, cpRegCold: b })
+                  ...(minesSoil(site) ? { equatorialProcess: "mre" as const, Vcell: a, etaCurrent: b } : { chiIce: a, etaSubHeater: b })
                 };
                 const result = simulate(params);
                 const failed = violations(result, constraints);
@@ -215,8 +215,8 @@ export function optimize(base: SimParams, constraints: MissionConstraints): Opti
 
 export function candidateDetail(candidate: Candidate): string {
   const process = minesSoil(candidate.params.site)
-    ? `${candidate.params.Vcell.toFixed(1)} V · η ${Math.round(candidate.params.etaCurrent * 100)}%`
-    : `${(candidate.params.chiIce * 100).toFixed(1)}% ice · ${candidate.params.cpRegCold.toFixed(0)} J/(kg·K)`;
+    ? `${candidate.params.Vcell.toFixed(1)} V · η ${Math.round(candidate.result.electrolysis.currentEfficiency * 100)}%`
+    : `${(candidate.params.chiIce * 100).toFixed(1)}% ice · heater η ${Math.round(candidate.params.etaSubHeater * 100)}%`;
   const power = candidate.result.power.architecture === "solar"
     ? `PV η ${Math.round(candidate.params.etaCell * 100)}%`
     : `${candidate.result.power.nuclearSpecificKgPerKw.toFixed(0)} kg/kW nuclear`;

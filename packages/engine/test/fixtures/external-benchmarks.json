@@ -79,6 +79,24 @@
       "modelSimplification": "Documentation anchor only; not applied as the default because it is site-specific"
     },
     {
+      "id": "robertson-2021-crater-cable",
+      "kind": "cross-check",
+      "quantity": "DC cable from solar towers on Shackleton's rim to an 8 km distant load: mass of one of its three cables per km, and power delivered over power made",
+      "inputs": { "distanceKm": 8, "routing": 1.1, "cables": 3, "voltageDrop": 0.05 },
+      "expected": {
+        "cablesKg10kW": 5654.02,
+        "cablesKg25kW": 8670.19,
+        "cablesKg50kW": 12298.74,
+        "efficiency10kW": 0.853,
+        "efficiency25kW": 0.87,
+        "efficiency50kW": 0.87
+      },
+      "source": "Robertson et al. 2021, The Effectiveness of Power Distribution Systems for Deployment on the Lunar Surface (Georgia Tech, NIA, and NASA LaRC, NTRS 20210021603), Tables 6-8",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20210021603",
+      "sourceLocator": "Conductor Bundle and Insulation Bundle rows, 8 km column; System Power Efficiency row",
+      "modelSimplification": "The study lays three copper cables in PTFE at a tenth of its breakdown stress, so any two may fail. The engine lays one aluminium cable in FEP and a fixed 239 kg/km for spool, fibre, and protection, fitted to another NASA design. One of the study's cables is the fair comparison, not all three."
+    },
+    {
       "id": "mazarico-2011-ridge-sunlight",
       "kind": "cross-check",
       "quantity": "average Sun visibility at ground level at each named ridge's building spot",
@@ -657,7 +675,8 @@
         "targetKgPerDay": 67.26,
         "chiIce": 0.05,
         "etaIceCapture": 0.75,
-        "overburdenRatio": 0.667
+        "zIceCover": 0.2,
+        "zIceMined": 0.3
       },
       "expected": {
         "excavatorMassKg": 161,
@@ -824,23 +843,48 @@
     },
     {
       "id": "smith-2022-regenerative-fuel-cell",
-      "kind": "comparison",
-      "quantity": "Round-trip efficiency and net specific energy of lunar regenerative fuel cells at 10-50 kW",
+      "kind": "calibration",
+      "quantity": "Round-trip efficiency and delivered specific energy of lunar regenerative fuel cells, split into machinery per kW and tanks per kWh",
       "inputs": {
         "poleRoundTrip10kW": 0.348,
         "poleRoundTrip50kW": 0.366,
         "equatorRoundTrip500psi": 0.413,
         "equatorRoundTrip1500psi": 0.381,
         "goalRoundTrip": 0.55,
-        "poleNetWhPerKgLow": 490,
-        "equatorCylindricalNetWhPerKg": 400
+        "poleHours": 100,
+        "equatorHours": 354,
+        "poleWhPerKg10kW": 488,
+        "poleWhPerKg50kW": 505,
+        "equatorWhPerKg10kW": 533,
+        "equatorWhPerKg50kW": 562,
+        "poleWhPerKg1kW": 383,
+        "equatorWhPerKg1kW": 455
       },
-      "expected": "round trip within 0.348-0.413; net specific energy at or below NASA's pole figures",
-      "unit": "1",
+      "expected": "round trip within 0.348-0.413; delivered Wh/kg at 10-50 kW within 5%; lighter than NASA's 1 kW designs",
+      "relativeTolerance": 0.05,
+      "unit": "Wh/kg",
       "source": "Smith et al. 2022, Lunar South Pole Regenerative Fuel Cell System Efficiency Analysis (NTRS 20220010931), and Lunar Equator Regenerative Fuel Cell System Efficiency Analysis (NASA/TM-20210014627)",
       "sourceUrl": "https://ntrs.nasa.gov/citations/20220010931",
-      "sourceLocator": "Pole Figs. 4 and 5; equator Fig. 24 and its efficiency table; specific energies read from the figures",
-      "modelSimplification": "One efficiency for both sites and every scale. NASA's analytical system models, not test data; below about 5 kW its fuel cells do worse than this default."
+      "sourceLocator": "Pole Table I and Figs. 4 and 5; equator Figs. 5 and 6; the 1,500 psi points, read from the figures. The pole's 100 h is its 1 kW system's 260 kg times its specific energy; the equator's is this model's night, against about 350 h in the text",
+      "modelSimplification": "Two straight lines through a dark of 100 h and one of 354 h at 10-50 kW. NASA's analytical system models, not test data, with no redundancy; a 1 kW cell carries about twice the machinery per kW."
+    },
+    {
+      "id": "jakupca-2024-battery-crossover",
+      "kind": "comparison",
+      "quantity": "Discharge time past which a regenerative fuel cell store weighs less than batteries",
+      "inputs": {
+        "batteryWhPerKg": 160,
+        "smallPowerKw": 1
+      },
+      "expected": {
+        "lowHours": 10,
+        "highHours": 18
+      },
+      "unit": "h",
+      "source": "Jakupca 2024, Fuel Cell Technologies for Energy Storage, NASA Glenn Research Center, AIAA ASCEND (NTRS 20240009304)",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20240009304",
+      "sourceLocator": "Slide 3, Power and Energy Storage Options",
+      "modelSimplification": "NASA calls the range energy dependent and gives no size. The machinery fitted at 1 kW lands inside it on the packaged battery's full 160 Wh/kg; the default machinery, fitted at 10-50 kW, puts the change near 4.5 h."
     },
     {
       "id": "colozza-2020-base-camp",
@@ -896,7 +940,8 @@
         "reactorKwhPerKg": [
           30.2,
           21.0
-        ]
+        ],
+        "highlandsShellLossKw": 28.5
       },
       "expected": "mass within 3%, shell loss within 4%, and reaction, melting, and shell loss together within 5% of the study's high-titanium mare designs",
       "relativeTolerance": 0.05,
@@ -905,6 +950,45 @@
       "sourceUrl": "https://dspace.mit.edu/handle/1721.1/98589",
       "sourceLocator": "Figure 3-11, dashed lines, read from the plot; mass is the reactor, feed system, hopper, and YSZ separator; energy is electrolysis, endothermic, regolith heating, and radiative loss",
       "modelSimplification": "The mass exponent, reference mass, and loss curve are fitted to these same points, so they check the fit; the energy per kilogram is not fitted. The study picks a temperature for each size (about 2,140 K at 5,000 kg/yr) and the model holds 2,200 K. It is an optimization model of a reactor nobody has built, not test data."
+    },
+    {
+      "id": "chandrayaan-3-2024-highland-soil",
+      "kind": "comparison",
+      "quantity": "Oxide make-up of highland soil measured on the surface at 69.4 degrees south, against the highlands soil the Moon Base melts",
+      "inputs": {
+        "al2o3": 0.261,
+        "feoPlusMgo": 0.144
+      },
+      "expected": "alumina, and iron plus magnesium oxide, each within 0.02 of the measured mass fraction",
+      "relativeTolerance": 0.08,
+      "unit": "kg/kg",
+      "source": "ISRO, Chandrayaan-3 Alpha Particle X-ray Spectrometer results, Shiv Shakti station; Vadawale et al. 2024, Nature 633, 327-331",
+      "sourceUrl": "https://www.isro.gov.in/Ch3_Alpha_Particle_X-ray_Spectrometer.html",
+      "sourceLocator": "Table 1, average of 23 measurements",
+      "modelSimplification": "One highland site at 69 degrees south, not a polar ridge; it checks the make-up of the soil, not how a reactor behaves on it. Nobody has sampled the ridges themselves."
+    },
+    {
+      "id": "diviner-seasonal-ridge-check",
+      "kind": "comparison",
+      "quantity": "Diviner's own readings by season and hour, against the yearly maximum the model takes from a thermal model fitted to them",
+      "inputs": {
+        "connecting-ridge": 226.0,
+        "shackleton-rim": 269.1,
+        "peak-near-shackleton": 224.1,
+        "de-gerlache-rim": 258.3,
+        "leibnitz-beta": 214.7,
+        "malapert-massif": 211.7
+      },
+      "expected": {
+        "cabeusFloorMeanK": 41.0,
+        "shoemakerFloorMeanK": 45.9
+      },
+      "relativeTolerance": 0.15,
+      "unit": "K",
+      "source": "Schorghofer & Williams 2020, Planet. Sci. J. 1, 54 (LRO Diviner seasonal Polar Cumulative Product)",
+      "sourceUrl": "https://pds-geosciences.wustl.edu/lro/urn-nasa-pds-lro_diviner_derived1/data_derived_pcp/seasonal/slon/pols/",
+      "sourceLocator": "Warmest of 144 maps (6 seasons by 24 solar longitudes) averaged over the ground within 1 km, maps with at least 15 pixels there; crater floors averaged over the same maps",
+      "modelSimplification": "Same instrument, different processing: readings averaged over 60 degrees of season and 15 of solar longitude, against a thermal model on coarse terrain. It checks the processing, not the instrument. Sampling is uneven, so the readings' averages lean warm."
     },
     {
       "id": "mli-layer-density-units",
@@ -1014,6 +1098,259 @@
       "sourceUrl": "https://ntrs.nasa.gov/citations/20200002038",
       "sourceLocator": "Table 7 and its footnotes (33.8 t LUNOX + 6.1 t LH2 per tanker flight; 19.1 t + 3.5 t per cargo lander flight; O/H 5.5, 450 s, 2.115 and 1.985 km/s), Table 2 lander masses (10.9 t dry; 8.6 t dry with 0.8 t of crew and suits, 5 t payload), and Sec. 2.0 (about 6 kg in LEO per kg landed with LO2/LH2 rockets)",
       "modelSimplification": "The ideal rocket equation gives 3% less than the tanker's load and 15% less than the smaller crewed lander's. The study does not itemise the difference; it states propellant margins only for its orbital vehicles. The study's landers take on hydrogen in orbit, where this model lands it with the cargo."
+    },
+    {
+      "id": "mason-2025-system-masses",
+      "kind": "calibration",
+      "quantity": "Near-term fission system mass from 10 to 100 kWe, and the cost of splitting one system into several",
+      "inputs": {
+        "cableVoltsAc": 3000,
+        "separationKm": 1,
+        "growthAllowance": 1.2,
+        "braytonHotK": 1100,
+        "braytonColdK": 390,
+        "stirlingHotK": 1050,
+        "stirlingColdK": 420
+      },
+      "expected": {
+        "powerKwe": [10, 20, 40, 80, 100],
+        "braytonT": [3.4, 4.6, 7.5, 11.0, 12.5],
+        "stirlingT": [2.7, 4.1, 6.8, 10.7, 12.6],
+        "stirlingSplits": [
+          [2, 20, 1.33],
+          [2, 40, 1.19],
+          [4, 40, 1.59],
+          [2, 80, 1.27],
+          [4, 80, 1.52]
+        ]
+      },
+      "source": "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, NETS 2025",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20250000841",
+      "sourceLocator": "Table V (system masses with 20% growth allowance, GC-Brayton and Stirling) and Fig. 9 (several smaller Stirling systems relative to one large one)",
+      "modelSimplification": "The unit mass and its exponent are fitted to Table V, with NASA's growth allowance, the model's own shield, and its cable taken off first. The splits of Fig. 9 are not fitted. NASA compares whole systems by mass alone, so the check leaves out the heavier shields that several reactors need when their doses add."
+    },
+    {
+      "id": "colozza-2020-reactor-distance",
+      "kind": "comparison",
+      "quantity": "Distance at which one, three, and six 10 kWe reactors give the same dose",
+      "inputs": {
+        "reactors": [1, 3, 6]
+      },
+      "expected": {
+        "distanceKm": [1.15, 1.99, 2.81]
+      },
+      "source": "Colozza 2020, Small Lunar Base Camp and In Situ Resource Utilization Oxygen Production Facility Power System Comparison, NASA/CR-2020-220368",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20200001622",
+      "sourceLocator": "Reactor siting distances for one, three, and six 10 kWe units",
+      "modelSimplification": "Doses add and fall as the square of distance, with no credit for the reactors' own spacing."
+    },
+    {
+      "id": "colson-haskin-1993-melt-metals",
+      "kind": "comparison",
+      "quantity": "Metal left per tonne of oxygen when a mare melt gives up its iron and half its silicon and titanium",
+      "inputs": {
+        "oxideSiO2": 0.462,
+        "oxideTiO2": 0.028,
+        "oxideAl2O3": 0.126,
+        "oxideFeO": 0.174,
+        "oxideMgO": 0.104,
+        "oxideCaO": 0.106,
+        "tonnesOxygen": 1
+      },
+      "expected": {
+        "ironTonnes": 0.81,
+        "siliconTonnes": 0.65,
+        "titaniumTonnes": 0.05,
+        "metalTonnes": 1.51,
+        "feedTonnes": 6.0
+      },
+      "source": "Colson & Haskin 1993, Producing Oxygen by Silicate Melt Electrolysis, in Resources of Near-Earth Space",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/19930004791",
+      "sourceLocator": "Text beside Figs. 15 and 18: the six-component melt like Apollo 12 soil 12001, and the products of reducing half its Si(IV) and Ti(IV)",
+      "modelSimplification": "The model takes titanium whole before silicon, so its metal has twice the titanium and a little less silicon."
+    },
+    {
+      "id": "guerrero-zabel-2023-ferrosilicon",
+      "kind": "comparison",
+      "quantity": "Metal and oxygen from a published molten regolith plant on highland soil",
+      "inputs": {
+        "site": "ridge"
+      },
+      "expected": {
+        "metalTonnesPerYear": 25,
+        "oxygenTonnesPerYear": 23.9,
+        "plantKg": 6776
+      },
+      "source": "Guerrero-Gonzalez & Zabel 2023, Acta Astronautica 203:187-201",
+      "sourceUrl": "https://doi.org/10.1016/j.actaastro.2022.11.050",
+      "sourceLocator": "Abstract",
+      "modelSimplification": "Their product is ferrosilicon; the model's highland melt also gives up part of its aluminium, and no separation is modelled."
+    },
+    {
+      "id": "borowski-2020-depot-tankers",
+      "kind": "comparison",
+      "quantity": "Propellant two NASA tankers burn per round trip from the Moon to a depot in low lunar orbit",
+      "inputs": {
+        "IspReusable": 450,
+        "mixtureRatio": 5.5,
+        "dvDescent": 2115,
+        "dvAscent": 1985,
+        "MdryReusable": 10900,
+        "oxygenLoadKg": 25000,
+        "oxygenTankKg": 5000,
+        "hydrogenLoadKg": 7500,
+        "hydrogenTankKg": 2000
+      },
+      "expected": {
+        "oxygenTankerBurnKg": 39940,
+        "hydrogenTankerBurnKg": 24820
+      },
+      "source": "Borowski, Ryan, McCurdy & Sauls 2020, Commercial and Human Settlement of the Moon and Cislunar Space",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20200002038",
+      "sourceLocator": "Mission assumptions table (10.9 t dry) and the lunar propellant budget with lunar hydrogen (33.8 t LOX + 6.14 t LH2 and 21.0 t LOX + 3.82 t LH2 per flight; 25 t and 7.5 t loads in 5 t and 2 t tanks; O/F 5.5, 450 s, 2.115 and 1.985 km/s)",
+      "modelSimplification": "Rocket equation only: no small burns, reserves, or residuals. Both tankers burn lunar hydrogen, so none is carried down."
+    },
+    {
+      "id": "polsgrove-2015-methane-ascent",
+      "kind": "comparison",
+      "quantity": "First-stage propellant of NASA's LOX/methane Mars ascent vehicle, from its own masses and ascent velocity",
+      "inputs": {
+        "IspMethalox": 360,
+        "mixtureRatioMethalox": 3.5,
+        "ascentMS": 5274,
+        "liftoffKg": 39075,
+        "firstStageKg": 23473,
+        "secondStageUsableKg": 8700
+      },
+      "expected": {
+        "firstStageUsableKg": 19400,
+        "firstStageLoxPerMethane": 3.41
+      },
+      "source": "Polsgrove, Thomas, Sutherlin, Stephens & Rucker 2015, Mars Ascent Vehicle Design for Human Exploration, AIAA 2015-4416",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20160006401",
+      "sourceLocator": "Table 1 (masses at Mars liftoff; loaded 15,681 kg LOX and 4,597 kg LCH4 in the first stage), Table 2 (ascent 5,274 m/s), and Sec. V.A (360 s, O/F 3.5)",
+      "modelSimplification": "Both stages at 360 s. The small thrusters' 340 s share of the second stage is ignored, and loaded tanks also hold residuals and a fuel bias."
+    },
+    {
+      "id": "matthia-berger-2024-regolith-dose",
+      "kind": "comparison",
+      "quantity": "Cosmic ray effective dose behind a regolith dome on the Moon at solar minimum, by a second method from the same simulation",
+      "inputs": {
+        "coverGPerCm2": [
+          1,
+          10,
+          30,
+          60
+        ]
+      },
+      "expected": {
+        "mSvPerYear": [
+          288,
+          228,
+          212,
+          213
+        ],
+        "dobyndeGuoMSvPerYear": [
+          411,
+          349,
+          311,
+          322
+        ]
+      },
+      "source": "Matthia & Berger 2024, Space Weather 22, e2024SW004095",
+      "sourceUrl": "https://doi.org/10.1029/2024SW004095",
+      "sourceLocator": "Table 2, Dobynde and Guo (2024) row: this work's effective dose equivalent, and theirs behind the same mass of aluminium",
+      "modelSimplification": "The model carries the study's whole-body dose equivalent (Fig. 4), which its authors call a conservative stand-in for the effective dose."
+    },
+    {
+      "id": "horst-2022-thick-regolith",
+      "kind": "comparison",
+      "quantity": "Cosmic ray dose equivalent behind thick lunar regolith in free space, solar minimum, relative to none",
+      "inputs": {
+        "coverGPerCm2": [
+          59.4,
+          99,
+          119.988,
+          149.985,
+          199.98,
+          299.97,
+          399.96
+        ]
+      },
+      "expected": {
+        "relativeDose": [
+          0.5396,
+          0.5854,
+          0.5888,
+          0.5762,
+          0.5098,
+          0.3552,
+          0.2169
+        ]
+      },
+      "source": "Horst, Boscolo, Durante, Luoni, Schuy & Weber 2022, Thick shielding against galactic cosmic radiation, Space Weather (dataset, CC BY 4.0)",
+      "sourceUrl": "https://doi.org/10.17632/khrsvz9238.1",
+      "sourceLocator": "shielding_data.mat, X_Moon and H_Moon_min",
+      "modelSimplification": "Free space from every side; the model scales the curve to meet the lunar surface dose at 180 g/cm^2."
+    },
+    {
+      "id": "simonsen-1991-regolith-dose",
+      "kind": "comparison",
+      "quantity": "Yearly cosmic ray dose to the blood-forming organs in a regolith-covered lunar habitat at solar minimum",
+      "inputs": {
+        "coverGPerCm2": [
+          75,
+          112.5
+        ]
+      },
+      "expected": {
+        "mSvPerYear": [
+          120,
+          100
+        ]
+      },
+      "source": "Simonsen & Nealy 1991, Radiation Protection for Human Missions to the Moon and Mars, NASA TP-3079",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/19910008686",
+      "sourceLocator": "Table 5: 12 rem/yr under 50 cm and 10 rem/yr under 75 cm at 1.5 g/cm^3",
+      "modelSimplification": "An early transport code and quality factor, and an organ dose rather than the whole body's. The model gives about twice as much."
+    },
+    {
+      "id": "zhang-2024-rassor-drive-power",
+      "kind": "comparison",
+      "quantity": "Wheel power of RASSOR 2.0 driving straight over a prepared simulant bed",
+      "inputs": {
+        "speedMps": [
+          0.1,
+          0.2,
+          0.3
+        ]
+      },
+      "expected": {
+        "powerW": [
+          142.9,
+          178.3,
+          194.5
+        ]
+      },
+      "source": "Zhang, Schuler, Dokos, Xu, Bell & Muller 2024, ISRU Pilot Excavator Wheel Testing in Lunar Regolith Simulant, ASCE Earth and Space",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20240001016",
+      "sourceLocator": "Fig. 10, lines 1 to 3, read from the bars and averaged over ten wheel designs",
+      "modelSimplification": "The model's straight-line fit, so this checks the fit rather than the physics. Earth gravity, empty robot, smaller wheels than its own."
+    },
+    {
+      "id": "katzan-edwards-1991-wheel-dust",
+      "kind": "comparison",
+      "quantity": "Farthest distance dust travels from a fenderless wheel that does not slip",
+      "inputs": {
+        "speedMps": 3.56
+      },
+      "expected": {
+        "reachM": 20.4
+      },
+      "source": "Katzan & Edwards 1991, Lunar Dust Transport and Potential Interactions with Power System Components, NASA CR-4404",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/19920002733",
+      "sourceLocator": "Rover Operation, Fig. 5: ejection at a wheel angle of 120 degrees",
+      "modelSimplification": "Level ground, no fender, and no credit for the wheel's own height."
     }
   ]
 }

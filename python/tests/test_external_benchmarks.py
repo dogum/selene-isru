@@ -30,9 +30,9 @@ from selene_isru import (
     simulate,
 )
 from selene_isru.modules.site_profile import RIDGE_SUNLIGHT
-from selene_isru.constants import DEFAULTS, PARAM_META, c
+from selene_isru.constants import DEFAULTS, PARAM_META, SOILS, c
 from selene_isru.modules.electrolysis import sec_elec_j_per_kg
-from selene_isru.modules.power import brayton_cycle_at, conversion_kg_per_kwe, terrain_clear_km
+from selene_isru.modules.power import brayton_cycle_at, cable_link, conversion_kg_per_kwe, night_store, terrain_clear_km
 from selene_isru.modules.thermal import sec_sub_j_per_kg
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -89,7 +89,7 @@ def test_molten_regolith_reactor_tracks_the_mit_study_across_sizes() -> None:
     i = item("schreiner-2015-mre-reactor")["inputs"]
 
     def plant(kg_per_year: float) -> dict:
-        return simulate({"targetKgPerDay": kg_per_year / i["operatingDaysPerYear"]})
+        return simulate({"soilType": "highTiMare", "targetKgPerDay": kg_per_year / i["operatingDaysPerYear"]})
 
     for size, mass in zip(i["massKgPerYear"], i["massKg"], strict=True):
         run = plant(size)
@@ -104,6 +104,15 @@ def test_molten_regolith_reactor_tracks_the_mit_study_across_sizes() -> None:
         per_kg = (cell["secElec_JPerKg"] + cell["secThermal_JPerKg"]) / 3.6e6
         per_kg += cell["shellLossW"] * 24 / 1000 / run["production"]["o2KgPerDay"]
         assert per_kg == pytest.approx(kwh, rel=0.05)
+    highlands = simulate({"soilType": "highlands", "targetKgPerDay": 10_000 / i["operatingDaysPerYear"]})
+    assert highlands["electrolysis"]["shellLossW"] / 1000 == pytest.approx(i["highlandsShellLossKw"], rel=0.04)
+
+
+def test_moon_base_soil_is_close_to_what_chandrayaan_3_measured() -> None:
+    measured = item("chandrayaan-3-2024-highland-soil")["inputs"]
+    soil = SOILS["highlands"]
+    assert soil["oxideAl2O3"] == pytest.approx(measured["al2o3"], abs=0.02)
+    assert soil["oxideFeO"] + soil["oxideMgO"] == pytest.approx(measured["feoPlusMgo"], abs=0.02)
 
 
 def test_polar_extraction_calibration_reproduces_nasa_baseline() -> None:
@@ -596,8 +605,8 @@ def test_polar_excavation_compares_with_nasa_mine() -> None:
     row = item("kleinhenz-paz-2020-polar-excavation")
     assert row["kind"] == "documentation-only"
     expected = row["expected"]
-    excavation = simulate({"site": "polar", **row["inputs"]})["excavation"]
-    assert excavation["soilMovedKgPerDay"] == pytest.approx(67.26 / (0.05 * 0.75) * 1.667, rel=1e-12)
+    excavation = simulate({"site": "polar", "chiIce": 0.05, **row["inputs"]})["excavation"]
+    assert excavation["soilMovedKgPerDay"] == pytest.approx(67.26 / (0.05 * 0.75) * (5 / 3), rel=1e-12)
     # The model lands the study's two whole RASSORs (v0.12); its 20% growth margin closes the gap.
     assert excavation["excavatorCount"] == 2
     assert excavation["fleetMassKg"] == 132
@@ -800,8 +809,12 @@ def test_laser_beaming_reproduces_nasas_lunar_station_v033() -> None:
 def test_storage_sits_inside_nasas_regenerative_fuel_cells_v033() -> None:
     i = item("smith-2022-regenerative-fuel-cell")["inputs"]
     assert i["poleRoundTrip10kW"] < DEFAULTS["etaRoundTrip"] < i["equatorRoundTrip500psi"]
-    net = DEFAULTS["SEstorage"] * DEFAULTS["DoD"] * DEFAULTS["etaDischarge"]
-    assert i["equatorCylindricalNetWhPerKg"] < net < i["poleNetWhPerKgLow"]
+    _, kg_per_kwh, kg_per_kw = night_store(DEFAULTS)
+    for place in ("pole", "equator"):
+        hours = i[f"{place}Hours"]
+        nasa = (i[f"{place}WhPerKg10kW"] + i[f"{place}WhPerKg50kW"]) / 2
+        assert 1000 * hours / (kg_per_kw + kg_per_kwh * hours) == pytest.approx(nasa, rel=0.05)
+    assert night_store({**DEFAULTS, "storageType": "battery"}) == (0.85, 1000 / (0.8 * 0.95 * 160), 0)
 
 
 def test_nasa_ridge_tankers_and_load_split_v043() -> None:
@@ -809,7 +822,7 @@ def test_nasa_ridge_tankers_and_load_split_v043() -> None:
     inputs = dict(row["inputs"])
     margin = inputs.pop("powerMargin")
     expected = row["expected"]
-    result = simulate({"site": "polar", "polarLayout": "ridge", "polarProduct": "propellant", **inputs})
+    result = simulate({"site": "polar", "chiIce": 0.05, "polarLayout": "ridge", "polarProduct": "propellant", **inputs})
     plant = result["ridgePlant"]
     assert plant["tankerCount"] == expected["tankers"]
     assert plant["tankerFleetKg"] == pytest.approx(expected["tankersMassKg"], rel=0.03)
@@ -830,3 +843,55 @@ def test_refuelled_lander_burns_what_nasa_surface_based_landers_do() -> None:
     assert tanker == pytest.approx(expected["tankerPropellantKg"], rel=0.035)
     cargo_lander = load(inputs["cargoLanderDryKg"], 0, inputs["cargoLanderDownKg"])
     assert cargo_lander == pytest.approx(expected["cargoLanderPropellantKg"], rel=0.16)
+
+
+def test_crater_cable_against_one_of_nasas_three() -> None:
+    row = item("robertson-2021-crater-cable")
+    inputs, expected = row["inputs"], row["expected"]
+    length = inputs["distanceKm"] * inputs["routing"]
+    loss = inputs["voltageDrop"] / length
+    line = {**DEFAULTS, "cableForm": "dc"}
+    for kw in (10, 25, 50):
+        link = cable_link(line, length, loss, kw * 1000)
+        assert kw * 1000 / link["sentW"] == pytest.approx(expected[f"efficiency{kw}kW"], rel=0.04)
+        cable = cable_mass_kg({**line, "dSeparationKm": length, "fCableLossPerKm": loss}, kw / 0.9)
+        assert 0.75 < cable / (expected[f"cablesKg{kw}kW"] / inputs["cables"]) < 1.5
+
+
+def test_near_term_reactor_masses_follow_nasas_ten_systems_v054() -> None:
+    row = item("mason-2025-system-masses")
+    i = row["inputs"]
+    nasa = row["expected"]
+
+    def mass(converter: str, kwe: float) -> float:
+        return nuclear_mass_at_kwe(
+            {
+                **DEFAULTS,
+                "fissionMassBasis": "nearTerm",
+                "fissionConverter": converter,
+                "cableForm": "ac",
+                "VCableMaxV": 2 * i["cableVoltsAc"] * math.sqrt(2 / 3),
+                "dSeparationKm": i["separationKm"],
+                "Tsource": i[f"{converter}HotK"],
+                "Tsink": i[f"{converter}ColdK"],
+            },
+            kwe,
+        )
+
+    for k, kwe in enumerate(nasa["powerKwe"]):
+        for converter in ("brayton", "stirling"):
+            assert mass(converter, kwe) == pytest.approx(1000 * nasa[f"{converter}T"][k] / i["growthAllowance"], rel=0.055)
+    # Not fitted: several small Stirling systems against one, by mass alone.
+    for count, total_kwe, ratio in nasa["stirlingSplits"]:
+        assert count * mass("stirling", total_kwe / count) / mass("stirling", total_kwe) == pytest.approx(ratio, rel=0.065)
+
+
+def test_doses_from_several_reactors_add_at_nasas_distances_v054() -> None:
+    row = item("colozza-2020-reactor-distance")
+    distances = row["expected"]["distanceKm"]
+
+    def shield(count: int, separation_km: float) -> float:
+        return fission_shield_kg({**DEFAULTS, "nReactors": count, "dSeparationKm": separation_km}, 200)
+
+    for count, distance in zip(row["inputs"]["reactors"], distances, strict=True):
+        assert shield(count, distance) == pytest.approx(shield(1, distances[0]), rel=0.01)

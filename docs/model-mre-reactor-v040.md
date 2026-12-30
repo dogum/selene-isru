@@ -97,12 +97,12 @@ a small test article, but it is the only hardware here.
 ## What stays out
 
 - **Yield, current efficiency, and shell loss do not follow the melt
-  temperature.** They are quoted near 2,200 K, and the study's fall steeply below
+  temperature.** *(Yield and efficiency do since [v0.46](model-highland-soil-v046.md).)* They are quoted near 2,200 K, and the study's fall steeply below
   it. Running cooler with its lower values (1,873 K, 0.60, and 0.34 extracted)
   gives 29.4 kWh/kg.
 - **Small reactors should run cooler.** The study's 1,000 kg/yr reactor is best
   near 1,900 K. Here it stays at 2,200 K.
-- **Highland soil.** The Moon Base uses the same yield fraction and efficiency as
+- **Highland soil.** *(Done in [v0.46](model-highland-soil-v046.md).)* The Moon Base uses the same yield fraction and efficiency as
   mare soil.
 - **Electrode area.** The current density, 1,200 A/m2, is far below the study's
   45,000, so the electrodes shown are far too large. The transport limits that

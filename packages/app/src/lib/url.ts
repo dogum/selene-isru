@@ -1,6 +1,6 @@
-import { DEFAULTS, PARAM_META, RIDGE_SUNLIGHT } from "@selene-isru/engine";
+import { DEFAULTS, MARE_SITES, PARAM_META, RIDGE_SUNLIGHT, SOILS } from "@selene-isru/engine";
 import type { SimParams } from "@selene-isru/engine";
-import { setsPolarLight, upgradeLegacyParams } from "./legacyParams";
+import { setsBeams, setsPolarLight, setsSoil, upgradeLegacyParams } from "./legacyParams";
 
 /**
  * Compact query-string round-trip for scenario sharing (§5).
@@ -36,6 +36,14 @@ export function serializeParams(params: SimParams): string {
   // Links from before v0.39 have sunlight and no location; say which this is.
   if (params.site === "ridge" && setsPolarLight(Object.fromEntries(search))) {
     search.set("ridgeLocation", params.ridgeLocation);
+  }
+  // Links from before v0.46 have oxides and no soil; say which this is.
+  if (setsSoil(Object.fromEntries(search))) {
+    search.set("soilType", params.soilType);
+  }
+  // Links from before v0.52 tune the beams and name no supply; say which this is.
+  if (setsBeams(Object.fromEntries(search))) {
+    search.set("craterSupply", params.craterSupply);
   }
   return search.toString();
 }
@@ -79,12 +87,28 @@ export function parseParams(query: string): Partial<SimParams> {
       if (raw === "crater" || raw === "ridge") {
         patch[key] = raw;
       }
+    } else if (key === "craterSupply") {
+      if (raw === "cable" || raw === "beam") {
+        patch[key] = raw;
+      }
+    } else if (key === "storageType") {
+      if (raw === "fuelCell" || raw === "battery") {
+        patch[key] = raw;
+      }
+    } else if (key === "fissionMassBasis") {
+      if (raw === "megawatt" || raw === "nearTerm") {
+        patch[key] = raw;
+      }
     } else if (key === "minePower") {
       if (raw === "cable" || raw === "beam" || raw === "reactor") {
         patch[key] = raw;
       }
+    } else if (key === "landerFuel") {
+      if (raw === "hydrogen" || raw === "methane") {
+        patch[key] = raw;
+      }
     } else if (key === "refuelDemand") {
-      if (raw === "none" || raw === "lander") {
+      if (raw === "none" || raw === "lander" || raw === "depot") {
         patch[key] = raw;
       }
     } else if (key === "ilmFeed") {
@@ -107,6 +131,14 @@ export function parseParams(query: string): Partial<SimParams> {
       if (raw === "manual" || Object.prototype.hasOwnProperty.call(RIDGE_SUNLIGHT, raw)) {
         patch[key] = raw;
       }
+    } else if (key === "mareLocation") {
+      if (raw === "manual" || Object.prototype.hasOwnProperty.call(MARE_SITES, raw)) {
+        patch[key] = raw;
+      }
+    } else if (key === "soilType") {
+      if (raw === "site" || raw === "custom" || Object.prototype.hasOwnProperty.call(SOILS, raw)) {
+        patch[key] = raw;
+      }
     } else if (key === "fissionSiting") {
       if (raw === "surface" || raw === "terrain" || raw === "berm" || raw === "buried") {
         patch[key] = raw;
@@ -117,6 +149,14 @@ export function parseParams(query: string): Partial<SimParams> {
       }
     } else if (key === "padMethod") {
       if (raw === "sintered" || raw === "polymer" || raw === "gravel") {
+        patch[key] = raw;
+      }
+    } else if (key === "haulRoad") {
+      if (raw === "none" || raw === "graded") {
+        patch[key] = raw;
+      }
+    } else if (key === "fillSource") {
+      if (raw === "regolith" || raw === "tailings") {
         patch[key] = raw;
       }
     } else if (key === "sitePrepTiming") {

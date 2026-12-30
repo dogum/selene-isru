@@ -68,14 +68,14 @@ export function campaignCsv(timeline: readonly CampaignTimelinePoint[]): string 
   );
 }
 
-/** Refuelling tank drawdown from production start: LOX and LH2 in store at each event. */
+/** Refuelling tank drawdown from production start: LOX and fuel in store at each event. */
 export function refuelCsv(timeline: readonly RefuelTimelinePoint[]): string {
   return toCsv<RefuelTimelinePoint>(
     [
       { header: "tDays [day from first landing]", value: (point) => point.tDays },
       { header: "event", value: (point) => point.event },
       { header: "o2Kg [kg in store]", value: (point) => point.o2Kg },
-      { header: "h2Kg [kg in store]", value: (point) => point.h2Kg }
+      { header: "fuelKg [kg in store]", value: (point) => point.fuelKg }
     ],
     timeline
   );
@@ -148,7 +148,7 @@ export function bandsCsv(
 
 /** Every Brief candidate in ranked order, not just the three shown. */
 export function briefCandidatesCsv(candidates: readonly Candidate[]): string {
-  const keys: Array<keyof SimParams> = ["site", "reserveDays", "etaCell", "fissionConverter", "kConversionKgPerKwe", "kConversionStirlingKgPerKwe", "kConversionThermoelectricKgPerKwe", "Vcell", "etaCurrent", "chiIce", "cpRegCold", "enableSabatier", "targetKgPerDay", "missionYears"];
+  const keys: Array<keyof SimParams> = ["site", "reserveDays", "etaCell", "fissionConverter", "kConversionKgPerKwe", "kConversionStirlingKgPerKwe", "kConversionThermoelectricKgPerKwe", "Vcell", "etaCurrent", "chiIce", "etaSubHeater", "enableSabatier", "targetKgPerDay", "missionYears"];
   const ranks = new Map(candidates.map((candidate, index) => [candidate, index + 1]));
   return toCsv<Candidate>(
     [

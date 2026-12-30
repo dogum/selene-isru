@@ -1,5 +1,6 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
 import type { SimParams, SitePrepResult, Warning } from "../types";
+import { miningEnergy } from "./fleet";
 import type { LandingPadDesign } from "./landingPads";
 
 const RAD = Math.PI / 180;
@@ -53,6 +54,28 @@ export function habitatCoverKg(params: SimParams): number {
   return PHYSICAL_CONSTANTS.rhoBerm.value * ((2 * Math.PI) / 3) * ((r + params.tHabitatCoverM) ** 3 - r ** 3);
 }
 
+export interface HaulRoad {
+  /** mine to plant, plant to tailings site, and back to the mine [km] */
+  km: number;
+  /** [day] */
+  days: number;
+  /** [kWh] */
+  energyKWh: number;
+  /** drive unit, grader, and compactor landed for it [kg] */
+  massKg: number;
+}
+
+/** A graded and compacted soil road round the haul loop, built by machines landed for it (Univ. of Texas/NASA 1990). */
+export function haulRoad(params: SimParams): HaulRoad {
+  const km = params.haulRoad === "graded" ? (3 * params.haulDistanceM) / 1000 : 0;
+  return {
+    km,
+    days: (km * PHYSICAL_CONSTANTS.tRoadHPerKm.value) / params.excavatorHoursPerDay,
+    energyKWh: km * PHYSICAL_CONSTANTS.eRoadKWhPerKm.value,
+    massKg: km > 0 ? PHYSICAL_CONSTANTS.mRoadMachineKg.value : 0
+  };
+}
+
 export interface SitePrepOutput extends SitePrepResult {
   warnings: Warning[];
 }
@@ -66,17 +89,28 @@ export function simulateSitePrep(
   params: SimParams,
   fleet: { fleetKgPerDay: number; miningKgPerDay: number },
   nMissions: number,
-  pad: LandingPadDesign
+  pad: LandingPadDesign,
+  road: HaulRoad,
+  /** dry tailings the plant makes [kg/day] */
+  tailingsKgPerDay = 0
 ): SitePrepOutput {
   const landingZones = Math.floor(params.nLandingZones);
   const zone = landingZoneGeometry(params);
   const zoneCutKg = landingZones * zone.cutM3 * params.rhoReg;
   const landingBermKg = landingZones * zone.bermM3 * PHYSICAL_CONSTANTS.rhoBerm.value;
   const coverKg = habitatCoverKg(params);
-  const movedKg = Math.max(zoneCutKg, landingBermKg + coverKg);
+  const heapedKg = Math.max(zoneCutKg, landingBermKg + coverKg);
   const alongside = params.sitePrepTiming === "alongside";
   const rateKgPerDay = alongside ? Math.max(0, fleet.fleetKgPerDay - fleet.miningKgPerDay) : fleet.fleetKgPerDay;
-  const days = movedKg === 0 ? 0 : rateKgPerDay > 0 ? movedKg / rateKgPerDay : null;
+  // Tailings only fill, and only once the plant runs: the zones' cuts are the fleet's either way.
+  const tailingsRate = alongside && params.fillSource === "tailings" ? tailingsKgPerDay : 0;
+  const fillShortKg = heapedKg - zoneCutKg;
+  const cutDays = zoneCutKg === 0 ? 0 : rateKgPerDay > 0 ? zoneCutKg / rateKgPerDay : null;
+  const togetherKgPerDay = rateKgPerDay + tailingsRate;
+  const days =
+    heapedKg === 0 ? 0 : cutDays === null || togetherKgPerDay <= 0 ? null : Math.max(cutDays, heapedKg / togetherKgPerDay);
+  const tailingsFillKg = days === null ? 0 : Math.min(fillShortKg, tailingsRate * days);
+  const movedKg = heapedKg - tailingsFillKg;
   const warnings: Warning[] = [];
   const ejectaLimitDeg = 2 * PHYSICAL_CONSTANTS.ejectaAngleDeg.value;
   if (landingZones > 0 && zone.ejectaAngleDeg < ejectaLimitDeg) {
@@ -117,9 +151,10 @@ export function simulateSitePrep(
     zoneCutKg,
     landingBermKg,
     habitatCoverKg: coverKg,
+    tailingsFillKg,
     movedKg,
     days,
-    energyKWh: (params.eMining * movedKg) / 3_600_000,
+    energyKWh: (miningEnergy(params).totalJPerKg * movedKg) / 3_600_000,
     extraExcavatorKg: Math.floor(params.nPrepExcavators) * params.excavatorMassKg,
     coverPressurePa: PHYSICAL_CONSTANTS.rhoBerm.value * PHYSICAL_CONSTANTS.gL.value * params.tHabitatCoverM,
     landingPads: pad.pads,
@@ -127,6 +162,10 @@ export function simulateSitePrep(
     padDays: pad.days,
     padEnergyKWh: pad.energyKWh,
     padMassKg: pad.massKg,
+    roadKm: road.km,
+    roadDays: road.days,
+    roadEnergyKWh: road.energyKWh,
+    roadMassKg: road.massKg,
     warnings
   };
 }

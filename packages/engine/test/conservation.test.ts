@@ -46,11 +46,12 @@ describe("conservation and operating-mode invariants", () => {
 
     const solar = simulate({
       site: "polar",
+      craterSupply: "beam",
       targetKgPerDay: 10,
       MshieldKg: 8000,
       kConversionKgPerKwe: 60,
       Rarray: 5,
-      SEstorage: 1500
+      SEreactants: 1500
     });
     expect(solar.power.architecture).toBe("solar");
     expect(solar.power.beamedFloorPowerW).not.toBeNull();

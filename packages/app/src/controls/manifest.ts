@@ -1,8 +1,9 @@
-import { DEFAULTS, PARAM_META, plantOnRidge, reducesIlmenite } from "@selene-isru/engine";
+import { craterBeamed, craterCabled, DEFAULTS, fuelsLander, PARAM_META, plantOnRidge, reducesIlmenite } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { evidenceForParam, type ParamEvidence } from "./evidence";
 import { measuredRidge } from "../lib/ridgeSites";
 import { hasPolarLight, minesSoil } from "../lib/sites";
+import { SOIL_KEYS } from "../lib/soil";
 
 type SiteMode = SimParams["site"];
 
@@ -117,8 +118,11 @@ export const GROUPS: GroupDef[] = [
     id: "refuel",
     label: "Reusable lander",
     engineGroup: "refuel",
-    // Share of the lander's propellant the plant supplies; a dash without a demand.
-    readout: (r) => ({ value: r.refuel === null ? Number.NaN : r.refuel.isruShare * 100, unit: "%" })
+    // Share of the lander's propellant the plant supplies, or of the product that reaches a depot; a dash without either.
+    readout: (r) => ({
+      value: r.refuel !== null ? r.refuel.isruShare * 100 : r.depot !== null ? (r.depot.deliveredPerFlightKg / r.depot.productPerFlightKg) * 100 : Number.NaN,
+      unit: "%"
+    })
   },
   {
     id: "site-prep",
@@ -132,7 +136,8 @@ export const GROUPS: GroupDef[] = [
     label: "Construction",
     engineGroup: "construction",
     sites: ["equatorial", "ridge"],
-    readout: (r) => ({ value: r.construction.slagPerYearT, unit: "t/yr" })
+    // Slag to cast, or on the ilmenite route, which leaves none, the iron put to use.
+    readout: (r) => ({ value: r.ilmenite === null ? r.construction.slagPerYearT : r.metal.usedKgPerYear / 1000, unit: "t/yr" })
   }
 ];
 
@@ -156,8 +161,12 @@ export const SITE_ONLY_PARAMS: Partial<Record<keyof SimParams, readonly SiteMode
   kLaserKgPerKw: ["polar"],
   kBeamReceiverKgPerM2: ["polar"],
   IbeamReceiver: ["polar"],
+  // A polar mine digs frozen ground at Tpsr, under a rim whose surface is measured.
+  Tambient: ["equatorial", "ridge"],
+  Tsurface: ["equatorial", "ridge"],
   // Only the polar pit mine strips overburden to reach its ore.
-  overburdenRatio: ["polar"]
+  zIceCover: ["polar"],
+  zIceMined: ["polar"]
 };
 
 /** Params handled outside the rail (top bar / group gates). */
@@ -223,6 +232,7 @@ export const CONDITIONING_PARAM: Record<string, keyof SimParams> = {
   "co2-feed": "secCondCo2"
 };
 
+const SOIL_INPUTS = new Set<string>(SOIL_KEYS);
 const CONDITIONING_KEYS = new Set<string>(Object.values(CONDITIONING_PARAM));
 
 /** The rail state that decides which inputs a group shows. */
@@ -236,6 +246,7 @@ export type RailVisibilityParams = Pick<
   | "polarProduct"
   | "enableSabatier"
   | "refuelDemand"
+  | "landerFuel"
   | "equatorialProcess"
   | "ilmFeed"
   | "fissionConverter"
@@ -246,10 +257,16 @@ export type RailVisibilityParams = Pick<
   | "nLandingPads"
   | "nDustLandingsPerYear"
   | "padMethod"
+  | "metalUsedKgPerYear"
   | "ridgeLocation"
+  | "mareLocation"
   | "polarLayout"
   | "minePower"
+  | "craterSupply"
+  | "storageType"
+  | "fissionMassBasis"
   | "deliveryLander"
+  | "soilType"
 >;
 
 /** Fission inputs that only act on one converter; the other converter hides them. */
@@ -284,6 +301,22 @@ export function readsFissionConverter(key: keyof SimParams, params: Pick<SimPara
   return Object.entries(CONVERTER_ONLY).every(([converter, keys]) => converter === params.fissionConverter || !keys.has(key));
 }
 
+/** Mass inputs that only the megawatt-class basis reads; NASA's near-term units come as whole designs. */
+const MEGAWATT_ONLY = new Set<keyof SimParams>([
+  "kReactorKgPerKwt", "bFissionScale", "kConversionKgPerKwe", "kConversionStirlingKgPerKwe", "bStirlingScale", "mStringBraytonKg", "mStringStirlingKg",
+  "kRadiatorPanelKgPerM2", "kHeatTransportKgPerKwt"
+]);
+const NEAR_TERM_BRAYTON = new Set<keyof SimParams>(["mNearBraytonKg", "bNearBrayton"]);
+const NEAR_TERM_STIRLING = new Set<keyof SimParams>(["mNearStirlingKg", "bNearStirling"]);
+
+/** Whether a reactor mass input belongs to the masses this case uses. */
+export function readsFissionMasses(key: keyof SimParams, params: Pick<SimParams, "fissionMassBasis" | "fissionConverter">): boolean {
+  const near = params.fissionMassBasis === "nearTerm" && params.fissionConverter !== "thermoelectric";
+  if (NEAR_TERM_BRAYTON.has(key)) return near && params.fissionConverter === "brayton";
+  if (NEAR_TERM_STIRLING.has(key)) return near && params.fissionConverter === "stirling";
+  return !near || !MEGAWATT_ONLY.has(key);
+}
+
 /** Shield and earthwork inputs each siting reads; the others hide them. */
 const SITING_INPUTS: Record<SimParams["fissionSiting"], ReadonlyArray<keyof SimParams>> = {
   surface: ["MshieldKg", "nShieldDistance", "hReactorM"],
@@ -297,16 +330,31 @@ export function readsFissionSiting(key: keyof SimParams, params: Pick<SimParams,
   return SITING_INPUTS[params.fissionSiting].includes(key) || !Object.values(SITING_INPUTS).some((keys) => keys.includes(key));
 }
 
-/** Laser beam inputs. The crater plant's solar option beams its power; a ridge plant beams only if its mine is lit that way. */
+/** Laser beam inputs, for power beamed to a plant on the crater floor or to a ridge plant's mine. */
 const BEAM_INPUTS = new Set<keyof SimParams>([
   "thetaDivBeam", "rReceiver", "etaEmitter", "etaPvReceiver", "etaCellPacking", "w0Beam", "kLaserKgPerKw", "kBeamReceiverKgPerM2", "IbeamReceiver"
 ]);
 
-/** Whether a power input applies to where the polar plant stands. A ridge plant's beam crosses the mine link, not the crater's drop. */
-export function readsPolarLayout(key: keyof SimParams, params: Pick<SimParams, "site" | "polarLayout" | "minePower">): boolean {
-  if (!plantOnRidge(params)) return true;
-  return key !== "zCraterDrop" && (params.minePower === "beam" || !BEAM_INPUTS.has(key));
+/** Whether a power input applies to how the polar plant is laid out. A ridge plant's beam crosses the mine link, not the crater's drop. */
+export function readsPolarLayout(key: keyof SimParams, params: Pick<SimParams, "site" | "polarLayout" | "minePower" | "craterSupply">): boolean {
+  if (params.site !== "polar") return true;
+  if (key === "zCraterDrop" && plantOnRidge(params)) return false;
+  return craterBeamed(params) || (key !== "zCraterDrop" && !BEAM_INPUTS.has(key));
 }
+
+/** Night store inputs each kind reads; the other kind hides them. */
+const STORAGE_INPUTS: Record<SimParams["storageType"], ReadonlyArray<keyof SimParams>> = {
+  fuelCell: ["etaRoundTrip", "SEreactants", "kFuelCellKgPerKw"],
+  battery: ["etaBattery", "SEbattery"]
+};
+
+/** Whether a night store input belongs to the kind this case uses. */
+export function readsStorageType(key: keyof SimParams, params: Pick<SimParams, "storageType">): boolean {
+  return !STORAGE_INPUTS[params.storageType === "battery" ? "fuelCell" : "battery"].includes(key);
+}
+
+/** Inputs of the cable down to a plant on the crater floor. */
+const CRATER_CABLE_INPUTS = new Set<keyof SimParams>(["dCraterCableKm", "fCraterCableLoss"]);
 
 /** Dimensions of a landing zone and its berm; without zones they are hidden. */
 const LANDING_ZONE_INPUTS = new Set<keyof SimParams>(["dLanderM", "aLandingM", "zLandingZoneM", "hLandingBermM"]);
@@ -341,12 +389,35 @@ export function readsIlmeniteFeed(key: keyof SimParams, params: Pick<SimParams, 
   return !(params.ilmFeed === "basalt" ? SOIL_FEED_ONLY : BASALT_FEED_ONLY).has(key);
 }
 
+/** A Sabatier plant spends its hydrogen on methane, so it can only refuel a methane lander. */
+function needsMethaneLander(params: Pick<SimParams, "site" | "landerFuel" | "enableSabatier" | "polarProduct">): boolean {
+  return params.site === "polar" && params.enableSabatier && !fuelsLander(params);
+}
+
+const HYDROGEN_LANDER = new Set<keyof SimParams>(["IspReusable"]);
+const DEPOT_TANKER = new Set<keyof SimParams>(["depotLoadKg", "fDepotTank", "depotFlightsPerTanker", "fDepotLoss"]);
+/** Inputs for cast metal parts. */
+export const METAL_INPUTS = new Set<keyof SimParams>(["metalUsedKgPerYear", "fMetalSubstitution", "kMetalShopMass"]);
 /**
- * Plants whose product a refuelled lander burns: oxygen from soil, LOX and
- * LH2 in polar propellant mode. Elsewhere the engine ignores the demand.
+ * Inputs a Custom Site design decides for itself, so its rail leaves them out:
+ * the process follows the equipment placed, a plan has one power station, and
+ * metal parts, water tankers, and crater cables have no
+ * planner equipment.
  */
-export function makesLanderPropellant(params: Pick<SimParams, "site" | "enableSabatier" | "polarProduct">): boolean {
-  return minesSoil(params.site) || (!params.enableSabatier && params.polarProduct === "propellant");
+export const PLANNER_FIXED_INPUTS: ReadonlySet<keyof SimParams> = new Set<keyof SimParams>([
+  "equatorialProcess", "polarLayout", "minePower", "craterSupply", "nReactors", "nReactorsSpare",
+  ...METAL_INPUTS
+]);
+const METHANE_LANDER = new Set<keyof SimParams>(["IspMethalox", "mixtureRatioMethalox"]);
+
+/** Whether the plant leaves metal the model can name: iron from ilmenite, or what the melt's oxides give up. */
+export function makesMetal(params: Pick<SimParams, "site" | "oxideModel" | "equatorialProcess">): boolean {
+  return minesSoil(params.site) && (reducesIlmenite(params) || params.oxideModel);
+}
+
+/** Whether tailings are at hand to heap: loose solids beside the plant, once it runs. */
+export function heapsTailings(params: Pick<SimParams, "site" | "equatorialProcess" | "polarLayout" | "sitePrepTiming">): boolean {
+  return params.sitePrepTiming === "alongside" && (reducesIlmenite(params) || (params.site === "polar" && !plantOnRidge(params)));
 }
 
 /** Liquefier mass input for each liquefied product stream. */
@@ -373,11 +444,15 @@ export function railParamsForGroup(
 ): NumericParamDef[] {
   const all = paramsForGroup(group.engineGroup).filter((def) =>
     !(params.oxideModel && def.key === "xO2") &&
+    // A named ridge brings its own ground temperatures.
+    !(measuredRidge(params) !== null && (def.key === "Tambient" || def.key === "Tsurface")) &&
     (SITE_ONLY_PARAMS[def.key]?.includes(params.site) ?? true)
   );
   if (group.id === "layout") {
-    if (!plantOnRidge(params)) return [];
-    return all.filter((def) =>
+    if (!plantOnRidge(params)) {
+      return craterCabled(params) ? all.filter((def) => CRATER_CABLE_INPUTS.has(def.key) || def.key === "kPmadKgPerKw") : [];
+    }
+    return all.filter((def) => !CRATER_CABLE_INPUTS.has(def.key) &&
       (def.key !== "dMineLinkKm" || params.minePower !== "reactor") && (def.key !== "kPmadKgPerKw" || params.minePower === "cable")
     );
   }
@@ -400,21 +475,39 @@ export function railParamsForGroup(
       ...[...paramsForGroup("electrolysis"), ...paramsForGroup("propellant")].filter((def) => shared.has(def.key))
     ];
   }
+  // A named soil brings its own oxides, melting heat, and viscosity.
+  if (group.id === "extraction-mre" && !reducesIlmenite(params) && params.soilType !== "custom") {
+    return all.filter((def) => !SOIL_INPUTS.has(def.key));
+  }
   // The MRE inputs and the slag construction inputs have nothing to act on
   // while the plant reduces ilmenite.
-  if ((group.id === "extraction-mre" || group.id === "construction") && reducesIlmenite(params)) return [];
+  if (group.id === "extraction-mre" && reducesIlmenite(params)) return [];
+  if (group.id === "construction") {
+    return all.filter((def) => {
+      if (!METAL_INPUTS.has(def.key)) return !reducesIlmenite(params);
+      // Metal needs a route that says what it leaves, and a use before its shop matters.
+      return makesMetal(params) && (def.key === "metalUsedKgPerYear" || params.metalUsedKgPerYear > 0);
+    });
+  }
   if (group.id === "refuel") {
-    if (!makesLanderPropellant(params) || (params.refuelDemand !== "lander" && params.deliveryLander !== "refuelled")) return [];
+    if (!fuelsLander(params) || (params.refuelDemand === "none" && params.deliveryLander !== "refuelled")) return [];
     // The demand splits at the vehicle mixture ratio, which the propellant
     // group shows at the ice plant; elsewhere it lives here.
-    const mixture = minesSoil(params.site) ? paramsForGroup("propellant").filter((def) => def.key === "mixtureRatio") : [];
+    const methane = params.landerFuel === "methane";
+    const mixture = minesSoil(params.site) && !methane ? paramsForGroup("propellant").filter((def) => def.key === "mixtureRatio") : [];
     // A delivery lander climbs empty, as often as there is cargo.
-    const flown = params.refuelDemand === "lander" ? all : all.filter((def) => def.key !== "sortiesPerYear" && def.key !== "McargoUp");
+    const flown = all.filter(
+      (def) =>
+        !(methane ? HYDROGEN_LANDER : METHANE_LANDER).has(def.key) &&
+        (params.refuelDemand === "depot" || !DEPOT_TANKER.has(def.key)) &&
+        (params.refuelDemand === "lander" || (def.key !== "sortiesPerYear" && def.key !== "McargoUp")) &&
+        (params.refuelDemand !== "depot" || params.deliveryLander === "refuelled" || def.key !== "McargoDown")
+    );
     return [...flown, ...mixture];
   }
   if (group.id === "power") {
     const converter = all.filter(
-      (def) => readsFissionConverter(def.key, params) && readsFissionSiting(def.key, params) && readsCableForm(def.key, params) && readsPolarLayout(def.key, params) &&
+      (def) => readsFissionConverter(def.key, params) && readsFissionSiting(def.key, params) && readsCableForm(def.key, params) && readsPolarLayout(def.key, params) && readsStorageType(def.key, params) && readsFissionMasses(def.key, params) &&
         // How far the landings are matters only while landings throw dust.
         (def.key !== "dArrayLandingKm" || (params.nDustLandingsPerYear > 0 && params.nLandingPads < 1))
     );
@@ -425,10 +518,10 @@ export function railParamsForGroup(
     return converter;
   }
   if (group.id === "site-prep") {
-    // A zone's or the cover's dimensions do nothing until one is asked for.
+    // A zone's or the cover's dimensions, and the time spent outside it, do nothing until one is asked for.
     return all.filter((def) =>
       (params.nLandingZones >= 1 || !LANDING_ZONE_INPUTS.has(def.key)) &&
-      (params.tHabitatCoverM > 0 || def.key !== "dHabitatM") &&
+      (params.tHabitatCoverM > 0 || (def.key !== "dHabitatM" && def.key !== "hoursOutsidePerWeek")) &&
       (params.nLandingPads >= 1 || !LANDING_PAD_INPUTS.has(def.key)) &&
       (params.padMethod === "sintered" || def.key !== "ePadOuterKwhPerM2")
     );
@@ -453,6 +546,10 @@ export function railParamsForGroup(
     if (LIQUEFIER_KEYS.has(String(def.key)) && ![...activeStreams].some((stream) => LIQUEFIER_PARAM[stream] === def.key)) {
       return false;
     }
+    // Tanks beside a crater mine never see the Sun, and without it their emissivity cancels out.
+    if ((def.key === "alphaTank" || def.key === "epsTank") && params.site === "polar" && !plantOnRidge(params)) return false;
+    // An imported profile sets how warm a ridge gets.
+    if (def.key === "Tsurface" && params.site === "ridge" && params.polarProfileMode === "profile") return false;
     return def.key !== "coolerCapacityW" || params.cryoControlMode === "capacity-limited";
   });
 }
@@ -470,16 +567,17 @@ export function matchesParamQuery(def: NumericParamDef, groupLabel: string, quer
  * and the Sabatier switch). They count toward CHANGED like any slider.
  */
 const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
-  mission: ["ridgeLocation"],
+  mission: ["ridgeLocation", "mareLocation"],
   "oxygen-process": ["equatorialProcess", "ilmFeed"],
+  "extraction-mre": ["soilType"],
   "extraction-sub": ["polarProduct"],
-  layout: ["polarLayout", "minePower"],
+  layout: ["polarLayout", "minePower", "craterSupply"],
   cryo: ["storageStream", "cryoControlMode"],
-  power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings"],
+  power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings", "fissionMassBasis", "storageType"],
   sabatier: ["enableSabatier"],
   campaign: ["deploymentManifest", "deliveryLander"],
-  "site-prep": ["sitePrepTiming", "padMethod"],
-  refuel: ["refuelDemand"]
+  "site-prep": ["sitePrepTiming", "fillSource", "haulRoad", "padMethod"],
+  refuel: ["refuelDemand", "landerFuel"]
 };
 
 /**
@@ -488,17 +586,21 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
  */
 export function railModeParamsForGroup(
   group: GroupDef,
-  params: Pick<SimParams, "site" | "enableSabatier" | "polarProduct" | "equatorialProcess" | "polarLayout">
+  params: Pick<SimParams, "site" | "enableSabatier" | "polarProduct" | "equatorialProcess" | "polarLayout" | "landerFuel" | "refuelDemand" | "deliveryLander">
 ): Array<keyof SimParams> {
   // The illumination profile belongs to polar light; the converter and siting to every site.
-  if (group.id === "power" && !hasPolarLight(params.site)) return ["fissionConverter", "fissionSiting", "cableForm", "powerStrings"];
-  if (group.id === "mission" && params.site !== "ridge") return [];
+  if (group.id === "power" && !hasPolarLight(params.site)) return ["fissionConverter", "fissionSiting", "cableForm", "powerStrings", "fissionMassBasis", "storageType"];
+  // Each site has its own list of places; the crater is one place.
+  if (group.id === "mission") return params.site === "ridge" ? ["ridgeLocation"] : params.site === "equatorial" ? ["mareLocation"] : [];
   // The feed choice belongs to the ilmenite plant.
   if (group.id === "oxygen-process" && params.equatorialProcess !== "ilmenite") return ["equatorialProcess"];
-  if (group.id === "refuel" && !makesLanderPropellant(params)) return [];
-  if (group.id === "campaign" && !makesLanderPropellant(params)) return ["deploymentManifest"];
+  if (group.id === "extraction-mre" && reducesIlmenite(params)) return [];
+  if (group.id === "refuel" && needsMethaneLander(params)) return ["landerFuel"];
+  if (group.id === "refuel" && !fuelsLander(params)) return [];
+  if (group.id === "refuel" && params.refuelDemand === "none" && params.deliveryLander !== "refuelled") return ["refuelDemand"];
+  if (group.id === "campaign" && !fuelsLander(params)) return ["deploymentManifest"];
   // The mine needs its own supply only when the plant is somewhere else.
-  if (group.id === "layout" && !plantOnRidge(params)) return ["polarLayout"];
+  if (group.id === "layout") return ["polarLayout", plantOnRidge(params) ? "minePower" : "craterSupply"];
   return GROUP_MODE_PARAMS[group.id] ?? [];
 }
 

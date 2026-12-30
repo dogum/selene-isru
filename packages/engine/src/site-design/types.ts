@@ -6,8 +6,8 @@ import type {
 } from "../types";
 
 export type WorkspaceMode = "authored" | "custom";
-/** The planner covers the two plants with a catalog; the Moon Base has none. */
-export type SiteEnvironment = Exclude<SiteMode, "ridge">;
+/** Any site. The Moon Base ridge takes the soil plant's equipment, without the ilmenite route. */
+export type SiteEnvironment = SiteMode;
 export type SiteViewMode = "planner" | "explore";
 export type SiteConnectionKind = "material" | "power" | "construction" | "logistics";
 export type SitePortDirection = "input" | "output" | "bidirectional";
@@ -17,6 +17,8 @@ export type SiteAssetModelMaturity =
   | "LITERATURE-DERIVED"
   | "SIMPLIFIED CORRELATION"
   | "DESIGN ASSUMPTION";
+/** What an equatorial design makes its oxygen from, decided by the equipment placed. */
+export type SiteSoilProcess = "mre" | "ilmenite";
 export type SiteDesignFindingSeverity = "error" | "caution" | "info";
 export type SiteConfigurationValue = number | string | boolean;
 
@@ -65,6 +67,8 @@ export interface SiteAssetDefinition {
   multiplicity: SiteAssetMultiplicity;
   ports: readonly SitePortDefinition[];
   capacityModel?: SiteAssetCapacityModel;
+  /** set on equipment that belongs to one oxygen process; the rest serves either */
+  process?: SiteSoilProcess;
 }
 
 export interface SiteAssetInstance {
@@ -244,4 +248,6 @@ export interface SiteDesignFixtureOptions {
   id?: string;
   name?: string;
   timestamp?: string;
+  /** equatorial reference layouts only; molten regolith when left out */
+  process?: SiteSoilProcess;
 }

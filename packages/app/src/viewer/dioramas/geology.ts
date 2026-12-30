@@ -91,15 +91,19 @@ export function surfaceColors(
     // Coarse talus mottling is still legible once the close regolith grain
     // has been filtered away. Cooler dark bands collect in the rock faces.
     const marbling = far * (0.21 * band + 0.19 * grit - 0.17 * exposure);
-    const value = clamp(tint + marbling, 0.16, 1.22) * (1 - 0.26 * far);
+    // A real mountain range is highland rock, about twice as bright as the mare at its foot.
+    const massif = far * smoothstep(y / Math.max(1, range), 0.08, 0.2);
+    const value = clamp(tint + marbling, 0.16, 1.22) * (1 - 0.26 * far) * (1 + 0.55 * massif);
     colors[3 * i] = value * (1 - 0.22 * cold);
     colors[3 * i + 1] = value * (0.994 + 0.012 * dust);
     colors[3 * i + 2] = value * (0.99 + 0.24 * cold);
     // Increase the physical texture scale in the far field to preserve
     // relief at grazing angles. Use one continuous projection at the join.
     const scale = (1 + Math.max(0, range - 145) / 170) ** -0.65 / 240;
-    uv[2 * i] = 0.5 + (x + dust * 1.12 + flow * 0.36) * scale;
-    uv[2 * i + 1] = 0.5 - (z + flow * 0.85 + dust * 0.42) * scale;
+    // On a mountainside the texture runs up the slope, or it would smear into streaks.
+    const climb = 1 + (far * Math.max(0, y)) / Math.max(1, range);
+    uv[2 * i] = 0.5 + (x * climb + dust * 1.12 + flow * 0.36) * scale;
+    uv[2 * i + 1] = 0.5 - (z * climb + flow * 0.85 + dust * 0.42) * scale;
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));

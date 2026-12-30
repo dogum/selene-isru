@@ -11,6 +11,7 @@ import {
   studyScenarioResult
 } from "../../analysis/studyExport";
 import { BUILD_INFO, buildStamp, MODEL_BOUNDARY } from "../../lib/build";
+import { ICE_RANGE, icePercent } from "../../lib/ice";
 import { formatQtyText } from "../../lib/format";
 import { paramsToUrl } from "../../lib/url";
 import { useStore } from "../../state/store";
@@ -90,6 +91,15 @@ export function EngineeringReport(): React.JSX.Element {
         <div><span>PLANT-MASS THROUGHPUT EQUIV.</span><strong>{formatQtyText(result.logistics.plantMassThroughputDays, "days")}</strong></div>
         <div><span>LAUNCH-MASS PAYBACK</span><strong>{campaignStatus(result.campaign).payback}</strong></div>
         <div><span>CAMPAIGN RETURN (LEO MASS)</span><strong>{result.campaign.returnRatio.toFixed(2)}×</strong></div>
+        {result.sitePrep.habitatCoverKg > 0 && (
+          <div><span>CREW COSMIC RAY DOSE</span><strong>{formatQtyText(result.dose.crewMSvPerYear, "mSv/yr")}</strong></div>
+        )}
+        {result.metal.usedKgPerYear > 0 && (
+          <div><span>METAL USED ON SITE</span><strong>{formatQtyText(result.metal.usedKgPerYear, "kg/yr")}</strong></div>
+        )}
+        {result.depot !== null && (
+          <div><span>DELIVERED TO THE DEPOT</span><strong>{formatQtyText(result.depot.deliveredKgPerYear, "kg/yr")}</strong></div>
+        )}
         {result.refuel !== null && (
           <div><span>LANDER PROPELLANT FROM THE PLANT</span><strong>{Math.round(result.refuel.isruShare * 100)}%</strong></div>
         )}
@@ -251,10 +261,13 @@ export function EngineeringReport(): React.JSX.Element {
         <section className="report-section">
           <h3>Polar site-profile summary</h3>
           <table><tbody>
+            <tr><th>Ice in the soil / cover stripped</th><td>{icePercent(params.chiIce)} · {formatQtyText(params.zIceCover, "m")} over {formatQtyText(params.zIceMined, "m")}</td></tr>
+            {result.excavation.leanIceOutputFraction !== null && <tr><th>Output if the ice is {icePercent(ICE_RANGE[0])} (LCROSS low)</th><td>{Math.round(result.excavation.leanIceOutputFraction * 100)}% of target</td></tr>}
             <tr><th>Mode / name</th><td>{result.power.siteProfile.mode} · {result.power.siteProfile.name}</td></tr>
             <tr><th>Cycle / average illumination</th><td>{formatQtyText(result.power.siteProfile.cycleHours, "h")} · {(result.power.siteProfile.averageIllumination * 100).toFixed(1)}%</td></tr>
             <tr><th>Receiver visibility / longest outage</th><td>{(result.power.siteProfile.averageReceiverVisibility * 100).toFixed(1)}% · {formatQtyText(result.power.siteProfile.longestReceiverOutageHours, "h")}</td></tr>
             <tr><th>Average delivered fraction</th><td>{(result.power.siteProfile.averageDeliveredFraction * 100).toFixed(1)}%</td></tr>
+            <tr><th>Solar array / storage</th><td>{result.power.solarArrayRatio.toFixed(2)}× the load · {formatQtyText(result.power.solarStorageHours, "h")}</td></tr>
             <tr><th>Surface-temperature range</th><td>{result.power.siteProfile.minimumSurfaceTemperatureK.toFixed(0)}–{result.power.siteProfile.maximumSurfaceTemperatureK.toFixed(0)} K</td></tr>
           </tbody></table>
         </section>

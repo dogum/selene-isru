@@ -194,7 +194,8 @@ describe("campaign ledger behaviour", () => {
   });
 
   test("water lost from the Sabatier buffer slows the loop's products and CO2 draw", () => {
-    const { params, result } = run({ site: "polar", enableSabatier: true, cryoControlMode: "passive" });
+    // v0.47: tanks beside a crater mine are in shadow, so the tanks that boil off stand on the ridge.
+    const { params, result } = run({ site: "polar", polarLayout: "ridge", enableSabatier: true, cryoControlMode: "passive" });
     const { production, campaign, cryo } = result;
     const bufferLost = cryo.inventories.find((inventory) => inventory.role === "buffer")!.actualLossKgPerDay;
     const productLost = cryo.inventories
@@ -211,7 +212,7 @@ describe("campaign ledger behaviour", () => {
     expectRel(campaign.feedKgPerYear, (production.co2ImportedKgPerDay * throughput + feedLost) * params.plantAvailability * 365, 1e-12);
 
     // A water-only storage what-if is the same buffer, not a product.
-    const whatIf = run({ site: "polar", enableSabatier: true, cryoControlMode: "passive", storageStream: "water-ice" });
+    const whatIf = run({ site: "polar", polarLayout: "ridge", enableSabatier: true, cryoControlMode: "passive", storageStream: "water-ice" });
     const [tank] = whatIf.result.cryo.inventories;
     expect(tank!.stream).toBe("water-ice");
     expect(tank!.actualLossKgPerDay).toBeGreaterThan(0);
@@ -293,8 +294,8 @@ describe("cargo on lunar propellant (v0.45)", () => {
     const makesHydrogen = haul.earthFuelPerFlightKg === 0;
     // Oxygen, then hydrogen; without a demand the ledger counts one product.
     const o2PerKg = refuel === null ? haul.productPerCargoKg : share(params.mixtureRatio) * (haul.propellantPerFlightKg / haul.netCargoKg);
-    const h2PerKg = refuel === null || !makesHydrogen ? 0 : share(1) * (haul.propellantPerFlightKg / haul.netCargoKg);
-    const rate = refuel === null ? [campaign.deliveredKgPerDay, 0] : [refuel.supplyO2KgPerDay, refuel.supplyH2KgPerDay];
+    const fuelPerKg = refuel === null || !makesHydrogen ? 0 : share(1) * (haul.propellantPerFlightKg / haul.netCargoKg);
+    const rate = refuel === null ? [campaign.deliveredKgPerDay, 0] : [refuel.supplyO2KgPerDay, refuel.supplyFuelKgPerDay];
     const store = [0, 0];
     const sinceSortie = [0, 0];
     const suppliesPerDay = (campaign.resupplyKgPerYear + campaign.feedKgPerYear) / 365;
@@ -306,7 +307,7 @@ describe("cargo on lunar propellant (v0.45)", () => {
     let lowest = 0;
     const burn = (kg: number): void => {
       store[0]! -= kg * o2PerKg;
-      store[1]! -= kg * h2PerKg;
+      store[1]! -= kg * fuelPerKg;
       cargoKg += kg;
       lowest = Math.min(lowest, ...store);
     };
@@ -428,7 +429,7 @@ describe("production trains (v0.44)", () => {
       if (refuel !== null && (hour + 1) * STEP >= nextSortie * campaign.sortieIntervalDays! - 1e-9) {
         usedKg +=
           Math.min(refuel.supplyO2KgPerDay * sinceSortie, refuel.demandO2KgPerDay * campaign.sortieIntervalDays!) +
-          Math.min(refuel.supplyH2KgPerDay * sinceSortie, refuel.demandFuelKgPerDay * campaign.sortieIntervalDays!);
+          Math.min(refuel.supplyFuelKgPerDay * sinceSortie, refuel.demandFuelKgPerDay * campaign.sortieIntervalDays!);
         sinceSortie = 0;
         nextSortie += 1;
       }
@@ -545,7 +546,7 @@ describe("production trains (v0.44)", () => {
   test("payback during the ramp counts, even when spares outrun the sorties at full output", () => {
     // Monthly sorties are met by a few of the trains; spares for the whole plant then cost more than they save.
     const { params, result } = run({
-      site: "polar", polarProduct: "propellant", nPlantTrains: 12, landerPayloadKg: 12_000, targetKgPerDay: 20_000,
+      site: "polar", chiIce: 0.05, polarProduct: "propellant", nPlantTrains: 12, landerPayloadKg: 12_000, targetKgPerDay: 20_000,
       landingsPerYear: 6, refuelDemand: "lander", sortiesPerYear: 12, sparesFracPerYear: 0.3, gearRatio: 10
     });
     const { campaign } = result;
@@ -560,7 +561,7 @@ describe("production trains (v0.44)", () => {
     let sortie = 1;
     while (campaign.firstProductDay + sortie * interval < campaign.deploymentDays || net(campaign.firstProductDay + sortie * interval) < 0) sortie += 1;
     expectRel(campaign.paybackDays!, campaign.firstProductDay + sortie * interval, 1e-12);
-    expectRel(campaign.paybackDays!, 8120.833333333334, 1e-9); // and in test_campaign.py
+    expectRel(campaign.paybackDays!, 8060, 1e-9); // v0.47: less heat into shadowed tanks, two sorties sooner than 8,121; and in test_campaign.py
     expect(campaign.paysBackInCampaign).toBe(true);
   });
 

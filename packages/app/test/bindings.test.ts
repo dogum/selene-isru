@@ -1,6 +1,7 @@
 import { DEFAULTS, simulate, type SimParams } from "@selene-isru/engine";
 import { describe, expect, it } from "vitest";
 import {
+  sunAzimuthRad,
   beamRadius,
   bedThermalLoad,
   beltLoadFraction,
@@ -158,7 +159,8 @@ describe("scene mappings that depend on engine output ranges", () => {
     expect(plan({ site: "equatorial", equatorialProcess: "ilmenite" })).toBe("ilmenite");
     // The process switch is the equatorial site's; it changes nothing elsewhere.
     expect(plan({ site: "ridge", equatorialProcess: "ilmenite" })).toBe("mre");
-    expect(plan({ site: "polar", equatorialProcess: "ilmenite" })).toBe("crater");
+    expect(plan({ site: "polar", equatorialProcess: "ilmenite" })).toBe("crater-cable");
+    expect(plan({ site: "polar", craterSupply: "beam" })).toBe("crater");
     const poses = sitePoses("equatorial", "ilmenite");
     for (const key of ["overview", "excavator", "separator", "reactor", "tailings", "tanks", "station", "pad", "habitat"]) {
       expect(poses[key], key).toBeDefined();
@@ -229,5 +231,17 @@ describe("scene mappings that depend on engine output ranges", () => {
     expect(reserveFillFraction(5_000, 10, 1000)).toBeCloseTo(0.5, 6);
     expect(reserveFillFraction(1e9, 10, 1000)).toBe(1);
     expect(reserveFillFraction(10, 0, 0)).toBe(1);
+  });
+});
+
+describe("the Sun's bearing", () => {
+  it("is the real one at a named ridge, and circles to the left at the south pole", () => {
+    // With the Sun behind Earth's bearing, it stands where the sky draws Earth.
+    const az = sunAzimuthRad(0.3, "ridge", 0);
+    expect(Math.cos(az) / -Math.sin(az)).toBeCloseTo(-0.74, 9);
+    expect(sunAzimuthRad(0.3, "ridge", -90)).toBeCloseTo(az - Math.PI / 2, 9);
+    expect(sunAzimuthRad(0.1, "ridge")).toBeLessThan(sunAzimuthRad(0, "ridge"));
+    expect(sunAzimuthRad(0.1, "polar")).toBeLessThan(sunAzimuthRad(0, "polar"));
+    expect(sunAzimuthRad(0.1, "equatorial")).toBeGreaterThan(sunAzimuthRad(0, "equatorial"));
   });
 });

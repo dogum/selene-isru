@@ -5,23 +5,28 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
-from .constants import PARAM_META
+from .constants import PARAM_META, RIDGE_LIGHT
 from .modules.campaign import simulate_campaign
 from .modules.construction import simulate_construction
 from .modules.cryo import simulate_cryo
 from .modules.energy_ledger import energy_ledger
-from .modules.electrolysis import simulate_electrolysis
+from .modules.depot import depot_load
+from .modules.dose import simulate_dose
+from .modules.electrolysis import metal_yield, simulate_electrolysis
 from .modules.excavation import simulate_excavation
 from .modules.ilmenite import reduces_ilmenite, simulate_ilmenite
+from .modules.light import HOURS_IN_LUNAR_DAY, RIDGE_SPANS, mean_light, profile_spans, ridge_sun_from_earth_deg, walk_store
 from .modules.logistics import simulate_logistics
 from .modules.materials import material_ledger
-from .modules.power import simulate_power
-from .modules.refuel import simulate_refuel, sortie_propellant_kg
+from .modules.metal import simulate_metal
+from .modules.power import night_store, simulate_power
+from .modules.refuel import fuels_lander, lander_engine, makes_lander_fuel, simulate_refuel, sortie_propellant_kg
 from .modules.sabatier import simulate_sabatier, simulate_water_electrolysis
 from .modules.landing_pads import landing_pad_design, landing_pad_warnings
 from .modules.ridge_plant import plant_on_ridge, simulate_ridge_plant, tanker_fleet, tanker_power_w
-from .modules.site_prep import simulate_site_prep
-from .modules.site_profile import resolve_polar_profile, sample_polar_profile
+from .modules.site_prep import haul_road, simulate_site_prep
+from .modules.site_profile import ground_temperatures, measured_ridge, resolve_polar_profile, sample_polar_profile
+from .modules.soil import OXIDE_KEYS, feed_soil
 from .modules.thermal import simulate_thermal
 from .normalize import normalize_params
 
@@ -49,9 +54,8 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         else None
     )
     water_electrolysis = sabatier if sabatier is not None else propellant
-    # A refuelling demand applies to plants that make lander propellant: oxygen
-    # at the equator, LOX and LH2 in polar propellant mode.
-    makes_lander_propellant = params["site"] != "polar" or propellant is not None
+    # A refuelling demand applies to plants that make propellant for its lander.
+    makes_lander_propellant = fuels_lander(params)
     refuel_sortie = (
         sortie_propellant_kg(params)
         if params["refuelDemand"] == "lander" and makes_lander_propellant
@@ -59,7 +63,9 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     )
 
     production = _production_state(params, excavation["regolithPerKgProduct"], sabatier, propellant, ilmenite is not None)
-    cryo = simulate_cryo(params, _storage_demands(params, production, refuel_sortie), site_profile["profile"])
+    sells_to_depot = params["refuelDemand"] == "depot" and makes_lander_propellant
+    load = depot_load(params) if sells_to_depot else refuel_sortie
+    cryo = simulate_cryo(params, _storage_demands(params, production, load), site_profile["profile"])
     tankers = tanker_fleet(params, production["waterKgPerDay"]) if plant_on_ridge(params) else None
     energy_lines = _energy_line_items(
         params,
@@ -122,7 +128,18 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         product_kg_per_day = production["o2KgPerDay"] + production["ch4KgPerDay"] + production["h2KgPerDay"]
     else:
         product_kg_per_day = production["waterKgPerDay"]
+    made: list[dict[str, Any]] = []
+    if ilmenite is not None:
+        made = [{"metal": "Fe", "kgPerDay": ilmenite["ironKgPerDay"]}]
+    elif mre:
+        made = [
+            {"metal": row["metal"], "kgPerDay": row["kgPerKg"] * production["regolithKgPerDay"]}
+            for row in metal_yield(electrolysis["oxideYield"])
+        ]
+    metal = simulate_metal(params, made)
+    shop_kg_per_day = metal["usedKgPerYear"] / 365 / params["plantAvailability"]
     pad = landing_pad_design(params)
+    road = haul_road(params)
     logistics = simulate_logistics(
         params,
         excavation["fleetMassKg"] + math.floor(params["nPrepExcavators"]) * params["excavatorMassKg"],
@@ -133,6 +150,8 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         product_kg_per_day,
         pad["massKg"],
         ridge_plant,
+        metal["shopMassKg"],
+        road["massKg"],
     )
     # What the plant delivers: O2 at the equator, water at the pole, propellant
     # usable at the vehicle mixture ratio, or the Sabatier products, whose
@@ -170,12 +189,12 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         if buffer_loss_kg_per_day > 0 and production["waterKgPerDay"] > 0
         else 1
     )
-    # Oxygen and hydrogen that reach the vehicle in propellant mode. Only auto
-    # storage keeps LOX and LH2 in stores of their own; a one-stream what-if
-    # store holds the whole product whatever its stream is called, so its loss
-    # takes both gases down in proportion.
+    # Oxygen, hydrogen, and methane that reach the vehicle. Only auto storage
+    # keeps them in stores of their own; a one-stream what-if store holds the
+    # whole product whatever its stream is called, so its loss takes each down
+    # in proportion.
     def own_store(inventory: dict[str, Any]) -> bool:
-        return params["storageStream"] == "auto" and inventory["stream"] in ("lox", "lh2")
+        return params["storageStream"] == "auto" and inventory["stream"] in ("lox", "lh2", "lch4")
 
     other_product_loss_kg_per_day = storage_loss_kg_per_day(
         lambda inventory: is_product(inventory) and not own_store(inventory)
@@ -188,26 +207,48 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
 
     stored_o2_kg_per_day = max(0, production["o2KgPerDay"] * loop_throughput - own_store_loss_kg_per_day("lox"))
     stored_h2_kg_per_day = max(0, production["h2KgPerDay"] * loop_throughput - own_store_loss_kg_per_day("lh2"))
+    stored_ch4_kg_per_day = max(0, production["ch4KgPerDay"] * loop_throughput - own_store_loss_kg_per_day("lch4"))
+    stored_kg_per_day = stored_o2_kg_per_day + stored_h2_kg_per_day + stored_ch4_kg_per_day
     kept_share = (
-        max(0, 1 - other_product_loss_kg_per_day / (stored_o2_kg_per_day + stored_h2_kg_per_day))
-        if other_product_loss_kg_per_day > 0 and stored_o2_kg_per_day + stored_h2_kg_per_day > 0
+        max(0, 1 - other_product_loss_kg_per_day / stored_kg_per_day)
+        if other_product_loss_kg_per_day > 0 and stored_kg_per_day > 0
         else 1
     )
     net_o2_kg_per_day = stored_o2_kg_per_day * kept_share
     net_h2_kg_per_day = stored_h2_kg_per_day * kept_share
+    net_ch4_kg_per_day = stored_ch4_kg_per_day * kept_share
     net_product_kg_per_day = max(0, product_kg_per_day * loop_throughput - storage_loss_kg_per_day(is_product))
+    # What the lander can take, and the product it cannot burn. A soil plant's oxygen is its whole product.
+    made_fuel_kg_per_day = (
+        0
+        if not makes_lander_fuel(params)
+        else net_ch4_kg_per_day
+        if params["landerFuel"] == "methane"
+        else net_h2_kg_per_day
+    )
+    lander_supply = (
+        {"o2KgPerDay": net_product_kg_per_day, "fuelKgPerDay": 0, "otherKgPerDay": 0}
+        if water_electrolysis is None
+        else {
+            "o2KgPerDay": net_o2_kg_per_day,
+            "fuelKgPerDay": made_fuel_kg_per_day,
+            "otherKgPerDay": net_h2_kg_per_day + net_ch4_kg_per_day - made_fuel_kg_per_day,
+        }
+    )
     # With a demand, each component is used against its own need and Earth
-    # tops up the other, so all the oxygen and hydrogen made can be useful.
+    # tops up the other, so all the oxygen and fuel made can be useful.
     refuel: dict[str, Any] | None = None
     refuel_warnings: list[dict[str, Any]] = []
     if refuel_sortie is not None:
-        supply = (
-            {"o2KgPerDay": net_o2_kg_per_day, "h2KgPerDay": net_h2_kg_per_day}
-            if propellant is not None
-            else {"o2KgPerDay": net_product_kg_per_day, "h2KgPerDay": 0}
-        )
-        refuel, refuel_warnings = simulate_refuel(params, refuel_sortie, supply)
-    if propellant is None:
+        refuel, refuel_warnings = simulate_refuel(params, refuel_sortie, lander_supply)
+    if sells_to_depot:
+        # A depot takes what the tanker burns: both components in its ratio, or oxygen alone.
+        campaign_product_kg_per_day = lander_supply["o2KgPerDay"]
+        if makes_lander_fuel(params):
+            campaign_product_kg_per_day = _usable_propellant_kg_per_day(
+                lander_supply["o2KgPerDay"], lander_supply["fuelKgPerDay"], lander_engine(params)[1]
+            )
+    elif propellant is None:
         campaign_product_kg_per_day = net_product_kg_per_day
     elif refuel is not None:
         campaign_product_kg_per_day = net_o2_kg_per_day + net_h2_kg_per_day
@@ -216,8 +257,20 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             net_o2_kg_per_day, net_h2_kg_per_day, params["mixtureRatio"]
         )
     # Landing zones, berms, and habitat cover: before the first product, or on the capacity mining leaves.
+    # Molten regolith leaves slag, which is cast; ilmenite reduction and ice extraction leave loose grains.
+    # A plant on the ridge leaves its grains down at the mine.
+    if ilmenite is not None:
+        tailings = ilmenite["tailingsKgPerDay"] + ilmenite["spentSolidsKgPerDay"] - shop_kg_per_day
+    else:
+        tailings = production["regolithKgPerDay"] * (1 - params["chiIce"]) if params["site"] == "polar" and not plant_on_ridge(params) else 0
     site_prep = simulate_site_prep(
-        params, excavation["groundworkKgPerDay"], excavation["soilMovedKgPerDay"], logistics["nMissions"], pad
+        params,
+        excavation["groundworkKgPerDay"],
+        excavation["soilMovedKgPerDay"],
+        logistics["nMissions"],
+        pad,
+        road,
+        tailings * params["plantAvailability"],
     )
     site_prep_warnings = site_prep.pop("warnings")
     campaign = simulate_campaign(
@@ -231,22 +284,26 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "sortieIntervalDays": None if refuel is None else refuel["sortieIntervalDays"],
             "initialStripDays": excavation["initialStripDays"],
             "reactorEarthworkDays": reactor_earthwork_days,
-            "sitePrepDays": (site_prep["days"] or 0.0) + site_prep["padDays"] if params["sitePrepTiming"] == "before" else 0.0,
+            "sitePrepDays": (site_prep["days"] or 0.0) + site_prep["padDays"] + site_prep["roadDays"]
+            if params["sitePrepTiming"] == "before"
+            else 0.0,
             # One reactor feeds the whole plant, and one fleet digs for it; solar arrays and tanks come with their train.
             "sharedMassKg": excavation["fleetMassKg"]
             + math.floor(params["nPrepExcavators"]) * params["excavatorMassKg"]
             + pad["massKg"]
+            + road["massKg"]
             + (0 if ridge_plant is None else ridge_plant["linkMassKg"])
             + (power["selectedPowerMassKg"] if power["architecture"] == "nuclear" else 0),
             "refuel": refuel,
-            # Both components from a polar propellant plant, oxygen alone from a soil plant, neither from the rest.
-            "makesHydrogen": propellant is not None if makes_lander_propellant else None,
+            "metalLandedSavedKgPerYear": metal["landedSavedKgPerYear"],
+            "landerSupply": lander_supply if makes_lander_propellant else None,
         },
     )
     campaign_warnings = campaign.pop("warnings")
     haul = campaign.pop("haul")
-    construction = simulate_construction(params, production["slagKgPerDay"])
-    materials = material_ledger(params, production, ilmenite)
+    depot = campaign.pop("depot")
+    construction = simulate_construction(params, max(0, production["slagKgPerDay"] - shop_kg_per_day))
+    materials = material_ledger(params, production, ilmenite, shop_kg_per_day)
     warnings = [
         *param_warnings,
         *site_profile["warnings"],
@@ -265,7 +322,8 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     if energy_accounting["maxAbsResidualW"] > 1e-6:
         warnings.append({"id": "energy-balance", "severity": "alarm", "module": "energy", "message": "A process-node energy balance or grid allocation exceeds the conservation tolerance.", "value": energy_accounting["maxAbsResidualW"], "limit": 1e-6})
     if mre and params["oxideModel"]:
-        oxide_sum = sum(params[key] for key in ("oxideSiO2", "oxideTiO2", "oxideAl2O3", "oxideFeO", "oxideMgO", "oxideCaO"))
+        soil = feed_soil(params)
+        oxide_sum = sum(soil[key] for key in OXIDE_KEYS)
         if abs(oxide_sum - 1) > 0.05:
             warnings.append({"id": "oxide-composition-sum", "severity": "caution", "module": "electrolysis", "message": "Oxide fractions differ from unity by more than five percentage points; the model normalizes them.", "value": oxide_sum, "limit": 1})
 
@@ -288,7 +346,12 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "excavatorCount": excavation["excavatorCount"],
             "excavatorTripsPerDay": excavation["excavatorTripsPerDay"],
             "excavatorKgPerDay": excavation["excavatorKgPerDay"],
+            "miningJPerKg": excavation["miningJPerKg"],
+            "driveJPerKg": excavation["driveJPerKg"],
+            "surfaceDriveW": excavation["surfaceDriveW"],
+            "wheelDustReachM": excavation["wheelDustReachM"],
             "initialStripDays": excavation["initialStripDays"],
+            "leanIceOutputFraction": excavation["leanIceOutputFraction"],
             "reactorEarthworkDays": reactor_earthwork_days,
             "soilMovedKgPerDay": excavation["soilMovedKgPerDay"],
             "overburdenKgPerDay": excavation["overburdenKgPerDay"],
@@ -307,6 +370,8 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "meltViscosityPaS": electrolysis["meltViscosityPaS"],
             "drainVelocityMPerS": electrolysis["drainVelocityMPerS"],
             "xO2Effective": electrolysis["xO2Effective"],
+            "soil": electrolysis["soil"],
+            "currentEfficiency": electrolysis["currentEfficiency"],
             "oxideYield": electrolysis["oxideYield"],
             "reversibleVoltageV": electrolysis["reversibleVoltageV"],
             "activationOverpotentialV": electrolysis["activationOverpotentialV"],
@@ -362,17 +427,28 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "cableRadiusToSkinDepth": power["cableRadiusToSkinDepth"],
             "reactorEarthworkKg": power["reactorEarthworkKg"],
             "stringFixedKg": power["stringFixedKg"],
+            "reactorsInstalled": power["reactorsInstalled"],
+            "reactorUnitKwe": power["reactorUnitKwe"],
+            "outputWithReactorDown": power["outputWithReactorDown"],
+            "stirlingUnits": power["stirlingUnits"],
             "horizonKm": power["horizonKm"],
             "fissionThermalW": power["fissionThermalW"],
             "nuclearSpecificKgPerKw": power["nuclearSpecificKgPerKw"],
             "pCritW": power["pCritW"],
             "pCritDynamicW": power["pCritDynamicW"],
+            "solarSlopeKgPerKw": power["solarSlopeKgPerKw"],
+            "craterCableKg": power["craterCableKg"],
+            "craterCableLossW": power["craterCableLossW"],
+            "craterCableV": power["craterCableV"],
             "beamHardwareKg": power["beamHardwareKg"],
             "beamReceiverM2": power["beamReceiverM2"],
             "beamLinks": power["beamLinks"],
             "beamedFloorPowerW": power["beamedFloorPowerW"],
             "beamDeliveryMarginW": power["beamDeliveryMarginW"],
             "solarDeliveredCapacityW": power["solarDeliveredCapacityW"],
+            "solarArrayRatio": power["solarArrayRatio"],
+            "solarStorageHours": power["solarStorageHours"],
+            "solarStorageKg": power["solarStorageKg"],
             "siteDayHours": power["siteDayHours"],
             "siteNightHours": power["siteNightHours"],
             "siteProfile": power["siteProfile"],
@@ -380,19 +456,22 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         "logistics": logistics,
         "campaign": campaign,
         "refuel": refuel,
+        "metal": metal,
+        "depot": depot,
         "haul": haul,
         "ilmenite": ilmenite,
         "materials": materials,
         "construction": construction,
         "ridgePlant": ridge_plant,
         "sitePrep": site_prep,
+        "dose": simulate_dose(params),
         "warnings": warnings,
     }
 
 
-def _usable_propellant_kg_per_day(o2_kg_per_day: float, h2_kg_per_day: float, mixture_ratio: float) -> float:
-    """LOX + LH2 burnable at mixture ratio O/F; the scarcer side sets it."""
-    return min(o2_kg_per_day, mixture_ratio * h2_kg_per_day) + min(h2_kg_per_day, o2_kg_per_day / mixture_ratio)
+def _usable_propellant_kg_per_day(o2_kg_per_day: float, fuel_kg_per_day: float, mixture_ratio: float) -> float:
+    """Oxygen and fuel burnable at mixture ratio O/F; the scarcer side sets it."""
+    return min(o2_kg_per_day, mixture_ratio * fuel_kg_per_day) + min(fuel_kg_per_day, o2_kg_per_day / mixture_ratio)
 
 
 def _production_state(
@@ -460,21 +539,21 @@ def _production_state(
 def _storage_demands(
     params: dict[str, Any], production: dict[str, float], sortie: dict[str, float] | None
 ) -> list[dict[str, Any]]:
-    """A refuelled lander loads a whole sortie at once, so the LOX and LH2
-    stores must hold at least one sortie's oxidizer and hydrogen. A one-stream
+    """A refuelled lander or a depot tanker loads a whole flight at once, so the LOX and fuel
+    stores must hold at least one sortie's oxidizer and fuel. A one-stream
     storage what-if holds the plant's whole product, whatever its stream: the
-    sortie's oxygen at the equator, its oxygen and hydrogen in propellant mode."""
+    sortie's oxygen, and its fuel too where the plant makes it."""
     demands = _base_storage_demands(params, production)
     if sortie is None:
         return demands
     if params["storageStream"] != "auto":
         product_load_kg = (
-            sortie["oxidizerKg"] if params["site"] != "polar" else sortie["oxidizerKg"] + sortie["fuelKg"]
+            sortie["oxidizerKg"] + sortie["fuelKg"] if makes_lander_fuel(params) else sortie["oxidizerKg"]
         )
         return [{**demand, "minInventoryKg": product_load_kg} for demand in demands]
     return [
         {**demand, "minInventoryKg": sortie["oxidizerKg"] if demand["stream"] == "lox" else sortie["fuelKg"]}
-        if demand["role"] == "product" and demand["stream"] in ("lox", "lh2")
+        if demand["role"] == "product" and demand["stream"] in ("lox", "lch4" if params["landerFuel"] == "methane" else "lh2")
         else demand
         for demand in demands
     ]
@@ -577,30 +656,45 @@ def simulate_timeseries(
     samples_per_cycle = max(2, int(options.get("samplesPerCycle", 96)))
     t_day = result["power"]["siteDayHours"]
     t_night = result["power"]["siteNightHours"]
-    cycle_hours = result["power"]["siteProfile"]["cycleHours"] if params["site"] != "equatorial" else t_day + t_night
+    profile = result["power"]["siteProfile"]
+    # A named ridge plays the lunar day that holds its year's hardest spell.
+    ridge = measured_ridge(params) if profile["mode"] == "record" else None
+    spans = profile_spans(profile) if ridge is None else RIDGE_SPANS[ridge]
+    month_start = 0 if ridge is None else RIDGE_LIGHT[ridge]["monthStartH"]
+    cycle_hours = HOURS_IN_LUNAR_DAY if ridge is not None else profile["cycleHours"] if params["site"] != "equatorial" else t_day + t_night
     steps = cycles * samples_per_cycle
     dt_hours = cycle_hours / samples_per_cycle
     load_nominal_w = result["energy"]["gridPowerW"]
     p_array_w = result["power"]["solarDeliveredCapacityW"]
     reserve_soc = 1 - params["DoD"]
+    round_trip = night_store(params)[0]
     net_production_nominal_kg_per_day = max(
         0,
         result["production"]["targetKgPerDay"] - result["cryo"]["boiloffKgPerDay"],
     )
     points: list[dict[str, Any]] = []
     delivered_wh = 0.0
-    battery_soc = 1.0
+    _, warmest, coldest = ground_temperatures(params)
     tank_fill_kg = 0.0
-    storage_capacity_wh = max(1e-9, load_nominal_w * t_night / (params["DoD"] * params["etaDischarge"]))
+    storage_capacity_wh = max(1e-9, load_nominal_w * result["power"]["solarStorageHours"] / (params["DoD"] * params["etaDischarge"]))
+    # A real record may still be refilling its store when the sampled stretch opens.
+    battery_soc = 1.0
+    if result["power"]["architecture"] == "solar" and profile["mode"] != "scalar":
+        shortfall = walk_store(spans, result["power"]["solarArrayRatio"], round_trip, month_start)[3]
+        battery_soc = max(reserve_soc, 1 - load_nominal_w * shortfall / params["etaDischarge"] / storage_capacity_wh)
     requested_wh = load_nominal_w * steps * dt_hours
 
     for step in range(steps + 1):
         t_hours = step * dt_hours
         in_cycle = t_hours % cycle_hours
-        if params["site"] != "equatorial":
+        if ridge is not None:
+            hour = month_start + in_cycle
+            illumination = mean_light(spans, hour, hour + dt_hours)
+            profile_point = {"hour": hour, "illumination": illumination, "receiverVisibility": 1, "surfaceTemperatureK": coldest + (warmest - coldest) * illumination}
+        elif params["site"] != "equatorial":
             profile_point = sample_polar_profile(result["power"]["siteProfile"], in_cycle)
         else:
-            profile_point = {"hour": in_cycle, "illumination": 1 if in_cycle < t_day else 0, "receiverVisibility": 1, "surfaceTemperatureK": params["Tsurface"] if in_cycle < t_day else params["Tpsr"]}
+            profile_point = {"hour": in_cycle, "illumination": 1 if in_cycle < t_day else 0, "receiverVisibility": 1, "surfaceTemperatureK": warmest if in_cycle < t_day else coldest}
         daylight = profile_point["illumination"] > 0.05
         solar_output_w = 0.0
         load_w = load_nominal_w
@@ -610,7 +704,7 @@ def simulate_timeseries(
             if step < steps:
                 net_w = solar_output_w - load_nominal_w
                 if net_w >= 0:
-                    battery_soc = min(1, battery_soc + net_w * dt_hours * params["etaRoundTrip"] / storage_capacity_wh)
+                    battery_soc = min(1, battery_soc + net_w * dt_hours * round_trip / storage_capacity_wh)
                 else:
                     available_wh = max(0, battery_soc - reserve_soc) * storage_capacity_wh
                     required_wh = -net_w * dt_hours / params["etaDischarge"]
@@ -642,6 +736,7 @@ def simulate_timeseries(
                 "illumination": profile_point["illumination"],
                 "receiverVisibility": profile_point["receiverVisibility"],
                 "surfaceTemperatureK": profile_point["surfaceTemperatureK"],
+                "sunFromEarthDeg": None if ridge is None else ridge_sun_from_earth_deg(ridge, month_start + in_cycle),
             }
         )
         if step < steps:
@@ -725,7 +820,7 @@ def size_to_demand(input_params: dict[str, Any]) -> dict[str, Any] | None:
             return None
         return {
             "oxygen": refuel["supplyO2KgPerDay"] / refuel["demandO2KgPerDay"] if refuel["demandO2KgPerDay"] > 0 else 0,
-            "hydrogen": refuel["supplyH2KgPerDay"] / refuel["demandFuelKgPerDay"]
+            params["landerFuel"]: refuel["supplyFuelKgPerDay"] / refuel["demandFuelKgPerDay"]
             if refuel["demandFuelKgPerDay"] > 0
             else 0,
         }
@@ -735,9 +830,9 @@ def size_to_demand(input_params: dict[str, Any]) -> dict[str, Any] | None:
     low_cover = coverage(min_target)
     if low_cover is None:
         return None
-    # The components the plant makes, from its mode: oxygen at the equator, both in polar
-    # propellant mode. Not from what is delivered: a store that boils off all its hydrogen still owes it.
-    made = ["oxygen", "hydrogen"] if params["site"] == "polar" else ["oxygen"]
+    # The components the plant makes, from its mode: always oxygen, and the fuel where it makes the
+    # lander's. Not from what is delivered: a store that boils off all its hydrogen still owes it.
+    made = ["oxygen", params["landerFuel"]] if makes_lander_fuel(params) else ["oxygen"]
 
     def limiting(cover: dict[str, float]) -> str:
         last = made[0]

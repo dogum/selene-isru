@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, sortiePropellantKg, terrainClearKm } from "../src/index";
+import { depotFlight, wheelDustReachM, beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableLink, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, galacticDoseMSvPerDay, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nightStore, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, soilOxygenKgPerKg, sortiePropellantKg, terrainClearKm } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -90,7 +90,7 @@ describe("external analytical benchmarks (separate from implementation parity)",
 
   test("the molten regolith reactor tracks the MIT study across reactor sizes", () => {
     const i = benchmark("schreiner-2015-mre-reactor").inputs as unknown as Record<string, number[]> & { operatingDaysPerYear: number };
-    const plant = (kgPerYear: number) => simulate({ targetKgPerDay: kgPerYear / i.operatingDaysPerYear });
+    const plant = (kgPerYear: number) => simulate({ soilType: "highTiMare", targetKgPerDay: kgPerYear / i.operatingDaysPerYear });
     const close = (actual: number, expected: number, tolerance: number) =>
       expect(Math.abs(actual / expected - 1), `${actual} vs ${expected}`).toBeLessThanOrEqual(tolerance);
     i.massKgPerYear!.forEach((size, n) => {
@@ -105,6 +105,29 @@ describe("external analytical benchmarks (separate from implementation parity)",
       const reactorKwh = (run.electrolysis.secElec_JPerKg + run.electrolysis.secThermal_JPerKg) / 3.6e6 + (run.electrolysis.shellLossW * 24) / 1000 / kg;
       close(reactorKwh, i.reactorKwhPerKg![n]!, 0.05);
     });
+    // The study's highlands reactor leaks more heat at the same size.
+    const highlands = simulate({ soilType: "highlands", targetKgPerDay: 10_000 / i.operatingDaysPerYear });
+    close(highlands.electrolysis.shellLossW / 1000, benchmark("schreiner-2015-mre-reactor").inputs!.highlandsShellLossKw!, 0.04);
+  });
+
+  test("the Moon Base's soil is close to what Chandrayaan-3 measured on the highlands", () => {
+    const measured = benchmark("chandrayaan-3-2024-highland-soil").inputs!;
+    const soil = feedSoil({ ...DEFAULTS, site: "ridge" });
+    expect(Math.abs(soil.oxideAl2O3 - measured.al2o3!)).toBeLessThanOrEqual(0.02);
+    expect(Math.abs(soil.oxideFeO + soil.oxideMgO - measured.feoPlusMgo!)).toBeLessThanOrEqual(0.02);
+    // The mare soil it used to melt is not.
+    expect(Math.abs(feedSoil(DEFAULTS).oxideAl2O3 - measured.al2o3!)).toBeGreaterThan(0.1);
+  });
+
+  test("ridge and crater temperatures agree with Diviner's readings by season", () => {
+    const item = benchmark("diviner-seasonal-ridge-check");
+    expect(Object.keys(item.inputs!).sort()).toEqual(Object.keys(RIDGE_TEMPERATURES).sort());
+    for (const [ridge, readK] of Object.entries(item.inputs!)) {
+      const ground = RIDGE_TEMPERATURES[ridge as keyof typeof RIDGE_TEMPERATURES];
+      expect(Math.abs(ground.warmestK / readK - 1), ridge).toBeLessThanOrEqual(item.relativeTolerance!);
+    }
+    const floors = item.expected as Record<string, number>;
+    for (const floorK of Object.values(floors)) expect(Math.abs(DEFAULTS.Tpsr - floorK)).toBeLessThan(6);
   });
 
   test("polar extraction calibration reproduces the NASA baseline case", () => {
@@ -152,7 +175,7 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const item = benchmark("kleinhenz-paz-2020-ridge-tankers");
     const { powerMargin, ...inputs } = item.inputs as Record<string, number>;
     const expected = item.expected as Record<string, number>;
-    const result = simulate({ site: "polar", polarLayout: "ridge", polarProduct: "propellant", ...inputs });
+    const result = simulate({ site: "polar", chiIce: 0.05, polarLayout: "ridge", polarProduct: "propellant", ...inputs });
     const plant = result.ridgePlant!;
     expect(plant.tankerCount).toBe(expected.tankers);
     expectRelative2(plant.tankerFleetKg, expected.tankersMassKg!, 0.03);
@@ -337,14 +360,78 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(beamCapture({ ...DEFAULTS, zCraterDrop: 30_000 })).toBeLessThan(beamCapture(DEFAULTS));
   });
 
-  test("storage sits inside NASA's regenerative fuel cell analyses (v0.33)", () => {
-    const i = benchmark("smith-2022-regenerative-fuel-cell").inputs as Record<string, number>;
+  test("storage follows NASA's regenerative fuel cell analyses (v0.33, v0.53)", () => {
+    const item = benchmark("smith-2022-regenerative-fuel-cell");
+    const i = item.inputs as Record<string, number>;
     expect(DEFAULTS.etaRoundTrip).toBeGreaterThan(i.poleRoundTrip10kW!);
     expect(DEFAULTS.etaRoundTrip).toBeLessThan(i.equatorRoundTrip500psi!);
     expect(DEFAULTS.etaRoundTrip).toBeLessThan(i.goalRoundTrip!);
-    const netWhPerKg = DEFAULTS.SEstorage * DEFAULTS.DoD * DEFAULTS.etaDischarge;
-    expect(netWhPerKg).toBeLessThan(i.poleNetWhPerKgLow!);
-    expect(netWhPerKg).toBeGreaterThan(i.equatorCylindricalNetWhPerKg!);
+    const { kgPerKwh, kgPerKw } = nightStore(DEFAULTS);
+    const delivered = (hours: number) => (1000 * hours) / (kgPerKw + kgPerKwh * hours);
+    expectRelative2(delivered(i.poleHours!), (i.poleWhPerKg10kW! + i.poleWhPerKg50kW!) / 2, item.relativeTolerance!);
+    expectRelative2(delivered(i.equatorHours!), (i.equatorWhPerKg10kW! + i.equatorWhPerKg50kW!) / 2, item.relativeTolerance!);
+    // Disclosed miss: a kilowatt-class cell weighs more than this.
+    expect(delivered(i.poleHours!)).toBeGreaterThan(1.2 * i.poleWhPerKg1kW!);
+  });
+
+  test("batteries give way to fuel cells inside NASA's range for a small store (v0.53)", () => {
+    const item = benchmark("jakupca-2024-battery-crossover");
+    const rfc = benchmark("smith-2022-regenerative-fuel-cell").inputs as Record<string, number>;
+    const range = item.expected as Record<string, number>;
+    const batteryKgPerKwh = 1000 / (item.inputs as Record<string, number>).batteryWhPerKg!;
+    // NASA's 1 kW designs at the two dark spells, as machinery plus tanks.
+    const pole = (1000 * rfc.poleHours!) / rfc.poleWhPerKg1kW!;
+    const equator = (1000 * rfc.equatorHours!) / rfc.equatorWhPerKg1kW!;
+    const tanks = (equator - pole) / (rfc.equatorHours! - rfc.poleHours!);
+    const hours = (pole - tanks * rfc.poleHours!) / (batteryKgPerKwh - tanks);
+    expect(hours).toBeGreaterThan(range.lowHours!);
+    expect(hours).toBeLessThan(range.highHours!);
+    // At plant size the stacks spread over more power and the change comes sooner.
+    const cell = nightStore(DEFAULTS);
+    const plant = cell.kgPerKw / (nightStore({ ...DEFAULTS, storageType: "battery" }).kgPerKwh - cell.kgPerKwh);
+    expect(plant).toBeGreaterThan(3);
+    expect(plant).toBeLessThan(range.lowHours!);
+  });
+
+  test("near-term reactor masses follow NASA's ten systems, and splitting one costs what NASA finds (v0.54)", () => {
+    const item = benchmark("mason-2025-system-masses");
+    expect(item.kind).toBe("calibration");
+    const i = item.inputs as Record<string, number>;
+    const nasa = item.expected as unknown as { powerKwe: number[]; braytonT: number[]; stirlingT: number[]; stirlingSplits: Array<[number, number, number]> };
+    const at = (fissionConverter: "brayton" | "stirling", fissionMassBasis: SimParams["fissionMassBasis"] = "nearTerm"): SimParams => ({
+      ...DEFAULTS,
+      fissionMassBasis,
+      fissionConverter,
+      cableForm: "ac",
+      VCableMaxV: 2 * i.cableVoltsAc! * Math.sqrt(2 / 3),
+      dSeparationKm: i.separationKm!,
+      Tsource: fissionConverter === "brayton" ? i.braytonHotK! : i.stirlingHotK!,
+      Tsink: fissionConverter === "brayton" ? i.braytonColdK! : i.stirlingColdK!
+    });
+    const dryKg = (tonnes: number) => (1000 * tonnes) / i.growthAllowance!;
+    nasa.powerKwe.forEach((kwe, k) => {
+      for (const [converter, table] of [["brayton", nasa.braytonT], ["stirling", nasa.stirlingT]] as const) {
+        expect(Math.abs(nuclearMassAtKwe(at(converter), kwe) / dryKg(table[k]!) - 1), `${converter} ${kwe}`).toBeLessThan(0.055);
+        // Megawatt-class masses run far too light at 40 kWe and up.
+        if (kwe >= 40) expect(nuclearMassAtKwe(at(converter, "megawatt"), kwe) / dryKg(table[k]!)).toBeLessThan(0.7);
+      }
+    });
+    // Not fitted: several small Stirling systems against one, by mass alone.
+    for (const [count, totalKwe, ratio] of nasa.stirlingSplits) {
+      const split = (count * nuclearMassAtKwe(at("stirling"), totalKwe / count)) / nuclearMassAtKwe(at("stirling"), totalKwe);
+      expect(Math.abs(split / ratio - 1), `${count} for ${totalKwe} kWe`).toBeLessThan(0.065);
+    }
+  });
+
+  test("doses from several reactors add, at NASA's distances for one, three, and six (v0.54)", () => {
+    const item = benchmark("colozza-2020-reactor-distance");
+    const { reactors } = item.inputs as unknown as { reactors: number[] };
+    const { distanceKm } = item.expected as unknown as { distanceKm: number[] };
+    const shield = (nReactors: number, dSeparationKm: number) => fissionShieldKg({ ...DEFAULTS, nReactors, dSeparationKm }, 200);
+    reactors.forEach((count, k) => {
+      expect(Math.abs(shield(count, distanceKm[k]!) / shield(1, distanceKm[0]!) - 1)).toBeLessThan(0.01);
+      if (count > 1) expect(shield(count, distanceKm[0]!)).toBeGreaterThan(1.3 * shield(1, distanceKm[0]!));
+    });
   });
 
   test("a fixed mass per power string, from NASA's power-string trade (v0.31)", () => {
@@ -472,7 +559,7 @@ describe("external analytical benchmarks (separate from implementation parity)",
     // Disclosed miss: both options sit on fission's side of the study's masses.
     expectRelative2(camp / i.campFissionKg!, 0.589, 0.01);
     expectRelative2(both / i.bothScaledFissionKg!, 0.419, 0.01);
-    expectRelative2(solar / i.campSolarFuelCellKg!, 1.88, 0.01);
+    expectRelative2(solar / i.campSolarFuelCellKg!, 1.59, 0.01); // v0.53: from 1.88, the store's machinery and tanks at NASA's figures
   });
 
   test("landing pads follow the pad study's other systems (v0.36)", () => {
@@ -766,9 +853,9 @@ describe("external analytical benchmarks (separate from implementation parity)",
     const item = benchmark("kleinhenz-paz-2020-polar-excavation");
     expect(item.kind).toBe("documentation-only");
     const expected = item.expected as Record<string, number>;
-    const { excavation } = simulate({ site: "polar", ...item.inputs });
+    const { excavation } = simulate({ site: "polar", chiIce: 0.05, ...item.inputs });
     // 398 t of icy regolith over the 223 production days, plus its overburden.
-    expectRelative2(excavation.soilMovedKgPerDay, (67.26 / (0.05 * 0.75)) * 1.667, 1e-12);
+    expectRelative2(excavation.soilMovedKgPerDay, (67.26 / (0.05 * 0.75)) * (5 / 3), 1e-12);
     // The model lands the study's two whole RASSORs (v0.12); its 20% growth
     // margin closes the gap to the Fig. 8 bar.
     expect(excavation.excavatorCount).toBe(2);
@@ -895,6 +982,116 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(cargoLander).toBeLessThan(expected.cargoLanderPropellantKg!);
     // The study's 6 kg in LEO per kg landed is the default gear ratio.
     expect(DEFAULTS.gearRatio).toBe(expected.leoKgPerLandedKg);
+  });
+
+  test("a methane stage burns what NASA's Mars ascent vehicle does", () => {
+    const item = benchmark("polsgrove-2015-methane-ascent");
+    const { ascentMS, liftoffKg, firstStageKg, secondStageUsableKg, ...engine } = item.inputs!;
+    const expected = item.expected as Record<string, number>;
+    const params: SimParams = { ...DEFAULTS, ...engine, landerFuel: "methane", McargoUp: 0, McargoDown: 0, dvDescent: 0 };
+    expect(engine).toEqual({ IspMethalox: DEFAULTS.IspMethalox, mixtureRatioMethalox: DEFAULTS.mixtureRatioMethalox });
+    // The second stage gives what its propellant allows; the first makes up the rest of the ascent.
+    const secondStageKg = liftoffKg! - firstStageKg!;
+    const secondStageMS = engine.IspMethalox! * PHYSICAL_CONSTANTS.g0.value * Math.log(secondStageKg / (secondStageKg - secondStageUsableKg!));
+    const load = sortiePropellantKg({ ...params, MdryReusable: liftoffKg! - expected.firstStageUsableKg!, dvAscent: ascentMS! - secondStageMS });
+    expectRelative2(load.totalKg, expected.firstStageUsableKg!, 0.02);
+    expectRelative2(load.oxidizerKg / load.fuelKg, expected.firstStageLoxPerMethane!, 0.03);
+  });
+
+  test("a mare melt leaves the metal Colson & Haskin work out", () => {
+    const { inputs, expected } = benchmark("colson-haskin-1993-melt-metals");
+    const { tonnesOxygen, ...oxides } = inputs as Record<string, number>;
+    const run = (fExtract: number) => simulate({ ...oxides, soilType: "custom", fExtract, metalUsedKgPerYear: 0 });
+    const oxygenShare = 1 / (expected as Record<string, number>).feedTonnes!;
+    // Stop the melt where theirs stops: at the oxygen it takes to use 6.0 t of feed per tonne.
+    const total = run(1).electrolysis.oxideYield.length > 0 ? soilOxygenKgPerKg({ ...feedSoil({ ...DEFAULTS, ...oxides, soilType: "custom" }) }) : 0;
+    const result = run(oxygenShare / total);
+    const perTonne = (metal: string): number =>
+      ((result.metal.byMetal.find((flow) => flow.metal === metal)?.kgPerDay ?? 0) / result.production.o2KgPerDay) * tonnesOxygen!;
+    const want = expected as Record<string, number>;
+    expect(Math.abs(perTonne("Fe") / want.ironTonnes! - 1)).toBeLessThan(0.02);
+    expect(Math.abs(perTonne("Si") / want.siliconTonnes! - 1)).toBeLessThan(0.06);
+    expect(perTonne("Ti")).toBeCloseTo(2 * want.titaniumTonnes!, 2);
+    expect(Math.abs(result.metal.madeKgPerDay / result.production.o2KgPerDay / want.metalTonnes! - 1)).toBeLessThan(0.03);
+  });
+
+  test("a highland plant leaves about the metal Guerrero-Gonzalez & Zabel's does", () => {
+    const { expected } = benchmark("guerrero-zabel-2023-ferrosilicon");
+    const { metalTonnesPerYear, oxygenTonnesPerYear, plantKg } = expected as Record<string, number>;
+    const { metal, production } = simulate({ site: "ridge" });
+    expect(Math.abs(metal.madeKgPerDay / production.o2KgPerDay / (metalTonnesPerYear! / oxygenTonnesPerYear!) - 1)).toBeLessThan(0.02);
+    // Their whole plant per kg/day of metal bounds the casting shop from above.
+    expect(PARAM_META.kMetalShopMass.max).toBeCloseTo(plantKg! / ((metalTonnesPerYear! * 1000) / 365), -1);
+  });
+
+  test("cosmic ray dose behind regolith follows the published curves", () => {
+    const table = benchmark("matthia-berger-2024-regolith-dose");
+    const { mSvPerYear, dobyndeGuoMSvPerYear } = table.expected as Record<string, number[]>;
+    (table.inputs!.coverGPerCm2 as unknown as number[]).forEach((cover, i) => {
+      const model = galacticDoseMSvPerDay(cover) * 365;
+      expectRelative2(model, mSvPerYear![i]!, 0.1);
+      // A second group's model, behind aluminium, runs about 40% higher.
+      expect(model).toBeLessThan(dobyndeGuoMSvPerYear![i]!);
+      expect(model).toBeGreaterThan(dobyndeGuoMSvPerYear![i]! * 0.65);
+    });
+    const thick = benchmark("horst-2022-thick-regolith");
+    const x = thick.inputs!.coverGPerCm2 as unknown as number[];
+    const y = (thick.expected as Record<string, number[]>).relativeDose!;
+    const at180 = y[3]! + ((180 - x[3]!) / (x[4]! - x[3]!)) * (y[4]! - y[3]!);
+    x.forEach((cover, i) => {
+      // Joined at 180 g/cm^2: the same curve beyond it, and within a fifth of the surface study before it.
+      expectRelative2(galacticDoseMSvPerDay(cover) / galacticDoseMSvPerDay(180), y[i]! / at180, cover > 180 ? 0.003 : 0.2);
+    });
+    const early = benchmark("simonsen-1991-regolith-dose");
+    (early.inputs!.coverGPerCm2 as unknown as number[]).forEach((cover, i) => {
+      const ratio = (galacticDoseMSvPerDay(cover) * 365) / (early.expected as Record<string, number[]>).mSvPerYear![i]!;
+      expect(ratio).toBeGreaterThan(1.9);
+      expect(ratio).toBeLessThan(2.4);
+    });
+  });
+
+  test("excavator drive power and wheel dust follow NASA's tests and geometry", () => {
+    const power = benchmark("zhang-2024-rassor-drive-power");
+    (power.inputs!.speedMps as unknown as number[]).forEach((speed, i) => {
+      const modelled = PHYSICAL_CONSTANTS.PDriveW.value + PHYSICAL_CONSTANTS.FDriveN.value * speed;
+      expectRelative2(modelled, (power.expected as Record<string, number[]>).powerW![i]!, 0.05);
+      // What the engine charges for the haul is that power over the loop's time.
+      const { driveJPerKg } = simulate({ excavatorSpeedMps: speed }).excavation;
+      expectRelative2((driveJPerKg * DEFAULTS.excavatorPayloadKg * speed) / (3 * DEFAULTS.haulDistanceM), modelled, 1e-9);
+    });
+    const dust = benchmark("katzan-edwards-1991-wheel-dust");
+    expectRelative2(wheelDustReachM(dust.inputs!.speedMps as number), (dust.expected as Record<string, number>).reachM!, 0.01);
+  });
+
+  test("depot tankers burn what NASA's two do, within 4%", () => {
+    const item = benchmark("borowski-2020-depot-tankers");
+    const { oxygenLoadKg, oxygenTankKg, hydrogenLoadKg, hydrogenTankKg, ...lander } = item.inputs! as Record<string, number>;
+    const expected = item.expected as Record<string, number>;
+    // An ice plant makes the tanker's hydrogen, as theirs does.
+    const tanker = (loadKg: number, tankKg: number) =>
+      depotFlight({ ...DEFAULTS, ...lander, site: "polar", polarProduct: "propellant", depotLoadKg: loadKg, fDepotTank: tankKg / loadKg })!;
+    expectRelative2(tanker(oxygenLoadKg!, oxygenTankKg!).propellantPerFlightKg, expected.oxygenTankerBurnKg!, 0.04);
+    expectRelative2(tanker(hydrogenLoadKg!, hydrogenTankKg!).propellantPerFlightKg, expected.hydrogenTankerBurnKg!, 0.04);
+    expect(DEFAULTS.depotLoadKg).toBe(oxygenLoadKg);
+    expect(DEFAULTS.fDepotTank).toBe(oxygenTankKg! / oxygenLoadKg!);
+  });
+
+  test("a crater cable weighs what one of NASA's three does, within half", () => {
+    const item = benchmark("robertson-2021-crater-cable");
+    const { distanceKm, routing, cables, voltageDrop } = item.inputs! as Record<string, number>;
+    const expected = item.expected as Record<string, number>;
+    const lengthKm = distanceKm! * routing!;
+    const line = { ...DEFAULTS, cableForm: "dc" as const };
+    for (const kw of [10, 25, 50]) {
+      const link = cableLink(line, lengthKm, voltageDrop! / lengthKm, kw * 1000);
+      const efficiency = (kw * 1000) / link.sentW;
+      // Their converters are 28 V and this plant's 120 V; the two chains land within 4%.
+      expectRelative2(efficiency, expected[`efficiency${kw}kW`]!, 0.04);
+      const cableKg = cableMassKg({ ...line, dSeparationKm: lengthKm, fCableLossPerKm: voltageDrop! / lengthKm }, kw / 0.9);
+      const theirs = expected[`cablesKg${kw}kW`]! / cables!;
+      expect(cableKg / theirs).toBeGreaterThan(0.75);
+      expect(cableKg / theirs).toBeLessThan(1.5);
+    }
   });
 
   test("open benchmarks remain visibly unresolved", () => {

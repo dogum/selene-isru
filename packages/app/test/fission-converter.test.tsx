@@ -29,8 +29,8 @@ afterEach(() => {
 
 describe("fission converter (v0.23)", () => {
   it("offers the converter at both sites, beside the polar illumination profile", () => {
-    expect(railModeParamsForGroup(power, brayton)).toEqual(["fissionConverter", "fissionSiting", "cableForm", "powerStrings"]);
-    expect(railModeParamsForGroup(power, { ...brayton, site: "polar" })).toEqual(["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings"]);
+    expect(railModeParamsForGroup(power, brayton)).toEqual(["fissionConverter", "fissionSiting", "cableForm", "powerStrings", "fissionMassBasis", "storageType"]);
+    expect(railModeParamsForGroup(power, { ...brayton, site: "polar" })).toEqual(["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings", "fissionMassBasis", "storageType"]);
   });
 
   it("shows only the chosen converter's inputs, and the hidden ones are inert", () => {

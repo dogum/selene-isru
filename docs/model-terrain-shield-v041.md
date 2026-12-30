@@ -71,6 +71,9 @@ elevation, using the building spots of [v0.39](model-ridge-sites-v039.md). A pad
 counts when at least 34 m of regolith stands between the reactor and every part of
 a 120 m wide plant, seen from 10 m up, and its slope is 10° or less.
 
+> **Updated by [v0.50](model-sharper-ground-v050.md):** on sharper ground de Gerlache
+> rim's nearest pad is 325 m away. The others do not move.
+
 | Ridge | Nearest pad | Compass hidden at 0.5 / 1 / 2 km |
 |---|---|---|
 | Connecting ridge | 275 m | 44 / 94 / 100% |

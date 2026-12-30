@@ -2,9 +2,10 @@ import type { SimParams, SimResult } from "@selene-isru/engine";
 import * as THREE from "three";
 import { EquatorialEquipmentAsset } from "../assets/EquatorialEquipmentAsset";
 import { MreReactorAsset } from "../assets/MreReactorAsset";
-import { brickCount, gridGlowIntensity, SCENE_COLORS } from "../bindings";
+import { brickCount, gridGlowIntensity, METAL_BILLET_CAP, metalBilletCount, SCENE_COLORS } from "../bindings";
 import { enableBloom } from "../layers";
 import type { TweenManager } from "../tween";
+import { BilletStack } from "./earthworks";
 import { flatMat, makeContactShadow, materialMaps, roundedBox } from "./shared";
 import type { ProcessSite, SoilProcess } from "./soilProcess";
 
@@ -21,12 +22,13 @@ export class MreProcess implements SoilProcess {
   private heatRibbonMat: THREE.ShaderMaterial;
   private bricks: THREE.InstancedMesh;
   private slagDrops: THREE.InstancedMesh;
+  private billets: BilletStack;
   private hotLine = new THREE.Group();
   private slagStart = new THREE.Vector3();
   private slagEnd = new THREE.Vector3();
   private readonly brickCap: number;
 
-  constructor({ reactor, yard, hardware, quality, onReady }: ProcessSite) {
+  constructor({ reactor, yard, hardware, quality, sampleHeight, onReady }: ProcessSite) {
     this.brickCap = quality.brickCap;
     this.gridTap = [reactor.x + 4.1, -2];
     hardware.plinth(yard, 9.4, 6.8);
@@ -144,6 +146,8 @@ export class MreProcess implements SoilProcess {
       this.bricks.instanceColor.needsUpdate = true;
     }
     this.group.add(this.bricks);
+    this.billets = new BilletStack(METAL_BILLET_CAP, quality.detailLevel, yard.x - 3, yard.z + 5, sampleHeight);
+    this.group.add(this.billets.group);
     const yardShadow = makeContactShadow(8, 5.5, 0.28);
     yardShadow.position.set(yard.x, yard.y + 0.025, yard.z + 1.2);
     this.group.add(yardShadow);
@@ -159,6 +163,7 @@ export class MreProcess implements SoilProcess {
     tweens.add("eq.bricks", this.bricks.count, brickCount(result.construction.slagPerYearT, this.brickCap), ms, (v) => {
       this.bricks.count = Math.round(v);
     });
+    this.billets.setCount(metalBilletCount(result));
   }
 
   applyLoad(result: SimResult, params: SimParams, glow: number): void {
@@ -191,6 +196,7 @@ export class MreProcess implements SoilProcess {
     this.reactor.dispose();
     this.castingAsset.dispose();
     this.bricks.dispose();
+    this.billets.dispose();
     this.slagDrops.dispose();
   }
 

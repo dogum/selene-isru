@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { SimParams, SimResult, TimeseriesPoint } from "@selene-isru/engine";
 import {
+  campModuleCount,
   excavatorLoopPeriodS,
   isLanderPresent,
   missionFlagCount,
@@ -8,7 +9,7 @@ import {
   gridGlowIntensity,
   padTileFraction,
   powerLineOpacity,
-  radiatorWingScale,
+  reactorRadiatorScale,
   habitatCoverThickness,
   landingBermHeight,
   landingPadCount,
@@ -23,6 +24,7 @@ import {
   tankCount,
   tankFillFraction,
   SCENE_COLORS,
+  surfaceCrewCount,
   type QualityProfile,
   type SoilScene
 } from "../bindings";
@@ -44,10 +46,13 @@ import { facetHeight } from "./geology";
 import { PlantHardware, haulLoad, landingSector, placeChassis } from "./plantHardware";
 import { CryoVapor, DustBurst } from "./plantParticles";
 import { enableBloom } from "../layers";
+import type { MeasuredTerrain } from "./measuredTerrain";
 import type { Diorama } from "./types";
 import { EquatorialEquipmentAsset } from "../assets/EquatorialEquipmentAsset";
+import { disposeModel, loadCrewModel, SurfaceCrew, type CrewPlan } from "./surfaceCrew";
 import { IlmeniteProcess } from "./ilmeniteProcess";
 import { MreProcess } from "./mreProcess";
+import { ReactorRow, type ReactorSpot } from "./reactorRow";
 import type { ProcessSite, SoilProcess } from "./soilProcess";
 
 const TRENCH_CENTER = new THREE.Vector3(-45, 0, 0);
@@ -73,15 +78,44 @@ export interface SoilSiteLayout {
   horizon?: (x: number, z: number) => number;
   /** landing zone spots after the pad itself */
   zones: readonly [THREE.Vector3, THREE.Vector3];
+  /** crew on foot and their rovers */
+  crew: CrewPlan;
+  /** the lander on the pad */
+  lander: "crewLander" | "cargoLander";
+  /** where a plant with several reactors puts the others */
+  reactors: readonly ReactorSpot[];
   /** level benches for equipment the site adds, at their own height or that of `level` */
   benches?: ReadonlyArray<{ position: THREE.Vector3; radius: number; level?: THREE.Vector3 }>;
 }
 
-const EQUATORIAL_LAYOUT: SoilSiteLayout = {
-  zones: [new THREE.Vector3(8, 0, -46), new THREE.Vector3(54, 0, -30)]
+/** Generated detail finer than NASA's 5 m samples: soil texture and small craters [scene m]. */
+const FINE_DETAIL = 0.45;
+
+/** The same layout on real ground, or on its own illustration when there is none. */
+export function onMeasuredGround(layout: SoilSiteLayout, terrain: MeasuredTerrain | null): SoilSiteLayout {
+  if (terrain === null) return layout;
+  const horizon = (x: number, z: number): number => terrain.height(x, z);
+  return { ...layout, relief: (x, z, h) => h + horizon(x, z), noiseAmp: FINE_DETAIL, horizon };
+}
+
+export const EQUATORIAL_LAYOUT: SoilSiteLayout = {
+  zones: [new THREE.Vector3(8, 0, -46), new THREE.Vector3(54, 0, -30)],
+  lander: "cargoLander",
+  reactors: [
+    { x: -53, z: -24, turn: 0, tray: [[-46.6, -23], [-43, -22.4], [-38.8, -22]] },
+    { x: -47, z: -43, turn: 0.5, tray: [[-41.4, -39.6], [-37, -34], [-33, -28]] },
+    { x: -25, z: -46, turn: -0.2, tray: [[-26.4, -41.6], [-28, -35], [-29, -28]] }
+  ],
+  crew: {
+    walk: [[19.5, 22.5], [23, 24.6], [25.2, 27.6], [21.5, 29], [17.4, 26]],
+    posts: [[24.4, 22.4, 0.2], [20.4, 25.6, 0.9], [16, 23, -1.2]],
+    rovers: [{ model: "openRover", spot: [28.4, 23, -2.5] }]
+  }
 };
 
 const PAD_TILES = 16;
+/** The apron's surface above the pad's origin, where a lander's feet rest [scene m]. */
+const PAD_TOP = 0.25;
 
 export class EquatorialDiorama implements Diorama {
   readonly group = new THREE.Group();
@@ -105,8 +139,14 @@ export class EquatorialDiorama implements Diorama {
   private hardware: THREE.InstancedMesh;
   private reactorBerm: Berm;
   private reactorRise: Berm;
+  private reactorRow: ReactorRow;
   private siteWorks: SiteWorks;
   private dust: DustBurst;
+  protected readonly crew: SurfaceCrew;
+  private readonly landerModel: SoilSiteLayout["lander"];
+  private readonly detailLevel: QualityProfile["detailLevel"];
+  private lander: THREE.Object3D | null = null;
+  private disposed = false;
   protected sampleTerrain: (x: number, z: number) => number;
   protected sampleTriangles: (x: number, z: number) => number;
 
@@ -326,6 +366,11 @@ export class EquatorialDiorama implements Diorama {
     habitatShadow.position.set(HABITAT_POS.x, habitatGroundY + 0.025, HABITAT_POS.z);
     this.group.add(habitatShadow);
 
+    this.detailLevel = detail;
+    this.landerModel = layout.lander;
+    this.crew = new SurfaceCrew(layout.crew, this.sampleTriangles);
+    this.group.add(this.crew.group);
+
     // The ring opens toward the feeder and the service road.
     this.reactorBerm = new Berm({
       center: STATION_POS, radiusX: 11.6, radiusZ: 8.8,
@@ -341,10 +386,13 @@ export class EquatorialDiorama implements Diorama {
     });
     this.reactorRise.mesh.visible = false;
     this.group.add(this.reactorRise.mesh);
+    this.reactorRow = new ReactorRow(layout.reactors, this.sampleTriangles, detail, SCENE_COLORS.melt, equipmentReady);
+    this.group.add(this.reactorRow.group);
     this.siteWorks = new SiteWorks({
       zones: [PAD_POS, ...layout.zones],
       zoneRadius: 8.2, existingPad: 0, padOrder: [1, 2, 0], toward: REACTOR_POS,
       habitat: { center: new THREE.Vector3(HABITAT_POS.x, groundAt(HABITAT_POS), HABITAT_POS.z), halfX: 4.6, halfZ: 3, top: 5.3, door: Math.PI / 2 },
+      haulRoute: [[-40.5, 3.9], [-36, 4.4], [-31, HAUL_LANE], [-26.5, 5.2], [-21, 8.6], [-14.5, 12]],
       sampleHeight: this.sampleTriangles
     });
     this.group.add(this.siteWorks.group);
@@ -388,6 +436,7 @@ export class EquatorialDiorama implements Diorama {
       this.glow = v;
     });
     this.process.apply(result, params, tweens, ms);
+    this.crew.setCount(surfaceCrewCount(result), campModuleCount(result) > 0);
     tweens.add(
       "eq.pad",
       this.padTiles.count,
@@ -416,12 +465,14 @@ export class EquatorialDiorama implements Diorama {
     const rise = reactorRiseHeight(params, result);
     this.reactorRise.mesh.visible = rise > 0;
     if (rise > 0) this.reactorRise.setHeight(rise);
+    this.reactorRow.setPlan(result);
     this.siteWorks.apply({
       zones: landingZoneCount(result),
       bermHeight: landingBermHeight(params),
       cover: habitatCoverThickness(params),
       pads: landingPadCount(result),
-      padMethod: params.padMethod
+      padMethod: params.padMethod,
+      road: result.sitePrep.roadKm > 0
     });
     this.architecture = arch;
     const nuclear = this.powerAsset.node("Power_NuclearRoot");
@@ -436,7 +487,7 @@ export class EquatorialDiorama implements Diorama {
         solar.visible = arch === "solar";
       }
     }
-    this.currentRadiatorScale = radiatorWingScale(result.power.radiatorM2);
+    this.currentRadiatorScale = reactorRadiatorScale(result);
     const panelInstances = solarPanelCount(result.power.solarArrayM2, this.panelCap);
     this.currentPanelRacks = panelRackCount(panelInstances, this.panelCap);
 
@@ -523,6 +574,7 @@ export class EquatorialDiorama implements Diorama {
 
       this.process.tick(t, false);
       this.updateLanderEvent(t);
+      this.crew.tick(t);
       active = true;
     } else {
       this.process.tick(t, true);
@@ -681,7 +733,25 @@ export class EquatorialDiorama implements Diorama {
     this.landerPlume.scale.setScalar(0.75 + plume * 0.85);
   }
 
+  async loadCrew(): Promise<void> {
+    const pad = this.landingAsset.node("Landing_Lander");
+    const lander = this.detailLevel === 0 || pad === null ? null : loadCrewModel(this.landerModel);
+    await Promise.all([this.crew.load(this.detailLevel), this.reactorRow.load(), lander?.then((model) => {
+      if (model === null || pad === null) return;
+      if (this.disposed) return disposeModel(model);
+      // It takes the plain lander's place on the same node, which flies it and shows it.
+      for (const part of pad.children) part.visible = part === this.landerPlume;
+      model.position.y = PAD_TOP - new THREE.Box3().setFromObject(model).min.y;
+      pad.add(model);
+      this.lander = model;
+    })]);
+  }
+
   dispose(): void {
+    this.disposed = true;
+    this.crew.dispose();
+    this.reactorRow.dispose();
+    if (this.lander !== null) disposeModel(this.lander);
     this.process.dispose();
     for (const asset of this.equipment) {
       asset.dispose();

@@ -1,5 +1,7 @@
-import { DEFAULTS, PHYSICAL_CONSTANTS } from "../constants";
+import { PHYSICAL_CONSTANTS } from "../constants";
 import type { OxideYield, SimParams, Warning } from "../types";
+import { groundTemperatures } from "./siteProfile";
+import { feedSoil, soilSensibleHeatJPerKg, type FeedSoil, type FedSoilType } from "./soil";
 
 export interface ElectrolysisOutput {
   secElec_JPerKg: number;
@@ -17,6 +19,8 @@ export interface ElectrolysisOutput {
   shellLossW: number;
   heatBalanceVoltageV: number;
   xO2Effective: number;
+  soil: FedSoilType;
+  currentEfficiency: number;
   oxideYield: OxideYield[];
   reversibleVoltageV: number;
   activationOverpotentialV: number;
@@ -34,7 +38,7 @@ export interface ElectrolysisOutput {
 
 interface OxideDef {
   oxide: string;
-  fraction: (params: SimParams) => number;
+  fraction: (soil: FeedSoil) => number;
   oxygens: number;
   molarMassKgPerMol: number;
   ellA_JPerMolO2: number;
@@ -60,7 +64,7 @@ interface VoltageLosses {
 const OXIDES: OxideDef[] = [
   {
     oxide: "SiO2",
-    fraction: (params) => params.oxideSiO2,
+    fraction: (soil) => soil.oxideSiO2,
     oxygens: 2,
     molarMassKgPerMol: PHYSICAL_CONSTANTS.M_SiO2.value,
     ellA_JPerMolO2: PHYSICAL_CONSTANTS.oxideEllinghamSiO2A.value,
@@ -68,7 +72,7 @@ const OXIDES: OxideDef[] = [
   },
   {
     oxide: "TiO2",
-    fraction: (params) => params.oxideTiO2,
+    fraction: (soil) => soil.oxideTiO2,
     oxygens: 2,
     molarMassKgPerMol: PHYSICAL_CONSTANTS.M_TiO2.value,
     ellA_JPerMolO2: PHYSICAL_CONSTANTS.oxideEllinghamTiO2A.value,
@@ -76,7 +80,7 @@ const OXIDES: OxideDef[] = [
   },
   {
     oxide: "Al2O3",
-    fraction: (params) => params.oxideAl2O3,
+    fraction: (soil) => soil.oxideAl2O3,
     oxygens: 3,
     molarMassKgPerMol: PHYSICAL_CONSTANTS.M_Al2O3.value,
     ellA_JPerMolO2: PHYSICAL_CONSTANTS.oxideEllinghamAl2O3A.value,
@@ -84,7 +88,7 @@ const OXIDES: OxideDef[] = [
   },
   {
     oxide: "FeO",
-    fraction: (params) => params.oxideFeO,
+    fraction: (soil) => soil.oxideFeO,
     oxygens: 1,
     molarMassKgPerMol: PHYSICAL_CONSTANTS.M_FeO.value,
     ellA_JPerMolO2: PHYSICAL_CONSTANTS.oxideEllinghamFeOA.value,
@@ -92,7 +96,7 @@ const OXIDES: OxideDef[] = [
   },
   {
     oxide: "MgO",
-    fraction: (params) => params.oxideMgO,
+    fraction: (soil) => soil.oxideMgO,
     oxygens: 1,
     molarMassKgPerMol: PHYSICAL_CONSTANTS.M_MgO.value,
     ellA_JPerMolO2: PHYSICAL_CONSTANTS.oxideEllinghamMgOA.value,
@@ -100,7 +104,7 @@ const OXIDES: OxideDef[] = [
   },
   {
     oxide: "CaO",
-    fraction: (params) => params.oxideCaO,
+    fraction: (soil) => soil.oxideCaO,
     oxygens: 1,
     molarMassKgPerMol: PHYSICAL_CONSTANTS.M_CaO.value,
     ellA_JPerMolO2: PHYSICAL_CONSTANTS.oxideEllinghamCaOA.value,
@@ -112,27 +116,9 @@ export function secElecJPerKg(Vcell: number, etaCurrent: number): number {
   return (Vcell * 4 * PHYSICAL_CONSTANTS.F.value) / (PHYSICAL_CONSTANTS.M_O2.value * etaCurrent);
 }
 
-export function cpRegolithJPerKgK(T: number): number {
-  return (
-    PHYSICAL_CONSTANTS.cpRegMaierA.value +
-    PHYSICAL_CONSTANTS.cpRegMaierB.value * T +
-    PHYSICAL_CONSTANTS.cpRegMaierC.value / T ** 2
-  );
-}
-
-export function sensibleHeatRegolithJPerKg(Tambient: number, Tmelt: number, cpScale: number): number {
-  const a = PHYSICAL_CONSTANTS.cpRegMaierA.value;
-  const b = PHYSICAL_CONSTANTS.cpRegMaierB.value;
-  const c = PHYSICAL_CONSTANTS.cpRegMaierC.value;
-  const baseIntegral =
-    a * (Tmelt - Tambient) +
-    (b / 2) * (Tmelt ** 2 - Tambient ** 2) -
-    c * (1 / Tmelt - 1 / Tambient);
-  return baseIntegral * (cpScale / DEFAULTS.cpRegMelt);
-}
-
 export function meltHeatJPerKg(params: SimParams): number {
-  return sensibleHeatRegolithJPerKg(params.Tambient, params.Tmelt, params.cpRegMelt) + params.dHfus;
+  const soil = feedSoil(params);
+  return soilSensibleHeatJPerKg(soil, groundTemperatures(params).meanK, params.Tmelt) + soil.dHfus;
 }
 
 export function oxideO2KgPerKg(oxygens: number, molarMassKgPerMol: number): number {
@@ -163,78 +149,68 @@ export function mreVoltageLosses(params: SimParams): VoltageLosses {
 }
 
 /** Oxygen-weighted decomposition voltage at temperature `T`; at 0 K it is the voltage of the reaction's whole heat, entropy included. */
-function compositionWeightedVoltage(params: SimParams, active: boolean[], T: number): number {
-  const rawFractions = OXIDES.map((oxide) => Math.max(0, oxide.fraction(params)));
-  const scale = Math.max(1, rawFractions.reduce((total, value) => total + value, 0));
+function yieldWeightedVoltage(o2KgPerKg: number[], T: number): number {
   let weighted = 0;
-  let oxygenBasis = 0;
-  for (let index = 0; index < OXIDES.length; index += 1) {
-    if (!active[index]) continue;
-    const oxide = OXIDES[index]!;
-    const basis = rawFractions[index]! / scale * oxideO2KgPerKg(oxide.oxygens, oxide.molarMassKgPerMol);
-    weighted += basis * oxideDecompositionVoltage(oxide.ellA_JPerMolO2, oxide.ellB_JPerMolO2K, T);
-    oxygenBasis += basis;
-  }
-  return oxygenBasis > 0 ? weighted / oxygenBasis : 0;
+  let total = 0;
+  OXIDES.forEach((oxide, index) => {
+    weighted += o2KgPerKg[index]! * oxideDecompositionVoltage(oxide.ellA_JPerMolO2, oxide.ellB_JPerMolO2K, T);
+    total += o2KgPerKg[index]!;
+  });
+  return total > 0 ? weighted / total : 0;
 }
 
+/** Oxygen in each of a soil's oxides, in `OXIDES` order [kg/kg]. Fractions that add to more than one are scaled back to it. */
+function oxygenByOxide(soil: FeedSoil): number[] {
+  const fractions = OXIDES.map((oxide) => Math.max(0, oxide.fraction(soil)));
+  const scale = Math.max(1, fractions.reduce((total, value) => total + value, 0));
+  return OXIDES.map((oxide, i) => (fractions[i]! / scale) * oxideO2KgPerKg(oxide.oxygens, oxide.molarMassKgPerMol));
+}
+
+/** Metal left at the cathode by the oxygen each oxide gave [kg per kg of regolith]. */
+export function metalYield(rows: readonly OxideYield[]): { metal: string; kgPerKg: number }[] {
+  return OXIDES.map((oxide, i) => ({
+    metal: oxide.oxide.replace(/\d*O\d*$/, ""),
+    kgPerKg: (rows[i]?.o2KgPerKg ?? 0) * (1 / oxideO2KgPerKg(oxide.oxygens, oxide.molarMassKgPerMol) - 1)
+  }));
+}
+
+/** All the oxygen in a soil's oxides [kg/kg]. */
+export function soilOxygenKgPerKg(soil: FeedSoil): number {
+  return oxygenByOxide(soil).reduce((total, value) => total + value, 0);
+}
+
+/**
+ * The cell takes the easiest oxide first, so a batch that stops at a given
+ * yield has reduced the iron, then the titanium, then most of the silicon, and
+ * left the rest in the slag. Oxides beyond the available voltage stay locked.
+ */
 export function oxideModelYield(params: SimParams): OxideModelOutput {
   const voltage = mreVoltageLosses(params);
-  if (!params.oxideModel) {
-    return {
-      xO2Effective: params.xO2 * params.fExtract,
-      oxideYield: OXIDES.map((oxide) => ({
-        oxide: oxide.oxide,
-        o2KgPerKg: 0,
-        decomposed: false
-      })),
-      reversibleVoltageV: compositionWeightedVoltage(params, OXIDES.map(() => true), params.Tmelt),
-      thermoneutralVoltageV: compositionWeightedVoltage(params, OXIDES.map(() => true), 0),
-      availableVoltageV: voltage.availableVoltageV
-    };
+  const soil = feedSoil(params);
+  const oxygen = oxygenByOxide(soil);
+  const voltages = OXIDES.map((oxide) => oxideDecompositionVoltage(oxide.ellA_JPerMolO2, oxide.ellB_JPerMolO2K, params.Tmelt));
+  const totalOxygen = oxygen.reduce((total, value) => total + value, 0);
+  const aggregate = !params.oxideModel || totalOxygen <= 0;
+  const target = aggregate ? params.xO2 * params.fExtract : (soil.yieldKgPerKg ?? totalOxygen * params.fExtract);
+
+  let remaining = target;
+  const reduced = OXIDES.map(() => 0);
+  const order = OXIDES.map((_, index) => index).sort((a, b) => voltages[a]! - voltages[b]!);
+  for (const index of order) {
+    if (!aggregate && voltages[index]! > voltage.availableVoltageV) break;
+    reduced[index] = Math.min(remaining, oxygen[index]!);
+    remaining -= reduced[index]!;
   }
 
-  const rawFractions = OXIDES.map((oxide) => Math.max(0, oxide.fraction(params)));
-  const rawTotal = rawFractions.reduce((total, value) => total + value, 0);
-  if (rawTotal <= 0) {
-    return {
-      xO2Effective: params.xO2 * params.fExtract,
-      oxideYield: OXIDES.map((oxide) => ({
-        oxide: oxide.oxide,
-        o2KgPerKg: 0,
-        decomposed: false
-      })),
-      reversibleVoltageV: 0,
-      thermoneutralVoltageV: 0,
-      availableVoltageV: voltage.availableVoltageV
-    };
-  }
-
-  const fractionScale = Math.max(1, rawTotal);
-  let xO2Effective = 0;
-  const oxideYield: OxideYield[] = [];
-
-  for (let i = 0; i < OXIDES.length; i += 1) {
-    const oxide = OXIDES[i]!;
-    const massFrac = rawFractions[i]! / fractionScale;
-    const decomposed =
-      oxideDecompositionVoltage(oxide.ellA_JPerMolO2, oxide.ellB_JPerMolO2K, params.Tmelt) <=
-      voltage.availableVoltageV;
-    const o2KgPerKg = decomposed ? massFrac * oxideO2KgPerKg(oxide.oxygens, oxide.molarMassKgPerMol) * params.fExtract : 0;
-    xO2Effective += o2KgPerKg;
-    oxideYield.push({
-      oxide: oxide.oxide,
-      o2KgPerKg,
-      decomposed
-    });
-  }
-
-  const active = oxideYield.map((row) => row.decomposed);
   return {
-    xO2Effective: Math.max(1e-9, xO2Effective),
-    oxideYield,
-    reversibleVoltageV: compositionWeightedVoltage(params, active, params.Tmelt),
-    thermoneutralVoltageV: compositionWeightedVoltage(params, active, 0),
+    xO2Effective: aggregate ? target : Math.max(1e-9, reduced.reduce((total, value) => total + value, 0)),
+    oxideYield: OXIDES.map((oxide, i) => ({
+      oxide: oxide.oxide,
+      o2KgPerKg: aggregate ? 0 : reduced[i]!,
+      decomposed: !aggregate && reduced[i]! > 0
+    })),
+    reversibleVoltageV: yieldWeightedVoltage(reduced, params.Tmelt),
+    thermoneutralVoltageV: yieldWeightedVoltage(reduced, 0),
     availableVoltageV: voltage.availableVoltageV
   };
 }
@@ -260,11 +236,12 @@ export function mreReactors(params: SimParams): MreReactors {
     count,
     kgPerDayEach,
     massKg: count * params.kReactorMass * reference * size ** PHYSICAL_CONSTANTS.mreMassExponent.value,
-    shellLossW: count * params.mreShellLossKw * 1000 * size * ((reference + half) / (kgPerDayEach + half))
+    shellLossW: count * params.mreShellLossKw * feedSoil(params).shellLossRatio * 1000 * size * ((reference + half) / (kgPerDayEach + half))
   };
 }
 
 export function simulateElectrolysis(params: SimParams): ElectrolysisOutput {
+  const soil = feedSoil(params);
   const voltageLosses = mreVoltageLosses(params);
   const oxideModel = oxideModelYield(params);
   const Rreg = 1 / oxideModel.xO2Effective;
@@ -277,15 +254,15 @@ export function simulateElectrolysis(params: SimParams): ElectrolysisOutput {
   const secElec_JPerKg = secElecJPerKg(oxideModel.thermoneutralVoltageV, 1);
   const shellLoss_JPerKg = reactors.shellLossW / mdotO2_kgPerS;
   const heatBalanceVoltageV =
-    (secElec_JPerKg + secThermal_JPerKg + shellLoss_JPerKg) / secElecJPerKg(1, params.etaCurrent);
+    (secElec_JPerKg + secThermal_JPerKg + shellLoss_JPerKg) / secElecJPerKg(1, soil.etaCurrent);
   const operatingVoltageV = Math.max(params.Vcell, heatBalanceVoltageV);
   // Shell loss, and any heat beyond what the melt needs, which has to be shed too.
   const secParasitic_JPerKg =
-    shellLoss_JPerKg + (operatingVoltageV - heatBalanceVoltageV) * secElecJPerKg(1, params.etaCurrent);
+    shellLoss_JPerKg + (operatingVoltageV - heatBalanceVoltageV) * secElecJPerKg(1, soil.etaCurrent);
   const currentA =
     (mdotO2_kgPerS * 4 * PHYSICAL_CONSTANTS.F.value) /
-    (PHYSICAL_CONSTANTS.M_O2.value * params.etaCurrent);
-  const meltViscosityPaS = params.Amu * params.Tmelt * Math.exp(params.Bmu / (params.Tmelt - params.T0vft));
+    (PHYSICAL_CONSTANTS.M_O2.value * soil.etaCurrent);
+  const meltViscosityPaS = soil.Amu * params.Tmelt * Math.exp(soil.Bmu / (params.Tmelt - soil.T0vft));
   const drainVelocityMPerS =
     (params.rhoSlag * PHYSICAL_CONSTANTS.gL.value * params.hMelt ** 2 * Math.sin(params.thetaDrain)) /
     (3 * meltViscosityPaS);
@@ -298,7 +275,7 @@ export function simulateElectrolysis(params: SimParams): ElectrolysisOutput {
   const voltageMarginV = operatingVoltageV - modeledRequiredVoltageV;
   const unallocatedVoltageV = Math.max(0, voltageMarginV);
   const electricalInputW = currentA * operatingVoltageV;
-  const chemicalPowerW = currentA * params.etaCurrent * oxideModel.thermoneutralVoltageV;
+  const chemicalPowerW = currentA * soil.etaCurrent * oxideModel.thermoneutralVoltageV;
   const modeledLossPowerW = Math.max(0, electricalInputW - chemicalPowerW);
   const warnings: Warning[] = [];
 
@@ -359,6 +336,8 @@ export function simulateElectrolysis(params: SimParams): ElectrolysisOutput {
     shellLossW: reactors.shellLossW,
     heatBalanceVoltageV,
     xO2Effective: oxideModel.xO2Effective,
+    soil: soil.type,
+    currentEfficiency: soil.etaCurrent,
     oxideYield: oxideModel.oxideYield,
     reversibleVoltageV: oxideModel.reversibleVoltageV,
     activationOverpotentialV: voltageLosses.activationV,

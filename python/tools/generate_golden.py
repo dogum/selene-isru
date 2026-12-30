@@ -75,13 +75,24 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["enableSabatier"] = i % 3 == 0
         params["polarProduct"] = "propellant" if i % 4 == 1 else "water"
         params["polarLayout"] = "ridge" if i % 6 in (1, 5) else "crater"
+        params["craterSupply"] = "beam" if i % 4 == 0 else "cable"
+        params["storageType"] = "battery" if i % 5 == 3 else "fuelCell"
+        # Several reactors in one sample of four, near-term masses in one of five.
+        params["nReactors"] = params["nReactors"] if i % 4 == 2 else 1
+        params["nReactorsSpare"] = params["nReactorsSpare"] if i % 8 == 6 else 0
+        params["fissionMassBasis"] = "nearTerm" if i % 5 == 1 else "megawatt"
         params["minePower"] = ("cable", "beam", "reactor")[(i // 6) % 3]
-        params["refuelDemand"] = "lander" if i % 5 < 2 else "none"
+        params["refuelDemand"] = "lander" if i % 5 < 2 else "depot" if i % 5 == 3 else "none"
+        params["landerFuel"] = "methane" if i % 7 in (2, 5) else "hydrogen"
         params["equatorialProcess"] = "ilmenite" if i % 4 == 2 else "mre"
         params["ilmFeed"] = "basalt" if i % 8 == 6 else "soil"
         params["fissionConverter"] = "stirling" if i % 6 == 4 else "thermoelectric" if i % 11 == 7 else "brayton"
         ridges = ["manual", *RIDGE_SUNLIGHT]
         params["ridgeLocation"] = ridges[(i // 7) % len(ridges)]
+        # Equatorial samples are the even ones; every other pair of them stands near an Apollo landing.
+        params["mareLocation"] = ("manual", "apollo-11", "manual", "apollo-12", "manual", "apollo-15", "manual", "apollo-17")[(i // 4) % 8]
+        # Every soil at a site that melts it: the ridge samples step by seven, the equatorial ones by two.
+        params["soilType"] = ("site", "custom", "highTiMare", "highlands", "lowTiMare")[(i // 3) % 5]
         params["fissionSiting"] = "buried" if i % 7 == 3 else "berm" if i % 7 == 5 else "terrain" if i % 7 == 1 else "surface"
         params["cableForm"] = "dc" if i % 5 == 2 else "ac"
         params["sitePrepTiming"] = "alongside" if i % 3 == 1 else "before"
@@ -118,6 +129,15 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
         ],
     }, separators=(",", ":"))
     scenarios.append(("polar-imported-profile", {"site": "polar", "polarProfileMode": "profile", "polarProfileData": imported_profile}))
+    beams = {"site": "polar", "craterSupply": "beam"}
+    scenarios.append(("polar-crater-beams", beams))
+    scenarios.append(("polar-beams-imported-profile", {**beams, "polarProfileMode": "profile", "polarProfileData": imported_profile}))
+    scenarios.append(("equatorial-batteries", {"storageType": "battery"}))
+    scenarios.append(("ridge-batteries", {"site": "ridge", "storageType": "battery"}))
+    scenarios.append(("two-reactors-one-spare", {"nReactors": 2, "nReactorsSpare": 1}))
+    scenarios.append(("near-term-brayton-units", {"fissionMassBasis": "nearTerm", "nReactors": 11}))
+    scenarios.append(("near-term-stirling-camp", {"site": "ridge", "targetKgPerDay": 100, "fissionMassBasis": "nearTerm", "fissionConverter": "stirling", "nReactors": 2, "fissionSiting": "terrain"}))
+    scenarios.append(("polar-crater-cable-dc", {"site": "polar", "cableForm": "dc", "dCraterCableKm": 4, "fCraterCableLoss": 0.02}))
     scenarios.append(("ridge-imported-profile", {"site": "ridge", "polarProfileMode": "profile", "polarProfileData": imported_profile}))
     scenarios.append(("ridge-no-outpost-clps", {"site": "ridge", "outpostLoadKw": 0, "targetKgPerDay": 10, "landerPayloadKg": 2000}))
     scenarios.append(("ridge-shared-refuel", {"site": "ridge", "refuelDemand": "lander", "landerPayloadKg": 8000, "deploymentManifest": "shared"}))
@@ -156,6 +176,27 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     # Refuelling demand: Chen et al.'s crewed sortie from LLO at the equator,
     # and an NRHO tanker cadence on polar propellant with passive storage.
     scenarios.append(("equatorial-refuel-crew-sortie", {"refuelDemand": "lander"}))
+    # Metal used on site, capped by what the plant makes, and tailings heaped as fill.
+    scenarios.append(("equatorial-metal", {"metalUsedKgPerYear": 20000}))
+    scenarios.append(("equatorial-metal-between-sorties", {"refuelDemand": "lander", "metalUsedKgPerYear": 200000, "fMetalSubstitution": 1}))
+    scenarios.append(("ridge-metal-hauled-sorties", {"site": "ridge", "metalUsedKgPerYear": 30000, "refuelDemand": "lander", "deliveryLander": "refuelled", "landerPayloadKg": 12000, "nPlantTrains": 4}))
+    scenarios.append(("ilmenite-metal-tailings", {"equatorialProcess": "ilmenite", "metalUsedKgPerYear": 200000, "targetKgPerDay": 100, "sitePrepTiming": "alongside", "fillSource": "tailings", "nLandingZones": 2, "tHabitatCoverM": 2.5}))
+    scenarios.append(("haul-road-long", {"haulRoad": "graded", "haulDistanceM": 1000, "nLandingZones": 1}))
+    scenarios.append(("polar-road-short-fast", {"site": "polar", "haulRoad": "graded", "haulDistanceM": 20, "excavatorSpeedMps": 1, "sitePrepTiming": "alongside", "nPlantTrains": 3}))
+    scenarios.append(("polar-tailings-cover", {"site": "polar", "sitePrepTiming": "alongside", "fillSource": "tailings", "tHabitatCoverM": 2.5}))
+    # Dose behind a cover inside the measured curve, past its end, and with the crew never outside.
+    scenarios.append(("dose-half-metre", {"tHabitatCoverM": 0.5, "hoursOutsidePerWeek": 40}))
+    scenarios.append(("dose-deep-cover", {"site": "ridge", "tHabitatCoverM": 4.5, "hoursOutsidePerWeek": 0}))
+    # Tankers to an orbiting depot: oxygen from soil, both components from ice, and the same tankers bringing cargo down.
+    scenarios.append(("equatorial-depot", {"refuelDemand": "depot"}))
+    scenarios.append(("polar-depot", {"site": "polar", "polarProduct": "propellant", "refuelDemand": "depot"}))
+    scenarios.append(("ridge-depot-hauled-trains", {"site": "ridge", "refuelDemand": "depot", "landerPayloadKg": 12000, "nPlantTrains": 8, "deliveryLander": "refuelled"}))
+    scenarios.append(("equatorial-depot-hauled-extra-tanker", {"refuelDemand": "depot", "deliveryLander": "refuelled", "targetKgPerDay": 1030, "depotFlightsPerTanker": 6}))
+    # Methane landers: fuel from Earth at a soil plant, from the Sabatier loop at the pole, hauling cargo there too.
+    methane = {"landerFuel": "methane", "refuelDemand": "lander"}
+    scenarios.append(("equatorial-refuel-methane", methane))
+    scenarios.append(("polar-refuel-methane", {"site": "polar", "enableSabatier": True, **methane, "sortiesPerYear": 4, "McargoDown": 5000}))
+    scenarios.append(("polar-hauled-methane", {"site": "polar", "enableSabatier": True, "landerFuel": "methane", "deliveryLander": "refuelled"}))
     scenarios.append(
         (
             "polar-propellant-refuel-nrho",
@@ -206,6 +247,12 @@ CAMPAIGN_VECTORS: list[tuple[str, dict[str, Any], float]] = [
     (
         "ridge-trains-crew-sorties-timeline",
         {"site": "ridge", "landerPayloadKg": 12000, "nPlantTrains": 8, "refuelDemand": "lander", "sortiesPerYear": 12},
+        90,
+    ),
+    ("ridge-metal-timeline", {"site": "ridge", "metalUsedKgPerYear": 30000, "landerPayloadKg": 12000, "nPlantTrains": 4}, 90),
+    (
+        "ridge-depot-timeline",
+        {"site": "ridge", "refuelDemand": "depot", "landerPayloadKg": 12000, "nPlantTrains": 8, "deliveryLander": "refuelled"},
         90,
     ),
     (
@@ -405,6 +452,12 @@ def main() -> None:
                 "params": {"site": "ridge", "targetKgPerDay": 100},
                 "opts": {"cycles": 1, "samplesPerCycle": 8},
                 "result": simulate_timeseries({"site": "ridge", "targetKgPerDay": 100}, {"cycles": 1, "samplesPerCycle": 8}),
+            },
+            {
+                "name": "ridge-measured-batteries",
+                "params": {"site": "ridge", "targetKgPerDay": 100, "storageType": "battery"},
+                "opts": {"cycles": 1, "samplesPerCycle": 8},
+                "result": simulate_timeseries({"site": "ridge", "targetKgPerDay": 100, "storageType": "battery"}, {"cycles": 1, "samplesPerCycle": 8}),
             },
         ],
         "uncertainty": [

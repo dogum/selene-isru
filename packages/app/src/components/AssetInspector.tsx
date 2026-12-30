@@ -1,8 +1,10 @@
+import { craterCabled } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { useEffect } from "react";
 import { assetKnowledge, flowsForAsset } from "../analysis/process";
 import { paramsForGroup, readsIlmeniteFeed } from "../controls/manifest";
 import { formatInputValue, formatQtyText } from "../lib/format";
+import { soilName } from "../lib/soil";
 import { useStore } from "../state/store";
 import { ParamRow } from "./ParamRow";
 
@@ -39,6 +41,7 @@ const ILMENITE_CONFIG: Record<string, AssetConfig> = {
       ...(p.ilmFeed === "basalt" ? [{ label: "Overburden stripped", value: formatQtyText(r.excavation.overburdenKgPerDay, "kg/day") }] : []),
       { label: p.ilmFeed === "basalt" ? "Layer per kg O₂" : "Soil per kg O₂", value: formatQtyText(r.ilmenite?.soilPerKgO2 ?? 0, "kg/kg") },
       { label: "Excavators", value: `${r.excavation.excavatorCount} × ${formatQtyText(r.excavation.excavatorKgPerDay, "kg/day")}` },
+      ...drivingRows(r),
       { label: "Fleet mass", value: formatQtyText(r.excavation.fleetMassKg, "kg") },
       { label: "Mining energy", value: formatQtyText((r.ilmenite?.secMining_JPerKg ?? 0) / 3.6e6, "kWh/kg") }
     ]
@@ -106,6 +109,7 @@ const ILMENITE_CONFIG: Record<string, AssetConfig> = {
       { label: "Tailings", value: formatQtyText(r.ilmenite?.tailingsKgPerDay ?? 0, "kg/day") },
       { label: "Spent solids", value: formatQtyText(r.ilmenite?.spentSolidsKgPerDay ?? 0, "kg/day") },
       { label: "Iron in spent solids", value: formatQtyText(r.ilmenite?.ironKgPerDay ?? 0, "kg/day") },
+      { label: "Iron put to use", value: formatQtyText(r.metal.usedKgPerYear, "kg/yr") },
       { label: "Slag feed", value: formatQtyText(r.production.slagKgPerDay, "kg/day") }
     ]
   },
@@ -141,13 +145,13 @@ const ILMENITE_CONFIG: Record<string, AssetConfig> = {
 };
 
 /** The Moon Base runs the equatorial plant; its habitat is the camp the power system also carries. */
-function siteConfig(site: SimParams["site"], ridgePlant: boolean): Record<string, AssetConfig> {
-  return site === "polar" ? (ridgePlant ? { ...POLAR_CONFIG, ...RIDGE_PLANT_CONFIG } : POLAR_CONFIG) : site === "ridge" ? { ...EQUATORIAL_CONFIG, ...RIDGE_CONFIG } : EQUATORIAL_CONFIG;
+function siteConfig(site: SimParams["site"], ridgePlant: boolean, craterCable: boolean): Record<string, AssetConfig> {
+  return site === "polar" ? { ...POLAR_CONFIG, ...(ridgePlant ? RIDGE_PLANT_CONFIG : craterCable ? CRATER_CABLE_CONFIG : {}) } : site === "ridge" ? { ...EQUATORIAL_CONFIG, ...RIDGE_CONFIG } : EQUATORIAL_CONFIG;
 }
 
 /** Every asset the scene shows, by key; the ilmenite plant has a tailings yard where the casting yard would be. */
-function siteConfigs(site: SimParams["site"], ridgePlant: boolean, ilmenite: boolean): Record<string, AssetConfig> {
-  const base = siteConfig(site, ridgePlant);
+function siteConfigs(site: SimParams["site"], ridgePlant: boolean, ilmenite: boolean, craterCable: boolean): Record<string, AssetConfig> {
+  const base = siteConfig(site, ridgePlant, craterCable);
   if (!ilmenite) return base;
   const { castingYard: _none, ...plant } = base;
   return { ...plant, ...ILMENITE_CONFIG };
@@ -172,6 +176,14 @@ const RIDGE_CONFIG: Record<string, AssetConfig> = {
   }
 };
 
+/** What driving takes of the fleet's energy, and how far its wheels throw dust. */
+function drivingRows(r: SimResult): Array<{ label: string; value: string }> {
+  return [
+    { label: "Driving", value: `${Math.round((100 * r.excavation.driveJPerKg) / r.excavation.miningJPerKg)}% of mining energy` },
+    { label: "Wheel dust lands within", value: formatQtyText(r.excavation.wheelDustReachM, "m") }
+  ];
+}
+
 function landingZoneMetrics(r: SimResult): Array<{ label: string; value: string }> {
   const pads = r.sitePrep.landingPads === 0 ? [] : [
     { label: "Reusable pads", value: `${r.sitePrep.landingPads} × ${formatQtyText(r.sitePrep.padAreaM2, "m²")}` },
@@ -187,7 +199,10 @@ function landingZoneMetrics(r: SimResult): Array<{ label: string; value: string 
 
 function habitatCoverMetrics(r: SimResult, p: SimParams): Array<{ label: string; value: string }> {
   if (r.sitePrep.habitatCoverKg === 0) return [];
-  return [{ label: "Raw regolith cover", value: `${formatQtyText(p.tHabitatCoverM, "m")} · ${formatQtyText(r.sitePrep.habitatCoverKg, "kg")}` }];
+  return [
+    { label: "Raw regolith cover", value: `${formatQtyText(p.tHabitatCoverM, "m")} · ${formatQtyText(r.sitePrep.habitatCoverKg, "kg")}` },
+    { label: "Crew's cosmic ray dose", value: `${formatQtyText(r.dose.crewMSvPerYear, "mSv/yr")}` }
+  ];
 }
 
 const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
@@ -208,6 +223,7 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
       { label: "Cutting force", value: formatQtyText(r.excavation.cuttingForceN, "N") },
       { label: "Mechanical power", value: formatQtyText(r.excavation.mechPowerW, "W") },
       { label: "Excavators", value: `${r.excavation.excavatorCount} × ${formatQtyText(r.excavation.excavatorKgPerDay, "kg/day")}` },
+      ...drivingRows(r),
       { label: "Fleet mass", value: formatQtyText(r.excavation.fleetMassKg, "kg") }
     ]
   },
@@ -226,6 +242,7 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
     metrics: (r) => [
       { label: "Regolith moved", value: formatQtyText(r.excavation.soilMovedKgPerDay, "kg/day") },
       { label: "Excavators", value: `${r.excavation.excavatorCount} × ${formatQtyText(r.excavation.excavatorKgPerDay, "kg/day")}` },
+      ...drivingRows(r),
       { label: "Fleet mass", value: formatQtyText(r.excavation.fleetMassKg, "kg") },
       { label: "Grid demand", value: formatQtyText(r.energy.gridPowerW, "W") },
       { label: "Product target", value: formatQtyText(r.production.targetKgPerDay, "kg/day") }
@@ -250,11 +267,13 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
     metrics: (r) => [
       { label: "O₂ output", value: formatQtyText(r.production.o2KgPerDay, "kg/day") },
       { label: "Reactors", value: `${r.electrolysis.reactorCount} × ${formatQtyText(r.electrolysis.reactorKgPerDay, "kg/day")}` },
+      { label: "Soil", value: soilName(r.electrolysis.soil) },
       { label: "Cell voltage", value: formatQtyText(r.electrolysis.cellVoltageV, "V") },
       { label: "Reactor heat loss", value: formatQtyText(r.electrolysis.shellLossW, "W") },
       { label: "Total cell current", value: `${(r.electrolysis.currentA / 1_000).toFixed(1)} kA` },
       { label: "Reaction energy", value: formatQtyText(r.electrolysis.secElec_JPerKg / 3.6e6, "kWh/kg") },
       { label: "Effective O₂ yield", value: formatQtyText(r.electrolysis.xO2Effective, "kg/kg", 3) },
+      { label: "Current efficiency", value: `${(r.electrolysis.currentEfficiency * 100).toFixed(1)}%` },
       { label: "Voltage margin", value: formatQtyText(r.electrolysis.voltageMarginV, "V", 4) },
       { label: "Electrode area", value: formatQtyText(r.electrolysis.electrodeAreaM2, "m²", 4) }
     ]
@@ -274,6 +293,8 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
     metrics: (r) => [
       { label: "Slag feed", value: formatQtyText(r.production.slagKgPerDay, "kg/day") },
       { label: "Cast output", value: formatQtyText(r.construction.slagPerYearT, "t/yr") },
+      { label: "Metal in the melt", value: formatQtyText(r.metal.madeKgPerDay, "kg/day") },
+      { label: "Metal put to use", value: formatQtyText(r.metal.usedKgPerYear, "kg/yr") },
       { label: "Pads per year", value: formatQtyText(r.construction.padsPerYear, "pads/yr", 2) },
       { label: "Safe cooling ΔT", value: formatQtyText(r.construction.maxSafeCoolingDeltaK, "K") }
     ]
@@ -307,7 +328,7 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
     controlLabels: {
       thetaSun: "Solar incidence",
       etaCell: "Cell efficiency",
-      SEstorage: "Storage specific energy",
+      SEreactants: "Fuel cell tank specific energy",
       kReactorKgPerKwt: "Reactor mass per kWt",
       kRadiatorPanelKgPerM2: "Radiator panel mass per m²"
     },
@@ -369,7 +390,8 @@ const POLAR_CONFIG: Record<string, AssetConfig> = {
     group: "excavation",
     module: "excavation",
     controlLabels: {
-      overburdenRatio: "Overburden per kg mined",
+      zIceCover: "Dry soil over the ice",
+      zIceMined: "Icy layer mined",
       eMining: "Mining energy",
       haulDistanceM: "Haul distance",
       zDepth: "Cut depth"
@@ -379,6 +401,7 @@ const POLAR_CONFIG: Record<string, AssetConfig> = {
       { label: "Icy feed", value: formatQtyText(r.production.regolithKgPerDay, "kg/day") },
       { label: "Overburden stripped", value: formatQtyText(r.excavation.overburdenKgPerDay, "kg/day") },
       { label: "Excavators", value: `${r.excavation.excavatorCount} × ${formatQtyText(r.excavation.excavatorKgPerDay, "kg/day")}` },
+      ...drivingRows(r),
       { label: "Fleet mass", value: formatQtyText(r.excavation.fleetMassKg, "kg") },
       { label: "Cutting force", value: formatQtyText(r.excavation.cuttingForceN, "N") }
     ]
@@ -582,6 +605,31 @@ const RIDGE_PLANT_CONFIG: Record<string, AssetConfig> = {
   }
 };
 
+/** Assets that change when the crater plant's solar power comes down a cable. */
+const CRATER_CABLE_CONFIG: Record<string, AssetConfig> = {
+  receiver: {
+    ...POLAR_CONFIG.receiver!,
+    id: "SS-01",
+    title: "SUBSTATION + SABATIER PLANT",
+    note: "The cable from the rim ends here in a converter and its radiator. A reactor's power arrives here too, when that is the lighter choice.",
+    metrics: (r, p) => POLAR_CONFIG.receiver!.metrics(r, p).filter(({ label }) => label !== "Beamed floor power" && label !== "Delivery margin")
+  },
+  towers: {
+    ...POLAR_CONFIG.towers!,
+    controlLabels: { thetaSun: "Solar incidence", etaCell: "Cell efficiency", polarIlluminationFraction: "Sunlit share of the time", polarLongestShadowHours: "Longest shadow" },
+    note: "Three towers on the rim, with the energy store beside them, send a steady load down one cable to the crater floor.",
+    metrics: (r, p) => [
+      { label: "Grid power", value: formatQtyText(r.energy.gridPowerW, "W") },
+      { label: "Solar array", value: formatQtyText(r.power.solarArrayM2, "m²") },
+      { label: "Light lost to dust", value: `${(100 * (1 - r.power.arrayDustTransmittance)).toFixed(1)}%` },
+      { label: "Cable to the floor", value: `${formatQtyText(p.dCraterCableKm, "km")} · ${formatQtyText(r.power.craterCableKg, "kg")}` },
+      { label: "Lost on the way", value: formatQtyText(r.power.craterCableLossW, "W") },
+      { label: "Solar option", value: formatQtyText(r.power.solarMassKg, "kg") },
+      { label: "Architecture", value: r.power.architecture.toUpperCase() }
+    ]
+  }
+};
+
 function mineSupplyMetrics(r: SimResult): Array<{ label: string; value: string }> {
   const plant = r.ridgePlant;
   if (plant === null) return [];
@@ -617,7 +665,7 @@ export function AssetInspector(): React.JSX.Element | null {
 
   const ilmenite = site === "equatorial" && result.ilmenite !== null;
   const ridgePlant = result.ridgePlant !== null;
-  const configs = siteConfigs(site, ridgePlant, ilmenite);
+  const configs = siteConfigs(site, ridgePlant, ilmenite, craterCabled(params));
   const config = selected === null ? undefined : configs[selected];
 
   if (config === undefined) {
@@ -626,7 +674,7 @@ export function AssetInspector(): React.JSX.Element | null {
 
   const controls = paramsForGroup(config.group).filter((def) => def.key in config.controlLabels && readsIlmeniteFeed(def.key, params));
   const warnings = result.warnings.filter((warning) => warning.module === config.module);
-  const knowledge = assetKnowledge(site, selected ?? "", ilmenite, ridgePlant);
+  const knowledge = assetKnowledge(site, selected ?? "", ilmenite, ridgePlant, craterCabled(params));
   const flows = flowsForAsset(result, params, selected ?? "");
   const nearestBound = controls
     .map((def) => {

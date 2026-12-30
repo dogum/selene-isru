@@ -1,4 +1,5 @@
 import type { SimParams } from "@selene-isru/engine";
+import { marePatch } from "./lib/mareSites";
 
 export interface Preset {
   id: string;
@@ -6,42 +7,23 @@ export interface Preset {
   patch: Partial<SimParams>;
 }
 
-/** Highlands regolith, which the south pole's ridges are made of. */
-const HIGHLANDS = {
-  oxideSiO2: 0.45,
-  oxideTiO2: 0.01,
-  oxideAl2O3: 0.28,
-  oxideFeO: 0.06,
-  oxideMgO: 0.07,
-  oxideCaO: 0.13
-} satisfies Partial<SimParams>;
-
 /** Preset scenarios (§5). Each is a param patch applied over DEFAULTS. */
 export const PRESETS: Preset[] = [
   { id: "baseline", label: "Baseline 1 t/day", patch: {} },
-  {
-    id: "mare-assay",
-    label: "Mare Basalt Assay",
-    patch: {
-      oxideSiO2: 0.45,
-      oxideTiO2: 0.04,
-      oxideAl2O3: 0.13,
-      oxideFeO: 0.18,
-      oxideMgO: 0.09,
-      oxideCaO: 0.11
-    }
-  },
-  {
-    id: "highlands-assay",
-    label: "Highlands Assay",
-    patch: HIGHLANDS
-  },
+  { id: "mare-assay", label: "High-Titanium Mare Soil", patch: { soilType: "highTiMare" } },
+  { id: "highlands-assay", label: "Highlands Soil", patch: { soilType: "highlands" } },
   {
     // Eagle Engineering 1988's soil-fed plant: 7.5 wt% ilmenite mare soil,
     // magnetic concentration, and hydrogen reduction at 1,000 C.
     id: "ilmenite-mare",
     label: "Ilmenite Reduction (Mare Soil)",
     patch: { equatorialProcess: "ilmenite" }
+  },
+  {
+    // Real ground 4 km from the Apollo 17 lander, whose returned soils average 13.4 wt% ilmenite.
+    id: "taurus-littrow",
+    label: "Ilmenite at Taurus-Littrow (Apollo 17)",
+    patch: { equatorialProcess: "ilmenite", ...marePatch("apollo-17") }
   },
   {
     // High-Ti mare soil near the top of the lunar range (about 15 wt%).
@@ -74,32 +56,56 @@ export const PRESETS: Preset[] = [
     patch: { refuelDemand: "lander" }
   },
   {
+    // The same sortie on methane, with the Mars ascent design's engine.
+    id: "methane-refuelling",
+    label: "Methane Lander Refuelling",
+    patch: { refuelDemand: "lander", landerFuel: "methane" }
+  },
+  {
     // The same vehicle as a polar tanker: 8 sorties a year landing 5 t.
     id: "polar-tanker",
     label: "Polar Propellant Tanker",
     patch: { site: "polar", polarProduct: "propellant", refuelDemand: "lander", sortiesPerYear: 8, McargoDown: 5000 }
   },
-  { id: "moon-base", label: "Moon Base", patch: { site: "ridge", ...HIGHLANDS } },
+  {
+    // NASA's 25 t tanker load, sold in low lunar orbit from the ice plant.
+    id: "polar-depot",
+    label: "Orbiting Depot Supply",
+    patch: { site: "polar", polarProduct: "propellant", refuelDemand: "depot" }
+  },
+  { id: "moon-base", label: "Moon Base", patch: { site: "ridge" } },
+  {
+    // 20 t a year of the metal the melt leaves, cast into parts Earth would otherwise land.
+    id: "moon-base-metal",
+    label: "Moon Base Metal Parts",
+    patch: { site: "ridge", metalUsedKgPerYear: 20000 }
+  },
+  {
+    // An ilmenite plant heaps its own tailings over two landing berms and the habitat.
+    id: "ilmenite-tailings-berms",
+    label: "Berms from Tailings",
+    patch: { equatorialProcess: "ilmenite", sitePrepTiming: "alongside", fillSource: "tailings", nLandingZones: 2, tHabitatCoverM: 2.5 }
+  },
   {
     // NASA's Moon Base guide, Phase 1 (to 2029): commercial landers of about
     // 2 t and no camp yet, so the smallest plant this model sizes, by itself.
     id: "moon-base-1",
     label: "Moon Base Phase 1 (pilot plant)",
-    patch: { site: "ridge", ...HIGHLANDS, targetKgPerDay: 10, outpostLoadKw: 0, landerPayloadKg: 2000, missionYears: 5, landingsPerYear: 6 }
+    patch: { site: "ridge", targetKgPerDay: 10, outpostLoadKw: 0, landerPayloadKg: 2000, missionYears: 5, landingsPerYear: 6 }
   },
   {
     // Phase 2 (2029-2032): landers of up to 5 t, crews twice a year, and a
     // six-person camp's load (NASA CR-2020-220368).
     id: "moon-base-2",
     label: "Moon Base Phase 2 (first camp)",
-    patch: { site: "ridge", ...HIGHLANDS, targetKgPerDay: 100, landerPayloadKg: 5000, missionYears: 5, landingsPerYear: 8 }
+    patch: { site: "ridge", targetKgPerDay: 100, landerPayloadKg: 5000, missionYears: 5, landingsPerYear: 8 }
   },
   {
     // Phase 3 (from 2032): landers of up to 8 t, a continuous crew, and
     // fission surface power. The camp load doubles the six-person camp's.
     id: "moon-base-3",
     label: "Moon Base Phase 3 (continuous crew)",
-    patch: { site: "ridge", ...HIGHLANDS, targetKgPerDay: 1000, outpostLoadKw: 60, landerPayloadKg: 8000, missionYears: 10, landingsPerYear: 9 }
+    patch: { site: "ridge", targetKgPerDay: 1000, outpostLoadKw: 60, landerPayloadKg: 8000, missionYears: 10, landingsPerYear: 9 }
   },
   { id: "industrial", label: "Industrial 10 t/day", patch: { targetKgPerDay: 10000 } },
   {
@@ -107,18 +113,7 @@ export const PRESETS: Preset[] = [
     label: "Minimal Outpost",
     patch: { targetKgPerDay: 100, missionYears: 10 }
   },
-  {
-    id: "rich-ice",
-    label: "PSR Ice-Rich Assay",
-    patch: {
-      site: "polar",
-      chiIce: 0.12,
-      oxideSiO2: 0.43,
-      oxideTiO2: 0.01,
-      oxideAl2O3: 0.24,
-      oxideFeO: 0.08,
-      oxideMgO: 0.08,
-      oxideCaO: 0.16
-    }
-  }
+  // One standard error either side of LCROSS's 5.6 +/- 2.9% (Colaprete et al. 2010).
+  { id: "lean-ice", label: "Crater Ice, LCROSS Low (2.7%)", patch: { site: "polar", chiIce: 0.027 } },
+  { id: "rich-ice", label: "Crater Ice, LCROSS High (8.5%)", patch: { site: "polar", chiIce: 0.085 } }
 ];

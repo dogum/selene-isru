@@ -9,7 +9,7 @@ import { parseParams, serializeParams } from "../src/lib/url";
 
 // What a library case saved before v0.9 holds: every input, the retired ones included.
 function savedBeforeV09(params: Partial<SimParams>, legacy: Record<string, number> = {}): Record<string, unknown> {
-  const { overburdenRatio: _overburdenRatio, ...current } = { ...DEFAULTS, ...params };
+  const { zIceCover: _zIceCover, zIceMined: _zIceMined, ...current } = { ...DEFAULTS, ...params };
   return { ...current, eMining: 120_000, kExcFleet: 8.5, eIlmMining: 10_100, kIlmMiningMass: 0.0244, ...legacy };
 }
 
@@ -71,6 +71,14 @@ describe("inputs renamed or retired in v0.9", () => {
     expect(held).not.toHaveProperty("rpBrayton");
     expect(simulate({ ...DEFAULTS, ...held } as SimParams)).toEqual(simulate(DEFAULTS));
     expect(parseParams("rpBrayton=2.5&Tsink=420")).toEqual({ Tsink: 420 });
+  });
+
+  it("drops the fixed icy-soil heat capacity v0.47 replaced, with the defaults refitted beside it", () => {
+    const saved = upgradeLegacyParams({ ...DEFAULTS, site: "polar" as const, cpRegCold: 800, etaSubHeater: 0.4, Tsurface: 400 });
+    for (const key of ["cpRegCold", "etaSubHeater", "Tsurface"]) expect(saved).not.toHaveProperty(key);
+    // A value someone chose stays, and so does 40% in a record made since.
+    expect(upgradeLegacyParams({ cpRegCold: 800, etaSubHeater: 0.5, Tsurface: 300 })).toEqual({ etaSubHeater: 0.5, Tsurface: 300 });
+    expect(parseParams("site=polar&etaSubHeater=0.4")).toEqual({ site: "polar", etaSubHeater: 0.4 });
   });
 
   it("drops the reactor's loss fraction v0.40 replaced with a shell loss", () => {
@@ -140,5 +148,32 @@ describe("inputs renamed or retired in v0.9", () => {
     expect(saved.params).not.toHaveProperty("kMiningMass");
     expect(saved.params.excavatorMassKg).toBe(DEFAULTS.excavatorMassKg);
     expect(saved.params).not.toHaveProperty("eIlmMining");
+  });
+});
+
+describe("the crater plant's laser beams, its only solar supply until v0.52", () => {
+  it("stay in a case that tuned them, and give way to the cable in one that did not", () => {
+    expect(upgradeLegacyParams({ site: "polar", rReceiver: 3 })).toEqual({ site: "polar", rReceiver: 3, craterSupply: "beam" });
+    expect(upgradeLegacyParams({ site: "polar", chiIce: 0.03 })).toEqual({ site: "polar", chiIce: 0.03 });
+    expect(upgradeLegacyParams({ site: "equatorial", rReceiver: 3 })).toEqual({ site: "equatorial", rReceiver: 3 });
+    // A library case holds every input, so an old one keeps the result it was saved with.
+    const { craterSupply: _new, ...saved } = { ...DEFAULTS, site: "polar" as const };
+    const kept = upgradeLegacyParams(saved) as unknown as SimParams;
+    expect(kept.craterSupply).toBe("beam");
+    expect(simulate(kept).power.beamHardwareKg).toBeGreaterThan(0);
+    // One saved since names its supply, and a link that tunes the beams' inputs says which it is.
+    expect(upgradeLegacyParams({ ...DEFAULTS, site: "polar" })).toEqual({ ...DEFAULTS, site: "polar" });
+    const query = serializeParams({ ...DEFAULTS, site: "polar", rReceiver: 3 });
+    expect(parseParams(query)).toEqual({ site: "polar", rReceiver: 3, craterSupply: "cable" });
+  });
+});
+
+describe("the crater's cover, a ratio until v0.49", () => {
+  it("becomes the same cover in metres, and an untouched one takes the default", () => {
+    const own = upgradeLegacyParams({ site: "polar", chiIce: 0.05, overburdenRatio: 2 });
+    expect(own).toEqual({ site: "polar", chiIce: 0.05, zIceMined: 0.3, zIceCover: 0.6 });
+    const result = simulate(own as Partial<SimParams>);
+    expect(result.excavation.overburdenKgPerDay).toBeCloseTo(2 * result.production.regolithKgPerDay, 6);
+    expect(upgradeLegacyParams({ site: "polar", overburdenRatio: 0.667 })).toEqual({ site: "polar" });
   });
 });

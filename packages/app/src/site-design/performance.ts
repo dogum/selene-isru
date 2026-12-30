@@ -6,6 +6,7 @@ import {
   type SiteDesignDocument,
   type SiteEnvironment
 } from "@selene-isru/engine";
+import { SITE_NAMES } from "../lib/sites";
 
 export const CUSTOM_SITE_DESKTOP_DETAIL_BUDGET = 72;
 export const CUSTOM_SITE_MOBILE_DETAIL_BUDGET = 28;
@@ -55,7 +56,7 @@ export function createCustomSiteStressFixture(
 ): SiteDesignDocument {
   const design = createBlankSiteDesign(environment, {
     id: `stress-${environment}-${assetCount}`,
-    name: `${environment === "polar" ? "Polar" : "Equatorial"} render stress · ${assetCount} assets`,
+    name: `${SITE_NAMES[environment]} render stress · ${assetCount} assets`,
     timestamp: "2026-07-29T00:00:00.000Z"
   });
   const definitions = siteAssetsForEnvironment(environment)

@@ -1,4 +1,4 @@
-import type { MeasuredRidge } from "../../lib/ridgeSites";
+import type { MeasuredPlace } from "../../lib/mareSites";
 import { modelBytes, TERRAIN_URLS } from "../assets/modelFiles";
 
 // The layout python/tools/ridge_sites.py writes; see its scene_file().
@@ -14,7 +14,7 @@ const EYE_M = 10;
 const EDGE = 996;
 
 /**
- * NASA's elevation around one ridge, in scene metres about the plant's level.
+ * NASA's elevation around one place, in scene metres about the plant's level.
  * Inside 240 m it is to scale. Beyond, distance is compressed and each point is
  * set to the angle it is really seen at from a 10 m mast, so the skyline is true.
  */
@@ -62,31 +62,31 @@ function cubic(a: number, b: number, c: number, d: number, t: number): number {
   return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 }
 
-const ready = new Map<MeasuredRidge, MeasuredTerrain | null>();
+const ready = new Map<MeasuredPlace, MeasuredTerrain | null>();
 
-/** A ridge's terrain, null if it could not be read, undefined until `loadTerrain` settles. */
-export function terrainFor(ridge: MeasuredRidge): MeasuredTerrain | null | undefined {
-  return ready.get(ridge);
+/** A place's terrain, null if it could not be read, undefined until `loadTerrain` settles. */
+export function terrainFor(place: MeasuredPlace): MeasuredTerrain | null | undefined {
+  return ready.get(place);
 }
 
 /**
- * What a scene for this ridge stands on now. A transition can finish before the
- * ridge's terrain arrives: `ridge` is then undefined, which matches no ridge, so
+ * What a scene for this place stands on now. A transition can finish before the
+ * terrain arrives: `place` is then undefined, which matches none, so
  * the scene is rebuilt when it does.
  */
-export function groundToBuild(ridge: MeasuredRidge | null): {
-  ridge: MeasuredRidge | null | undefined;
+export function groundToBuild(place: MeasuredPlace | null): {
+  place: MeasuredPlace | null | undefined;
   terrain: MeasuredTerrain | null;
 } {
-  const terrain = ridge === null ? null : terrainFor(ridge);
-  return terrain === undefined ? { ridge: undefined, terrain: null } : { ridge, terrain };
+  const terrain = place === null ? null : terrainFor(place);
+  return terrain === undefined ? { place: undefined, terrain: null } : { place, terrain };
 }
 
-export async function loadTerrain(ridge: MeasuredRidge): Promise<void> {
+export async function loadTerrain(place: MeasuredPlace): Promise<void> {
   try {
-    ready.set(ridge, new MeasuredTerrain(await modelBytes(TERRAIN_URLS[ridge])));
+    ready.set(place, new MeasuredTerrain(await modelBytes(TERRAIN_URLS[place])));
   } catch (error) {
-    console.warn(`[selene] no measured terrain for ${ridge}`, error);
-    ready.set(ridge, null);
+    console.warn(`[selene] no measured terrain for ${place}`, error);
+    ready.set(place, null);
   }
 }

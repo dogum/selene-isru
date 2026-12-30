@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .constants import DEFAULTS, PARAM_META
+from .constants import DEFAULTS, MARE_SITES, PARAM_META, SOILS
 from .modules.site_profile import RIDGE_SUNLIGHT
 
 
@@ -70,14 +70,22 @@ def normalize_params(input_params: dict[str, Any] | None = None) -> tuple[dict[s
             "deploymentManifest": {"dedicated", "shared"},
             "deliveryLander": {"expendable", "refuelled"},
             "sitePrepTiming": {"before", "alongside"},
+            "fillSource": {"regolith", "tailings"},
+            "haulRoad": {"none", "graded"},
             "padMethod": {"sintered", "polymer", "gravel"},
             "polarProduct": {"water", "propellant"},
             "polarLayout": {"crater", "ridge"},
+            "craterSupply": {"beam", "cable"},
+            "storageType": {"fuelCell", "battery"},
+            "fissionMassBasis": {"megawatt", "nearTerm"},
             "minePower": {"beam", "cable", "reactor"},
-            "refuelDemand": {"none", "lander"},
+            "refuelDemand": {"none", "lander", "depot"},
+            "landerFuel": {"hydrogen", "methane"},
             "equatorialProcess": {"mre", "ilmenite"},
             "ilmFeed": {"soil", "basalt"},
             "fissionConverter": {"brayton", "stirling", "thermoelectric"},
+            "soilType": {"site", *SOILS, "custom"},
+            "mareLocation": {"manual", *MARE_SITES},
             "ridgeLocation": {"manual", *RIDGE_SUNLIGHT},
             "fissionSiting": {"surface", "terrain", "berm", "buried"},
             "cableForm": {"dc", "ac"},

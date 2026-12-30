@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ControlGroups } from "../src/components/ControlRail";
 import { caseSummary } from "../src/analysis/summary";
-import { MEASURED_RIDGES, measuredRidge, ridgeLightText, ridgePosition } from "../src/lib/ridgeSites";
+import { MEASURED_RIDGES, measuredRidge, ridgeEarthText, ridgeLightText, ridgePosition } from "../src/lib/ridgeSites";
 import { useStore } from "../src/state/store";
 import { groundToBuild, loadTerrain, MeasuredTerrain, terrainFor } from "../src/viewer/dioramas/measuredTerrain";
 import { makeTerrain } from "../src/viewer/dioramas/shared";
@@ -25,6 +25,7 @@ describe("measured ridges (v0.39)", () => {
     expect([...MEASURED_RIDGES].sort()).toEqual(Object.keys(RIDGE_SUNLIGHT).sort());
     expect(ridgePosition("connecting-ridge")).toBe("89.45°S 222.8°E");
     expect(ridgeLightText("connecting-ridge")).toBe("sunlit 93%, longest shadow 101 h");
+    expect(ridgeEarthText("connecting-ridge")).toBe("Earth in view 54% of the time, gone for up to 14 days");
     for (const ridge of MEASURED_RIDGES) {
       expect(ridgePosition(ridge)).toMatch(/^8\d\.\d\d°S \d+\.\d°E$/);
       const terrain = new MeasuredTerrain(bytes(ridge));
@@ -72,17 +73,19 @@ describe("measured ridges (v0.39)", () => {
   });
 
   it("does not call a ridge shown while its terrain is still on the way", async () => {
-    expect(groundToBuild(null)).toEqual({ ridge: null, terrain: null });
-    expect(groundToBuild("leibnitz-beta")).toEqual({ ridge: undefined, terrain: null });
+    expect(groundToBuild(null)).toEqual({ place: null, terrain: null });
+    expect(groundToBuild("leibnitz-beta")).toEqual({ place: undefined, terrain: null });
     vi.stubGlobal("fetch", vi.fn(async () => new Response(bytes("leibnitz-beta"))));
     await loadTerrain("leibnitz-beta");
-    expect(groundToBuild("leibnitz-beta")).toEqual({ ridge: "leibnitz-beta", terrain: terrainFor("leibnitz-beta") });
+    expect(groundToBuild("leibnitz-beta")).toEqual({ place: "leibnitz-beta", terrain: terrainFor("leibnitz-beta") });
   });
 
   it("picks a location from the rail, at the Moon Base only", () => {
     useStore.getState().applyPatch({ ...DEFAULTS });
     const view = render(<ControlGroups />);
-    expect(screen.queryByLabelText("LOCATION")).toBeNull();
+    // The equator has its own list, of mare sites.
+    expect(screen.getByLabelText<HTMLSelectElement>("LOCATION").value).toBe("manual");
+    expect(screen.queryByText("SHACKLETON RIM")).toBeNull();
     view.unmount();
     useStore.getState().applyPatch({ ...DEFAULTS, site: "ridge" });
     render(<ControlGroups />);

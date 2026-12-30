@@ -36,7 +36,7 @@ packages/engine              TypeScript physics engine (zero runtime deps, pure 
   src/site-design/             Custom Site: schema, catalog, connections, placement,
                                validate, evaluate (TS-only screening layer)
   scripts/gen-constants.ts     codegen + `--check` mode used by CI
-  scripts/check-size.mjs       320 KiB ratchet on built JS output (see below)
+  scripts/check-size.mjs       400 KiB ratchet on built JS output (see below)
   test/                        parity, conservation, regression, benchmarks, site-design
 packages/app                 React 18 + Three.js frontend (Vite)
   src/state/store.ts           zustand store: setParam → simulate() → render + URL sync
@@ -52,6 +52,7 @@ packages/app                 React 18 + Three.js frontend (Vite)
 python/selene_isru            independent Python mirror of the same equations
 python/tools/generate_golden.py  writes packages/engine/test/golden_vectors.json
 assets/blender/              reproducible Blender/Python hero-asset generators + .blend
+assets/colony/               converts the colony game's crew, rovers, and landers to GLB
 scripts/*.mjs                puppeteer-core capture scripts (screenshots, demos, evidence)
 docs/                        specs, audits, release evidence, screenshots, media, examples
 ```
@@ -151,8 +152,8 @@ pnpm asset:audit               # check bounds, pivots, budgets (--adopt records 
 ### 1. `constants/constants.json` is the single source of truth
 
 Every shared value, unit, slider bound, description, and citation lives there.
-Entries are `kind: "physical"` (→ `PHYSICAL_CONSTANTS`) or `kind: "parameter"`
-(→ `PARAM_META` + `DEFAULTS`).
+Entries are `kind: "physical"` (→ `PHYSICAL_CONSTANTS`), `kind: "parameter"`
+(→ `PARAM_META` + `DEFAULTS`), `kind: "soil"` (→ `SOILS`), `kind: "light"` (→ `RIDGE_LIGHT`), `kind: "mare"` (→ `MARE_SITES`), or `kind: "dose"` (→ `DOSE_CURVES`).
 
 - `packages/engine/src/constants.ts` is **generated**. Its header says so.
   Edit the JSON and run `pnpm --filter @selene-isru/engine gen:constants`.
@@ -168,7 +169,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (253 vectors) plus
+`packages/engine/test/golden_vectors.json` (277 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -194,7 +195,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `ilmeniteSoilPerKgO2`, `oxideModelYield`). If a UI
+`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `coverGPerCm2`, `galacticDoseMSvPerDay`, `stormDoseMGyEq`, `DOSE_CURVES`, `wheelDustReachM`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `reactorFleet`, `nearTermFission`, `landerEngine`, `makesLanderFuel`, `fuelsLander`, `fissionCrossoverKw`, `solarMassAtKwe`, `craterCabled`, `craterBeamed`, `cableLink`, `nightStore`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `depotFlight`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`, `groundTemperatures`, `RIDGE_TEMPERATURES`, `RIDGE_LIGHT`, `measuredRidge`, `MARE_SITES`, `mareSite`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -237,13 +238,15 @@ consume it, test the agreement — over duplicating an expression into the UI.
 decide most branches, so ask the one you mean rather than naming a site:
 `minesSoil(site)` (equatorial and ridge run a soil plant) and
 `hasPolarLight(site)` (polar and ridge have an illumination fraction, not a day
-and night), both in `packages/app/src/lib/sites.ts`. Only the crater plant beams
-power, and only the equatorial plant offers ilmenite. `plantOnRidge(params)` asks whether
+and night), both in `packages/app/src/lib/sites.ts`. The soil melted is `feedSoil(params)`, never the oxide inputs, which only hand-set soil reads.
+The crater plant takes solar power down a cable or by laser (`craterSupply`), and only the equatorial plant offers ilmenite. `plantOnRidge(params)` asks whether
 the polar plant has moved up to the ridge (`polarLayout`), leaving its mine in the crater;
-that is a layout of the `polar` site, not the `ridge` site. Custom Site has no ridge
-environment (`SiteEnvironment` excludes it). `ridgeLocation` names a real ridge,
-whose light `polarLight()` returns, or `manual`, which reads the two sunlight
-inputs. `RidgeDiorama` extends
+that is a layout of the `polar` site, not the `ridge` site. Custom Site's ridge takes
+the equator's molten regolith kinds (`SOIL_SITES` in the catalog), never the ilmenite ones. `ridgeLocation` names a real ridge,
+whose light `polarLight()` and ground temperatures `groundTemperatures()` return, or `manual`,
+which reads the inputs. `mareLocation` does the same at the equator: `mareSite()` returns a named
+Apollo area, whose soil and night the engine applies itself, while the rail's `marePatch` sets
+the two ilmenite inputs so they stay free to move. `RidgeDiorama` extends
 `EquatorialDiorama` with a `SoilSiteLayout`, so a change to the shared plant
 shows at both.
 
@@ -251,7 +254,7 @@ shows at both.
 
 - Zero runtime dependencies, pure ESM, strict TS (`exactOptionalPropertyTypes`,
   `noUncheckedIndexedAccess`).
-- `scripts/check-size.mjs` enforces a **320 KiB** comment/whitespace-stripped JS
+- `scripts/check-size.mjs` enforces a **400 KiB** comment/whitespace-stripped JS
   budget. See [Size budget](#the-size-budget-is-a-ratchet-not-a-ceiling) — it is
   a tripwire against accidental bulk, not a load-time target.
 - **Units are mixed and explicitly annotated — there is no SI invariant, not
@@ -280,7 +283,7 @@ shows at both.
 #### The size budget is a ratchet, not a ceiling
 
 `limitBytes` in `check-size.mjs` is not derived from a load-time target or any
-measurement. It has been raised fifteen times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 → 288 → 304 → 320 KiB —
+measurement. It has been raised twenty times — 50 → 96 → 112 → 128 → 144 → 160 → 176 → 192 → 208 → 224 → 240 → 256 → 272 → 288 → 304 → 320 → 336 → 352 → 368 → 384 → 400 KiB —
 each time to a round number just above what the engine then weighed, with a
 comment naming the feature that caused the growth. Nothing breaks one KiB over;
 `three.js` alone is roughly 9× the whole engine, so the engine has never been
@@ -291,7 +294,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~314 KB of ~328 KB. A ratchet
+The current build sits at ~396 KB of ~410 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -329,11 +332,19 @@ When changing it:
 - Run `pnpm smoke:custom` against a production preview.
 - Design Check must keep incomplete, dangling, or incompatible topology from
   reporting nominal output — planned vs. achievable output stays distinct.
-- The equatorial catalog is the MRE plant. `canonicalSiteDesign` pins
-  `equatorialProcess` to `mre`, and `compileSiteDesign` raises an info finding
-  when a design asks for ilmenite; the rail hides the switch in this workspace.
-  Planning an ilmenite plant needs its own catalog kinds, not a param change.
-  `polarLayout` is pinned to `crater` the same way: tankers have no catalog kind.
+- At the equator the equipment placed decides the process: `siteSoilProcess(design)` is
+  `ilmenite` when ilmenite equipment is enabled and no MRE reactor is, else `mre`, and
+  `canonicalSiteDesign` sets `equatorialProcess` to it. Enabling both is an error. Kinds that
+  belong to one process carry `process` in the catalog, and `requiredSiteConnections(design)`
+  gives that process's steps.
+- `canonicalSiteDesign` pins `polarLayout` to `crater` and `metalUsedKgPerYear` to 0: tankers and
+  the casting shop have no catalog kind. Every input the planner fixes is in
+  `PLANNER_FIXED_INPUTS`, which its INPUTS panel hides. That panel is the authored rail's
+  `ControlGroups`; the rail itself is not shown in Custom Site, so test a planner input through
+  `CustomSiteWorkspace`.
+- `PlannerGround` (`viewer/dioramas/plannerGround.ts`) is the planner's terrain: measured where the
+  place is, with a level bench under each footprint. Anything drawn on the ground goes through its
+  `height`, `drape`, or `path`, which read the drawn triangles. The benches are not charged.
 
 Spec: [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md).
 Evidence: [`docs/custom-site-release.md`](docs/custom-site-release.md).
@@ -496,9 +507,12 @@ Hero equipment is generated reproducibly from checked-in Blender/Python
 (`assets/blender/*/generate_*.py`) and exported to optimized GLB in
 `packages/app/src/assets/models/`. Regolith PBR, starfield, Earth, and
 environment lighting stay procedural/seeded math at runtime, and so does terrain,
-except at the Moon Base's named ridges: `python/tools/ridge_sites.py` writes their
+except at the Moon Base's named ridges and the four named mare sites (`python/tools/mare_sites.py`): `python/tools/ridge_sites.py` writes their
 ground (`src/assets/terrain/*.bin`) and their sunlight constants from NASA
-elevation, and must be re-run for both together. Every authored
+elevation, and must be re-run for both together.
+`python/tools/ridge_temperatures.py` does the same for their temperatures, from NASA's Diviner. The crew, rovers, and landers (`src/assets/crew/`) come from the colony game through
+[`assets/colony`](assets/colony/README.md). They load after a site's own models (`Diorama.loadCrew`), so keep them out
+of `SITE_MODELS`; the demo bridge's `ready()` waits for them. Every authored
 asset needs its generator, editable `.blend`, optimized web asset, and an entry
 in `assets/ASSET_LICENSES.md`.
 
@@ -525,7 +539,22 @@ in `assets/ASSET_LICENSES.md`.
 | Electrolysis balance of plant, NASA electrolyzer calibration, DOE PEM cross-check | v0.14 anchors in `regression.test.ts` / `test_regression.py`, `doe-pem-electrolysis-bop` in `external-benchmarks.test.ts` |
 | Initial overburden strip, start-day delay, strip input visibility | v0.15 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx` |
 | README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
+| Crew on foot, their rovers and landers: counts, late loading, joints, walk, fallback when a model is missing | `surface-crew.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
+| Methane landers: engine by fuel, fuel from Earth, Sabatier plants serving methane landers only, sizing by methane, rail, NASA's Mars ascent masses | v0.55 tests in `refuel.test.ts` / `test_refuel.py`, `polsgrove-2015-methane-ascent` in `external-benchmarks.test.ts`, `methane-lander.test.tsx` |
+| Propellant sold to an orbiting depot: a flight that closes, what a kilogram is worth, tankers and the cargo they haul, timeline against totals, no sale, rail, NASA's two tankers | v0.56 tests in `refuel.test.ts` / `test_refuel.py`, `borowski-2020-depot-tankers` in `external-benchmarks.test.ts`, `depot.test.tsx` |
+| Metal by plant and soil, its credit with sorties, trains, and hauling, the casting shop, tailings as fill, rail, billets, two published metal yields | v0.57 anchors in `regression.test.ts` / `test_regression.py`, `colson-haskin-1993-melt-metals` and `guerrero-zabel-2023-ferrosilicon` in `external-benchmarks.test.ts`, `metal.test.tsx` |
+| Haul energy by distance, speed, and load, haul roads and when they pay, wheel dust, rail, the road in the scene, NASA's wheel tests and dust geometry | v0.59 anchors in `regression.test.ts` / `test_regression.py`, `zhang-2024-rassor-drive-power` and `katzan-edwards-1991-wheel-dust` in `external-benchmarks.test.ts`, `haul-road.test.tsx` |
+| Dose behind the habitat's cover: storms, cosmic rays, time outside, the curve in the rail, four published dose studies | v0.58 anchors in `regression.test.ts` / `test_regression.py`, `matthia-berger-2024-regolith-dose`, `horst-2022-thick-regolith` and `simonsen-1991-regolith-dose` in `external-benchmarks.test.ts`, `cover-dose.test.tsx` |
+| Several reactors and spares, power left after a failure, doses that add, near-term masses against NASA's ten systems and splits, Stirling converter count, rail, extra reactors in the scene | v0.54 anchors in `regression.test.ts` / `test_regression.py`, `mason-2025-system-masses` and `colozza-2020-reactor-distance` in `external-benchmarks.test.ts`, `reactor-fleet.test.tsx` |
+| Night store: fuel cell stacks per kW and tanks per kWh against NASA's pole and equator designs, batteries, the crossover against NASA's 10–18 h, retired `SEstorage` | v0.53 anchors in `regression.test.ts` / `test_regression.py`, `smith-2022-regenerative-fuel-cell` and `jakupca-2024-battery-crossover` in `external-benchmarks.test.ts`, `night-store.test.tsx` |
+| Crater plant's solar power by cable or laser, its length and loss, crossover with a fixed cable mass, saved beam cases kept, rail, scene, NASA's 2021 cable and laser comparison | v0.52 anchors in `regression.test.ts` / `test_regression.py`, `robertson-2021-crater-cable` in `external-benchmarks.test.ts`, `power-slopes.test.ts`, `ridge-tankers.test.tsx`, `legacy-params.test.ts` |
+| Named mare sites: soil, ilmenite, and night by Apollo landing, terrain files, Earth overhead, rail, link | v0.51 anchors in `regression.test.ts` / `test_regression.py`, `mare-sites.test.tsx`, `readme.test.ts` |
+| Sharper ridge ground: sunlight and solar mass re-traced on shape-from-shading maps | v0.39 and v0.48 anchors in `regression.test.ts` / `test_regression.py`, `ridge-terrain.test.tsx` |
+| Crater ice from LCROSS with its error, output on lean ice, cover and mined layer as depths, Brief holding the ground's grade | v0.49 anchors in `regression.test.ts` / `test_regression.py`, `ice.test.tsx`, `legacy-params.test.ts` |
+| Real order of light and dark: storage walked through each ridge's hardest year, lightest array and store, timeline's hardest lunar day, the Sun's true bearing | v0.48 anchors in `regression.test.ts` / `test_regression.py`, `ridge-terrain.test.tsx`, `bindings.test.ts`, timeseries in `dynamics_vectors.json` |
+| Ground temperatures by site, crater tanks in shadow, icy soil's heat, Diviner's seasonal readings, retired `cpRegCold` | v0.47 anchors in `regression.test.ts` / `test_regression.py`, `diviner-seasonal-ridge-check` in `external-benchmarks.test.ts`, `soil.test.tsx`, `legacy-params.test.ts` |
+| Soils: oxides, heat, yield, and efficiency by soil and melt temperature, easiest oxide first, Chandrayaan-3 check, hand-set soil, saved oxides kept | v0.46 anchors in `regression.test.ts` / `test_regression.py`, `chandrayaan-3-2024-highland-soil` and `schreiner-2015-mre-reactor` in `external-benchmarks.test.ts`, `soil.test.tsx`, `input-activity.test.ts` |
 | Cargo on lunar propellant: flights against NASA's surface-based landers, an hour-by-hour count that never overdraws the plant, gain against landers used once, sorties served first | v0.45 tests in `campaign.test.ts`, v0.45 anchors in `regression.test.ts` / `test_regression.py`, `borowski-2020-surface-lander` in `external-benchmarks.test.ts`, `campaign-panel.test.tsx`, hauling vectors in `dynamics_vectors.json` |
 | Production trains: what lands first, starts by landing and by strip, ledger and sorties against an hour-by-hour count, payback on the whole plant, drawdown | v0.44 tests in `campaign.test.ts`, v0.44 anchors in `regression.test.ts` / `test_regression.py`, `campaign-panel.test.tsx`, train vectors in `dynamics_vectors.json` |
 | Polar plant on the ridge: tankers against NASA's two, mine and ridge loads, cable, beam, or reactor to the mine, crater untouched, rail, flows, scene schedule | v0.43 anchors in `regression.test.ts` / `test_regression.py`, `kleinhenz-paz-2020-ridge-tankers` in `external-benchmarks.test.ts`, `ridge-tankers.test.tsx` |
@@ -562,6 +591,9 @@ in `assets/ASSET_LICENSES.md`.
 | Campaign panel, status wording, CSV, URL | `campaign-panel.test.tsx` |
 | Polar propellant mode, liquefaction calibration | v0.6 anchors in `regression.test.ts`, `kleinhenz-paz-2020-polar-propellant` in `external-benchmarks.test.ts` |
 | Store clamping invariant, URL round-trip, export | `store.test.ts`, `url.test.ts`, `study-export.test.ts` |
+| Planner ground: benches, draping on measured and generated terrain, moved assets | `planner-ground.test.ts` |
+| Moon Base in Custom Site: same numbers as the authored site, INPUTS panel, named places, slider undo, example | `site-design-evaluation.test.ts`, `custom-site-workspace.test.tsx`, `custom-site-examples.test.ts` |
+| Ilmenite plant in Custom Site: process from equipment, required steps, power by load, both processes refused, seed, rail | `site-design-evaluation.test.ts`, `custom-site-workspace.test.tsx`, `custom-site-examples.test.ts` |
 | Custom Site UI/editor/perf | `custom-site-*.test.*` |
 | Input activity tags, hidden-input guard | `input-activity.test.ts` |
 | Analysis grids inside engine bounds, sensitivity clamping, delta tone | `analysis-tools.test.ts` |
@@ -633,7 +665,23 @@ script run on a clean checkout at all.
   `model-brayton-design-point-v042.md` →
   `model-ridge-tankers-v043.md` →
   `model-production-trains-v044.md` →
-  `model-refuelled-delivery-v045.md`) is
+  `model-refuelled-delivery-v045.md` →
+  `model-highland-soil-v046.md` →
+  `model-measured-temperatures-v047.md` →
+  `model-light-order-v048.md` →
+  `model-ice-grade-v049.md` →
+  `model-sharper-ground-v050.md` →
+  `model-mare-sites-v051.md` →
+  `model-crater-cable-v052.md` →
+  `model-batteries-v053.md` →
+  `model-reactor-fleet-v054.md` →
+  `model-methane-landers-v055.md` →
+  `model-depot-export-v056.md` →
+  `model-metal-tailings-v057.md` →
+  `model-cover-dose-v058.md` →
+  `model-haul-roads-v059.md` →
+  `model-planner-ilmenite-v060.md` →
+  `model-planner-moon-base-v061.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -785,6 +833,41 @@ script run on a clean checkout at all.
 - [`docs/model-refuelled-delivery-v045.md`](docs/model-refuelled-delivery-v045.md) — spares
   and later landings brought down from orbit on the plant's own propellant, and why that
   pays only with product to spare.
+- [`docs/model-highland-soil-v046.md`](docs/model-highland-soil-v046.md) — a named
+  soil for each site, what its melt gives by temperature, and the easiest oxide first.
+- [`docs/model-measured-temperatures-v047.md`](docs/model-measured-temperatures-v047.md) — ground
+  temperatures from NASA's Diviner at each ridge and crater, tanks in shadow, and icy soil
+  that warms on measured heat capacity.
+- [`docs/model-light-order-v048.md`](docs/model-light-order-v048.md) — each ridge's hardest
+  traced year of sun and shadow, the array and storage sized to ride it out, and Earth in view.
+- [`docs/model-ice-grade-v049.md`](docs/model-ice-grade-v049.md) — the crater's ice from
+  LCROSS with its error, what a plant makes if the ice is lean, and the cover as depths.
+- [`docs/model-sharper-ground-v050.md`](docs/model-sharper-ground-v050.md) — five ridges on
+  shape-from-shading ground, and how little the sunlight moves.
+- [`docs/model-mare-sites-v051.md`](docs/model-mare-sites-v051.md) — four Apollo landing areas
+  at the equator, with their terrain, returned soil, and night, and why only ilmenite cares.
+- [`docs/model-crater-cable-v052.md`](docs/model-crater-cable-v052.md) — a cable down the
+  crater wall as the crater plant's solar supply, against lasers, and why a study for NASA
+  found lasers lighter.
+- [`docs/model-batteries-v053.md`](docs/model-batteries-v053.md) — batteries beside fuel cells
+  as a solar plant's night store, the fuel cell split into stacks and tanks, and why lunar
+  darkness is too long for batteries.
+- [`docs/model-reactor-fleet-v054.md`](docs/model-reactor-fleet-v054.md) — several reactors
+  sharing the load, spares, doses that add, and NASA's heavier near-term masses.
+- [`docs/model-methane-landers-v055.md`](docs/model-methane-landers-v055.md) — a lander that
+  burns methane, and why making methane on the Moon costs more than landing it.
+- [`docs/model-depot-export-v056.md`](docs/model-depot-export-v056.md) — tankers that sell the
+  plant's propellant to a depot in orbit, and why most of it is burned on the way.
+- [`docs/model-metal-tailings-v057.md`](docs/model-metal-tailings-v057.md) — the metal left by
+  making oxygen cast into parts, tailings heaped as berms, and why demand limits both.
+- [`docs/model-cover-dose-v058.md`](docs/model-cover-dose-v058.md) — the crew's radiation dose
+  behind the habitat's cover, and why a little stops storms but only metres stop cosmic rays.
+- [`docs/model-haul-roads-v059.md`](docs/model-haul-roads-v059.md) — mining energy that grows
+  with the haul, a graded road that rarely pays for its machinery, and how far wheels throw dust.
+- [`docs/model-planner-ilmenite-v060.md`](docs/model-planner-ilmenite-v060.md) — an ilmenite plant in
+  Custom Site, its process decided by the equipment placed, and power shared by load.
+- [`docs/model-planner-moon-base-v061.md`](docs/model-planner-moon-base-v061.md) — the Moon Base in
+  Custom Site on its real ground, level benches under each footprint, and the planner's inputs.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

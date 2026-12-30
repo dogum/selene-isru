@@ -59,9 +59,9 @@ describe("phase 2 dynamics parity", () => {
   test("fixture shape is deterministic", () => {
     expect(dynamics.schemaVersion).toBe(1);
     expect(dynamics.seed).toBe(42);
-    expect(dynamics.timeseries).toHaveLength(4);
+    expect(dynamics.timeseries).toHaveLength(5);
     expect(dynamics.uncertainty).toHaveLength(2);
-    expect(dynamics.campaign).toHaveLength(5);
+    expect(dynamics.campaign).toHaveLength(7);
     expect(dynamics.refuel).toHaveLength(3);
     expect(dynamics.sizing).toHaveLength(11);
   });
@@ -95,7 +95,7 @@ describe("phase 2 dynamics regression anchors", () => {
       targetKgPerDay: 10,
       MshieldKg: 8000,
       Rarray: 5,
-      SEstorage: 1500,
+      SEreactants: 1500,
       kConversionKgPerKwe: 60
     };
     const result = simulateTimeseries(solarParams, { cycles: 1, samplesPerCycle: 12 });
@@ -122,9 +122,10 @@ describe("phase 2 dynamics regression anchors", () => {
     // v0.6: LOX conditioning and liquefier mass recalibrated (see regression.test.ts).
     // v0.12: whole excavators (see regression.test.ts).
     // v0.17: the radiator charged by its area; alphaSpecific 30 -> 28 kg/kW rounds off 0.02 kg/kW.
+    // v0.46: mare soil at its own heat, yield, and oxide order. v0.47: 385 K noon, and the later cold-soil fit.
     // v0.18: alphaSpecific split into reactor per kWt and conversion per kWe (28.003 kg/kWe at defaults).
-    expectRel(result.plantMassThroughputDays.p50, 51.49485737263713, 1e-12);  // v0.19: fission calibrated to Mason and FSP; v0.20: Brayton cycle efficiency; v0.21: shield scales with power; v0.22: fission economy of scale; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
-    expectRel(result.secTotal.p50, 24.693962326096820, 1e-12);
+    expectRel(result.plantMassThroughputDays.p50, 51.5613494417743, 1e-12);  // v0.19: fission calibrated to Mason and FSP; v0.20: Brayton cycle efficiency; v0.21: shield scales with power; v0.22: fission economy of scale; v0.24: Brayton pressure ratio at its optimum, radiator over the gas span; v0.25: shield at its separation, cable to the outpost; v0.27: cable voltage designed for its power; v0.28: cable fixed mass refitted to Mason's 3 kVac cable; v0.30: converters at each end of the cable, AC by default; v0.31: four power strings, each with its fixed mass; v0.32: Stirling fraction of Carnot with temperature, string masses refit
+    expectRel(result.secTotal.p50, 24.754776135298332, 1e-12);
   });
 });
 

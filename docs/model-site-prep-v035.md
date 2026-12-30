@@ -89,11 +89,11 @@ both.
 
 ## What stays out
 
-- Access roads, shared berms, and zone reuse. Reusable pads are next.
+- Access roads, shared berms, and zone reuse. Reusable pads are next. *(v0.59: haul roads done, see [`model-haul-roads-v059.md`](model-haul-roads-v059.md).)*
 - Plume physics, secondary ejecta, and berm erosion by off-centre landings.
 - Bags, straps, and the habitat's own structure. The load on it is reported
   (`coverPressurePa`, 6.1 kPa at 2.5 m), not checked.
-- Radiation dose behind the cover.
+- Radiation dose behind the cover. *(v0.58: done, see [`model-cover-dose-v058.md`](model-cover-dose-v058.md).)*
 - Rework, stuck machines, and boulders.
 
 ## Tests

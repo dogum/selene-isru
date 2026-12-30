@@ -3,13 +3,11 @@ from .engine import sample_uncertainty, simulate, simulate_timeseries, size_to_d
 from .modules.campaign import campaign_at, campaign_timeline
 from .modules.construction import shield_full_balance_m
 from .modules.electrolysis import (
-    cp_regolith_j_per_kg_k,
     melt_heat_j_per_kg,
     oxide_decomposition_voltage,
     oxide_model_yield,
     oxide_o2_kg_per_kg,
     sec_elec_j_per_kg,
-    sensible_heat_regolith_j_per_kg,
 )
 from .modules.ilmenite import (
     ilmenite_conversion,
@@ -62,7 +60,6 @@ __all__ = [
     "PHYSICAL_CONSTANTS",
     "campaign_at",
     "campaign_timeline",
-    "cp_regolith_j_per_kg_k",
     "conversion_kg_per_kwe",
     "fission_crossover_kw",
     "fission_efficiency",
@@ -111,7 +108,6 @@ __all__ = [
     "sec_elec_j_per_kg",
     "sec_sub_delivered_j_per_kg",
     "sec_sub_j_per_kg",
-    "sensible_heat_regolith_j_per_kg",
     "sample_uncertainty",
     "shield_full_balance_m",
     "simulate",

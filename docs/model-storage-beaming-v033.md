@@ -84,6 +84,8 @@ New result fields: `beamHardwareKg` (part of `solarMassKg`), `beamReceiverM2`,
 - **Compared** (benchmark `smith-2022-regenerative-fuel-cell`): storage nets 456
   Wh/kg after depth of discharge and discharge loss. NASA's pole figure is
   490–525, so `SEstorage` stays at 600 and errs heavy.
+  *Superseded in [v0.53](model-batteries-v053.md): stacks and tanks are charged
+  separately, on NASA's own designs, and batteries are a choice.*
 
 ## In the app
 
@@ -98,7 +100,8 @@ Screenshots: [the polar power panel](screenshots/laser-beaming/power-panel.png),
 
 ## Left for later
 
-- **Rim solar down a cable.** At hundreds of kilowatts a cable from the rim
+- **Rim solar down a cable.** *Shipped in [v0.52](model-crater-cable-v052.md), now the
+  default; every beamed crater figure above needs `craterSupply=beam`.* At hundreds of kilowatts a cable from the rim
   should beat hundreds of lasers. The transmission model is there; the crater
   wall's route length and laying are not sourced.
 - **Station overheads:** thermal control (135 kg for one station), mast,

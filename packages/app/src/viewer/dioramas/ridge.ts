@@ -12,7 +12,7 @@ import { enableBloom } from "../layers";
 import { Simplex2 } from "../simplex";
 import type { TweenManager } from "../tween";
 import type { MeasuredTerrain } from "./measuredTerrain";
-import { EquatorialDiorama, type SoilSiteLayout } from "./equatorial";
+import { EquatorialDiorama, onMeasuredGround, type SoilSiteLayout } from "./equatorial";
 import { flatMat, makeContactShadow, materialMaps, roundedBox } from "./shared";
 
 const HABITAT = new THREE.Vector3(18, 0, 16);
@@ -39,18 +39,23 @@ export function ridgeRelief(x: number, z: number, h: number): number {
   return h - 15 * flank + 3 * flank * relief.fbm(x * 0.03, z * 0.03, 3);
 }
 
-/** Generated detail finer than NASA's 5 m samples: soil texture and small craters [scene m]. */
-const FINE_DETAIL = 0.45;
-
-function ridgeLayout(terrain: MeasuredTerrain | null): SoilSiteLayout {
-  if (terrain === null) return LAYOUT;
-  const horizon = (x: number, z: number): number => terrain.height(x, z);
-  return { ...LAYOUT, relief: (x, z, h) => h + horizon(x, z), noiseAmp: FINE_DETAIL, horizon };
-}
-
 const LAYOUT: SoilSiteLayout = {
   relief: ridgeRelief,
   zones: [new THREE.Vector3(56, 0, -20), new THREE.Vector3(58, 0, 6)],
+  lander: "crewLander",
+  reactors: [
+    { x: -53, z: -19, turn: 0, tray: [[-46.6, -19.6], [-43, -20.6], [-38.8, -21.4]] },
+    { x: -69, z: -14, turn: 0.3, tray: [[-62.6, -16], [-61, -17.4], [-59.4, -18.6]] },
+    { x: -66, z: 4, turn: 0.1, tray: [[-66.6, -0.4], [-67.4, -5], [-68, -9.6]] }
+  ],
+  crew: {
+    walk: [[23.5, 24], [27.4, 26.4], [33, 28.6], [37.6, 27.2], [32, 25.9], [26, 23.4]],
+    posts: [[25.4, 21.9, -0.3], [38.8, 24.4, 0.1], [22, 22.8, -1.9]],
+    rovers: [
+      { model: "openRover", spot: [25.6, 29.6, -0.5] },
+      { model: "pressurizedRover", spot: [ROVER.x, ROVER.z, -0.6] }
+    ]
+  },
   benches: [
     { position: CAMP, radius: 13, level: HABITAT },
     { position: ROVER, radius: 5 }
@@ -70,7 +75,7 @@ export class RidgeDiorama extends EquatorialDiorama {
 
   /** Without measured terrain the ridge is an illustration of one. */
   constructor(quality: QualityProfile, onAssetReady: () => void = () => undefined, terrain: MeasuredTerrain | null = null) {
-    super(quality, onAssetReady, ridgeLayout(terrain));
+    super(quality, onAssetReady, onMeasuredGround(LAYOUT, terrain));
     this.arrays = new VerticalArrays(
       ARRAY_SPOTS.map((spot) => new THREE.Vector3(spot.x, this.sampleTriangles(spot.x, spot.z) - 0.12, spot.z))
     );
@@ -96,6 +101,11 @@ export class RidgeDiorama extends EquatorialDiorama {
   /** The crest arrays stand for the solar field here, not the hub's low trackers. */
   protected override racksShown(): boolean {
     return false;
+  }
+
+  override async loadCrew(): Promise<void> {
+    await super.loadCrew();
+    if (this.crew.has("pressurizedRover")) this.camp.plainRover.visible = false;
   }
 
   override dispose(): void {
@@ -193,6 +203,8 @@ class CrewCamp {
   readonly group = new THREE.Group();
   private readonly modules: THREE.Group[] = [];
   private readonly base = new THREE.Group();
+  /** stands in for the crew's rover until its model loads, and on Low graphics */
+  readonly plainRover: THREE.Group;
 
   constructor(sample: (x: number, z: number) => number) {
     const ground = sample(CAMP.x, CAMP.z);
@@ -275,7 +287,8 @@ class CrewCamp {
       inflatable(4.6, 6.8, tunnel([4, 1.4], [4.5, 4.6])),
       rigid(4.6, -6.8, "x", tunnel([-1.1, -6.8], [1.1, -6.8]))
     );
-    this.base.add(this.rover(add, { shell, trim, glow }, sample, ground));
+    this.plainRover = this.rover(add, { shell, trim, glow }, sample, ground);
+    this.base.add(this.plainRover);
     const lamp = new THREE.PointLight(0xffcf96, 46, 24, 1.8);
     lamp.position.set(1, 5.5, 3.6);
     this.base.add(lamp);

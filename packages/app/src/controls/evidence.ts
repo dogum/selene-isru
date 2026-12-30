@@ -1,4 +1,5 @@
 import type { SimParams } from "@selene-isru/engine";
+import { ICE_SPREAD } from "../lib/ice";
 
 export type EvidenceMaturity =
   | "REFERENCE DATA"
@@ -195,12 +196,12 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     defaultUncertainty: 0.05
   },
   gearRatio: {
-    validity: "Read as low-Earth-orbit mass saved per kg of product, the unit of M0leo, so the campaign ledger compares like with like. For product used on the surface, the lander model itself implies about 12.8 kg/kg at defaults; lower values suit product used in orbit.",
+    validity: "Read as low-Earth-orbit mass saved per kg of product, the unit of M0leo, so the campaign ledger compares like with like. For product used on the surface, the lander model itself implies about 12.8 kg/kg at defaults; product sold to an orbiting depot has its own ratio, worked out from the tanker's flight.",
     applicability: "Every site · leverage and campaign ledger"
   },
   mixtureRatio: {
     rangeRationale: "Fuel-rich to near-stoichiometric LOX/LH2 engines; NASA's polar case uses 6, and RL10-class engines run about 5.5–5.9.",
-    validity: "Sets usable propellant and splits a refuelling demand into oxygen and hydrogen. Electrolysis gives O/F 7.94, so without a demand hydrogen limits usable propellant and the surplus oxygen is reported but not credited.",
+    validity: "Sets usable propellant and splits a hydrogen lander's demand into oxygen and hydrogen. Electrolysis gives O/F 7.94, so without a demand hydrogen limits usable propellant and the surplus oxygen is reported but not credited.",
     applicability: "Polar propellant mode, and the refuelling demand at every site",
     defaultUncertainty: 0.05
   },
@@ -229,7 +230,31 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Polar propellant mode and Sabatier loop, and the equatorial ilmenite plant's water electrolysis"
   },
   Tambient: {
-    applicability: "Equatorial and Moon Base sites · feed temperature for the MRE melt and the ilmenite reactor"
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://doi.org/10.1002/2017JE005387",
+    sourceSection: "Hayne et al. 2017, Table A2: Apollo 15 and 17 heat-flow probes",
+    rangeRationale: "From ground in permanent shadow (100 K) to soil pre-warmed by waste heat (400 K).",
+    validity: "Soil a metre down at the Apollo sites holds 252-256 K through the day and night. The top few centimetres average near 215 K at the equator. Each named ridge uses its own measured mean, 116-140 K.",
+    applicability: "Equator, and a Moon Base with its ground set by hand · feed temperature for the MRE melt and the ilmenite reactor",
+    defaultUncertainty: 0.1
+  },
+  Tsurface: {
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://doi.org/10.1002/2017JE005387",
+    sourceSection: "Hayne et al. 2017, Table A2: Diviner, equator at noon",
+    rangeRationale: "From shadowed ground (40 K) to the hottest dark mare (400 K).",
+    validity: "Tanks are sized for the ground at its hottest, not its daily average. Each named ridge uses its own warmest measured surface, 210-257 K.",
+    applicability: "Equator, and a Moon Base with its ground set by hand · heat leak into the tanks",
+    defaultUncertainty: 0.05
+  },
+  Tpsr: {
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://pds-geosciences.wustl.edu/missions/lro/diviner.htm",
+    sourceSection: "LRO Diviner Polar Resource Product (Paige et al. 2010)",
+    rangeRationale: "From the coldest floors measured (25 K) to the warmest ground that keeps ice for a billion years (110 K).",
+    validity: "Median yearly means are 38 K where LCROSS struck, 39 K in Haworth, 43 K in Shoemaker, and 52 K in Shackleton. Ground outside permanent shadow can hold buried ice at up to about 110 K.",
+    applicability: "Polar site · heat to free the ice, and the ground around the crater plant's tanks",
+    defaultUncertainty: 0.1
   },
   fIlmenite: {
     applicability: "Equatorial site · ilmenite reduction · soil feed",
@@ -294,7 +319,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Every site · nuclear architecture"
   },
   fissionSiting: {
-    validity: "Behind terrain (v0.41): a hill or a depression hides the reactor from the outpost, so its shield protects only its own equipment. It is the lightest siting for every plant tried except 10 t/day: the default plant lands 49.3 t at 0.7 km, against 51.3 t on the surface and 51.2 t buried, each at its best separation. The model does not check that the ground is there; NASA's elevation maps show it within 300 m of all six named ridges. Surface: the reactor stands on the regolith behind its own directional shield, which must shadow the outpost, so it shrinks with separation (Mason 2025, NASA's current design). Berm: the reactor stands inside a 2 m ring of heaped regolith, with an Earth-delivered shield that no longer shrinks past 200 m (NASA/TM-2010-216772). Buried: the reactor sits in an excavated hole, the regolith shields the outpost, and an Earth-delivered plug shield protects the converters and radiator above it, so separation no longer sizes the shield and the reactor can sit 100 m away (FSP 2008's emplaced design). Burial pays only through the shorter cable. On the AC default (v0.30) a buried reactor at 100 m and a surface reactor at its best separation land within 0.1 t of each other for the default 1 MWe plant (51.18 t against 51.26 t at 1.55 km); a 40 kWe system and the polar plant stay lighter on the surface, and a 10 t/day plant saves about 8 t buried. The plant's own excavation fleet digs the hole (Mason 2006's 2 m by 4 m, widened with the plug shield: 63 t for the default plant, 12 days) before the first product; the energy to dig it and crew-assisted installation are not charged. A berm is never the lightest siting in the model: at 200 m it lands 52.66 t for the default plant, and its fleet needs 102 days to raise the ring. It beats a surface reactor only for plants near 10 t/day, and burial beats both there.",
+    validity: "Behind terrain (v0.41): a hill or a depression hides the reactor from the outpost, so its shield protects only its own equipment. It is the lightest siting for every plant tried except 10 t/day: the default plant lands 49.3 t at 0.7 km, against 51.3 t on the surface and 51.2 t buried, each at its best separation. The model does not check that the ground is there; NASA's elevation maps show it within 325 m of all six named ridges. Surface: the reactor stands on the regolith behind its own directional shield, which must shadow the outpost, so it shrinks with separation (Mason 2025, NASA's current design). Berm: the reactor stands inside a 2 m ring of heaped regolith, with an Earth-delivered shield that no longer shrinks past 200 m (NASA/TM-2010-216772). Buried: the reactor sits in an excavated hole, the regolith shields the outpost, and an Earth-delivered plug shield protects the converters and radiator above it, so separation no longer sizes the shield and the reactor can sit 100 m away (FSP 2008's emplaced design). Burial pays only through the shorter cable. On the AC default (v0.30) a buried reactor at 100 m and a surface reactor at its best separation land within 0.1 t of each other for the default 1 MWe plant (51.18 t against 51.26 t at 1.55 km); a 40 kWe system and the polar plant stay lighter on the surface, and a 10 t/day plant saves about 8 t buried. The plant's own excavation fleet digs the hole (Mason 2006's 2 m by 4 m, widened with the plug shield: 63 t for the default plant, 12 days) before the first product; the energy to dig it and crew-assisted installation are not charged. A berm is never the lightest siting in the model: at 200 m it lands 52.66 t for the default plant, and its fleet needs 102 days to raise the ring. It beats a surface reactor only for plants near 10 t/day, and burial beats both there.",
     applicability: "Every site · nuclear architecture"
   },
   fCarnotStirling: {
@@ -335,8 +360,67 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   powerStrings: {
     sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
     sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. III, power string number and size",
-    validity: "How the plant's conversion is split into strings, each a converter with its own radiator loop and power channel. 4 x 25% is NASA's baseline: no less than 75% of the power after any single failure. 2 x 50% is lighter but loses half the power to a failure; 1 x 100% is Mason 2006's single unit. 4 x 50% and 2 x 100% keep full power after a failure by installing twice the conversion and radiator, and 3 x 50% is Mason 2001's three engines with two needed. Each string carries a fixed mass (mStringBraytonKg or mStringStirlingKg), so fewer strings are lighter, the Brayton's most: Mason 2025 finds two 50% strings save 12% of a 40 kWe Brayton system and 7% of a Stirling. Spare capacity costs the default 1 MWe plant about 17 t. One reactor feeds every string; a second reactor is not modelled.",
+    validity: "How the plant's conversion is split into strings, each a converter with its own radiator loop and power channel. 4 x 25% is NASA's baseline: no less than 75% of the power after any single failure. 2 x 50% is lighter but loses half the power to a failure; 1 x 100% is Mason 2006's single unit. 4 x 50% and 2 x 100% keep full power after a failure by installing twice the conversion and radiator, and 3 x 50% is Mason 2001's three engines with two needed. Each string carries a fixed mass (mStringBraytonKg or mStringStirlingKg), so fewer strings are lighter, the Brayton's most: Mason 2025 finds two 50% strings save 12% of a 40 kWe Brayton system and 7% of a Stirling. Spare capacity costs the default 1 MWe plant about 17 t. Each reactor has its own strings.",
     applicability: "Every site · nuclear architecture"
+  },
+  fissionMassBasis: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Table V and Fig. 9",
+    validity: "Megawatt-class masses come from Mason 2001's 100 to 500 kWe surface studies, whose reactors gain a strong economy of scale and assume hotter, lighter machines. NASA's 2025 near-term designs of 10 to 100 kWe weigh 55 to 75% more than the same model at 40 to 100 kWe. Near-term masses are whole point designs, so temperatures and string layout change the heat and the shield but not the rest; past 100 kWe a reactor is extrapolated and the case says so. A thermoelectric has no near-term design and keeps the megawatt-class masses.",
+    applicability: "Every site · nuclear architecture · Brayton and Stirling"
+  },
+  nReactors: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. VII and Fig. 9: two 20 kWe systems weigh 119% of one 40 kWe system, four 10 kWe systems 159%",
+    rangeRationale: "From one large reactor to the forty that split the default plant into 25 kWe units.",
+    validity: "Equal reactors share the load, each with its own shield, converters, control electronics, and cable to the outpost, as NASA compares them. The crew's dose from them adds and falls with the square of distance, so each shield is sized as if the reactor stood closer by the square root of the count (Colozza 2020: 1.15 km for one reactor, 1.99 for three, 2.81 for six). NASA's own comparison leaves that out. One shared trench, spacing between reactors, and staggered delivery are not modelled. A ridge plant's mine keeps a single reactor of its own.",
+    applicability: "Every site · nuclear architecture"
+  },
+  nReactorsSpare: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Sec. VII, redundancy of several smaller systems",
+    rangeRationale: "From no spare to four.",
+    validity: "Extra reactors of the same size, landed with their own shield and cable and kept off, so they add no dose. One spare keeps the whole load after any one reactor fails. How often reactors fail, and what a switchover takes, are not modelled; the campaign's downtime input does not change.",
+    applicability: "Every site · nuclear architecture"
+  },
+  mNearBraytonKg: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Table V, less 20% growth allowance, the shield, and the 1 km cable",
+    rangeRationale: "From an advanced unit a quarter of NASA's to one more than twice as heavy.",
+    validity: "Reactor, converters, radiators, and power electronics of one Brayton unit that delivers 40 kWe. With its exponent it reproduces NASA's five systems from 10 to 100 kWe within 5%.",
+    applicability: "Every site · nuclear architecture · Brayton · near-term masses",
+    defaultUncertainty: 0.2
+  },
+  bNearBrayton: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Table V, 10 to 100 kWe",
+    rangeRationale: "From a strong economy of scale to none.",
+    validity: "How the unit's mass grows with its power. Below 1, a larger reactor is lighter per kilowatt. Fitted between 10 and 100 kWe; NASA sized nothing larger.",
+    applicability: "Every site · nuclear architecture · Brayton · near-term masses",
+    defaultUncertainty: 0.15
+  },
+  mNearStirlingKg: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Table V, less 20% growth allowance, the shield, and the 1 km cable",
+    rangeRationale: "From an advanced unit a quarter of NASA's to one more than twice as heavy.",
+    validity: "Reactor, converters, radiators, and power electronics of one Stirling unit that delivers 40 kWe. With its exponent it reproduces NASA's five systems from 10 to 100 kWe within 4%.",
+    applicability: "Every site · nuclear architecture · Stirling · near-term masses",
+    defaultUncertainty: 0.2
+  },
+  bNearStirling: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20250000841",
+    sourceSection: "Mason, Kaldon, Corbisiero & Rao 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NETS 2025), Table V, 10 to 100 kWe",
+    rangeRationale: "From a strong economy of scale to none.",
+    validity: "How the unit's mass grows with its power. Below 1, a larger reactor is lighter per kilowatt. Fitted between 10 and 100 kWe; NASA sized nothing larger.",
+    applicability: "Every site · nuclear architecture · Stirling · near-term masses",
+    defaultUncertainty: 0.15
   },
   mStringBraytonKg: {
     maturity: "SIMPLIFIED CORRELATION",
@@ -512,9 +596,65 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Oxygen or propellant plants · refuelling demand or delivery lander",
     defaultUncertainty: 0.1
   },
+  depotLoadKg: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20200002038",
+    sourceSection: "Borowski, Ryan, McCurdy & Sauls 2020, Commercial and Human Settlement of the Moon and Cislunar Space, lunar-oxygen supply chain",
+    rangeRationale: "From a small tanker to four times the study's 25 t.",
+    validity: "A bigger load spreads the tanker's own dry mass, so each kilogram made is worth more. The tanker's dry mass stays its own input, and does not grow with the load.",
+    applicability: "Orbiting depot"
+  },
+  fDepotTank: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20200002038",
+    sourceSection: "Borowski, Ryan, McCurdy & Sauls 2020, Commercial and Human Settlement of the Moon and Cislunar Space, lunar-oxygen supply chain",
+    rangeRationale: "The study's tank is 5 t for about 25 t of oxygen; hydrogen would need a larger one.",
+    validity: "The tank goes up full and comes back empty on every flight.",
+    applicability: "Orbiting depot"
+  },
+  depotFlightsPerTanker: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20200002038",
+    sourceSection: "Borowski, Ryan, McCurdy & Sauls 2020, Commercial and Human Settlement of the Moon and Cislunar Space, lunar-oxygen supply chain",
+    validity: "Sets how many tankers the plant's output needs, and so what is sent from Earth. It does not limit what is sold.",
+    applicability: "Orbiting depot"
+  },
+  fDepotLoss: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20160012100",
+    sourceSection: "Perrin & Casler 2016, Architecture Study for a Fuel Depot Supplied from Lunar Assets, boil-off and chilldown losses",
+    rangeRationale: "The study's boil-off is 0.5 to 1.5% of the propellant shipped, with 60 layers of insulation. The top of the range covers poor insulation or long waits.",
+    validity: "Taken once per flight. Losses while the propellant waits in the depot are not modelled.",
+    applicability: "Orbiting depot"
+  },
+  landerFuel: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20160006401",
+    sourceSection: "Polsgrove, Thomas, Sutherlin, Stephens & Rucker 2015, Mars Ascent Vehicle Design for Human Exploration (AIAA 2015-4416), main propulsion system",
+    validity: "Sets the engine's specific impulse and mixture ratio; the lander's dry mass and tank capacity stay the same inputs, though methane's denser tanks would weigh less. A soil plant makes only oxygen, so either fuel comes from Earth, and a methane lander needs about twice as much. At the pole, splitting water makes hydrogen and the Sabatier loop makes methane. The loop's CO2 is landed from Earth, 2.75 kg for each kilogram of methane, so it costs more than landing methane. The payback day credits every kilogram the plant supplies, so a thirstier lander can look better there; compare the propellant still sent from Earth.",
+    applicability: "Oxygen or propellant plants · refuelling demand or delivery lander"
+  },
+  IspMethalox: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20160006401",
+    sourceSection: "Polsgrove, Thomas, Sutherlin, Stephens & Rucker 2015, Mars Ascent Vehicle Design for Human Exploration (AIAA 2015-4416), main propulsion system",
+    rangeRationale: "From pressure-fed methane engines (NASA measured 345 s and expected about 348 s with a full nozzle) up to high-pressure pump-fed ones.",
+    validity: "NASA's Mars ascent design takes 360 s from a pump-fed engine that had not been built. Applied to both legs by the ideal rocket equation.",
+    applicability: "Methane lander · refuelling demand or delivery lander",
+    defaultUncertainty: 0.04
+  },
+  mixtureRatioMethalox: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20160006401",
+    sourceSection: "Polsgrove, Thomas, Sutherlin, Stephens & Rucker 2015, Mars Ascent Vehicle Design for Human Exploration (AIAA 2015-4416), main propulsion system",
+    rangeRationale: "Fuel-rich to just under the 3.99 that burns methane completely.",
+    validity: "Splits a methane lander's load into oxygen and methane. The Sabatier loop makes about 4.2 kg of oxygen per kilogram of methane, so methane runs short first.",
+    applicability: "Methane lander · refuelling demand or delivery lander",
+    defaultUncertainty: 0.05
+  },
   IspReusable: {
     rangeRationale: "Down to 350 s for degraded or heavily throttled engines, up to RL10B-2-class hydrogen engines (about 465 s); the source uses 420 s.",
-    validity: "Ideal rocket equation on both legs at this Isp. The demand always splits at the LOX/LH2 mixture ratio.",
+    validity: "Ideal rocket equation on both legs at this Isp. A methane lander has its own.",
     applicability: "Oxygen or propellant plants · refuelling demand or delivery lander",
     defaultUncertainty: 0.03
   },
@@ -548,10 +688,12 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     defaultUncertainty: 0.12
   },
   chiIce: {
-    rangeRationale: "0.5–12 wt% volatile-bearing feed envelope for polar trade exploration.",
-    validity: "Assumes a spatially uniform bulk ice fraction; assay heterogeneity is not resolved.",
-    applicability: "Polar site only · excavation and sublimation",
-    defaultUncertainty: 0.25
+    rangeRationale: "From the 0.5% that LRO's neutron detector finds near the LCROSS site if the ice is spread evenly through the top metre (Sanin et al. 2017), to about two standard errors above LCROSS.",
+    validity: "One impact in one crater: 5.6% with a standard error of 2.9%. The authors warn of patches smaller than 10 km, and that neutron data give about a third as much at the crater scale. ShadowCam finds no widespread surface ice above 20-30% (Li et al. 2026). The model spreads the ice evenly through the mined layer.",
+    applicability: "Crater mine · digging, heating, and water captured",
+    sourceUrl: "https://doi.org/10.1126/science.1186986",
+    sourceSection: "Colaprete et al. 2010 · abstract and Table 2",
+    defaultUncertainty: ICE_SPREAD
   },
   Vcell: {
     rangeRationale: "Engineering operating envelope, from just above the oxides' decomposition voltage to the 9-13 V the study's smallest reactors need.",
@@ -559,21 +701,28 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · electrolysis",
     defaultUncertainty: 0.08
   },
+  soilType: {
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://dspace.mit.edu/handle/1721.1/98589",
+    sourceSection: "Schreiner 2015, MIT S.M. thesis, Figures 2-2, 2-21 and 3-11, Tables 2.2 and 2.5",
+    validity: "Average compositions of Apollo and Luna soils, not a sample from any site here. Nobody has sampled the polar ridges; Chandrayaan-3 measured highland soil at 69 degrees south with 26% alumina against 25% here. Yield and current efficiency by temperature are the study's model, not test data. The highland melt's viscosity is a terrestrial anorthosite's, at the thick end.",
+    applicability: "Molten-regolith plants (Equatorial, Moon Base) · oxides, melting heat, yield, efficiency, shell loss"
+  },
   etaCurrent: {
     rangeRationale: "Around the study's 0.59 to 0.72 for low-titanium mare melts between 1,850 and 2,200 K.",
-    validity: "Does not follow the melt temperature here, though it rises with it in the study: lower it by hand for a cooler melt. The study builds it from one assumed efficiency per oxide.",
+    validity: "Quoted for low-titanium mare at 2,200 K. Named soils scale from it and follow the melt temperature: highlands reach 82% where this says 72%. Hand-set soil uses it as it stands. The study builds it from one assumed efficiency per oxide.",
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · electrolysis",
     defaultUncertainty: 0.12
   },
   fExtract: {
     rangeRationale: "Around the study's yields: a third of the oxygen at 1,850 K, up to nine tenths above 2,275 K.",
-    validity: "Does not follow the melt temperature here. The study's 0.62 is for low-titanium mare at 2,200 K; highland soil, as at the Moon Base, will differ.",
+    validity: "Quoted for low-titanium mare at 2,200 K. Named soils scale from it and follow the melt temperature: highlands give 0.37 kg of oxygen per kilogram there, against mare's 0.26. Hand-set soil takes this share of its own oxygen at any temperature.",
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · electrolysis",
     defaultUncertainty: 0.2
   },
   Tmelt: {
     rangeRationale: "From just above mare soil's melting range to the study's 2,300 K limit.",
-    validity: "Bulk uniform temperature. It changes the heat to melt the feed and the reaction, not the yield, the current efficiency, or the shell loss, which are quoted near 2,200 K. Nothing has run this hot for long.",
+    validity: "Bulk uniform temperature. It sets the heat to melt the feed, the reaction, and, for a named soil, the yield and current efficiency, which the study gives from 1,850 to about 2,300 K. The shell loss does not follow it. Nothing has run this hot for long.",
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · thermal/electrolysis",
     defaultUncertainty: 0.05
   },
@@ -591,14 +740,14 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     defaultUncertainty: 0.3
   },
   mreShellLossKw: {
-    rangeRationale: "A fifth of to twice the study's value; its highland design loses 28 kW.",
-    validity: "Heat radiated from a reactor kept hot inside a frozen shell of its own melt. Smaller reactors lose less in total but more per kilogram, on a curve fitted to the study from 3,000 to 10,000 kg a year. It does not follow the melt temperature.",
+    rangeRationale: "A fifth of to twice the study's value.",
+    validity: "Heat radiated from a reactor kept hot inside a frozen shell of its own melt. Smaller reactors lose less in total but more per kilogram, on a curve fitted to the study from 3,000 to 10,000 kg a year. Highland soil loses 16% more at the same size, as the study's highland design does. It does not follow the melt temperature.",
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · cell voltage, power",
     defaultUncertainty: 0.3
   },
   Amu: {
     maturity: "SIMPLIFIED CORRELATION",
-    validity: "The published fit has no factor of temperature; this one is matched to it at 1,873 K and reads 18% high at 2,200 K. The measurements stop near 1,870 K, so hotter melts are extrapolated. It only sets the drain check.",
+    validity: "The published fit has no factor of temperature; this one is matched to it at 1,873 K and reads 18% high at 2,200 K. The measurements stop near 1,870 K, so hotter melts are extrapolated. It only sets the drain check, and only on hand-set soil: named soils carry their own.",
     applicability: "Molten-regolith plants (Equatorial, Moon Base) · melt drain check",
     defaultUncertainty: 0.3
   },
@@ -642,8 +791,15 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     maturity: "LITERATURE-DERIVED",
     sourceUrl: "https://pgda.gsfc.nasa.gov/products/78",
     sourceSection: "NASA Goddard, High-Resolution LOLA Topography for Lunar South Pole Sites (Barker et al. 2021)",
-    validity: "Each named ridge carries its own sunlight: the average share of the Sun's disc seen from a 10 m mast over 18.6 years, and the longest spell with less than half the disc in sight, traced against a skyline from NASA's 5 m and 240 m laser altimetry. At ground level the same calculation matches NASA's average-visibility map to 3-6 points at 25 random spots per site. Most 5 m pixels are interpolated between laser tracks, and the spot is chosen for its light, so real ground will tend to do a little worse. Arrays lower than 10 m see far less: 23% rather than 86% at Shackleton rim. The model runs the average as one lit spell and one dark spell, not the real sequence.",
+    validity: "Each named ridge carries its own sunlight: the average share of the Sun's disc seen from a 10 m mast over 18.6 years, and the longest spell with less than half the disc in sight, traced against a skyline from NASA's 5 m and 240 m elevation maps. The 5 m map is laser altimetry sharpened from sunlit photographs (Bertone et al. 2026), except at Shackleton rim. At ground level the same calculation matches NASA's average-visibility map to 3-6 points at 25 random spots per site. Laser and sharpened maps disagree by 0.3-1.2 m around the plant, which moves the average by 0.2 points or less. The spot is chosen for its light, so real ground will tend to do a little worse. Arrays lower than 10 m see far less: 23% rather than 86% at Shackleton rim. Arrays and storage are sized to ride out the hardest of 18 traced years, hour by hour, at full load. Light is kept in steps of a fifth of full sun.",
     applicability: "Moon Base solar architecture, storage sizing, and scene terrain"
+  },
+  mareLocation: {
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://trace.tennessee.edu/utk_gradthes/11075",
+    sourceSection: "Chambers 1995, Part 3 Table 1: ilmenite in Apollo mare soils by X-ray imaging",
+    validity: "Each place has its own terrain from LROC stereo photographs, its returned soil's ilmenite and titanium class, and its longest night, traced for 18.6 years from a 10 m mast. Ilmenite was measured in one to four soils per landing, in 0.09-0.15 mm grains, and varies from 9 to 18% at Apollo 17 alone. The plant stands 2-5 km from where those soils were scooped. The orbital titanium map, which cannot see below 2%, is a check and feeds no number. Ground temperatures stay on the equatorial inputs, though Apollo 15 and 17 are 20-26 degrees north.",
+    applicability: "Equatorial soil, ilmenite grade, night storage, and scene terrain"
   },
   polarIlluminationFraction: {
     rangeRationale: "Site-profile envelope rather than a lunar-global constant.",
@@ -653,7 +809,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   polarLongestShadowHours: {
     rangeRationale: "One-hour favorable access through a full equatorial half-cycle.",
-    validity: "Default is a conservative Shackleton-rim study value. NASA reported 62 h for a different favorable reduced-DEM site.",
+    validity: "One average light and dark cycle, which understates what a real winter's run of shadows needs. Default is a Shackleton-rim study value. NASA reported 62 h for a different favorable reduced-DEM site.",
     applicability: "Polar, and a Moon Base with sunlight set by hand · storage sizing and time-domain display",
     defaultUncertainty: 0.2
   },
@@ -977,7 +1133,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   etaSubHeater: {
     maturity: "SIMPLIFIED CORRELATION",
     rangeRationale: "Poorly coupled heaters (15%) to an ideal heater with every joule reaching the feed (100%).",
-    validity: "Default 0.4 is derived: this model's thermal minimum for the NASA baseline (67 kg/day water, 5 wt%, 75% capture) divided by the study's ~16.7 kW water-extractor power before margin. That extractor is a continuous auger dryer. NASA's later breadboard auger (Collins 2023) would need about 81% by its own thermal model, an upper bound: its soil starts at 257 K and its hopper and motor are left out.",
+    validity: "Default 0.29 is derived: this model's thermal minimum for the NASA baseline (67 kg/day water, 5 wt%, 75% capture) divided by the study's ~16.7 kW water-extractor power before margin. That extractor is a continuous auger dryer. NASA's later breadboard auger (Collins 2023) would need about 81% by its own thermal model, an upper bound: its soil starts at 257 K and its hopper and motor are left out.",
     applicability: "Polar site · sublimation heater input and parasitic heat loss",
     defaultUncertainty: 0.25
   },
@@ -994,7 +1150,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   // drums cancel the reaction force a blade would need traction to resist.
   eMining: {
     rangeRationale: "From a busy RASSOR fleet on 100 m hauls (10.1 kJ/kg) and Eagle's front-end loaders (11.9 kJ/kg) up to the 120 kJ/kg fleet figure this model used before v0.9. NASA's polar mine implies 5–6 kJ/kg, its excavators idling while the extractor hopper is full.",
-    validity: "Energy per kg of soil moved, haul to the plant and tailings back included, for every plant: MRE, ilmenite, and the polar mine. Calibrated on 100 m hauls: a longer haul needs more excavators, but this energy does not yet grow with it. RASSOR-class drums have dug icy simulant, but performance near ice saturation is unproven (Kleinhenz & Paz 2020).",
+    validity: "Energy per kg of soil moved, haul to the plant and tailings back included, for every plant: MRE, ilmenite, and the polar mine. It is a fleet's figure on 100 m hauls. The driving in it, about a quarter, follows this plant's haul, speed, and load, using RASSOR 2.0's measured wheel power; the digging stays. RASSOR-class drums have dug icy simulant, but performance near ice saturation is unproven (Kleinhenz & Paz 2020).",
     defaultUncertainty: 0.3
   },
   excavatorMassKg: {
@@ -1009,7 +1165,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   excavatorSpeedMps: {
     rangeRationale: "From slow driving over rough or icy ground to about 1 m/s. RASSOR averages 0.27 m/s.",
-    validity: "Average speed over the loop, loaded and empty. Hazard avoidance is not modelled; NASA's polar study multiplies traverses in the crater by 1.5, which this speed can stand in for.",
+    validity: "Average speed over the loop, loaded and empty. Hazard avoidance is not modelled; NASA's polar study multiplies traverses in the crater by 1.5, which this speed can stand in for. Driving power is NASA's test of RASSOR 2.0 at 0.1 to 0.3 m/s, carried on in a straight line above that. The tests were in Earth's gravity with an empty robot, which puts more weight on the wheels than a loaded one on the Moon.",
     defaultUncertainty: 0.2
   },
   excavatorLoadingMin: {
@@ -1024,13 +1180,18 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   haulDistanceM: {
     rangeRationale: "From a mine beside the plant to a kilometre away. Both Guerrero-Gonzalez & Zabel and NASA's polar study put the mine 100 m from the plant.",
-    validity: "Each leg of the loop: mine to plant, plant to tailings site, tailings site back to the mine, all equal. It sets how many trips each excavator makes and so how many excavators land. Mining energy does not yet grow with it.",
+    validity: "Each leg of the loop: mine to plant, plant to tailings site, tailings site back to the mine, all equal. It sets how many trips each excavator makes, and so how many land, and the driving in the mining energy: at 500 m that energy doubles.",
     applicability: "Every plant: MRE, ilmenite, and the polar mine",
     defaultUncertainty: 0.5
   },
-  overburdenRatio: {
-    rangeRationale: "From an ice deposit at the surface (0) to a metre of dry overburden over a 20 cm mined layer (5). NASA's baseline strips 20 cm to mine 30 cm.",
-    validity: "Polar pit mine only. Neutron data put a desiccated layer of tens of centimetres over most polar ice, but its depth at any one site is unknown. The steady ratio spreads stripping over the campaign; in practice the first strip delays the start of production.",
+  zIceMined: {
+    rangeRationale: "From a 10 cm skim to 3 m. NASA's baseline mines 30 cm.",
+    validity: "Crater pit mine only. A deeper cut strips less cover per tonne of ice, but nobody has measured how the ice changes with depth, and digging does not get harder with depth in the model.",
+    defaultUncertainty: 0.5
+  },
+  zIceCover: {
+    rangeRationale: "From ice at the surface to 1.5 m of dry soil. NASA's baseline strips 20 cm to mine 30 cm.",
+    validity: "Crater pit mine only, at the same density as the ice layer. Its true depth at any site is unknown. Cold alone needs little: Diviner's temperatures let ice last within about 1 cm of the surface where the yearly mean is under 60 K, but only below about 20 cm at 100-110 K and 50 cm at 110-120 K. Small impacts bury it deeper. The campaign spreads stripping over time, after an initial strip.",
     defaultUncertainty: 0.5
   },
   ...Object.fromEntries(
@@ -1053,17 +1214,50 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
       }
     ])
   ),
+  storageType: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20240009304",
+    sourceSection: "Jakupca 2024, slide 3: use batteries below about 10–18 h, fuel cells above, energy dependent",
+    validity: "A fuel cell's tanks grow with the hours and its stacks with the power; a battery's mass is all hours. At plant size the fuel cell is the lighter past about four and a half hours of dark, and the Moon's nights and winter shadows run to days or weeks. NASA rates flight batteries at technology readiness 9 and a regenerative fuel cell at 3, which mass does not show.",
+    applicability: "Every site · solar option"
+  },
   etaRoundTrip: {
-    rangeRationale: "From a kilowatt-class fuel cell carrying its own heaters (NASA models 31.7% at 1 kW) to a lithium battery's 90–95%, which would need its own, much lower, specific energy.",
-    validity: "Electricity returned over electricity stored for a regenerative fuel cell, balance of plant included. NASA models 35–36% at the pole and 38–41% at the equator for 10–50 kW, and calls 55% its goal; the model held 60% before v0.33. It sizes the extra daytime array that recharges the store, not the store itself.",
-    applicability: "Every site · solar architecture",
+    rangeRationale: "From a kilowatt-class fuel cell carrying its own heaters (NASA models 31.7% at 1 kW) toward NASA's 55% goal and beyond.",
+    validity: "Electricity returned over electricity stored for a regenerative fuel cell, balance of plant included. NASA models 35–36% at the pole and 38–41% at the equator for 10–50 kW, and calls 55% its goal. One value serves every site: moving it across NASA's whole spread changes a solar plant's mass by one to three percent. It sizes the extra daytime array that recharges the store, not the store itself.",
+    applicability: "Every site · solar architecture · fuel cells",
     defaultUncertainty: 0.15
   },
-  SEstorage: {
-    rangeRationale: "From batteries at 100–200 Wh/kg to a megawatt-hour-scale fuel cell store with light tanks.",
-    validity: "Charged on the stored energy, night load over DoD × etaDischarge, so the default nets 456 Wh/kg of delivered energy. NASA's fuel cells net 490–525 at the pole and 560–600 at the equator with spherical tanks for 10–50 kW, about 400–420 with cylindrical ones.",
-    applicability: "Every site · solar architecture",
+  SEreactants: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20220010931",
+    sourceSection: "Pole Fig. 4 and equator (NASA/TM-20210014627) Fig. 5, 1,500 psi, 10–50 kW",
+    rangeRationale: "From cylindrical or heavily margined tanks to cold, lightly built ones.",
+    validity: "Tanks, water, and gases only; the stacks are charged per kW. NASA's safety factor of 6 on the vessels and 20% spare reactant are inside it. After DoD and etaDischarge it nets 570 Wh/kg, and with the stacks the whole store comes within 5% of NASA's polar and equatorial designs.",
+    applicability: "Every site · solar architecture · fuel cells",
     defaultUncertainty: 0.25
+  },
+  kFuelCellKgPerKw: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20220010931",
+    sourceSection: "What is left of the polar and equatorial designs' mass at zero hours",
+    rangeRationale: "From nothing to several spare stacks; NASA's 1 kW design carries about 58.",
+    validity: "Fuel cell, electrolyzer, pumps, and heat rejection, with no spare. The electrolyzer is sized as NASA sized it, to recharge in about 100 h; a store that must recharge faster needs a larger one, which is not charged.",
+    applicability: "Every site · solar architecture · fuel cells",
+    defaultUncertainty: 0.4
+  },
+  SEbattery: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20240009304",
+    sourceSection: "Jakupca 2024, slide 3: packaged Li-ion systems about 160 Wh/kg",
+    rangeRationale: "From NASA's 2005 lunar habitat figure of 90 to beyond today's best cells once packaged.",
+    validity: "A packaged pack at its rated capacity; DoD and etaDischarge then leave 122 Wh/kg. Heaters for the night and fade over the years are not charged.",
+    applicability: "Every site · solar architecture · batteries",
+    defaultUncertainty: 0.25
+  },
+  etaBattery: {
+    sourceUrl: "https://atb-archive.nrel.gov/electricity/2020/index.php?t=st",
+    sourceSection: "Representative round trip, 85%",
+    rangeRationale: "From a cold, hard-driven pack to cells alone with ideal converters.",
+    validity: "A figure for grid batteries on Earth, converters included; no lunar system has published one. A battery's better round trip shrinks the array that recharges it, which saves far less than the battery adds.",
+    applicability: "Every site · solar architecture · batteries",
+    defaultUncertainty: 0.08
   },
   etaEmitter: {
     rangeRationale: "From older diode-pumped lasers to beyond NASA's assumed 50%.",
@@ -1132,6 +1326,36 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     validity: "Before: the fleet finishes the site works, then any reactor groundwork and overburden strip, and the first product waits if that outlasts commissioning. Alongside: production starts without waiting and the fleet works with what mining leaves of its capacity, so the days shown run from the first product. Digging energy is reported but not charged to the power plant: before production the grid is idle, and alongside it is a few hundred watts.",
     applicability: "Every site · site preparation"
   },
+  fillSource: {
+    maturity: "DESIGN ASSUMPTION",
+    validity: "Tailings the excavators already haul from the plant are dumped on the berms and the habitat instead of a heap, so only the zones' cuts and any shortfall are dug. They are taken at the berm's own density and need no extra trip: a berm much farther away than the heap would. Only loose solids count, from ilmenite reduction or a crater ice plant with its mine beside it. Molten regolith leaves cast slag, and a plant on the ridge leaves its tailings down at the mine.",
+    applicability: "Ilmenite and crater ice plants · site works alongside production"
+  },
+  haulRoad: {
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://ntrs.nasa.gov/citations/19900015143",
+    sourceSection: "University of Texas/NASA 1990 road study: 3.0 t of drive unit, grader, and compactor; the saving from the Lunar Sourcebook's account of the Apollo rovers",
+    validity: "Round the whole loop, 8 m wide. It saves the 15% of driving energy the Apollo rovers lost to soft soil and roughness; the rest goes to motors and electronics, which a road does not help. A light excavator may lose a different share. Speed stays where it is set: RASSOR's is not limited by the ground, though a faster vehicle's would be. Wear, repair, and dust that settles on the road are left out, and its energy is reported but not charged to the power plant.",
+    applicability: "Every site · site preparation"
+  },
+  metalUsedKgPerYear: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "Zero, the default, credits nothing. A 1,000 kg/day plant leaves several hundred tonnes a year, far more than any published base plan uses, so the need sets the saving rather than the supply.",
+    validity: "What the site would otherwise have landed in parts each year. Molten regolith leaves the metals its oxygen came from, easiest first: Colson & Haskin's 0.81 t of iron and 0.65 t of silicon per tonne of oxygen come out within 5%. Ilmenite reduction leaves iron. No alloy, purity, or part is modelled, and iron still has to be separated from spent solids, or silicon from iron. Melting a tonne of iron takes about 0.4 MWh, which is not charged: 20 t a year is under 1 kW.",
+    applicability: "Soil plants that model their oxides, and ilmenite plants"
+  },
+  fMetalSubstitution: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "From a brittle casting made thick to replace a light part, to more than its own mass where a plain weight, rail, or anchor would do.",
+    validity: "Kilograms of landed parts each kilogram of plant metal replaces. A quarter is plain iron against aluminium alloy for the same tension; for stiffness the two are equal, near 1. It scales the saving directly.",
+    defaultUncertainty: 0.6
+  },
+  kMetalShopMass: {
+    maturity: "DESIGN ASSUMPTION",
+    rangeRationale: "Up to 100, a published plant's whole mass per kg/day of metal, reactors, power, and all.",
+    validity: "Tapping, separating, casting, and cutting equipment, sized on the metal used rather than all that is made. No study in hand breaks this equipment out; NASA's 2024 molten regolith plant model stops at the reactor because metal handling has no mature model.",
+    defaultUncertainty: 0.7
+  },
   nLandingZones: {
     maturity: "DESIGN ASSUMPTION",
     rangeRationale: "None to twelve; NASA's site plan prepares six in its first phase, one per lander, because a bare regolith zone is not reused.",
@@ -1164,9 +1388,18 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceUrl: "https://www.nasa.gov/sbir_sttr/",
     sourceSection: "NASA SBIR/STTR FY26-27 BAA Appendix 26B-I, softgoods habitats with raw regolith: 2-3 m over the habitat's surface",
     rangeRationale: "NASA's 2026 solicitation asks for 2-3 m; 5 m bounds it.",
-    validity: "A uniform layer over the whole dome, the least regolith that gives the depth everywhere. Raw regolith will not stand on a dome's steep flanks by itself: the solicitation asks for bags or straps to hold it, which are not modelled, and a free-standing heap would need several times more. No radiation dose is computed.",
+    validity: "A uniform layer over the whole dome, the least regolith that gives the depth everywhere. Raw regolith will not stand on a dome's steep flanks by itself: the solicitation asks for bags or straps to hold it, which are not modelled, and a free-standing heap would need several times more. The dose curve stops at 2.9 m and is carried on from there.",
     applicability: "Every site · site preparation",
     defaultUncertainty: 0.3
+  },
+  hoursOutsidePerWeek: {
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20220004017",
+    sourceSection: "NASA 2021 evidence report on spacewalk injuries: suits designed for up to 24 h a week per person",
+    rangeRationale: "0 is a crew that never leaves the cover; 168 is one that never enters it.",
+    validity: "Time outside counts as the open surface in a space suit, with no credit for a rover's cabin or nearby hills. It sets only the cosmic ray dose. Doses are at solar minimum, when cosmic rays are strongest, and leave out the reactor's own allowance.",
+    applicability: "Every site · regolith-covered habitat",
+    defaultUncertainty: 0.5
   },
   dHabitatM: {
     maturity: "DESIGN ASSUMPTION",
@@ -1185,7 +1418,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   outpostLoadKw: {
     maturity: "LITERATURE-DERIVED",
     rangeRationale: "From no camp to 200 kW. Colozza 2020 puts a habitat at 5 to 10 kW per person, so 60 kW is a dozen people at the low end or six at the high end.",
-    validity: "A constant load carried through the longest shadow. The whole power system, the camp's share included, is charged to the plant's landed mass and payback; energy per kilogram of oxygen leaves the camp out. The camp's own habitats, rovers, and supplies are not in any mass.",
+    validity: "A constant load, carried through the ridge's hardest year. The whole power system, the camp's share included, is charged to the plant's landed mass and payback; energy per kilogram of oxygen leaves the camp out. The camp's own habitats, rovers, and supplies are not in any mass.",
     applicability: "Moon Base site · power system sizing, storage, and landed mass",
     defaultUncertainty: 0.3
   },
@@ -1231,8 +1464,29 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   polarLayout: {
     maturity: "DESIGN ASSUMPTION",
-    validity: "In the crater, the whole plant runs in the dark on a reactor or on beamed power. On the ridge, only the mine and extractor stay below; vapor freezes into parked tankers, which drive it up to a plant in sunlight. NASA's 2020 study chose the ridge. This model finds the crater lighter whenever a reactor may stand beside it, and the ridge several times lighter on sunlight alone.",
+    validity: "In the crater, the whole plant runs in the dark on a reactor or on solar power from the rim. On the ridge, only the mine and extractor stay below; vapor freezes into parked tankers, which drive it up to a plant in sunlight. NASA's 2020 study chose the ridge. This model finds the crater lighter whenever a reactor may stand beside it, and the two within about a tenth of each other on sunlight alone, once the crater is fed by cable and not lasers.",
     applicability: "Polar site"
+  },
+  craterSupply: {
+    maturity: "DESIGN ASSUMPTION",
+    validity: "The cable keeps the energy store on the rim beside the arrays, so it carries only the load. Beams charge a store on the floor, so the lasers are sized for the arrays' full output. One cable is charged, with no spare. A 2021 study for NASA lays three, and with much lighter lasers than NASA's 2026 design it finds beams lighter than cables beyond 3 km at 10 to 50 kW. Nothing here lays the cable or checks the slope.",
+    applicability: "Polar site · crater layout · solar option"
+  },
+  dCraterCableKm: {
+    sourceUrl: "https://doi.org/10.1038/nature11216",
+    sourceSection: "Zuber et al. 2012, Table 1: depth 4.1 km, average wall slope 30.5 degrees; 10% routing from NTRS 20210021603",
+    rangeRationale: "From a small, shallow crater to a gentle route twice as long as Shackleton's wall.",
+    validity: "Shackleton's own wall, at close to the slope loose soil can hold. A smaller crater would need less cable. Laying one down such a slope has not been demonstrated.",
+    applicability: "Polar site · crater layout · cable",
+    defaultUncertainty: 0.3
+  },
+  fCraterCableLoss: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20210021603",
+    sourceSection: "Robertson et al. 2021, Sec. III-C: 5% voltage drop allowed",
+    rangeRationale: "From a heavy cable that loses 1% to a light one that loses a fifth.",
+    validity: "Conductors are sized to lose exactly this. At the default plant the total solar mass is close to its lowest at 5%. The converters at each end lose more on top.",
+    applicability: "Polar site · crater layout · cable",
+    defaultUncertainty: 0.4
   },
   minePower: {
     maturity: "DESIGN ASSUMPTION",
@@ -1292,8 +1546,8 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceUrl: "https://ntrs.nasa.gov/citations/19900015868",
     sourceSection: "Kenney, Cull & Kankam 1990 (NASA TM-103199), the figure NASA/TM-20210014627 also uses",
     rangeRationale: "From light modern converters to four times the 1990 figure.",
-    validity: "Charged at both ends of the cable to the mine. The reactor's own cable carries its converters inside the calibrated conversion mass instead.",
-    applicability: "Polar site · ridge layout · cable",
+    validity: "Charged at both ends of a cable into the crater. The reactor's own cable carries its converters inside the calibrated conversion mass instead.",
+    applicability: "Polar site · cable into the crater",
     defaultUncertainty: 0.4
   },
   padMethod: {

@@ -4,6 +4,7 @@ import math
 from typing import Any
 
 from ..constants import c
+from .soil import cold_soil_mean_cp
 
 
 def sec_sub_j_per_kg(chi_ice: float, cp_reg_cold: float, tpsr: float, tsub: float) -> float:
@@ -13,7 +14,8 @@ def sec_sub_j_per_kg(chi_ice: float, cp_reg_cold: float, tpsr: float, tsub: floa
 
 def sec_sub_delivered_j_per_kg(params: dict[str, Any]) -> float:
     """Heat delivered to the feed per kg of captured water [J/kg]."""
-    return sec_sub_j_per_kg(params["chiIce"], params["cpRegCold"], params["Tpsr"], params["Tsub"]) / params["etaIceCapture"]
+    cp = cold_soil_mean_cp(params["Tpsr"], params["Tsub"])
+    return sec_sub_j_per_kg(params["chiIce"], cp, params["Tpsr"], params["Tsub"]) / params["etaIceCapture"]
 
 
 def simulate_thermal(params: dict[str, Any]) -> dict[str, float | None]:

@@ -19,7 +19,7 @@ import {
   validateSiteAssetPlacement,
   validateSiteDesign
 } from "@selene-isru/engine";
-import type { TimeseriesPoint } from "@selene-isru/engine";
+import { mareSite, type TimeseriesPoint } from "@selene-isru/engine";
 import {
   connectedAssets,
   processEdges,
@@ -28,6 +28,7 @@ import {
 import { siteLayoutSummary } from "../site-design/editor";
 import {
   type SiteMode,
+  cutsRimBenches,
   scenePlan,
   sitePoses,
   soilScene,
@@ -40,7 +41,7 @@ import {
   type CameraPose,
   type QualityProfile
 } from "./bindings";
-import { EquatorialDiorama } from "./dioramas/equatorial";
+import { EQUATORIAL_LAYOUT, EquatorialDiorama, onMeasuredGround } from "./dioramas/equatorial";
 import { PolarDiorama } from "./dioramas/polar";
 import {
   CustomSiteDiorama,
@@ -67,8 +68,8 @@ import { Sky } from "./sky";
 import { TweenManager } from "./tween";
 import { groundToBuild, loadTerrain, terrainFor } from "./dioramas/measuredTerrain";
 import { RidgeDiorama } from "./dioramas/ridge";
-import { measuredRidge, type MeasuredRidge } from "../lib/ridgeSites";
-import { ridgeSunElevationRad, sunAzimuthRad } from "./bindings";
+import { measuredPlace, type MeasuredPlace } from "../lib/mareSites";
+import { earthDirection, towardHills, ridgeSunElevationRad, sunAzimuthRad } from "./bindings";
 import { SITE_NAMES } from "../lib/sites";
 
 const IDLE_ORBIT_DELAY_MS = 30_000;
@@ -121,6 +122,9 @@ export function interactiveAssetLabels(result: SimResult, mobile = false): Recor
           receiver: "MINE BEAM RECEIVER BR-01",
           tanks: "RIDGE PLANT + CRYO FARM PCR-01"
         };
+  }
+  if (result.site === "polar" && result.power.craterCableKg > 0) {
+    return { ...base, receiver: mobile ? "SUBSTATION" : "SUBSTATION + SABATIER SS-01" };
   }
   if (result.site !== "equatorial" || result.ilmenite === null) return base;
   const { castingYard: _none, ...plant } = base;
@@ -296,6 +300,8 @@ export class Viewer {
   private needsRender = true;
   /** New materials are in the scene and their shaders have not been started. */
   private needsCompile = false;
+  /** the crew, rovers, and lander load after the site is on screen; captures wait for them */
+  private crewLoaded = false;
   /** Hold frames until this time or until the shaders are ready; null when idle. */
   private compileDeadline: number | null = null;
   private reducedMotion: boolean;
@@ -307,7 +313,8 @@ export class Viewer {
   private activeSite: SiteMode | null = null;
   /** the measured ridge the current scene was built on */
   /** What `groundToBuild` said the scene stands on. */
-  private activeRidge: MeasuredRidge | null | undefined = null;
+  private earth = earthDirection("equatorial", null);
+  private activePlace: MeasuredPlace | null | undefined = null;
   private customDesign: SiteDesignDocument | null = null;
   private customEvaluation: SiteDesignEvaluation | null = null;
   private customPlacementKind: string | null = null;
@@ -667,10 +674,10 @@ export class Viewer {
       ? this.customEnvironment
       : result.site;
 
-    const ridge = this.workspaceMode === "custom" ? null : measuredRidge(params);
-    if (ridge !== null && terrainFor(ridge) === undefined) {
-      // Keep what is on screen until the ridge's elevation arrives.
-      void loadTerrain(ridge).then(() => {
+    const place = measuredPlace(params);
+    if (place !== null && terrainFor(place) === undefined) {
+      // Keep what is on screen until the place's elevation arrives.
+      void loadTerrain(place).then(() => {
         if (!this.disposed && this.lastResult !== null && this.lastParams !== null) {
           this.apply(this.lastResult, this.lastParams);
         }
@@ -679,9 +686,10 @@ export class Viewer {
       this.buildSite(desiredSite);
       this.applyToDiorama(result, params, true);
     } else if (
-      (desiredSite !== this.activeSite || ridge !== this.activeRidge ||
+      (desiredSite !== this.activeSite || place !== this.activePlace ||
         ((this.diorama instanceof PolarDiorama || this.diorama instanceof EquatorialDiorama) &&
-          this.diorama.scene !== this.scenePlan())) && !this.transitioning
+          this.diorama.scene !== this.scenePlan()) ||
+        (this.diorama instanceof PolarDiorama && this.diorama.rimBenches !== cutsRimBenches(params))) && !this.transitioning
     ) {
       this.siteTransition(desiredSite);
     } else {
@@ -698,7 +706,8 @@ export class Viewer {
   }
 
   private overview(site: SiteMode): CameraPose {
-    const pose = sitePoses(site, this.scenePlan()).overview!;
+    const plain = sitePoses(site, this.scenePlan()).overview!;
+    const pose = site === "equatorial" && this.activePlace ? towardHills(plain) : plain;
     const aspect = this.container.clientWidth / Math.max(1, this.container.clientHeight);
     if (aspect >= 1.15) return pose;
     // Sight along the plant on tall screens, with the floor above the KPI drawer.
@@ -840,7 +849,8 @@ export class Viewer {
     return (
       this.diorama !== null &&
       this.expectedAssetCount > 0 &&
-      this.loadedAssetCount >= this.expectedAssetCount
+      this.loadedAssetCount >= this.expectedAssetCount &&
+      this.crewLoaded
     );
   }
 
@@ -901,8 +911,9 @@ export class Viewer {
 
   private buildSite(site: SiteMode): void {
     this.activeSite = site;
-    const ground = groundToBuild(site === "ridge" && this.lastParams !== null ? measuredRidge(this.lastParams) : null);
-    this.activeRidge = ground.ridge;
+    this.earth = earthDirection(site, this.lastParams === null ? null : mareSite({ ...this.lastParams, site }));
+    const ground = groundToBuild(this.lastParams !== null ? measuredPlace({ ...this.lastParams, site }) : null);
+    this.activePlace = ground.place;
     this.setHoveredAsset(null);
     this.removeOutline("selection");
     if (this.diorama !== null) {
@@ -912,6 +923,7 @@ export class Viewer {
     }
     this.setEnvironment(site);
     this.loadedAssetCount = 0;
+    this.crewLoaded = false;
     this.expectedAssetCount = this.workspaceMode === "custom"
       ? 0
       : site === "polar" ? 7 : 8;
@@ -920,7 +932,7 @@ export class Viewer {
       ? ""
       : `LOADING ${SITE_NAMES[site].toUpperCase()} ASSETS · 0/${this.expectedAssetCount}`;
     if (this.workspaceMode === "custom") {
-      const custom = new CustomSiteDiorama(site === "polar" ? "polar" : "equatorial", this.quality, () => {
+      const custom = new CustomSiteDiorama(site, this.quality, () => {
         if (this.diorama !== custom || this.disposed) {
           return;
         }
@@ -928,7 +940,7 @@ export class Viewer {
         this.refreshSelectionOutline();
         this.needsCompile = true;
         this.wake();
-      });
+      }, ground.terrain);
       if (this.customDesign !== null) {
         custom.syncDesign(
           this.customDesign,
@@ -955,7 +967,7 @@ export class Viewer {
       };
       const soil: EquatorialDiorama = site === "ridge"
         ? new RidgeDiorama(this.quality, onAssetReady, ground.terrain)
-        : new EquatorialDiorama(this.quality, onAssetReady, undefined, this.lastParams === null ? "mre" : soilScene(this.lastParams));
+        : new EquatorialDiorama(this.quality, onAssetReady, onMeasuredGround(EQUATORIAL_LAYOUT, ground.terrain), this.lastParams === null ? "mre" : soilScene(this.lastParams));
       this.diorama = soil;
     } else {
       const polar = new PolarDiorama(this.quality, () => {
@@ -968,7 +980,7 @@ export class Viewer {
         this.refreshSelectionOutline();
         this.markAssetReady(site);
         this.wake();
-      }, this.scenePlan() as PolarScene);
+      }, this.scenePlan() as PolarScene, this.lastParams !== null && cutsRimBenches(this.lastParams));
       this.expectedAssetCount = polar.modelCount;
       this.assetLoadStatus.textContent = `LOADING ${SITE_NAMES[site].toUpperCase()} ASSETS · 0/${polar.modelCount}`;
       this.diorama = polar;
@@ -1013,12 +1025,22 @@ export class Viewer {
 
   private markAssetReady(site: SiteMode): void {
     this.needsCompile = true;
+    const first = this.loadedAssetCount < this.expectedAssetCount;
     this.loadedAssetCount = Math.min(this.expectedAssetCount, this.loadedAssetCount + 1);
     this.assetLoadStatus.textContent =
       `LOADING ${SITE_NAMES[site].toUpperCase()} ASSETS · ${this.loadedAssetCount}/${this.expectedAssetCount}`;
     if (this.loadedAssetCount >= this.expectedAssetCount) {
       this.assetLoadStatus.textContent = `${SITE_NAMES[site].toUpperCase()} ASSETS READY`;
       this.assetLoadStatus.hidden = true;
+      const shown = first ? this.diorama : null;
+      void shown?.loadCrew?.().then(() => {
+        if (this.diorama !== shown || this.disposed) return;
+        this.crewLoaded = true;
+        this.refreshSelectionOutline();
+        this.needsCompile = true;
+        this.needsRender = true;
+        this.wake();
+      });
     }
   }
 
@@ -1033,7 +1055,7 @@ export class Viewer {
         }
       : point;
     const phase = ((lightPoint.tHours / Math.max(1, cycleHours)) % 1 + 1) % 1;
-    const az = sunAzimuthRad(phase, site);
+    const az = sunAzimuthRad(phase, site, this.graphicsPrefs.daylightLock ? null : lightPoint.sunFromEarthDeg);
     this.diorama?.faceSun?.(az);
     if (site === "equatorial") {
       const dayU = Math.min(1, Math.max(0, phase * 2));
@@ -1097,13 +1119,16 @@ export class Viewer {
         if (this.lastResult !== null && this.lastParams !== null) {
           this.applyToDiorama(this.lastResult, this.lastParams, true);
         }
-        // dolly in from slightly out while fading back
-        const pose = this.overview(site);
-        const dir = new THREE.Vector3(...pose.position)
-          .sub(new THREE.Vector3(...pose.target))
-          .normalize();
-        this.camera.position.copy(new THREE.Vector3(...pose.position)).addScaledVector(dir, 16);
-        this.flyToPose(pose, 700);
+        // Custom Site keeps the workspace camera that buildSite set.
+        if (this.workspaceMode !== "custom") {
+          // dolly in from slightly out while fading back
+          const pose = this.overview(site);
+          const dir = new THREE.Vector3(...pose.position)
+            .sub(new THREE.Vector3(...pose.target))
+            .normalize();
+          this.camera.position.copy(new THREE.Vector3(...pose.position)).addScaledVector(dir, 16);
+          this.flyToPose(pose, 700);
+        }
         this.tweens.add(
           "veil",
           1,
@@ -1184,9 +1209,12 @@ export class Viewer {
     const customSpan = layout === null
       ? 80
       : Math.max(24, layout.widthM, layout.depthM);
+    const groundAt = (x: number, z: number): number =>
+      this.diorama instanceof CustomSiteDiorama ? this.diorama.groundHeight(x, z) : 0;
+    customCenter.y = groundAt(customCenter.x, customCenter.z);
     if (this.workspaceMode === "custom" && this.customViewMode === "planner") {
       this.switchCamera(this.plannerCamera);
-      this.plannerCamera.position.set(customCenter.x, 135, customCenter.z);
+      this.plannerCamera.position.set(customCenter.x, customCenter.y + 135, customCenter.z);
       this.plannerCamera.zoom =
         Math.max(0.48, Math.min(2.2, 88 / (customSpan + 24))) *
         (this.mobile ? 0.82 : 1);
@@ -1202,6 +1230,7 @@ export class Viewer {
       const position = customCenter.clone().add(
         new THREE.Vector3(distance, distance * 0.42, distance)
       );
+      position.y = Math.max(position.y, groundAt(position.x, position.z) + 8);
       this.flyToPose(
         {
           position: [position.x, position.y, position.z],
@@ -2450,7 +2479,7 @@ export class Viewer {
   }
 
   private renderFrame(dt: number): void {
-    this.sky.frame(this.camera, this.sun, this.stars, this.activeSite !== "equatorial");
+    this.sky.frame(this.camera, this.sun, this.stars, this.earth);
     this.post.render(dt);
   }
 

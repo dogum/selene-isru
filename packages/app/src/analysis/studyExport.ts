@@ -8,11 +8,12 @@ import {
   simulate,
   reducesIlmenite
 } from "@selene-isru/engine";
-import type { CampaignResult, HaulResult, IlmeniteResult, ParamMeta, RefuelResult, SimParams, UncertaintySpec } from "@selene-isru/engine";
+import type { CampaignResult, DepotResult, HaulResult, IlmeniteResult, ParamMeta, RefuelResult, SimParams, UncertaintySpec } from "@selene-isru/engine";
 import { evidenceForParam } from "../controls/evidence";
 import type { StudyScenario } from "../state/store";
 import { formatInputValue, formatQtyText } from "../lib/format";
-import { upgradeLegacyParams } from "../lib/legacyParams";
+import { ICE_SPREAD } from "../lib/ice";
+import { upgradeLegacyDesign, upgradeLegacyParams } from "../lib/legacyParams";
 import { scenarioNotes } from "../lib/scenarioNotes";
 import { nonDefaultParams, paramsToUrl } from "../lib/url";
 import { BUILD_INFO, type BuildInfo } from "../lib/build";
@@ -141,7 +142,7 @@ export function previewStudyExport(value: unknown): StudyImportPreview {
 
     const wantsCustom = payload.version === 2 && candidate.kind === "custom";
     const parsedDesign = wantsCustom
-      ? parseSiteDesign(candidate.design)
+      ? parseSiteDesign(upgradeLegacyDesign(candidate.design))
       : null;
     if (wantsCustom && parsedDesign?.document === null) {
       rejectedCount += 1;
@@ -238,7 +239,7 @@ function previewCaseFile(file: Record<string, unknown>, blocked: StudyImportPrev
 
   if (meta.kind === "custom") {
     const custom = file.customSite as { design?: unknown } | undefined;
-    const parsed = parseSiteDesign(custom?.design);
+    const parsed = parseSiteDesign(upgradeLegacyDesign(custom?.design));
     if (parsed.document === null) {
       return {
         ...blocked,
@@ -353,6 +354,21 @@ const HAUL_COLUMNS: Array<Exclude<keyof HaulResult, "landingKg">> = [
   "netLeoGainKg"
 ];
 
+/** Metal made beside the oxygen; zeros where the plant leaves none. */
+const DOSE_COLUMNS = ["coverGPerCm2", "bareMSvPerYear", "coverMSvPerYear", "crewMSvPerYear", "careerLimitDays", "stormMGyEq"] as const;
+const METAL_COLUMNS = ["madeKgPerDay", "usedKgPerYear", "landedSavedKgPerYear", "shopMassKg"] as const;
+
+/** Propellant sold to an orbiting depot; empty for cases without one. */
+const DEPOT_COLUMNS: Array<keyof DepotResult> = [
+  "leoSavedPerProductKg",
+  "deliveredKgPerYear",
+  "flightsPerYear",
+  "tankers",
+  "haulTankers",
+  "tankersLeoKg",
+  "earthFuelKgPerYear"
+];
+
 /** Ilmenite reduction fields; empty for MRE and polar cases. Energies are per kg of oxygen. */
 const ILMENITE_COLUMNS: Array<keyof IlmeniteResult> = [
   "soilPerKgO2",
@@ -426,6 +442,24 @@ export function scenariosCsv(scenarios: StudyScenario[], exportedAt: Date = new 
     ...HAUL_COLUMNS.map((key) => ({
       header: `haul.${key}`,
       value: (row: CsvCaseRow) => row.result.haul?.[key] ?? ""
+    })),
+    ...METAL_COLUMNS.map((key) => ({
+      header: `metal.${key}`,
+      value: (row: CsvCaseRow) => row.result.metal[key]
+    })),
+    { header: "campaign.metalLeoSavedKgPerYear", value: (row) => row.result.campaign.metalLeoSavedKgPerYear },
+    { header: "excavation.miningJPerKg", value: (row) => row.result.excavation.miningJPerKg },
+    { header: "excavation.surfaceDriveW", value: (row) => row.result.excavation.surfaceDriveW },
+    { header: "sitePrep.roadKm", value: (row) => row.result.sitePrep.roadKm },
+    { header: "sitePrep.roadMassKg", value: (row) => row.result.sitePrep.roadMassKg },
+    { header: "sitePrep.tailingsFillKg", value: (row) => row.result.sitePrep.tailingsFillKg },
+    ...DOSE_COLUMNS.map((key) => ({
+      header: `dose.${key}`,
+      value: (row: CsvCaseRow) => row.result.dose[key]
+    })),
+    ...DEPOT_COLUMNS.map((key) => ({
+      header: `depot.${key}`,
+      value: (row: CsvCaseRow) => row.result.depot?.[key] ?? ""
     })),
     ...ILMENITE_COLUMNS.map((key) => ({
       header: `ilmenite.${key}`,
@@ -514,7 +548,7 @@ export function reportSnapshot(params: SimParams): {
   // pole, the feed's ilmenite grade for an ilmenite plant, MRE current efficiency otherwise.
   const dominant: keyof SimParams =
     params.site === "polar" ? "chiIce" : reducesIlmenite(params) ? ilmeniteGradeKey(params) : "etaCurrent";
-  const spread: Partial<Record<keyof SimParams, number>> = { chiIce: 0.25, fIlmenite: 0.3, fIlmBasalt: 0.3, etaCurrent: 0.12 };
+  const spread: Partial<Record<keyof SimParams, number>> = { chiIce: ICE_SPREAD, fIlmenite: 0.3, fIlmBasalt: 0.3, etaCurrent: 0.12 };
   // A fixed, stated spec so a printed report says exactly what it sampled.
   const spec: UncertaintySpec[] = [
     { key: "targetKgPerDay", rel: 0.1 },

@@ -1,4 +1,4 @@
-import { plantOnRidge } from "@selene-isru/engine";
+import { craterCabled, plantOnRidge, reactorFleet } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 
 export type SiteMode = SimParams["site"];
@@ -200,11 +200,11 @@ export function beamRadius(beamedFloorPowerW: number | null): number {
   return 0.4 + 2.2 * logNorm(beamedFloorPowerW, 1e2, 1e6);
 }
 
-/** What the polar scene has to build: the crater plant, or a ridge plant and its mine's supply. */
-export type PolarScene = "crater" | "ridge-cable" | "ridge-beam" | "ridge-reactor";
+/** What the polar scene has to build: the crater plant on beams or a cable, or a ridge plant and its mine's supply. */
+export type PolarScene = "crater" | "crater-cable" | "ridge-cable" | "ridge-beam" | "ridge-reactor";
 
-export function polarScene(params: Pick<SimParams, "site" | "polarLayout" | "minePower">): PolarScene {
-  return plantOnRidge(params) ? `ridge-${params.minePower}` : "crater";
+export function polarScene(params: Pick<SimParams, "site" | "polarLayout" | "minePower" | "craterSupply">): PolarScene {
+  return plantOnRidge(params) ? `ridge-${params.minePower}` : craterCabled(params) ? "crater-cable" : "crater";
 }
 
 /** What a soil plant's scene has to build: the molten regolith reactor and its casting yard, or the ilmenite plant. */
@@ -217,7 +217,7 @@ export function soilScene(params: Pick<SimParams, "site" | "equatorialProcess">)
 export type ScenePlan = PolarScene | SoilScene;
 
 /** Which of its scenes a site has to build for a case; changing it rebuilds the scene. */
-export function scenePlan(params: Pick<SimParams, "site" | "equatorialProcess" | "polarLayout" | "minePower">): ScenePlan {
+export function scenePlan(params: Pick<SimParams, "site" | "equatorialProcess" | "polarLayout" | "minePower" | "craterSupply">): ScenePlan {
   return params.site === "polar" ? polarScene(params) : soilScene(params);
 }
 
@@ -276,6 +276,14 @@ export const BRICK_CAP_DESKTOP = 360;
 /** casting-yard brick count for a representative year of slag output */
 export function brickCount(slagPerYearT: number, cap = BRICK_CAP_DESKTOP): number {
   return clamp(Math.round(slagPerYearT / BRICK_TONNES_EACH), 0, cap);
+}
+
+export const METAL_BILLET_CAP = 60;
+
+/** Billets stacked by the process yard: one for each tonne of metal the site uses in a year. */
+export function metalBilletCount(result: SimResult): number {
+  const tonnes = result.metal.usedKgPerYear / 1000;
+  return tonnes > 0 ? clamp(Math.round(tonnes), 1, METAL_BILLET_CAP) : 0;
 }
 
 export const TANK_VOLUME_M3 = 120;
@@ -453,6 +461,11 @@ export const CAMERA_POSES: Record<SiteMode, Record<string, CameraPose>> = {
   }
 };
 
+/** A named mare site opens lower and looks higher, so the real hills around it stand in the picture. */
+export function towardHills({ position: [x, y, z], target: [tx, ty, tz] }: CameraPose): CameraPose {
+  return { position: [x, y * 0.62, z], target: [tx, ty + 7, tz] };
+}
+
 /** Views of the polar site when its plant stands on the western rim. */
 const RIDGE_PLANT_POSES: Record<string, CameraPose> = {
   overview: { position: [47, 47, 55], target: [-11, 4.5, -16] },
@@ -487,6 +500,12 @@ export function campModuleCount(result: SimResult): number {
   return kw > 0 ? clamp(Math.ceil(kw / 10), 1, CAMP_MODULE_CAP) : 0;
 }
 
+/** Crew drawn on the surface: a pair at any site, more at the Moon Base as its camp grows [count]. */
+export const CREW_CAP = 4;
+export function surfaceCrewCount(result: SimResult): number {
+  return clamp(1 + campModuleCount(result), 2, CREW_CAP);
+}
+
 /** Vertical arrays along the ridge crest; NASA's vertical array designs make about 10 kW each. */
 export const RIDGE_ARRAY_CAP = 12;
 
@@ -496,9 +515,42 @@ export function ridgeArrayCount(result: SimResult): number {
   return clamp(Math.round(2 + 10 * logNorm(result.power.solarArrayM2, 30, 5_000)), 2, RIDGE_ARRAY_CAP);
 }
 
-/** The Sun's bearing through a cycle [rad]. The ridge's cycle starts with the Sun off the overview camera's shoulder. */
-export function sunAzimuthRad(phase: number, site: SiteMode): number {
-  return phase * Math.PI * 2 + Math.PI * (site === "ridge" ? 0.4 : -0.25);
+/** True east at a named mare site, where its Sun rises, as a bearing from the scene's -z toward +x [deg]. */
+const MARE_EAST_DEG = 45;
+
+/**
+ * Which way Earth hangs, as a scene vector. A pole keeps it on the horizon at
+ * SCENE_EARTH_DEG; a named mare site has it where it really stands, nearly
+ * overhead near the middle of the near side. The illustrated mare keeps it low,
+ * in the picture.
+ */
+export function earthDirection(site: SiteMode, mare: { latitudeDeg: number; longitudeEDeg: number } | null): [number, number, number] {
+  if (site !== "equatorial") return [-0.74, 0.155, -1];
+  if (mare === null) return [-0.29, 0.122, -1];
+  const lat = (mare.latitudeDeg * Math.PI) / 180, lon = (mare.longitudeEDeg * Math.PI) / 180;
+  // Earth stands over 0, 0; its parts along the site's own east, north, and up.
+  const east = -Math.sin(lon), north = -Math.sin(lat) * Math.cos(lon), up = Math.cos(lat) * Math.cos(lon);
+  const turn = (MARE_EAST_DEG * Math.PI) / 180;
+  // East points along (sin, -cos) of its bearing; north stands 90 degrees counter-clockwise of it.
+  return [
+    east * Math.sin(turn) - north * Math.cos(turn),
+    up,
+    -east * Math.cos(turn) - north * Math.sin(turn)
+  ];
+}
+
+/** Where the sky draws Earth at the polar sites, as a bearing from the scene's -z toward +x [deg]. */
+export const SCENE_EARTH_DEG = (Math.atan2(-0.74, 1) * 180) / Math.PI;
+
+/**
+ * The Sun's bearing through a cycle [rad]. A named ridge has the real one, which
+ * its real skyline then blocks where it should. Elsewhere it is illustrative: at
+ * the south pole the Sun circles to the left, and a hand-set ridge's cycle
+ * starts with it off the overview camera's shoulder.
+ */
+export function sunAzimuthRad(phase: number, site: SiteMode, sunFromEarthDeg: number | null = null): number {
+  if (sunFromEarthDeg !== null) return ((SCENE_EARTH_DEG + sunFromEarthDeg - 90) * Math.PI) / 180;
+  return phase * Math.PI * (site === "equatorial" ? 2 : -2) + Math.PI * (site === "ridge" ? 0.4 : -0.25);
 }
 
 /**
@@ -530,6 +582,22 @@ export function landingBermHeight(params: SimParams): number {
 /** Regolith cover drawn over the habitat [scene m]; 0 leaves it bare. */
 export function habitatCoverThickness(params: SimParams): number {
   return Math.min(2.4, params.tHabitatCoverM * 0.55);
+}
+
+/** Reactors drawn beside the first; the row stands in for a larger fleet. */
+export const EXTRA_REACTOR_CAP = 3;
+export function extraReactorCount(result: SimResult): number {
+  return result.power.architecture === "nuclear" ? Math.min(EXTRA_REACTOR_CAP, Math.max(0, result.power.reactorsInstalled - 1)) : 0;
+}
+
+/** Whether the crater rim needs benches cut for more than one reactor; changing it rebuilds the polar scene. */
+export function cutsRimBenches(params: SimParams): boolean {
+  return params.site === "polar" && reactorFleet(params).installed > 1;
+}
+
+/** Radiator wings of one reactor: each carries its share of the fleet's area. */
+export function reactorRadiatorScale(result: SimResult): number {
+  return radiatorWingScale(result.power.radiatorM2 / Math.max(1, result.power.reactorsInstalled));
 }
 
 /** Berm crest height in scene units for a reactor inside one [scene m]; 0 hides it. */

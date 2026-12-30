@@ -76,6 +76,17 @@ The layout follows a published process description; no drawing, mesh, or texture
 
 The generator rebuilds the seven editable `.blend` sources, optimized runtime GLBs, and measured `asset-metrics.json`. Named pivots and material roles are part of the runtime contract. No downloaded texture, mesh, HDRI, font, paid asset, or restrictively licensed material is included.
 
+## Crew, rovers, and landers
+
+| Field | Value |
+| --- | --- |
+| Files | `packages/app/src/assets/crew/*.glb` |
+| Authoring source | The colony game on branch `game/selene-first-light`, commit `9b1bc73`, converted by `assets/colony/export.mjs` |
+| Origin | The repository owner's own work. The suit and the pressurized rover are adapted from the owner's `Lunar-Cruiser-II-HERO.glb`, the open rover from the owner's CLV-1 study; both landers are built in the game's code |
+| Changes | Static parts merged, triangles thinned, compressed with meshopt |
+| License | The owner has not stated separate terms for these models; the repository's MIT license covers the code that builds them |
+| External textures | None; the images inside are drawn by the game's code |
+
 ## In-simulator details and environment
 
 The 15 assets above also receive original runtime geometry from
@@ -91,8 +102,16 @@ repository's MIT license.
 
 | Field | Value |
 | --- | --- |
-| Files | `packages/app/src/assets/terrain/*.bin`, one per named Moon Base ridge |
+| Files | `packages/app/src/assets/terrain/*.bin` except `apollo-*`, one per named Moon Base ridge |
 | Generator | `python/tools/ridge_sites.py` |
-| Origin | NASA LRO LOLA elevation: 5 m south pole sites (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and the 240 m polar map LDEM_75S_240M (NASA PDS) |
+| Origin | NASA LRO LOLA elevation: 5 m south pole sites (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and the 240 m polar map LDEM_75S_240M (NASA PDS). All but Shackleton rim are sharpened by shape from shading: Bertone et al. 2026, doi:10.3847/PSJ/ae5b70, data doi:10.5281/zenodo.17954508 |
 | Changes | Cropped, turned, re-sampled, and compressed with distance for the scene |
-| Terms | US government work, no copyright in the United States; credit NASA / GSFC / LOLA Science Team |
+| Terms | US government work, no copyright in the United States; credit NASA / GSFC / LOLA Science Team. The sharpened maps are CC BY 4.0, credit S. Bertone et al.; cropped and re-sampled here |
+
+| Field | Value |
+| --- | --- |
+| Files | `packages/app/src/assets/terrain/apollo-*.bin`, one per named mare site |
+| Generator | `python/tools/mare_sites.py` |
+| Origin | LROC NAC stereo terrain models (Henriksen et al. 2017, doi:10.1016/j.icarus.2016.05.012), SLDEM2015 from LOLA and Kaguya (Barker et al. 2016, doi:10.1016/j.icarus.2015.07.039), and LOLA LDEM_16 (NASA PDS) |
+| Changes | Cropped, turned, re-sampled, and compressed with distance for the scene |
+| Terms | NASA planetary data archives, free to use; credit NASA / GSFC / Arizona State University for LROC and LOLA / Kaguya Teams for SLDEM2015 |

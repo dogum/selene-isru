@@ -1,11 +1,12 @@
 import { useMemo } from "react";
-import { refuelTimeline } from "@selene-isru/engine";
+import { landerEngine, refuelTimeline } from "@selene-isru/engine";
 import type { RefuelResult } from "@selene-isru/engine";
 import { scaleLinear } from "d3-scale";
 import { line as d3line } from "d3-shape";
 import { refuelCsv } from "../../analysis/panelExports";
 import { useSize } from "../../lib/hooks";
 import { formatQty, formatQtyProse, formatQtyText } from "../../lib/format";
+import { LANDER_FUELS } from "../../lib/landerFuel";
 import { useStore } from "../../state/store";
 import { ExportButton } from "./ExportButton";
 
@@ -25,13 +26,15 @@ export function RefuelDemand({ refuel }: { refuel: RefuelResult }): React.JSX.El
   const height = 220;
   const margin = { top: 16, right: 18, bottom: 34, left: 80 };
   const start = result.campaign.firstProductDay;
-  const makesHydrogen = refuel.supplyH2KgPerDay > 0;
+  const makesFuel = refuel.supplyFuelKgPerDay > 0;
+  const fuel = LANDER_FUELS[params.landerFuel];
+  const engine = landerEngine(params);
   const tankExceeded = result.warnings.some((warning) => warning.id === "refuel-tank-exceeded");
   const share = Math.round(refuel.isruShare * 100);
 
   const chart = useMemo(() => {
     const endYears = Math.max(0.05, ((timeline.at(-1)?.tDays ?? start) - start) / 365);
-    const top = Math.max(1, ...timeline.map((point) => Math.max(point.o2Kg, point.h2Kg)));
+    const top = Math.max(1, ...timeline.map((point) => Math.max(point.o2Kg, point.fuelKg)));
     const x = scaleLinear().domain([0, endYears]).range([margin.left, width - margin.right]);
     const y = scaleLinear().domain([0, top]).nice(4).range([height - margin.bottom, margin.top]);
     const path = (value: (point: (typeof timeline)[number]) => number): string =>
@@ -42,7 +45,7 @@ export function RefuelDemand({ refuel }: { refuel: RefuelResult }): React.JSX.El
       x,
       y,
       o2: path((point) => point.o2Kg),
-      h2: path((point) => point.h2Kg),
+      h2: path((point) => point.fuelKg),
       sorties: timeline.filter((point) => /^sortie \d+$/.test(point.event)).map((point) => x((point.tDays - start) / 365)),
       xTicks: x.ticks(Math.min(6, Math.max(2, Math.ceil(endYears * 2)))),
       yTicks: y.ticks(4)
@@ -61,7 +64,7 @@ export function RefuelDemand({ refuel }: { refuel: RefuelResult }): React.JSX.El
           <span>PER SORTIE</span>
           <strong className="num">{formatQtyText(refuel.propellantPerSortieKg, "kg")}</strong>
           <small>
-            {formatQtyProse(refuel.oxidizerPerSortieKg, "kg")} O₂ + {formatQtyProse(refuel.fuelPerSortieKg, "kg")} H₂
+            {formatQtyProse(refuel.oxidizerPerSortieKg, "kg")} O₂ + {formatQtyProse(refuel.fuelPerSortieKg, "kg")} {fuel.formula}
             {tankExceeded ? ` · over the ${formatQtyProse(params.MtankReusable, "kg")} tanks` : ""}
           </small>
         </div>
@@ -74,9 +77,9 @@ export function RefuelDemand({ refuel }: { refuel: RefuelResult }): React.JSX.El
           <span>ITS OXYGEN COVERS</span>
           <strong className="num">{refuel.oxidizerSortiesPerYear.toFixed(1)} SORTIES/YR</strong>
           <small>
-            {makesHydrogen
-              ? `its hydrogen covers ${refuel.fuelSortiesPerYear.toFixed(1)} a year`
-              : "all hydrogen comes from Earth"}
+            {makesFuel
+              ? `its ${fuel.name} covers ${refuel.fuelSortiesPerYear.toFixed(1)} a year`
+              : `all ${fuel.name} comes from Earth`}
           </small>
         </div>
         <div>
@@ -84,7 +87,7 @@ export function RefuelDemand({ refuel }: { refuel: RefuelResult }): React.JSX.El
           <strong className="num">{formatQtyText(refuel.surplusKgPerDay, "kg/day")}</strong>
           <small>
             {refuel.surplusKgPerDay > 0
-              ? `of ${formatQtyProse(refuel.supplyO2KgPerDay + refuel.supplyH2KgPerDay, "kg/day")} made`
+              ? `of ${formatQtyProse(refuel.surplusKgPerDay + refuel.usedKgPerDay, "kg/day")} made`
               : `Earth supplies ${formatQtyProse(refuel.earthPropellantKgPerYear, "kg/yr")}`}
           </small>
         </div>
@@ -109,11 +112,11 @@ export function RefuelDemand({ refuel }: { refuel: RefuelResult }): React.JSX.El
             <line key={`s${index}`} x1={sx} x2={sx} y1={margin.top} y2={height - margin.bottom} stroke="var(--text-low)" strokeDasharray="2 4" />
           ))}
           <path d={chart.o2} fill="none" stroke="var(--cryo)" strokeWidth="2" />
-          {makesHydrogen && <path d={chart.h2} fill="none" stroke="var(--fission)" strokeWidth="2" />}
+          {makesFuel && <path d={chart.h2} fill="none" stroke="var(--fission)" strokeWidth="2" />}
         </svg>
         <div className="campaign-legend mono" aria-hidden="true">
           <span className="refuel-key-o2">LOX IN STORE</span>
-          {makesHydrogen && <span className="refuel-key-h2">LH₂ IN STORE</span>}
+          {makesFuel && <span className="refuel-key-h2">{fuel.liquid} IN STORE</span>}
           <span className="refuel-key-sortie">SORTIE</span>
         </div>
       </div>
@@ -121,8 +124,8 @@ export function RefuelDemand({ refuel }: { refuel: RefuelResult }): React.JSX.El
       <p className="panel-caption">
         Each sortie climbs to the staging orbit with {formatQtyProse(params.McargoUp, "kg")} of cargo and the propellant for its
         return ({formatQtyProse(params.dvAscent, "m/s")}), then lands with {formatQtyProse(params.McargoDown, "kg")} (
-        {formatQtyProse(params.dvDescent, "m/s")}), all loaded on the surface. The ideal rocket equation at Isp {params.IspReusable} s
-        gives the load, split at O/F {params.mixtureRatio}. The plant supplies each component up to its demand and Earth
+        {formatQtyProse(params.dvDescent, "m/s")}), all loaded on the surface. The ideal rocket equation at Isp {engine.isp} s
+        gives the load, split at O/F {engine.mixtureRatio}. The plant supplies each component up to its demand and Earth
         supplies the rest. The campaign credits only the {formatQtyProse(refuel.usedKgPerDay, "kg/day")} the lander burns, a
         sortie at a time. Stores hold at least one sortie's load and start empty at production start.
       </p>
@@ -131,7 +134,7 @@ export function RefuelDemand({ refuel }: { refuel: RefuelResult }): React.JSX.El
         <ExportButton
           label="DRAWDOWN CSV"
           what="refuel-drawdown"
-          title="LOX and LH2 in store from production start, at each sortie and each time a store fills"
+          title="LOX and fuel in store from production start, at each sortie and each time a store fills"
           build={() => refuelCsv(timeline)}
         />
       </div>

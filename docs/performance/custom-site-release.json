@@ -1,37 +1,37 @@
 {
   "schema": "selene-custom-site-release-evidence",
   "version": 1,
-  "measuredAt": "2026-12-12T01:10:39.343Z",
+  "measuredAt": "2026-12-29T19:17:56.725Z",
   "environment": {
-    "browser": "HeadlessChrome/158.0.8127.0",
+    "browser": "Chrome/159.0.8154.112",
     "viewport": "1600x900",
     "renderer": "headless Chrome with SwiftShader WebGL",
     "note": "Headless measurements are reproducibility evidence, not end-user hardware guarantees. Video capture is a separate reviewed workflow."
   },
   "timingsMs": {
-    "navigation": 4136.8,
-    "enterBlankCustomSite": 8931.4,
-    "firstPlacementCommit": 610.3,
-    "importValidateEvaluateAndRender": 1285.6,
+    "navigation": 13734.4,
+    "enterBlankCustomSite": 21255,
+    "firstPlacementCommit": 1361.1,
+    "importValidateEvaluateAndRender": 1782,
     "contextLossRestore": null,
-    "mobileReviewLoad": 20168.5,
+    "mobileReviewLoad": 11143.4,
     "animationFrameSample": {
       "frames": 90,
       "medianMs": 16.7,
-      "p95Ms": 33.3,
-      "maxMs": 50
+      "p95Ms": 16.8,
+      "maxMs": 16.8
     }
   },
   "settledDesktop": {
     "assets": 8,
     "connections": 8,
-    "status": "TOPOLOGY GATE OPEN · 1,000 KG/DAY ACHIEVABLE12 KG CABLE · 8.93 KW ROUTE LOAD · SCREENING ASSUMPTIONS VISIBLE IN INSPECTORS",
-    "jsHeapUsedMb": 18.49,
-    "domNodes": 1034
+    "status": "TOPOLOGY GATE OPEN · 1,000 KG/DAY ACHIEVABLE12 KG CABLE · 9.7 KW ROUTE LOAD · SCREENING ASSUMPTIONS VISIBLE IN INSPECTORS",
+    "jsHeapUsedMb": 30.08,
+    "domNodes": 1238
   },
   "productionBundleBytes": {
-    "javascript": 1666611,
-    "css": 91049
+    "javascript": 1965133,
+    "css": 92109
   },
   "checks": [
     "blank custom site opened",

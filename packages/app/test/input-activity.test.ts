@@ -3,6 +3,7 @@ import type { SimParams } from "@selene-isru/engine";
 import { describe, expect, it } from "vitest";
 import { describeResultPath, inputActivity } from "../src/analysis/activity";
 import { CONDITIONING_PARAM, GROUPS, LIQUEFIER_PARAM, railParamsForGroup, SITE_ONLY_PARAMS } from "../src/controls/manifest";
+import { SOIL_KEYS } from "../src/lib/soil";
 import { simulate } from "@selene-isru/engine";
 
 const equatorial: SimParams = { ...DEFAULTS, site: "equatorial" };
@@ -21,7 +22,7 @@ describe("input activity", () => {
     const cohesion = inputActivity(equatorial, "c");
     expect(cohesion.activity).toBe("checks-only");
     expect(cohesion.reason).toMatch(/Headline results do not move/);
-    expect(inputActivity(equatorial, "Amu").changed).toContain("electrolysis.meltViscosityPaS");
+    expect(inputActivity({ ...equatorial, soilType: "custom" }, "Amu").changed).toContain("electrolysis.meltViscosityPaS");
   });
 
   it("explains solar inputs while the lighter nuclear option is selected", () => {
@@ -47,6 +48,22 @@ describe("input activity", () => {
     expect(inputActivity({ ...polar, enableSabatier: true }, "fConversion").activity).toBe("drives-results");
   });
 
+  it("hides the temperatures and tank inputs a measured or shadowed site ignores", () => {
+    const shown = (params: SimParams) => GROUPS.flatMap((group) => railParamsForGroup(group, params)).map((def) => def.key);
+    const propellant: SimParams = { ...polar, polarProduct: "propellant" };
+    for (const [params, keys] of [[ridge, ["Tambient", "Tsurface"]], [propellant, ["Tambient", "Tsurface", "alphaTank", "epsTank"]]] as const) {
+      for (const key of keys) {
+        expect(shown(params), key).not.toContain(key);
+        expect(inputActivity(params, key).activity, key).toBe("no-effect");
+      }
+    }
+    // Set by hand, or with its tanks on the ridge, a case reads them again.
+    expect(shown({ ...ridge, ridgeLocation: "manual" })).toEqual(expect.arrayContaining(["Tambient", "Tsurface"]));
+    const onRidge: SimParams = { ...propellant, polarLayout: "ridge" };
+    expect(shown(onRidge)).toEqual(expect.arrayContaining(["alphaTank", "epsTank"]));
+    expect(inputActivity(onRidge, "alphaTank").activity).not.toBe("no-effect");
+  });
+
   it("ignores result fields that only echo the input", () => {
     // shieldDesignM is echoed into construction.shieldDesignM; that alone is not an effect.
     const shield = inputActivity(equatorial, "shieldDesignM");
@@ -63,6 +80,21 @@ describe("input activity", () => {
     expect(describeResultPath("energy.balances[0].usefulOutputW")).toBe("balances · useful output");
     const named = new Map([["energy.balances[0].label", "Excavation"]]);
     expect(describeResultPath("energy.balances[0].usefulOutputW", named)).toBe("Excavation · useful output");
+  });
+
+  it("only hides the soil's own inputs where a named soil brings them", () => {
+    const group = GROUPS.find((item) => item.id === "extraction-mre")!;
+    for (const site of [equatorial, ridge]) {
+      for (const soilType of ["site", "highTiMare", "custom"] as const) {
+        const params = { ...site, soilType };
+        const shown = railParamsForGroup(group, params).map((def) => String(def.key));
+        for (const key of SOIL_KEYS) {
+          expect(shown.includes(key), `${key} on ${soilType}`).toBe(soilType === "custom");
+          if (soilType !== "custom") expect(inputActivity(params, key).activity, `${key} on ${soilType}`).toBe("no-effect");
+        }
+        for (const key of ["etaCurrent", "fExtract"] as const) expect(shown).toContain(key);
+      }
+    }
   });
 
   it("only hides site-specific inputs where they cannot act", () => {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { fissionCrossoverKw, nuclearMassAtKwe, solarSlopeAtYear } from "@selene-isru/engine";
+import { craterCabled, fissionCrossoverKw, nearTermFission, nuclearMassAtKwe, PHYSICAL_CONSTANTS, solarMassAtKwe } from "@selene-isru/engine";
 import type { SimParams } from "@selene-isru/engine";
 import { scaleLog } from "d3-scale";
 import { line as d3line } from "d3-shape";
@@ -27,6 +27,7 @@ export function PowerTrade(): React.JSX.Element {
   const result = useStore((s) => s.result);
   const compareResult = useStore((s) => s.compareResult);
   const params = useStore((s) => s.params);
+  const nearTerm = nearTermFission(params);
   const timeseries = useStore((s) => s.timeseries);
   const [ref, size] = useSize<HTMLDivElement>();
   const [tYears, setTYears] = useState(0);
@@ -39,13 +40,12 @@ export function PowerTrade(): React.JSX.Element {
   const pGridKw = powerPlantLoadW(result) / 1000;
   const comparePGridKw = powerPlantLoadW(compareResult) / 1000;
   // β from the engine's own solar sizing at the operating point (no re-derivation)
-  const beta = pGridKw > 0 ? result.power.solarMassKg / pGridKw : 0;
+  const beta = result.power.solarSlopeKgPerKw;
 
-  // degradation-adjusted solar slope and fission mass curve at scrubber time t,
+  // degradation-adjusted solar and fission mass curves at scrubber time t,
   // from the same engine helpers fissionCrossoverKw uses, so the curves and the
-  // crossover agree. The fission curve carries the shield's growth and the
-  // reactor's economy of scale.
-  const betaT = solarSlopeAtYear(beta, params.dSolar, tYears);
+  // crossover agree. The solar curve carries a crater cable; the fission curve
+  // the shield's growth and the reactor's economy of scale.
   const pCritT = fissionCrossoverKw(params, beta, tYears);
 
   const chart = useMemo(() => {
@@ -56,14 +56,12 @@ export function PowerTrade(): React.JSX.Element {
     const hi = Math.max(...anchors) * 12;
     const x = scaleLog().domain([lo, hi]).range([margin.left, width - margin.right]);
 
-    const massAt = (pKw: number, slope: number, intercept: number): number =>
-      Math.max(1, intercept + slope * pKw);
     const samples = 60;
     const pts: number[] = [];
     for (let i = 0; i <= samples; i++) {
       pts.push(lo * Math.pow(hi / lo, i / samples));
     }
-    const solarPts = pts.map((p) => [p, massAt(p, betaT, 0)] as const);
+    const solarPts = pts.map((p) => [p, Math.max(1, solarMassAtKwe(params, beta, p, tYears))] as const);
     const nukePts = pts.map((p) => [p, Math.max(1, nuclearMassAtKwe(params, p, tYears))] as const);
     const allMass = [...solarPts, ...nukePts].map((d) => d[1]);
     allMass.push(Math.max(1, compareMassKg));
@@ -83,7 +81,7 @@ export function PowerTrade(): React.JSX.Element {
       xTicks: x.ticks(4),
       yTicks: y.ticks(4)
     };
-  }, [pGridKw, comparePGridKw, compareResult.power.architecture, compareResult.power.solarMassKg, compareResult.power.nuclearMassKg, result.power.pCritW, pCritT, betaT, params, tYears, width, margin.left, margin.right, margin.top, margin.bottom]);
+  }, [pGridKw, comparePGridKw, compareResult.power.architecture, compareResult.power.solarMassKg, compareResult.power.nuclearMassKg, result.power.pCritW, pCritT, beta, params, tYears, width, margin.left, margin.right, margin.top, margin.bottom]);
 
   const opMassKg =
     result.power.architecture === "solar" ? result.power.solarMassKg : result.power.nuclearMassKg;
@@ -94,7 +92,7 @@ export function PowerTrade(): React.JSX.Element {
     <div className="panel-section" ref={ref}>
       <div className="panel-header">
         SOLAR ↔ NUCLEAR TRADE
-        <span className="num">P_CRIT {formatQtyText((pCritT ?? result.power.pCritW / 1000) * 1000, "W")}</span>
+        <span className="num">{pCritT === null ? "NO CROSSOVER" : pCritT === 0 ? "FISSION LIGHTER AT EVERY SIZE" : `P_CRIT ${formatQtyText(pCritT * 1000, "W")}`}</span>
       </div>
 
       <div className="chart-well power-well">
@@ -127,7 +125,7 @@ export function PowerTrade(): React.JSX.Element {
               {formatQty(t * 1000, "W").value} {formatQty(t * 1000, "W").unit}
             </text>
           ))}
-          {chart.yTicks.map((t) => (
+          {chart.yTicks.filter((t) => /^[125]/.test(String(t))).map((t) => (
             <text key={`yl${t}`} className="axis-label" x={margin.left - 8} y={chart.y(t) + 3} textAnchor="end">
               {formatQty(t, "kg").value} {formatQty(t, "kg").unit}
             </text>
@@ -223,7 +221,7 @@ export function PowerTrade(): React.JSX.Element {
           ARRAY DUST <b className="num">{(100 * (1 - result.power.arrayDustTransmittance)).toFixed(1)}% light lost</b>
         </div>
         <div>
-          RADIATOR <b className="num">{formatQtyText(result.power.radiatorM2, "m^2")} · {formatQtyText(result.power.radiatorMassKg, "kg")} · {formatQtyText(result.power.radiatorEffectiveK, "K")}</b>
+          RADIATOR <b className="num">{formatQtyText(result.power.radiatorM2, "m^2")} · {nearTerm ? "" : `${formatQtyText(result.power.radiatorMassKg, "kg")} · `}{formatQtyText(result.power.radiatorEffectiveK, "K")}</b>
         </div>
         <div>
           SHIELD <b className="num">{formatQtyText(result.power.shieldMassKg, "kg")}</b>
@@ -232,10 +230,13 @@ export function PowerTrade(): React.JSX.Element {
           CABLE <b className="num">{formatQtyText(params.dSeparationKm, "km")} · {formatQtyText(result.power.cableVoltageV, "V")} {params.cableForm === "ac" ? "AC" : "DC"} · {formatQtyText(result.power.cableMassKg, "kg")} · {formatQtyText(result.power.cableLossW, "W")} lost</b>
         </div>
         <div>
-          STRINGS <b className="num">{STRING_LABELS[params.powerStrings]} · {formatQtyText(result.power.stringFixedKg, "kg")} fixed</b>
+          STRINGS <b className="num">{nearTerm ? `${STRING_LABELS["4x25"]} · in NASA's unit mass` : `${STRING_LABELS[params.powerStrings]} · ${formatQtyText(result.power.stringFixedKg, "kg")} fixed`}{result.power.stirlingUnits > 0 && ` · ${result.power.stirlingUnits} converters of up to ${PHYSICAL_CONSTANTS.PStirlingUnitMaxKwe.value} kW`}</b>
         </div>
         <div>
-          CONVERTERS <b className="num">{formatQtyText(result.power.converterLossW, "W")} lost at the two ends · {formatQtyText(result.power.converterRadiatorM2, "m^2")} · {formatQtyText(result.power.converterRadiatorKg, "kg")} to cool them</b>
+          REACTORS <b className="num">{result.power.reactorsInstalled} landed · {formatQtyText(result.power.reactorUnitKwe * 1000, "W")} each · {result.power.outputWithReactorDown === 0 ? "no power" : `${Math.round(100 * result.power.outputWithReactorDown)}% of the load`} with one down</b>
+        </div>
+        <div>
+          CONVERTERS <b className="num">{formatQtyText(result.power.converterLossW, "W")} lost at the two ends{nearTerm ? "" : ` · ${formatQtyText(result.power.converterRadiatorM2, "m^2")} · ${formatQtyText(result.power.converterRadiatorKg, "kg")} to cool them`}</b>
         </div>
         {params.fissionConverter === "brayton" && params.dTBraytonDerateK > 0 && (
           <div>
@@ -272,7 +273,18 @@ export function PowerTrade(): React.JSX.Element {
               : `for ${formatQtyText(result.ridgePlant.linkSentW, "W")} sent${params.minePower === "beam" ? ` on ${result.ridgePlant.linkBeams.toLocaleString("en-US")} laser beams` : " by cable"}`} · {formatQtyText(result.ridgePlant.linkMassKg, "kg")}</b>
           </div>
         )}
-        {result.site === "polar" && result.ridgePlant === null && (
+        <div>
+          SOLAR SIZING <b className="num">{result.power.solarArrayRatio.toFixed(1)}× the load in arrays · {formatQtyText(result.power.solarStorageHours, "h")} stored in {formatQtyText(result.power.solarStorageKg, "kg")} of {params.storageType === "battery" ? "batteries" : "fuel cells and tanks"}</b>
+        </div>
+        {craterCabled(params) && (
+          <>
+            <div>
+              CRATER CABLE <b className="num">{formatQtyText(params.dCraterCableKm, "km")} · {formatQtyText(result.power.craterCableV, "V")} {params.cableForm === "ac" ? "AC" : "DC"} · {formatQtyText(result.power.craterCableKg, "kg")} · {formatQtyText(result.power.craterCableLossW, "W")} lost{result.power.architecture === "nuclear" ? " if solar" : ""}</b>
+            </div>
+            <div>PROFILE <b className="num">{result.power.siteProfile.mode.toUpperCase()}</b></div>
+          </>
+        )}
+        {result.site === "polar" && result.ridgePlant === null && !craterCabled(params) && (
           <>
             <div>
               LASER BEAMS <b className="num">{result.power.beamLinks.toLocaleString("en-US")} of {formatQtyText((params.IbeamReceiver * Math.PI * params.rReceiver ** 2) / 1000, "kW")} · {formatQtyText(result.power.beamHardwareKg, "kg")} · {formatQtyText(result.power.beamReceiverM2, "m^2")} receivers{result.power.architecture === "nuclear" ? " if solar" : ""}</b>

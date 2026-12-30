@@ -1,21 +1,27 @@
-import { DEFAULTS, PARAM_META, PHYSICAL_CONSTANTS } from "./constants";
+import { DEFAULTS, DOSE_CURVES, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOILS } from "./constants";
 import { normalizeParams } from "./normalize";
 import { simulateConstruction } from "./modules/construction";
 import { simulateCryo, type StorageDemand } from "./modules/cryo";
-import { simulateRefuel, sortiePropellantKg, type SortiePropellant } from "./modules/refuel";
+import { fuelsLander, landerEngine, makesLanderFuel, simulateRefuel, sortiePropellantKg, type SortiePropellant } from "./modules/refuel";
 import { energyLedger } from "./modules/energyLedger";
-import { simulateElectrolysis } from "./modules/electrolysis";
+import { metalYield, simulateElectrolysis } from "./modules/electrolysis";
 import { simulateExcavation } from "./modules/excavation";
 import { reducesIlmenite, simulateIlmenite } from "./modules/ilmenite";
 import { simulateCampaign } from "./modules/campaign";
 import { simulateLogistics } from "./modules/logistics";
+import { simulateDose } from "./modules/dose";
+export { wheelDustReachM } from "./modules/fleet";
+export { coverGPerCm2, galacticDoseMSvPerDay, stormDoseMGyEq } from "./modules/dose";
+import { simulateMetal } from "./modules/metal";
 import { materialLedger } from "./modules/materials";
-import { simulatePower } from "./modules/power";
+import { nightStore, simulatePower } from "./modules/power";
 import { simulateSabatier, simulateWaterElectrolysis, type WaterElectrolysisOutput } from "./modules/sabatier";
 import { landingPadDesign, landingPadWarnings } from "./modules/landingPads";
 import { plantOnRidge, simulateRidgePlant, tankerFleet, tankerPowerW } from "./modules/ridgePlant";
-import { simulateSitePrep } from "./modules/sitePrep";
-import { resolvePolarProfile, samplePolarProfile } from "./modules/siteProfile";
+import { haulRoad, simulateSitePrep } from "./modules/sitePrep";
+import { groundTemperatures, measuredRidge, resolvePolarProfile, samplePolarProfile, type GroundTemperatures } from "./modules/siteProfile";
+import { meanLight, profileSpans, ridgeLightSpans, ridgeMonth, ridgeSunFromEarthDeg, walkStore } from "./modules/light";
+import { feedSoil } from "./modules/soil";
 import { simulateThermal } from "./modules/thermal";
 import {
   compileSiteDesign,
@@ -29,10 +35,13 @@ import type {
   DemandSizing,
   FlowEdge,
   HaulPlan,
+  DepotResult,
   HaulResult,
   IlmeniteResult,
+  PolarProfilePoint,
   PowerStrategy,
   SimParams,
+  SoilType,
   SimResult,
   SitePrepResult,
   SitePrepTiming,
@@ -49,19 +58,18 @@ import type {
 const J_PER_KWH = 3_600_000;
 const SECONDS_PER_DAY = 86_400;
 
-export { DEFAULTS, PARAM_META, PHYSICAL_CONSTANTS };
+export { DEFAULTS, DOSE_CURVES, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOILS };
 export { normalizeParams } from "./normalize";
 export type { NormalizedParams } from "./normalize";
 export { shieldFullBalanceM } from "./modules/construction";
 export {
-  cpRegolithJPerKgK,
   meltHeatJPerKg,
   oxideDecompositionVoltage,
   oxideModelYield,
   oxideO2KgPerKg,
   mreVoltageLosses,
   secElecJPerKg,
-  sensibleHeatRegolithJPerKg
+  soilOxygenKgPerKg
 } from "./modules/electrolysis";
 export { campaignAt, campaignTimeline } from "./modules/campaign";
 export {
@@ -76,16 +84,21 @@ export {
 } from "./modules/ilmenite";
 export type { CampaignFlows, CampaignPoint, CampaignSource, CampaignTimelinePoint } from "./modules/campaign";
 export { launchMassPerMissionKg, payloadPerMissionKg } from "./modules/logistics";
+import { depotFlight, depotLoad } from "./modules/depot";
+export { depotFlight } from "./modules/depot";
 export { haulTerms } from "./modules/haul";
 export type { HaulTerms } from "./modules/haul";
-export { refuelTimeline, sortiePropellantKg } from "./modules/refuel";
+export { fuelsLander, landerEngine, makesLanderFuel, refuelTimeline, sortiePropellantKg } from "./modules/refuel";
 export type { RefuelSource, RefuelTimelinePoint, SortiePropellant } from "./modules/refuel";
 export type { BraytonCycle, CableDesign } from "./modules/power";
-export type { CableForm, FissionConverter, FissionSiting, PadMethod, RidgeLocation } from "./types";
+export type { CableForm, FissionConverter, FissionSiting, PadMethod, RidgeLight, RidgeLocation, MareLocation, MareSite, MareSiteId, MeasuredRidge } from "./types";
 export {
   beamCapture,
   beamEfficiency,
   beamHardware,
+  craterBeamed,
+  craterCabled,
+  solarMassAtKwe,
   braytonCycle,
   braytonCycleAt,
   braytonOperating,
@@ -104,6 +117,7 @@ export {
   shieldMassKg,
   shieldRefKwe,
   cableDesign,
+  cableLink,
   cableMassKg,
   fissionShieldKg,
   horizonKm,
@@ -113,10 +127,13 @@ export {
   cableInputKw,
   converterEfficiencies,
   reactorEarthworkKg,
+  reactorFleet,
+  nearTermFission,
   powerStrings,
   stringFixedKg,
   shieldDistanceFactor,
   siteCycleHours,
+  nightStore,
   solarSlopeAtYear
 } from "./modules/power";
 export { arrayDust, landingDustMgCm2 } from "./modules/dust";
@@ -124,21 +141,31 @@ export { landingPadDesign } from "./modules/landingPads";
 export { plantOnRidge } from "./modules/ridgePlant";
 export { habitatCoverKg, landingZoneGeometry } from "./modules/sitePrep";
 export { sabatierKp } from "./modules/sabatier";
-export { polarLight, resolvePolarProfile, samplePolarProfile, RIDGE_SUNLIGHT } from "./modules/siteProfile";
+export { groundTemperatures, mareSite, measuredRidge, polarLight, resolvePolarProfile, samplePolarProfile, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES } from "./modules/siteProfile";
+export { coldSoilMeanCpJPerKgK, fedSoilType, feedSoil, soilCpJPerKgK, soilSensibleHeatJPerKg } from "./modules/soil";
+export type { FedSoilType, FeedSoil } from "./modules/soil";
 export { secSubDeliveredJPerKg, secSubJPerKg } from "./modules/thermal";
 export type {
   CampaignResult,
   DemandSizing,
   DeliveryLander,
   DeploymentManifest,
+  DepotResult,
   EquatorialProcess,
   FlowEdge,
   HaulPlan,
   HaulResult,
   IlmeniteResult,
+  MetalResult,
+  FillSource,
+  HaulRoadSurface,
   MinePower,
+  CraterSupply,
+  StorageType,
+  FissionMassBasis,
   PolarLayout,
   PolarProduct,
+  LanderFuel,
   RefuelDemand,
   RefuelResult,
   RidgePlantResult,
@@ -148,6 +175,7 @@ export type {
   ParamMeta,
   PowerStrategy,
   SimParams,
+  SoilType,
   SimResult,
   SimulationOptions,
   SimulationSupplementalLoad,
@@ -195,16 +223,16 @@ export function simulate(
       ? simulateWaterElectrolysis(params, params.targetKgPerDay)
       : null;
   const waterElectrolysis = sabatier ?? propellant;
-  // A refuelling demand applies to plants that make lander propellant: oxygen
-  // at the equator, LOX and LH2 in polar propellant mode.
-  const makesLanderPropellant = params.site !== "polar" || propellant !== null;
+  // A refuelling demand applies to plants that make propellant for its lander.
+  const makesLanderPropellant = fuelsLander(params);
   const refuelSortie =
     params.refuelDemand === "lander" && makesLanderPropellant
       ? sortiePropellantKg(params)
       : null;
 
   const production = productionState(params, excavation.regolithPerKgProduct, sabatier, propellant, ilmenite !== null);
-  const cryo = simulateCryo(params, storageDemands(params, production, refuelSortie), siteProfile.profile);
+  const sellsToDepot = params.refuelDemand === "depot" && makesLanderPropellant;
+  const cryo = simulateCryo(params, storageDemands(params, production, refuelSortie ?? (sellsToDepot ? depotLoad(params) : null)), siteProfile.profile);
   const tankers = plantOnRidge(params) ? tankerFleet(params, production.waterKgPerDay) : null;
   const processEnergyLines = energyLineItems(
     params,
@@ -299,7 +327,17 @@ export function simulate(
         : params.enableSabatier
           ? production.o2KgPerDay + production.ch4KgPerDay + production.h2KgPerDay
           : production.waterKgPerDay;
+  const metal = simulateMetal(
+    params,
+    ilmenite !== null
+      ? [{ metal: "Fe", kgPerDay: ilmenite.ironKgPerDay }]
+      : mre
+        ? metalYield(electrolysis.oxideYield).map(({ metal: name, kgPerKg }) => ({ metal: name, kgPerDay: kgPerKg * production.regolithKgPerDay }))
+        : []
+  );
+  const shopKgPerDay = metal.usedKgPerYear / 365 / params.plantAvailability;
   const pad = landingPadDesign(params);
+  const road = haulRoad(params);
   const logistics = simulateLogistics(
     params,
     excavation.fleetMassKg + Math.floor(params.nPrepExcavators) * params.excavatorMassKg,
@@ -310,6 +348,8 @@ export function simulate(
     productKgPerDay,
     [
       { subsystem: "landing pad construction", massKg: pad.massKg },
+      { subsystem: "haul road machinery", massKg: road.massKg },
+      { subsystem: "metal casting shop", massKg: metal.shopMassKg },
       ...(ridge === null
         ? []
         : [
@@ -342,46 +382,60 @@ export function simulate(
     bufferLossKgPerDay > 0 && production.waterKgPerDay > 0
       ? Math.max(0, 1 - bufferLossKgPerDay / production.waterKgPerDay)
       : 1;
-  // Oxygen and hydrogen that reach the vehicle in propellant mode. Only auto
-  // storage keeps LOX and LH2 in stores of their own; a one-stream what-if
-  // store holds the whole product whatever its stream is called, so its loss
-  // takes both gases down in proportion.
+  // Oxygen, hydrogen, and methane that reach the vehicle. Only auto storage
+  // keeps them in stores of their own; a one-stream what-if store holds the
+  // whole product whatever its stream is called, so its loss takes each down
+  // in proportion.
   const ownStore = (inventory: StorageInventory): boolean =>
-    params.storageStream === "auto" && (inventory.stream === "lox" || inventory.stream === "lh2");
+    params.storageStream === "auto" && (inventory.stream === "lox" || inventory.stream === "lh2" || inventory.stream === "lch4");
   const otherProductLossKgPerDay = storageLossKgPerDay((inventory) => isProduct(inventory) && !ownStore(inventory));
   const ownStoreLossKgPerDay = (stream: string): number =>
     storageLossKgPerDay((inventory) => isProduct(inventory) && ownStore(inventory) && inventory.stream === stream);
   const storedO2KgPerDay = Math.max(0, production.o2KgPerDay * loopThroughput - ownStoreLossKgPerDay("lox"));
   const storedH2KgPerDay = Math.max(0, production.h2KgPerDay * loopThroughput - ownStoreLossKgPerDay("lh2"));
+  const storedCh4KgPerDay = Math.max(0, production.ch4KgPerDay * loopThroughput - ownStoreLossKgPerDay("lch4"));
+  const storedKgPerDay = storedO2KgPerDay + storedH2KgPerDay + storedCh4KgPerDay;
   const keptShare =
-    otherProductLossKgPerDay > 0 && storedO2KgPerDay + storedH2KgPerDay > 0
-      ? Math.max(0, 1 - otherProductLossKgPerDay / (storedO2KgPerDay + storedH2KgPerDay))
-      : 1;
+    otherProductLossKgPerDay > 0 && storedKgPerDay > 0 ? Math.max(0, 1 - otherProductLossKgPerDay / storedKgPerDay) : 1;
   const netO2KgPerDay = storedO2KgPerDay * keptShare;
   const netH2KgPerDay = storedH2KgPerDay * keptShare;
+  const netCh4KgPerDay = storedCh4KgPerDay * keptShare;
   const netProductKgPerDay = Math.max(0, productKgPerDay * loopThroughput - storageLossKgPerDay(isProduct));
+  // What the lander can take, and the product it cannot burn. A soil plant's oxygen is its whole product.
+  const madeFuelKgPerDay = !makesLanderFuel(params) ? 0 : params.landerFuel === "methane" ? netCh4KgPerDay : netH2KgPerDay;
+  const landerSupply =
+    waterElectrolysis === null
+      ? { o2KgPerDay: netProductKgPerDay, fuelKgPerDay: 0, otherKgPerDay: 0 }
+      : { o2KgPerDay: netO2KgPerDay, fuelKgPerDay: madeFuelKgPerDay, otherKgPerDay: netH2KgPerDay + netCh4KgPerDay - madeFuelKgPerDay };
   // With a demand, each component is used against its own need and Earth
-  // tops up the other, so all the oxygen and hydrogen made can be useful.
+  // tops up the other, so all the oxygen and fuel made can be useful.
   const refuelOutput =
     refuelSortie === null
       ? null
-      : simulateRefuel(
-          params,
-          refuelSortie,
-          propellant !== null
-            ? { o2KgPerDay: netO2KgPerDay, h2KgPerDay: netH2KgPerDay }
-            : { o2KgPerDay: netProductKgPerDay, h2KgPerDay: 0 }
-        );
+      : simulateRefuel(params, refuelSortie, landerSupply);
+  // A depot takes what the tanker burns: both components in its ratio, or oxygen alone.
+  const soldKgPerDay = makesLanderFuel(params)
+    ? usablePropellantKgPerDay(landerSupply.o2KgPerDay, landerSupply.fuelKgPerDay, landerEngine(params).mixtureRatio)
+    : landerSupply.o2KgPerDay;
   // Landing zones, berms, and habitat cover: before the first product, or on the capacity mining leaves.
   const { warnings: sitePrepWarnings, ...sitePrep } = simulateSitePrep(
     params,
     { fleetKgPerDay: excavation.groundworkKgPerDay, miningKgPerDay: excavation.soilMovedKgPerDay },
     logistics.nMissions,
-    pad
+    pad,
+    road,
+    // Molten regolith leaves slag, which is cast; ilmenite reduction and ice extraction leave loose grains.
+    // A plant on the ridge leaves its grains down at the mine.
+    (ilmenite !== null
+      ? ilmenite.tailingsKgPerDay + ilmenite.spentSolidsKgPerDay - shopKgPerDay
+      : params.site === "polar" && !plantOnRidge(params)
+        ? production.regolithKgPerDay * (1 - params.chiIce)
+        : 0) * params.plantAvailability
   );
-  const { warnings: campaignWarnings, haul, ...campaign } = simulateCampaign(params, logistics, {
-    productKgPerDay:
-      propellant === null
+  const { warnings: campaignWarnings, haul, depot, ...campaign } = simulateCampaign(params, logistics, {
+    productKgPerDay: sellsToDepot
+      ? soldKgPerDay
+      : propellant === null
         ? netProductKgPerDay
         : refuelOutput !== null
           ? netO2KgPerDay + netH2KgPerDay
@@ -391,19 +445,21 @@ export function simulate(
     sortieIntervalDays: refuelOutput === null ? null : refuelOutput.refuel.sortieIntervalDays,
     initialStripDays: excavation.initialStripDays,
     reactorEarthworkDays,
-    sitePrepDays: params.sitePrepTiming === "before" ? (sitePrep.days ?? 0) + sitePrep.padDays : 0,
+    sitePrepDays: params.sitePrepTiming === "before" ? (sitePrep.days ?? 0) + sitePrep.padDays + sitePrep.roadDays : 0,
     // One reactor feeds the whole plant, and one fleet digs for it; solar arrays and tanks come with their train.
     sharedMassKg:
       excavation.fleetMassKg +
       Math.floor(params.nPrepExcavators) * params.excavatorMassKg +
       pad.massKg +
+      road.massKg +
       (ridge === null ? 0 : ridge.result.linkMassKg) +
       (power.architecture === "nuclear" ? power.selectedPowerMassKg : 0),
     refuel: refuelOutput === null ? null : refuelOutput.refuel,
-    makesHydrogen: makesLanderPropellant ? propellant !== null : null
+    landerSupply: makesLanderPropellant ? landerSupply : null,
+    metalLandedSavedKgPerYear: metal.landedSavedKgPerYear
   });
-  const construction = simulateConstruction(params, production.slagKgPerDay);
-  const materials = materialLedger(params, production, ilmenite);
+  const construction = simulateConstruction(params, Math.max(0, production.slagKgPerDay - shopKgPerDay));
+  const materials = materialLedger(params, production, ilmenite, shopKgPerDay);
   const warnings: Warning[] = [
     ...normalized.warnings,
     ...siteProfile.warnings,
@@ -439,9 +495,10 @@ export function simulate(
     });
   }
   if (mre && params.oxideModel) {
+    const soil = feedSoil(params);
     const oxideSum =
-      params.oxideSiO2 + params.oxideTiO2 + params.oxideAl2O3 +
-      params.oxideFeO + params.oxideMgO + params.oxideCaO;
+      soil.oxideSiO2 + soil.oxideTiO2 + soil.oxideAl2O3 +
+      soil.oxideFeO + soil.oxideMgO + soil.oxideCaO;
     if (Math.abs(oxideSum - 1) > 0.05) {
       warnings.push({
         id: "oxide-composition-sum",
@@ -472,8 +529,13 @@ export function simulate(
       fleetMassKg: excavation.fleetMassKg,
       excavatorCount: excavation.excavatorCount,
       excavatorTripsPerDay: excavation.excavatorTripsPerDay,
+      miningJPerKg: excavation.miningJPerKg,
+      driveJPerKg: excavation.driveJPerKg,
+      surfaceDriveW: excavation.surfaceDriveW,
+      wheelDustReachM: excavation.wheelDustReachM,
       excavatorKgPerDay: excavation.excavatorKgPerDay,
       initialStripDays: excavation.initialStripDays,
+      leanIceOutputFraction: excavation.leanIceOutputFraction,
       reactorEarthworkDays,
       soilMovedKgPerDay: excavation.soilMovedKgPerDay,
       overburdenKgPerDay: excavation.overburdenKgPerDay
@@ -492,6 +554,8 @@ export function simulate(
       meltViscosityPaS: electrolysis.meltViscosityPaS,
       drainVelocityMPerS: electrolysis.drainVelocityMPerS,
       xO2Effective: electrolysis.xO2Effective,
+      soil: electrolysis.soil,
+      currentEfficiency: electrolysis.currentEfficiency,
       oxideYield: electrolysis.oxideYield,
       reversibleVoltageV: electrolysis.reversibleVoltageV,
       activationOverpotentialV: electrolysis.activationOverpotentialV,
@@ -547,17 +611,28 @@ export function simulate(
       cableRadiusToSkinDepth: power.cableRadiusToSkinDepth,
       reactorEarthworkKg: power.reactorEarthworkKg,
       stringFixedKg: power.stringFixedKg,
+      reactorsInstalled: power.reactorsInstalled,
+      reactorUnitKwe: power.reactorUnitKwe,
+      outputWithReactorDown: power.outputWithReactorDown,
+      stirlingUnits: power.stirlingUnits,
       horizonKm: power.horizonKm,
       fissionThermalW: power.fissionThermalW,
       nuclearSpecificKgPerKw: power.nuclearSpecificKgPerKw,
       pCritW: power.pCritW,
       pCritDynamicW: power.pCritDynamicW,
+      solarSlopeKgPerKw: power.solarSlopeKgPerKw,
+      craterCableKg: power.craterCableKg,
+      craterCableLossW: power.craterCableLossW,
+      craterCableV: power.craterCableV,
       beamHardwareKg: power.beamHardwareKg,
       beamReceiverM2: power.beamReceiverM2,
       beamLinks: power.beamLinks,
       beamedFloorPowerW: power.beamedFloorPowerW,
       beamDeliveryMarginW: power.beamDeliveryMarginW,
       solarDeliveredCapacityW: power.solarDeliveredCapacityW,
+      solarArrayRatio: power.solarArrayRatio,
+      solarStorageHours: power.solarStorageHours,
+      solarStorageKg: power.solarStorageKg,
       siteDayHours: power.siteDayHours,
       siteNightHours: power.siteNightHours,
       siteProfile: power.siteProfile
@@ -566,11 +641,14 @@ export function simulate(
     campaign,
     refuel: refuelOutput === null ? null : refuelOutput.refuel,
     haul,
+    metal,
+    depot,
     ilmenite,
     materials,
     construction,
     ridgePlant: ridge === null ? null : ridge.result,
     sitePrep,
+    dose: simulateDose(params),
     warnings
   };
 }
@@ -612,9 +690,9 @@ interface ActiveSabatier {
   waterRecycleKgPerDay: number;
 }
 
-/** LOX + LH2 burnable at mixture ratio O/F; the scarcer side sets it. */
-function usablePropellantKgPerDay(o2KgPerDay: number, h2KgPerDay: number, mixtureRatio: number): number {
-  return Math.min(o2KgPerDay, mixtureRatio * h2KgPerDay) + Math.min(h2KgPerDay, o2KgPerDay / mixtureRatio);
+/** Oxygen and fuel burnable at mixture ratio O/F; the scarcer side sets it. */
+function usablePropellantKgPerDay(o2KgPerDay: number, fuelKgPerDay: number, mixtureRatio: number): number {
+  return Math.min(o2KgPerDay, mixtureRatio * fuelKgPerDay) + Math.min(fuelKgPerDay, o2KgPerDay / mixtureRatio);
 }
 
 function productionState(
@@ -681,19 +759,20 @@ function productionState(
   };
 }
 
-// A refuelled lander loads a whole sortie at once, so the LOX and LH2 stores
-// must hold at least one sortie's oxidizer and hydrogen. A one-stream
-// storage what-if holds the plant's whole product, whatever its stream:
-// the sortie's oxygen at the equator, its oxygen and hydrogen in propellant mode.
-function storageDemands(params: SimParams, production: ProductionState, sortie: SortiePropellant | null): StorageDemand[] {
+// A refuelled lander or a depot tanker loads a whole flight at once, so the LOX and fuel stores
+// must hold at least one sortie's oxidizer and fuel. A one-stream storage
+// what-if holds the plant's whole product, whatever its stream: the sortie's
+// oxygen, and its fuel too where the plant makes it.
+function storageDemands(params: SimParams, production: ProductionState, sortie: Pick<SortiePropellant, "oxidizerKg" | "fuelKg"> | null): StorageDemand[] {
   const demands = baseStorageDemands(params, production);
   if (sortie === null) return demands;
   if (params.storageStream !== "auto") {
-    const productLoadKg = params.site !== "polar" ? sortie.oxidizerKg : sortie.oxidizerKg + sortie.fuelKg;
+    const productLoadKg = makesLanderFuel(params) ? sortie.oxidizerKg + sortie.fuelKg : sortie.oxidizerKg;
     return demands.map((demand) => ({ ...demand, minInventoryKg: productLoadKg }));
   }
+  const fuelStream = params.landerFuel === "methane" ? "lch4" : "lh2";
   return demands.map((demand) =>
-    demand.role === "product" && (demand.stream === "lox" || demand.stream === "lh2")
+    demand.role === "product" && (demand.stream === "lox" || demand.stream === fuelStream)
       ? { ...demand, minInventoryKg: demand.stream === "lox" ? sortie.oxidizerKg : sortie.fuelKg }
       : demand
   );
@@ -795,8 +874,20 @@ function energyLineItems(
   return lines;
 }
 
+/** A named ridge's light over one step of its record, on ground that cools with it. */
+function ridgePoint(spans: Parameters<typeof meanLight>[0], hour: number, stepHours: number, ground: GroundTemperatures): PolarProfilePoint {
+  const illumination = meanLight(spans, hour, hour + stepHours);
+  return {
+    hour,
+    illumination,
+    receiverVisibility: 1,
+    surfaceTemperatureK: ground.coldestK + (ground.warmestK - ground.coldestK) * illumination
+  };
+}
+
 /**
  * Sample one or more lunar day/night cycles from the steady-state simulation.
+ * A named ridge plays the lunar day that holds its year's hardest spell.
  * Time is in hours; powers are W; tank inventory is kg; production/boil-off are kg/day.
  */
 export function simulateTimeseries(
@@ -809,31 +900,44 @@ export function simulateTimeseries(
   const cycles = Math.max(1, Math.trunc(opts.cycles ?? 1));
   const samplesPerCycle = Math.max(2, Math.trunc(opts.samplesPerCycle ?? 96));
   const tDay = result.power.siteDayHours;
+  const ground = groundTemperatures(params);
   const tNight = result.power.siteNightHours;
-  const cycleHours = params.site !== "equatorial" ? result.power.siteProfile.cycleHours : tDay + tNight;
+  const profile = result.power.siteProfile;
+  const ridge = profile.mode === "record" ? measuredRidge(params) : null;
+  const month = ridge === null ? null : ridgeMonth(ridge);
+  const spans = ridge === null ? profileSpans(profile) : ridgeLightSpans(ridge);
+  const cycleHours = month !== null ? month.hours : params.site !== "equatorial" ? profile.cycleHours : tDay + tNight;
   const steps = cycles * samplesPerCycle;
   const dtHours = cycleHours / samplesPerCycle;
   const loadNominalW = result.energy.gridPowerW;
   const pArrayW = result.power.solarDeliveredCapacityW;
   const reserveSoC = 1 - params.DoD;
+  const { roundTrip } = nightStore(params);
   const netProductionNominalKgPerDay = Math.max(0, result.production.targetKgPerDay - result.cryo.boiloffKgPerDay);
   const points = [];
   let deliveredWh = 0;
+  const storageCapacityWh = Math.max(1e-9, loadNominalW * result.power.solarStorageHours / (params.DoD * params.etaDischarge));
+  // A real record may still be refilling its store when the sampled stretch opens.
   let batterySoC = 1;
+  if (result.power.architecture === "solar" && profile.mode !== "scalar") {
+    const { shortfallHours } = walkStore(spans, result.power.solarArrayRatio, roundTrip, month?.startHour ?? 0);
+    batterySoC = Math.max(reserveSoC, 1 - loadNominalW * shortfallHours / params.etaDischarge / storageCapacityWh);
+  }
   let tankFillKg = 0;
-  const storageCapacityWh = Math.max(1e-9, loadNominalW * tNight / (params.DoD * params.etaDischarge));
   const requestedWh = loadNominalW * steps * dtHours;
 
   for (let step = 0; step <= steps; step += 1) {
     const tHours = step * dtHours;
     const inCycle = tHours % cycleHours;
-    const profilePoint = params.site !== "equatorial"
-      ? samplePolarProfile(result.power.siteProfile, inCycle)
+    const profilePoint = month !== null
+      ? ridgePoint(spans, month.startHour + inCycle, dtHours, ground)
+      : params.site !== "equatorial"
+      ? samplePolarProfile(profile, inCycle)
       : {
           hour: inCycle,
           illumination: inCycle < tDay ? 1 : 0,
           receiverVisibility: 1,
-          surfaceTemperatureK: inCycle < tDay ? params.Tsurface : params.Tpsr
+          surfaceTemperatureK: inCycle < tDay ? ground.warmestK : ground.coldestK
         };
     const daylight = profilePoint.illumination > 0.05;
     let solarOutputW = 0;
@@ -844,7 +948,7 @@ export function simulateTimeseries(
       if (step < steps) {
         const netW = solarOutputW - loadNominalW;
         if (netW >= 0) {
-          batterySoC = Math.min(1, batterySoC + netW * dtHours * params.etaRoundTrip / storageCapacityWh);
+          batterySoC = Math.min(1, batterySoC + netW * dtHours * roundTrip / storageCapacityWh);
         } else {
           const availableWh = Math.max(0, batterySoC - reserveSoC) * storageCapacityWh;
           const requiredWh = -netW * dtHours / params.etaDischarge;
@@ -879,7 +983,8 @@ export function simulateTimeseries(
       netProductionKgPerDay,
       illumination: profilePoint.illumination,
       receiverVisibility: profilePoint.receiverVisibility,
-      surfaceTemperatureK: profilePoint.surfaceTemperatureK
+      surfaceTemperatureK: profilePoint.surfaceTemperatureK,
+      sunFromEarthDeg: ridge === null || month === null ? null : ridgeSunFromEarthDeg(ridge, month.startHour + inCycle)
     });
     if (step < steps) {
       tankFillKg = Math.max(0, tankFillKg + netProductionKgPerDay * dtHours / 24);
@@ -1113,13 +1218,14 @@ const SIZING_GRID_STEPS = 64;
  */
 export function sizeToDemand(input: Partial<SimParams>): DemandSizing | null {
   const params = normalizeParams(input).params;
-  type Coverage = Record<DemandSizing["limitedBy"], number>;
+  type Component = "oxygen" | "fuel";
+  type Coverage = Record<Component, number>;
   const coverage = (targetKgPerDay: number): Coverage | null => {
     const refuel = simulate({ ...params, targetKgPerDay }).refuel;
     if (refuel === null) return null;
     return {
       oxygen: refuel.demandO2KgPerDay > 0 ? refuel.supplyO2KgPerDay / refuel.demandO2KgPerDay : 0,
-      hydrogen: refuel.demandFuelKgPerDay > 0 ? refuel.supplyH2KgPerDay / refuel.demandFuelKgPerDay : 0
+      fuel: refuel.demandFuelKgPerDay > 0 ? refuel.supplyFuelKgPerDay / refuel.demandFuelKgPerDay : 0
     };
   };
 
@@ -1127,13 +1233,13 @@ export function sizeToDemand(input: Partial<SimParams>): DemandSizing | null {
   const max: number = PARAM_META.targetKgPerDay.max;
   const lowCover = coverage(min);
   if (lowCover === null) return null;
-  // The components the plant makes, from its mode: oxygen at the equator, both
-  // in polar propellant mode, the only polar plant a demand applies to. Not from
-  // what is delivered: a store that boils off all its hydrogen still owes it.
-  const made: DemandSizing["limitedBy"][] = params.site === "polar" ? ["oxygen", "hydrogen"] : ["oxygen"];
-  const limiting = (cover: Coverage): DemandSizing["limitedBy"] =>
-    made.reduce((last, component) => (cover[component] < cover[last] ? component : last));
-  const covered = (cover: Coverage): number => cover[limiting(cover)];
+  // The components the plant makes, from its mode: always oxygen, and the fuel
+  // where it makes the lander's. Not from what is delivered: a store that boils
+  // off all its hydrogen still owes it.
+  const made: Component[] = makesLanderFuel(params) ? ["oxygen", "fuel"] : ["oxygen"];
+  const scarcer = (cover: Coverage): Component => made.reduce((last, component) => (cover[component] < cover[last] ? component : last));
+  const limiting = (cover: Coverage): DemandSizing["limitedBy"] => (scarcer(cover) === "fuel" ? params.landerFuel : "oxygen");
+  const covered = (cover: Coverage): number => cover[scarcer(cover)];
 
   if (covered(lowCover) >= 1) return { targetKgPerDay: min, limitedBy: limiting(lowCover), bound: "min" };
 

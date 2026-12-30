@@ -27,12 +27,426 @@
     "description": "Heat capacity ratio of the helium-xenon Brayton working fluid (monatomic ideal gas)",
     "source": "Monatomic ideal gas, 5/3; Mason 2006, NASA/TM-2006-214120: HeXe working fluid"
   },
+  "PStirlingUnitMaxKwe": {
+    "value": 25,
+    "unit": "kW",
+    "kind": "physical",
+    "description": "Largest free-piston Stirling converter NASA has built",
+    "source": "Mason 2001, NASA/TM-2001-210593: the Space Power Demonstrator Engine, 25 kW from two opposed 12.5 kW converters (1984); Wilson 2023, NETS 2023 (NTRS 20230006825), converter history chart"
+  },
+  "PNearTermMaxKwe": {
+    "value": 100,
+    "unit": "kW",
+    "kind": "physical",
+    "description": "Largest near-term fission system NASA sized",
+    "source": "Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Table V: 10 to 100 kWe"
+  },
   "TStirlingMaxK": {
     "value": 1050,
     "unit": "K",
     "kind": "physical",
     "description": "Hottest Stirling converter hot end in NASA's lunar fission designs (superalloy heater heads)",
     "source": "Mason 2006, NASA/TM-2006-214120, Table 1: refractory-reactor lithium Stirling, 1050 K converter hot end"
+  },
+  "cpSoilCold0": {
+    "value": -3.6125,
+    "unit": "J/(kg*K)",
+    "kind": "physical",
+    "description": "Lunar soil heat capacity below 350 K, coefficient of T^0",
+    "source": "Hayne et al. 2017, JGR Planets 122, 2371 (doi:10.1002/2017JE005387), Table A1: fit to Apollo soils from Ledlow et al. 1992 and Hemingway et al. 1981"
+  },
+  "cpSoilCold1": {
+    "value": 2.7431,
+    "unit": "J/(kg*K^2)",
+    "kind": "physical",
+    "description": "Lunar soil heat capacity below 350 K, coefficient of T^1",
+    "source": "Hayne et al. 2017, JGR Planets 122, 2371 (doi:10.1002/2017JE005387), Table A1: fit to Apollo soils from Ledlow et al. 1992 and Hemingway et al. 1981"
+  },
+  "cpSoilCold2": {
+    "value": 0.0023616,
+    "unit": "J/(kg*K^3)",
+    "kind": "physical",
+    "description": "Lunar soil heat capacity below 350 K, coefficient of T^2",
+    "source": "Hayne et al. 2017, JGR Planets 122, 2371 (doi:10.1002/2017JE005387), Table A1: fit to Apollo soils from Ledlow et al. 1992 and Hemingway et al. 1981"
+  },
+  "cpSoilCold3": {
+    "value": -1.234e-05,
+    "unit": "J/(kg*K^4)",
+    "kind": "physical",
+    "description": "Lunar soil heat capacity below 350 K, coefficient of T^3",
+    "source": "Hayne et al. 2017, JGR Planets 122, 2371 (doi:10.1002/2017JE005387), Table A1: fit to Apollo soils from Ledlow et al. 1992 and Hemingway et al. 1981"
+  },
+  "cpSoilCold4": {
+    "value": 8.9093e-09,
+    "unit": "J/(kg*K^5)",
+    "kind": "physical",
+    "description": "Lunar soil heat capacity below 350 K, coefficient of T^4",
+    "source": "Hayne et al. 2017, JGR Planets 122, 2371 (doi:10.1002/2017JE005387), Table A1: fit to Apollo soils from Ledlow et al. 1992 and Hemingway et al. 1981"
+  },
+  "TcpSoilColdMax": {
+    "value": 350,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Temperature where the soil heat capacity changes from the Apollo fit to the silicate model",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Sec. 2.2.3"
+  },
+  "TsoilMelt": {
+    "value": 1500,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Melting temperature separating the solid and molten soil heat capacities",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Sec. 2.2.4 and Fig. 2-4"
+  },
+  "lightConnectingRidge": {
+    "kind": "light",
+    "ridge": "connecting-ridge",
+    "hours": 8304,
+    "spans": "2776 3:84 86 7:81 5:97 12:85 1:59 1:36 7:18 21:0 3:18 1:65 31 1:76 1:42 19:0 1:17 1:41 1:50 1:74 78 1:84 1:58 1:34 2:14 1:9 1:18 2:39 1:75 403 1:75 1:54 1:37 1:30 2:32 3:19 12:1 1:17 2:40 2:58 1:81 11:96 2:86 23:97 1:90 8:97 1:86 1:59 2:40 2:23 3:38 4:55 2:42 5:20 70:1 3:20 3:40 2:58 3:77 16:99 1:57 1:20 27:0 1:23 1:43 2:61 2:82 8:99 2:85 6:59 2:38 1:15 3:6 1:28 1:66 43 1:79 1:56 1:32 14:1 4:21 1:49 1:76 17:99 1:90 2:90 4:87 368 1:84 1:56 2:20 24:0 1:18 1:36 4:53 13:44 15:60 7:45 2:58 3:77 1:61 1:28 8:2 3:12 83:0 2:18 3:37 1:53 1:77 13:99 1:84 1:57 1:19 29:0 1:20 2:36 2:59 2:80 4:98 2:82 2:61 4:38 4:22 4:0 1:12 1:48 1:81 41 1:84 1:64 1:41 1:18 17:2 1:19 1:38 1:66 15:99 13:84 366 1:85 1:63 1:42 6:19 14:1 1:25 2:40 1:55 2:81 5:94 1:89 3:93 5:86 31:97 1:71 1:53 5:38 6:60 3:42 10:20 63:0 1:28 1:48 2:61 4:80 20 1:79 1:46 1:13 24:0 1:21 1:55 1:80 22:99 1:83 4:63 48 1:75 1:47 1:22 6:2 1:20 1:48 1:69 2:77 414 5:79 110 2:82 4:61 2:71 1:59 1:28 4:2 1:12 3:34 1:14 7:3 1:13 1:33 2:55 2:75 35 1:81 1:53 6:19 9:43 1:60 1:80 2492",
+    "startYear": 2037.31,
+    "monthStartH": 4130,
+    "sunFromEarthDeg": 72.3,
+    "earthFraction": 0.537,
+    "longestNoEarthHours": 326.0,
+    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and the Sun and Earth from NAIF DE440s"
+  },
+  "lightShackletonRim": {
+    "kind": "light",
+    "ridge": "shackleton-rim",
+    "hours": 8304,
+    "spans": "1299 9:79 691 1:86 1:55 1:25 19:1 2:26 1:45 1:61 1:77 370 1:71 3:57 1:78 3:97 1:84 3:59 1:49 4:60 1:72 44 1:85 1:61 5:40 2:63 2:73 5:64 2:77 107 1:81 1:61 1:50 1:53 1:72 72 1:78 2:59 3:48 1:62 1:77 33 1:87 1:49 1:12 34:0 1:22 1:41 1:59 2:81 68 1:81 2:59 1:40 2:18 5:8 1:29 1:49 1:72 121 3:85 2:61 2:37 2:27 2:37 2:57 1:78 131 1:59 1:20 34:0 1:18 1:49 1:86 31 1:60 1:26 24:0 1:33 1:69 26 1:82 3:63 1:81 64 1:75 1:60 1:41 1:17 9:0 2:20 1:46 1:78 27 1:72 1:56 1:43 2:20 15:1 2:20 1:36 2:59 1:81 8:98 1:67 1:38 1:11 13:0 1:20 1:49 2:77 23:99 1:77 1:35 49:0 2:13 8:4 2:23 1:42 1:60 1:79 38:99 3:88 2:60 1:42 1:25 18:0 1:34 1:76 104 1:69 2:42 1:18 4:5 1:10 20:0 1:16 2:37 1:58 1:76 107 1:82 1:63 3:36 1:15 7:4 4:22 40:0 4:21 2:39 3:60 1:73 18:99 1:61 1:22 29:0 2:21 1:40 2:58 2:78 8:99 2:83 2:62 4:37 2:24 6:3 1:33 2:61 1:80 54 2:83 1:66 2:40 1:12 16:0 1:10 1:48 1:89 17 4:78 2:62 1:38 1:15 25:0 2:22 1:44 1:56 2:74 1:68 1:46 1:20 18:0 3:18 2:40 1:57 2:78 15:98 1:80 1:48 1:11 64:0 1:23 1:40 1:60 2:81 26:99 4:79 2:59 5:41 1:17 22:0 1:24 1:69 101 1:87 1:66 1:38 1:19 29:0 2:17 1:40 1:61 7:79 98 2:80 1:58 3:24 9:1 3:13 41:0 4:18 2:37 3:58 1:75 17 1:77 1:38 30:0 1:23 2:43 1:61 2:76 9:98 2:82 2:62 5:39 1:23 5:2 1:24 2:61 2:85 55 2:83 1:60 1:40 1:20 16:1 1:40 1:81 22:99 2:80 1:54 1:32 1:15 22:0 2:21 1:44 1:61 2:80 2:97 1:88 1:68 1:41 1:15 16:0 1:21 2:44 2:63 2:84 18 1:74 1:35 61:0 2:23 1:47 1:67 1:83 36 4:84 1:63 2:44 1:22 18:0 1:35 1:75 105 1:83 2:61 1:38 2:28 3:35 3:20 15:2 1:19 1:44 1:63 2:81 114 3:74 3:65 2:76 3:93 1:81 1:39 36:0 1:21 1:54 1:84 30 1:76 1:42 1:14 23:0 1:24 1:57 1:89 27 3:85 68 1:69 1:42 1:15 6:1 1:44 2:76 33 2:78 12:59 3:80 16:99 1:71 1:46 2:18 5:1 2:20 1:47 1:71 30 1:69 1:31 37:0 1:17 2:42 1:63 2:79 66 2:78 1:59 2:39 6:15 1:33 1:54 1:74 130 1:90 147 1:86 1:56 1:34 1:25 2:39 1:64 3:81 1:54 8:39 1:64 1:87 43 1:89 6:58 10:83 231 1:82 1:49 1:19 22:0 1:20 1:34 2:60 1:86 688 1:77 8:61 2:82 1326",
+    "startYear": 2038.26,
+    "monthStartH": 3941,
+    "sunFromEarthDeg": 174.9,
+    "earthFraction": 0.523,
+    "longestNoEarthHours": 334.0,
+    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and the Sun and Earth from NAIF DE440s"
+  },
+  "lightPeakNearShackleton": {
+    "kind": "light",
+    "ridge": "peak-near-shackleton",
+    "hours": 8328,
+    "spans": "1437 2:84 6:61 4:75 3:65 1:78 7:99 1:85 1:64 2:38 4:26 2:42 2:65 1:79 627 1:80 2:58 2:39 3:18 7:4 4:18 11:38 3:18 56:0 2:16 1:34 2:57 1:79 478 1:89 2:61 2:38 2:19 23:1 2:15 1:34 2:60 1:83 32 1:57 1:28 18:0 1:22 1:46 1:78 22 2:86 2:59 1:49 1:64 1:71 1:69 2:75 1:91 1:83 1:58 1:39 2:20 107:0 1:23 1:40 2:58 1:78 73 2:79 381 2:83 2:62 2:38 3:18 42:0 1:28 1:48 2:59 1:79 20:99 2:83 1:55 1:14 27:0 2:16 2:40 1:65 3:80 3:61 1:43 3:20 134:0 1:12 2:39 1:65 1:84 4 1:88 1:52 1:33 1:26 3:35 2:25 1:9 3:18 2:43 3:59 6:46 1:61 1:85 31 2:81 1:61 1:43 5:4 1:41 1:82 374 1:75 1:56 2:42 2:17 52:0 1:12 1:34 5:57 8:98 3:83 2:61 3:40 1:26 32:0 2:18 2:39 3:22 140:0 1:15 2:39 1:72 4:96 1:55 2:18 1:10 3:15 5:3 2:17 4:36 1:30 1:31 3:25 2:40 1:78 31 2:62 1:41 1:19 5:2 1:43 1:85 375 3:82 1:59 2:43 2:21 45:0 1:21 1:42 2:55 1:73 20:99 2:87 1:63 1:22 26:0 2:18 2:39 1:63 2:84 1:99 4:81 1:62 2:43 3:19 130:0 1:25 1:44 1:68 1:87 9 2:88 3:93 2:84 2:69 2:83 48 1:77 2:41 1:55 1:84 391 1:86 1:69 1:44 3:17 27:0 1:18 1:38 2:60 32 1:71 1:43 17:0 1:14 1:37 1:61 26 2:84 8:98 1:80 2:61 4:46 1:28 98:0 1:17 1:42 1:68 1:89 613 3:80 3:59 3:45 4:61 4:83 9:96 4:81 2:60 3:41 4:19 20:0 2:17 1:30 3:19 14:0 2:20 1:46 1:61 2:78 1880",
+    "startYear": 2032.57,
+    "monthStartH": 4031,
+    "sunFromEarthDeg": 305.2,
+    "earthFraction": 0.561,
+    "longestNoEarthHours": 332.0,
+    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and the Sun and Earth from NAIF DE440s"
+  },
+  "lightDeGerlacheRim": {
+    "kind": "light",
+    "ridge": "de-gerlache-rim",
+    "hours": 8304,
+    "spans": "1291 8:78 682 1:84 1:65 2:39 3:18 4:5 1:15 20:0 1:14 2:40 1:63 1:71 1:60 1:43 1:27 17:1 3:19 3:38 3:61 3:82 4:94 5:82 2:60 2:49 1:59 2:81 98 6:84 3:99 7:81 41 2:81 3:68 2:76 431 1:76 1:59 1:42 1:24 12:1 1:20 1:34 1:52 3:76 1:49 1:27 93:0 1:26 1:57 1:89 63 3:80 2:70 2:78 7:95 1:77 1:44 36:0 1:21 1:52 1:81 26 1:78 1:40 24:0 1:19 2:38 1:64 398 3:81 2:58 2:41 2:23 128:0 1:16 1:38 1:69 2:83 1:93 2:87 8:95 3:79 2:68 4:84 8:99 5:79 1:69 3:71 5:62 3:82 2:92 2:80 1:55 1:35 2:25 64:0 3:19 2:37 4:61 1:81 6:99 1:84 2:58 1:17 32:0 1:14 1:32 1:53 3:79 13:97 1:89 1:91 3:81 1:63 2:37 3:24 1:37 1:67 362 1:82 1:63 1:40 3:16 137:0 2:24 4:36 4:60 4:40 6:23 3:37 7:60 3:36 13:19 5:42 1:20 73:0 3:22 1:33 1:51 1:79 1:90 3:85 1:60 1:42 2:18 35:0 1:27 1:42 2:56 2:81 2:91 6:78 1:67 1:70 6:60 1:33 1:17 4:5 1:17 1:46 1:85 363 1:75 1:56 2:40 3:19 133:0 1:27 1:56 6:80 3 6:84 3:66 4:80 8:99 9:76 5:65 2:79 4:93 1:82 1:65 3:37 2:14 59:0 3:21 3:42 2:61 4:83 9:99 1:88 1:64 1:33 31:0 1:38 1:67 1:81 23 5:79 377 1:83 4:62 1:48 2:19 17:0 2:20 1:33 1:14 95:0 1:16 1:45 1:79 67 1:89 10:99 1:85 1:49 2:18 5:7 3:14 22:0 3:23 1:48 1:81 30 1:59 1:27 18:2 2:18 1:46 1:73 447 1:77 1:53 1:31 1:14 31:0 1:18 3:42 2:22 19:1 4:20 2:42 3:62 3:83 1:92 6:82 3:59 2:48 1:61 1:75 642 2:78 6:61 2:77 1333",
+    "startYear": 2037.31,
+    "monthStartH": 4010,
+    "sunFromEarthDeg": 72.3,
+    "earthFraction": 0.569,
+    "longestNoEarthHours": 308.0,
+    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and the Sun and Earth from NAIF DE440s"
+  },
+  "lightLeibnitzBeta": {
+    "kind": "light",
+    "ridge": "leibnitz-beta",
+    "hours": 8328,
+    "spans": "1693 1:82 4:97 1:78 2:58 1:72 1:66 4:80 192 6:86 380 1:88 1:55 1:23 7:2 1:27 1:53 1:80 31 3:77 2:58 8:37 2:29 1:31 5:19 91:0 5:25 2:40 5:59 2:82 22:99 5:79 4:64 3:42 5:19 27:1 4:21 6:40 3:52 2:35 2:18 16:1 1:20 1:33 2:59 2:85 37 1:76 1:47 1:21 25:0 3:20 3:39 1:60 2:76 350 3:83 2:59 1:30 18:0 1:29 1:57 1:83 3:98 1:89 1:61 1:26 4:2 3:25 2:33 2:20 243:0 2:19 1:43 1:64 3:82 21:99 1:67 1:37 1:11 44:0 3:19 2:40 1:59 1:77 329 2:82 1:61 2:40 1:19 296:0 3:18 1:39 2:60 2:80 11:98 1:73 1:46 1:19 54:0 1:29 2:63 3:81 321 3:77 1:60 1:45 2:24 295:0 4:20 2:41 1:61 2:80 13:99 1:81 1:55 1:27 52:0 1:19 1:37 1:63 1:88 332 1:79 2:61 3:39 2:26 22:1 1:29 4:62 1:33 253:0 2:19 1:38 2:62 1:85 27 1:69 1:41 1:14 37:0 2:23 1:40 2:56 2:82 351 1:73 1:40 11:1 1:16 1:43 1:75 25:99 3:79 2:56 2:38 4:18 106:1 1:28 4:41 2:56 6:77 30:99 4:83 4:61 5:40 12:18 2:9 7:18 2:37 3:59 6:81 6:96 3:78 2:59 4:42 7:21 1:38 2:60 2:84 45 1:72 1:53 1:36 1:21 8:4 2:21 3:39 3:61 3:82 486 1:83 4:97 1:82 2:62 5:79 1666",
+    "startYear": 2040.16,
+    "monthStartH": 3637,
+    "sunFromEarthDeg": 355.7,
+    "earthFraction": 0.737,
+    "longestNoEarthHours": 197.0,
+    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and the Sun and Earth from NAIF DE440s"
+  },
+  "lightMalapertMassif": {
+    "kind": "light",
+    "ridge": "malapert-massif",
+    "hours": 8328,
+    "spans": "675 5:80 1:63 5:43 1:52 7:40 2:61 2:81 677 2:80 1:51 1:34 1:18 31:0 1:15 1:35 1:63 1:86 483 2:78 4:56 1:36 3:17 1:8 2:16 1:39 1:61 4:87 1:61 2:23 1:33 3:59 1:46 2:23 5:5 1:18 21:3 1:18 2:34 5:27 4:36 3:21 1:36 1:63 1:84 104 1:77 1:52 1:25 48:0 1:30 1:58 1:83 456 3:80 1:94 1:89 5:98 1:90 2:61 1:35 2:26 82:0 2:23 1:32 1:30 5:37 2:51 3:40 1:52 4:38 5:20 2:57 4:79 41:99 1:65 2:42 1:67 1:86 8:94 1:80 2:60 1:40 2:21 66:0 1:13 1:42 1:77 442 1:77 1:17 162:0 4:16 1:41 1:53 2:39 1:12 93:0 1:22 1:56 314 6:82 106 1:84 2:63 6:36 1:30 3:34 267:0 1:16 1:54 1:89 313 4:86 109 2:75 9:56 1:34 166:0 2:19 2:38 2:19 93:0 1:21 1:54 1:88 440 1:81 1:42 5:18 3:5 4:21 3:33 1:21 96:0 3:14 2:8 2:14 8:4 1:15 3:38 3:58 1:70 1:69 1:73 1:70 4:81 32:97 1:66 3:38 7:84 2:92 1:80 2:59 1:42 2:22 66:0 1:18 1:49 1:80 469 1:78 1:54 1:24 15:1 4:20 53:0 1:28 1:50 1:75 103 1:80 1:56 1:30 47:0 1:34 1:61 1:87 516 2:87 147 1:82 1:64 2:40 1:16 28:0 2:18 1:41 1:62 1:87 682 4:85 3:58 1:50 4:60 3:49 3:56 2:78 548",
+    "startYear": 2041.11,
+    "monthStartH": 3933,
+    "sunFromEarthDeg": 85.8,
+    "earthFraction": 0.77,
+    "longestNoEarthHours": 174.0,
+    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and the Sun and Earth from NAIF DE440s"
+  },
+  "lowTiMare": {
+    "kind": "soil",
+    "label": "Low-titanium mare",
+    "oxideSiO2": 0.451,
+    "oxideTiO2": 0.029,
+    "oxideAl2O3": 0.131,
+    "oxideFeO": 0.17,
+    "oxideMgO": 0.099,
+    "oxideCaO": 0.107,
+    "cpSolidA": 909.3,
+    "cpSolidB": 0.287,
+    "cpSolidC": -24690000.0,
+    "cpMolten": 1539,
+    "dHfus": 457700,
+    "Amu": 3.53e-06,
+    "Bmu": 8134.6,
+    "T0vft": 676.7,
+    "shellLossRatio": 1,
+    "yieldKgPerKg": [
+      [
+        1850,
+        0.1376
+      ],
+      [
+        2000,
+        0.1912
+      ],
+      [
+        2200,
+        0.2624
+      ],
+      [
+        2225,
+        0.3108
+      ],
+      [
+        2250,
+        0.32
+      ],
+      [
+        2275,
+        0.376
+      ],
+      [
+        2300,
+        0.377
+      ]
+    ],
+    "currentEfficiency": [
+      [
+        1850,
+        0.5876
+      ],
+      [
+        1900,
+        0.6144
+      ],
+      [
+        1950,
+        0.6376
+      ],
+      [
+        2000,
+        0.658
+      ],
+      [
+        2100,
+        0.6916
+      ],
+      [
+        2200,
+        0.718
+      ],
+      [
+        2225,
+        0.6848
+      ],
+      [
+        2250,
+        0.6904
+      ],
+      [
+        2275,
+        0.7044
+      ],
+      [
+        2300,
+        0.7048
+      ]
+    ],
+    "unit": "kg/kg; J/(kg*K); J/kg; Pa*s/K; K; [K, 1] curve points",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2 (composition), Table 2.2 (heat capacity), Table 2.5 (fusion), Fig. 2-21 (yield and current efficiency by temperature), Fig. 3-11 (shell loss); Morrison et al. 2016 (GSA Abstracts 48(7), doi:10.1130/abs/2016AM-279673): JSC-1A (viscosity)"
+  },
+  "highTiMare": {
+    "kind": "soil",
+    "label": "High-titanium mare",
+    "oxideSiO2": 0.41,
+    "oxideTiO2": 0.085,
+    "oxideAl2O3": 0.124,
+    "oxideFeO": 0.166,
+    "oxideMgO": 0.089,
+    "oxideCaO": 0.114,
+    "cpSolidA": 882.0,
+    "cpSolidB": 0.3083,
+    "cpSolidC": -22780000.0,
+    "cpMolten": 1531,
+    "dHfus": 449200,
+    "Amu": 3.53e-06,
+    "Bmu": 8134.6,
+    "T0vft": 676.7,
+    "shellLossRatio": 1,
+    "yieldKgPerKg": [
+      [
+        1850,
+        0.1237
+      ],
+      [
+        2000,
+        0.1744
+      ],
+      [
+        2200,
+        0.2416
+      ],
+      [
+        2225,
+        0.2856
+      ],
+      [
+        2250,
+        0.2936
+      ],
+      [
+        2275,
+        0.364
+      ],
+      [
+        2325,
+        0.366
+      ]
+    ],
+    "currentEfficiency": [
+      [
+        1850,
+        0.5725
+      ],
+      [
+        1900,
+        0.6008
+      ],
+      [
+        1950,
+        0.6252
+      ],
+      [
+        2000,
+        0.6468
+      ],
+      [
+        2100,
+        0.682
+      ],
+      [
+        2200,
+        0.709
+      ],
+      [
+        2225,
+        0.679
+      ],
+      [
+        2250,
+        0.685
+      ],
+      [
+        2275,
+        0.6804
+      ],
+      [
+        2325,
+        0.6816
+      ]
+    ],
+    "unit": "kg/kg; J/(kg*K); J/kg; Pa*s/K; K; [K, 1] curve points",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2 (composition), Table 2.2 (heat capacity), Table 2.5 (fusion), Fig. 2-21 (yield and current efficiency by temperature), Fig. 3-11 (shell loss); Morrison et al. 2016 (GSA Abstracts 48(7), doi:10.1130/abs/2016AM-279673): JSC-1A (viscosity)"
+  },
+  "highlands": {
+    "kind": "soil",
+    "label": "Highlands",
+    "oxideSiO2": 0.449,
+    "oxideTiO2": 0.005,
+    "oxideAl2O3": 0.251,
+    "oxideFeO": 0.062,
+    "oxideMgO": 0.075,
+    "oxideCaO": 0.149,
+    "cpSolidA": 953.0,
+    "cpSolidB": 0.2524,
+    "cpSolidC": -26450000.0,
+    "cpMolten": 1565,
+    "dHfus": 478600,
+    "Amu": 4.05e-07,
+    "Bmu": 11869.1,
+    "T0vft": 739.8,
+    "shellLossRatio": 1.163,
+    "yieldKgPerKg": [
+      [
+        1850,
+        0.1081
+      ],
+      [
+        1900,
+        0.1392
+      ],
+      [
+        1975,
+        0.1848
+      ],
+      [
+        2000,
+        0.3572
+      ],
+      [
+        2100,
+        0.3628
+      ],
+      [
+        2200,
+        0.3684
+      ],
+      [
+        2300,
+        0.374
+      ]
+    ],
+    "currentEfficiency": [
+      [
+        1850,
+        0.734
+      ],
+      [
+        1875,
+        0.7556
+      ],
+      [
+        1900,
+        0.7732
+      ],
+      [
+        1925,
+        0.788
+      ],
+      [
+        1950,
+        0.8004
+      ],
+      [
+        1975,
+        0.8108
+      ],
+      [
+        2000,
+        0.8124
+      ],
+      [
+        2100,
+        0.8144
+      ],
+      [
+        2200,
+        0.8156
+      ],
+      [
+        2300,
+        0.8176
+      ]
+    ],
+    "unit": "kg/kg; J/(kg*K); J/kg; Pa*s/K; K; [K, 1] curve points",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2 (composition), Table 2.2 (heat capacity), Table 2.5 (fusion), Fig. 2-21 (yield and current efficiency by temperature), Fig. 3-11 (shell loss); Morrison et al. 2016 (GSA Abstracts 48(7), doi:10.1130/abs/2016AM-279673): Stillwater anorthosite (viscosity)"
   },
   "gL": {
     "value": 1.62,
@@ -236,27 +650,6 @@
     "kind": "physical",
     "description": "CaO Ellingham slope",
     "source": "JANAF fit; V2 cal"
-  },
-  "cpRegMaierA": {
-    "value": 700,
-    "unit": "J/(kg*K)",
-    "kind": "physical",
-    "description": "Maier-Kelley constant term",
-    "source": "Hemingway-Hayne fit"
-  },
-  "cpRegMaierB": {
-    "value": 0.31559114460668863,
-    "unit": "J/(kg*K^2)",
-    "kind": "physical",
-    "description": "Maier-Kelley linear term",
-    "source": "Hemingway-Hayne fit"
-  },
-  "cpRegMaierC": {
-    "value": 0,
-    "unit": "J*K/kg",
-    "kind": "physical",
-    "description": "Maier-Kelley inverse-square term",
-    "source": "Hemingway-Hayne fit"
   },
   "dHsub_ice": {
     "value": 2830000,
@@ -468,6 +861,20 @@
     "description": "Approximate lunar daylight duration",
     "source": "lunar synodic period"
   },
+  "chiIceLcross": {
+    "value": 0.056,
+    "unit": "kg/kg",
+    "kind": "physical",
+    "description": "Water ice in the soil at the LCROSS impact site",
+    "source": "Colaprete et al. 2010, Science 330, 463-468, doi:10.1126/science.1186986: 5.6 +/- 2.9% water ice by mass (1 sigma) in the regolith the LCROSS impact threw into sunlight at Cabeus"
+  },
+  "chiIceLcrossSigma": {
+    "value": 0.029,
+    "unit": "kg/kg",
+    "kind": "physical",
+    "description": "One standard error on the LCROSS ice fraction",
+    "source": "Colaprete et al. 2010, Science 330, 463-468, doi:10.1126/science.1186986: 5.6 +/- 2.9% water ice by mass (1 sigma) in the regolith the LCROSS impact threw into sunlight at Cabeus"
+  },
   "tNight": {
     "value": 354,
     "unit": "h",
@@ -476,18 +883,18 @@
     "source": "lunar synodic period"
   },
   "fSunConnectingRidge": {
-    "value": 0.9258,
+    "value": 0.9252,
     "unit": "1",
     "kind": "physical",
     "description": "Connecting ridge, 89.45°S 222.8°E: average share of the Sun's disc seen from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "hDarkConnectingRidge": {
     "value": 101,
     "unit": "h",
     "kind": "physical",
     "description": "Connecting ridge, 89.45°S 222.8°E: longest spell with less than half the Sun's disc in sight from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "fSunShackletonRim": {
     "value": 0.8645,
@@ -508,56 +915,189 @@
     "unit": "1",
     "kind": "physical",
     "description": "Peak near Shackleton, 88.81°S 123.8°E: average share of the Sun's disc seen from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "hDarkPeakNearShackleton": {
     "value": 186,
     "unit": "h",
     "kind": "physical",
     "description": "Peak near Shackleton, 88.81°S 123.8°E: longest spell with less than half the Sun's disc in sight from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "fSunDeGerlacheRim": {
-    "value": 0.8408,
+    "value": 0.841,
     "unit": "1",
     "kind": "physical",
     "description": "de Gerlache rim, 88.67°S 291.6°E: average share of the Sun's disc seen from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "hDarkDeGerlacheRim": {
     "value": 148,
     "unit": "h",
     "kind": "physical",
     "description": "de Gerlache rim, 88.67°S 291.6°E: longest spell with less than half the Sun's disc in sight from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "fSunLeibnitzBeta": {
-    "value": 0.7841,
+    "value": 0.786,
     "unit": "1",
     "kind": "physical",
     "description": "Leibnitz beta plateau, 85.41°S 31.7°E: average share of the Sun's disc seen from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "hDarkLeibnitzBeta": {
-    "value": 309,
+    "value": 306,
     "unit": "h",
     "kind": "physical",
     "description": "Leibnitz beta plateau, 85.41°S 31.7°E: longest spell with less than half the Sun's disc in sight from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "fSunMalapertMassif": {
-    "value": 0.8216,
+    "value": 0.8217,
     "unit": "1",
     "kind": "physical",
     "description": "Malapert massif, 85.97°S 357.7°E: average share of the Sun's disc seen from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "hDarkMalapertMassif": {
     "value": 280,
     "unit": "h",
     "kind": "physical",
     "description": "Malapert massif, 85.97°S 357.7°E: longest spell with less than half the Sun's disc in sight from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
+  },
+  "TnightEquator": {
+    "value": 95,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Ground temperature at the equator before dawn",
+    "source": "Vasavada et al. 2012 (Diviner, in Hayne et al. 2017, doi:10.1002/2017JE005387, Table A2)"
+  },
+  "TmeanConnectingRidge": {
+    "value": 129.4,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Connecting ridge: yearly mean ground temperature 2 cm down",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TmaxConnectingRidge": {
+    "value": 230.8,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Connecting ridge: warmest surface of the year",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TminConnectingRidge": {
+    "value": 65.0,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Connecting ridge: coldest surface, by season and hour",
+    "source": "Derived by python/tools/ridge_temperatures.py from LRO Diviner readings by season and hour (Schorghofer & Williams 2020, doi:10.3847/PSJ/abb6ff), ground within 1 km"
+  },
+  "TmeanShackletonRim": {
+    "value": 137.8,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Shackleton rim: yearly mean ground temperature 2 cm down",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TmaxShackletonRim": {
+    "value": 257.2,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Shackleton rim: warmest surface of the year",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TminShackletonRim": {
+    "value": 74.5,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Shackleton rim: coldest surface, by season and hour",
+    "source": "Derived by python/tools/ridge_temperatures.py from LRO Diviner readings by season and hour (Schorghofer & Williams 2020, doi:10.3847/PSJ/abb6ff), ground within 1 km"
+  },
+  "TmeanPeakNearShackleton": {
+    "value": 115.6,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Peak near Shackleton: yearly mean ground temperature 2 cm down",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TmaxPeakNearShackleton": {
+    "value": 209.5,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Peak near Shackleton: warmest surface of the year",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TminPeakNearShackleton": {
+    "value": 58.0,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Peak near Shackleton: coldest surface, by season and hour",
+    "source": "Derived by python/tools/ridge_temperatures.py from LRO Diviner readings by season and hour (Schorghofer & Williams 2020, doi:10.3847/PSJ/abb6ff), ground within 1 km"
+  },
+  "TmeanDeGerlacheRim": {
+    "value": 139.6,
+    "unit": "K",
+    "kind": "physical",
+    "description": "de Gerlache rim: yearly mean ground temperature 2 cm down",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TmaxDeGerlacheRim": {
+    "value": 244.1,
+    "unit": "K",
+    "kind": "physical",
+    "description": "de Gerlache rim: warmest surface of the year",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TminDeGerlacheRim": {
+    "value": 68.8,
+    "unit": "K",
+    "kind": "physical",
+    "description": "de Gerlache rim: coldest surface, by season and hour",
+    "source": "Derived by python/tools/ridge_temperatures.py from LRO Diviner readings by season and hour (Schorghofer & Williams 2020, doi:10.3847/PSJ/abb6ff), ground within 1 km"
+  },
+  "TmeanLeibnitzBeta": {
+    "value": 115.8,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Leibnitz beta plateau: yearly mean ground temperature 2 cm down",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TmaxLeibnitzBeta": {
+    "value": 213.1,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Leibnitz beta plateau: warmest surface of the year",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TminLeibnitzBeta": {
+    "value": 61.4,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Leibnitz beta plateau: coldest surface, by season and hour",
+    "source": "Derived by python/tools/ridge_temperatures.py from LRO Diviner readings by season and hour (Schorghofer & Williams 2020, doi:10.3847/PSJ/abb6ff), ground within 1 km"
+  },
+  "TmeanMalapertMassif": {
+    "value": 136.1,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Malapert massif: yearly mean ground temperature 2 cm down",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TmaxMalapertMassif": {
+    "value": 243.1,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Malapert massif: warmest surface of the year",
+    "source": "Derived by python/tools/ridge_temperatures.py from the LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726), ground within 1 km"
+  },
+  "TminMalapertMassif": {
+    "value": 62.9,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Malapert massif: coldest surface, by season and hour",
+    "source": "Derived by python/tools/ridge_temperatures.py from LRO Diviner readings by season and hour (Schorghofer & Williams 2020, doi:10.3847/PSJ/abb6ff), ground within 1 km"
   },
   "site": {
     "value": "equatorial",
@@ -775,35 +1315,35 @@
     "description": "Days of mining whose overburden is stripped before production",
     "source": "design assumption; Kleinhenz & Paz 2020, AIAA 2020-4042, Sec. IV-C: overburden is removed and access ramps built before any ice is delivered, for the whole 32 m pit; Eagle Engineering 1988, Conceptual Design of a Lunar Oxygen Pilot Plant, EEI 88-182 (NTRS 19890004515), Sec. 6 and Sec. 9: mine site preparation and overburden removal begin during plant set-up, and stripping continues alongside basalt mining"
   },
-  "overburdenRatio": {
-    "value": 0.667,
+  "zIceCover": {
+    "value": 0.2,
     "min": 0,
-    "max": 5,
-    "unit": "kg/kg",
+    "max": 1.5,
+    "unit": "m",
     "kind": "parameter",
     "group": "excavation",
-    "description": "Overburden per kg of icy regolith",
+    "description": "Dry soil over the icy layer",
+    "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Sec. IV-A and Table 3: pit mine with 20 cm of dry overburden over a 30 cm mined depth"
+  },
+  "zIceMined": {
+    "value": 0.3,
+    "min": 0.1,
+    "max": 3,
+    "unit": "m",
+    "kind": "parameter",
+    "group": "excavation",
+    "description": "Icy layer mined",
     "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, Sec. IV-A and Table 3: pit mine with 20 cm of dry overburden over a 30 cm mined depth"
   },
   "chiIce": {
-    "value": 0.05,
+    "value": 0.056,
     "min": 0.005,
     "max": 0.12,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "thermal",
     "description": "Mass fraction of water ice in polar feedstock",
-    "source": "spec"
-  },
-  "cpRegCold": {
-    "value": 800,
-    "min": 400,
-    "max": 1200,
-    "unit": "J/(kg*K)",
-    "kind": "parameter",
-    "group": "thermal",
-    "description": "Cold-regime regolith heat capacity",
-    "source": "spec"
+    "source": "Colaprete et al. 2010, Science 330, 463-468, doi:10.1126/science.1186986: 5.6 +/- 2.9% water ice by mass (1 sigma) in the regolith the LCROSS impact threw into sunlight at Cabeus"
   },
   "Tpsr": {
     "value": 40,
@@ -813,7 +1353,7 @@
     "kind": "parameter",
     "group": "thermal",
     "description": "Permanently shadowed region temperature",
-    "source": "spec"
+    "source": "LRO Diviner Polar Resource Product (Paige et al. 2010, doi:10.1126/science.1187726): median yearly mean 38 K at the LCROSS site, 39 K in Haworth, 43 K in Shoemaker, 52 K in Shackleton"
   },
   "Tsub": {
     "value": 263,
@@ -866,7 +1406,7 @@
     "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) p. 123: about 5 V at 10,000 kg/yr per reactor"
   },
   "etaCurrent": {
-    "value": 0.72,
+    "value": 0.718,
     "min": 0.3,
     "max": 0.99,
     "unit": "1",
@@ -903,75 +1443,73 @@
     "description": "Use V2 oxide yield model",
     "source": "V2 spec A.1"
   },
+  "soilType": {
+    "value": "site",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "electrolysis",
+    "description": "Soil the molten regolith plant is fed: the site's own (low-titanium mare at the equator, highlands at the Moon Base), a named soil, or hand-set oxides",
+    "source": "model switch; Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2"
+  },
   "oxideSiO2": {
-    "value": 0.45,
+    "value": 0.451,
     "min": 0,
     "max": 0.8,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "SiO2 mass fraction",
-    "source": "Taylor mare vector"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2: low-titanium mare"
   },
   "oxideTiO2": {
-    "value": 0.04,
+    "value": 0.029,
     "min": 0,
     "max": 0.2,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "TiO2 mass fraction",
-    "source": "Taylor mare vector"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2: low-titanium mare"
   },
   "oxideAl2O3": {
-    "value": 0.13,
+    "value": 0.131,
     "min": 0,
     "max": 0.4,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Al2O3 mass fraction",
-    "source": "Taylor mare vector"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2: low-titanium mare"
   },
   "oxideFeO": {
-    "value": 0.18,
+    "value": 0.17,
     "min": 0,
     "max": 0.4,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "FeO mass fraction",
-    "source": "Taylor mare vector"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2: low-titanium mare"
   },
   "oxideMgO": {
-    "value": 0.09,
+    "value": 0.099,
     "min": 0,
     "max": 0.3,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "MgO mass fraction",
-    "source": "Taylor mare vector"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2: low-titanium mare"
   },
   "oxideCaO": {
-    "value": 0.11,
+    "value": 0.107,
     "min": 0,
     "max": 0.3,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "CaO mass fraction",
-    "source": "Taylor mare vector"
-  },
-  "cpRegMelt": {
-    "value": 1035,
-    "min": 800,
-    "max": 1600,
-    "unit": "J/(kg*K)",
-    "kind": "parameter",
-    "group": "electrolysis",
-    "description": "Cp(T) melt scale factor",
-    "source": "spec; V2 Cp anchor"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2: low-titanium mare"
   },
   "Tmelt": {
     "value": 2200,
@@ -991,7 +1529,7 @@
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Feedstock initial ambient temperature",
-    "source": "spec"
+    "source": "Keihm et al. 1973 (Apollo 15 and 17 heat-flow probes, in Hayne et al. 2017, doi:10.1002/2017JE005387, Table A2): 252 K at 0.83 m and 256 K at 1.3 m"
   },
   "dHfus": {
     "value": 457700,
@@ -1005,7 +1543,7 @@
   },
   "Amu": {
     "value": 3.53e-06,
-    "min": 1e-06,
+    "min": 1e-07,
     "max": 0.001,
     "unit": "Pa*s/K",
     "kind": "parameter",
@@ -1328,14 +1866,14 @@
     "source": "spec"
   },
   "Tsurface": {
-    "value": 400,
+    "value": 385,
     "min": 40,
     "max": 400,
     "unit": "K",
     "kind": "parameter",
     "group": "cryo",
-    "description": "Effective illuminated surface temperature",
-    "source": "spec"
+    "description": "Sunlit ground temperature at noon",
+    "source": "Vasavada et al. 2012 (Diviner, in Hayne et al. 2017, doi:10.1002/2017JE005387, Table A2): 385 K at the equator at noon"
   },
   "Ttank": {
     "value": 90,
@@ -1545,6 +2083,14 @@
     "description": "Moon Base location: a named south polar ridge with its own sunlight, or sunlight set by hand",
     "source": "model switch; NASA LOLA south pole sites (Barker et al. 2021, doi:10.1016/j.pss.2020.105119)"
   },
+  "mareLocation": {
+    "value": "manual",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "global",
+    "description": "Equatorial location: a typical mare, or ground near an Apollo landing with its own terrain, soil, and night length",
+    "source": "model switch; NASA LROC terrain models (Henriksen et al. 2017, doi:10.1016/j.icarus.2016.05.012)"
+  },
   "polarIlluminationFraction": {
     "value": 0.71,
     "min": 0.3,
@@ -1598,7 +2144,7 @@
     "unit": "1",
     "kind": "parameter",
     "group": "power",
-    "description": "Night storage round-trip efficiency: a hydrogen/oxygen regenerative fuel cell with its balance of plant",
+    "description": "Fuel cell round-trip efficiency, with its balance of plant",
     "source": "Smith et al. 2022 (NASA GRC, NTRS 20220010931), Lunar South Pole Regenerative Fuel Cell System Efficiency Analysis: 31.7% at 1 kW, 36.3% at 25 kW; Smith et al. 2022 (NASA/TM-20210014627), equator: 38.1% at 1,500 psi and 41.3% at 500 psi"
   },
   "etaCell": {
@@ -1651,15 +2197,53 @@
     "description": "Storage discharge efficiency",
     "source": "spec"
   },
-  "SEstorage": {
-    "value": 600,
-    "min": 100,
-    "max": 1500,
+  "storageType": {
+    "value": "fuelCell",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "power",
+    "description": "What carries a solar plant through the dark: a hydrogen/oxygen regenerative fuel cell or lithium-ion batteries",
+    "source": "model switch; NASA Glenn (Jakupca 2024, NTRS 20240009304) puts the choice between them at about 10-18 h of discharge, depending on the energy stored"
+  },
+  "SEreactants": {
+    "value": 750,
+    "min": 300,
+    "max": 2000,
     "unit": "Wh/kg",
     "kind": "parameter",
     "group": "power",
-    "description": "Specific energy of regenerative fuel-cell storage, before depth of discharge and discharge efficiency",
-    "source": "spec; cross-checked against NASA's regenerative fuel cells at 10-50 kW: 490-525 Wh/kg net at the pole (NTRS 20220010931) and 560-600 at the equator (NASA/TM-20210014627), where this input nets 456 after DoD and etaDischarge"
+    "description": "Fuel cell tank and reactant specific energy, without the stacks, before depth of discharge and discharge efficiency",
+    "source": "derived from Smith et al. 2022 (NASA GRC, NTRS 20220010931), Fig. 4: 488 and 505 Wh/kg net at 10 and 50 kW through about 100 h of dark; equator (NASA/TM-20210014627), Fig. 5: about 533 and 562 Wh/kg through 354 h, all at 1,500 psi: tanks and reactants near 1.75 kg per kWh delivered, 570 Wh/kg after DoD and etaDischarge"
+  },
+  "kFuelCellKgPerKw": {
+    "value": 25,
+    "min": 0,
+    "max": 150,
+    "unit": "kg/kW",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Fuel cell stack mass: fuel cell and electrolyzer with their balance of plant, per kW the store delivers",
+    "source": "derived from the same four designs as SEreactants (NTRS 20220010931 and NASA/TM-20210014627): what is left of their mass at zero hours, 24-28 kg/kW at 10-50 kW and about 58 at 1 kW; no redundancy"
+  },
+  "SEbattery": {
+    "value": 160,
+    "min": 80,
+    "max": 350,
+    "unit": "Wh/kg",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Battery specific energy: packaged lithium-ion, before depth of discharge and discharge efficiency",
+    "source": "NASA Glenn, Fuel Cell Technologies for Energy Storage (Jakupca 2024, NTRS 20240009304): packaged Li-ion battery systems about 160 Wh/kg; Kerslake 2005 (NASA/TM-2005-213629) used 90 for a lunar habitat"
+  },
+  "etaBattery": {
+    "value": 0.85,
+    "min": 0.7,
+    "max": 0.98,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Battery round-trip efficiency, converters included",
+    "source": "NREL Annual Technology Baseline (Cole & Frazier 2020): 85% representative round trip for grid lithium-ion systems, used here for lack of a published lunar figure"
   },
   "Rarray": {
     "value": 20,
@@ -1732,6 +2316,74 @@
     "group": "power",
     "description": "Power conversion strings: how many, and how much of the plant's power each carries",
     "source": "model switch; Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System, Sec. III: four strings at 25% (baseline), two at 50%, four at 50%, or two at 100%; Mason 2001, NASA/TM-2001-210593: three engines, two needed for full power; Mason 2006, NASA/TM-2006-214120, Table 1: one Brayton unit"
+  },
+  "fissionMassBasis": {
+    "value": "megawatt",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Whose reactor masses to use: megawatt-class studies, or NASA's near-term 10-100 kWe designs",
+    "source": "model switch; Mason 2001, NASA/TM-2001-210593: megawatt-class marginal masses; Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Table V: 10 to 100 kWe systems"
+  },
+  "nReactors": {
+    "value": 1,
+    "min": 1,
+    "max": 40,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Reactors that share the plant's load, each with its own shield, converters, and cable; rounded down to a whole number",
+    "source": "design choice; Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Sec. VII and Fig. 9: one large system against two or four smaller ones"
+  },
+  "nReactorsSpare": {
+    "value": 0,
+    "min": 0,
+    "max": 4,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Extra reactors landed and kept off, each able to take over from one that fails; rounded down to a whole number",
+    "source": "design choice; Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Sec. VII: several systems offer reliability through redundancy"
+  },
+  "mNearBraytonKg": {
+    "value": 4210,
+    "min": 1000,
+    "max": 10000,
+    "unit": "kg",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Near-term 40 kWe Brayton reactor unit, without its shield and cable",
+    "source": "fit to Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Table V: 3.4, 4.6, 7.5, 11.0, 12.5 t at 10, 20, 40, 80, 100 kWe, less 20% growth allowance, the shield, and the 1 km cable"
+  },
+  "bNearBrayton": {
+    "value": 0.72,
+    "min": 0.4,
+    "max": 1,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Exponent of near-term Brayton reactor unit mass with its power",
+    "source": "fit to Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Table V; reproduces the five system masses within 5%"
+  },
+  "mNearStirlingKg": {
+    "value": 3820,
+    "min": 1000,
+    "max": 10000,
+    "unit": "kg",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Near-term 40 kWe Stirling reactor unit, without its shield and cable",
+    "source": "fit to Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Table V: 2.7, 4.1, 6.8, 10.7, 12.6 t at 10, 20, 40, 80, 100 kWe, less 20% growth allowance, the shield, and the 1 km cable"
+  },
+  "bNearStirling": {
+    "value": 0.865,
+    "min": 0.4,
+    "max": 1,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "power",
+    "description": "Exponent of near-term Stirling reactor unit mass with its power",
+    "source": "fit to Mason 2025, NETS 2025, Key Design Trades for a Near-term Lunar Fission Surface Power System (NTRS 20250000841), Table V; reproduces the five system masses within 5%"
   },
   "fCarnotStirling": {
     "value": 0.595,
@@ -2128,6 +2780,20 @@
     "kind": "physical",
     "description": "Density of regolith heaped in a berm",
     "source": "Gelino et al. 2026 (NTRS 20260000624), Lunar Innovation Park site plan: 1.4 g/cm^3 for berms"
+  },
+  "HCareerMSv": {
+    "value": 600,
+    "unit": "mSv",
+    "kind": "physical",
+    "description": "NASA's career limit on an astronaut's effective dose from spaceflight",
+    "source": "NASA-STD-3001 Vol. 1 Rev. B, as given in NASA OCHMO's radiation protection technical brief: less than 600 mSv, for all ages and sexes"
+  },
+  "HMarrow30DayMGyEq": {
+    "value": 250,
+    "unit": "mGy-Eq",
+    "kind": "physical",
+    "description": "NASA's 30-day limit on dose to the blood-forming organs",
+    "source": "Matthia & Berger 2024, Space Weather 22, e2024SW004095 (doi:10.1029/2024SW004095), Table 1, after NASA 2022"
   },
   "betaBermDeg": {
     "value": 52,
@@ -2748,7 +3414,86 @@
     "group": "sitePrep",
     "description": "Site works before the first product, or alongside production on the fleet's spare capacity",
     "source": "model switch"
+  },  "fillSource": {
+    "value": "regolith",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "What fills berms and habitat cover alongside production: dug regolith, or the plant's tailings first",
+    "source": "model switch"
   },
+  "haulRoad": {
+    "value": "none",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Haul route between mine, plant, and tailings site: bare ground, or a graded and compacted soil road",
+    "source": "model switch"
+  },
+  "PDriveW": {
+    "value": 120,
+    "unit": "W",
+    "kind": "physical",
+    "description": "Excavator drive power at a crawl: a straight-line fit extended to zero speed",
+    "source": "Zhang et al. 2024, ISRU Pilot Excavator Wheel Testing in Lunar Regolith Simulant, ASCE Earth and Space (NTRS 20240001016), Fig. 10: RASSOR 2.0's wheels draw 143, 178, and 195 W at 0.1, 0.2, and 0.3 m/s, averaged over ten wheel designs and read from the bars"
+  },
+  "FDriveN": {
+    "value": 258,
+    "unit": "N",
+    "kind": "physical",
+    "description": "Excavator drive power added per m/s of speed",
+    "source": "Zhang et al. 2024, ISRU Pilot Excavator Wheel Testing in Lunar Regolith Simulant, ASCE Earth and Space (NTRS 20240001016), Fig. 10, the same fit"
+  },
+  "vDriveRefMS": {
+    "value": 0.27,
+    "unit": "m/s",
+    "kind": "physical",
+    "description": "Speed of the fleet behind the mining energy",
+    "source": "Guerrero-Gonzalez & Zabel 2023, Acta Astronautica 203:187-201 (doi:10.1016/j.actaastro.2022.11.050), Sec. 3.4.1"
+  },
+  "dDriveRefM": {
+    "value": 100,
+    "unit": "m",
+    "kind": "physical",
+    "description": "Haul distance of the fleet behind the mining energy",
+    "source": "Guerrero-Gonzalez & Zabel 2023, Acta Astronautica 203:187-201 (doi:10.1016/j.actaastro.2022.11.050), Sec. 3.4.1"
+  },
+  "mDriveRefKg": {
+    "value": 80,
+    "unit": "kg",
+    "kind": "physical",
+    "description": "Load of the fleet behind the mining energy",
+    "source": "Guerrero-Gonzalez & Zabel 2023, Acta Astronautica 203:187-201 (doi:10.1016/j.actaastro.2022.11.050), Sec. 3.4.1"
+  },
+  "fSurfaceDrive": {
+    "value": 0.15,
+    "unit": "1",
+    "kind": "physical",
+    "description": "Share of driving energy lost to soft soil and roughness, which a road saves",
+    "source": "Carrier et al. 1991, Lunar Sourcebook, Sec. 9.1.11 and Table 9.13: 0.01 of the 0.05-0.08 Wh/km/kg the Apollo rovers used"
+  },
+  "mRoadMachineKg": {
+    "value": 3020,
+    "unit": "kg",
+    "kind": "physical",
+    "description": "Landed mass of a drive unit, grader, and towed compactor",
+    "source": "University of Texas/NASA USRA 1990, Lunar road construction system design (NTRS 19900015143), Table 4"
+  },
+  "tRoadHPerKm": {
+    "value": 21.3,
+    "unit": "h/km",
+    "kind": "physical",
+    "description": "Time to grade and compact a kilometre of 8 m wide soil road",
+    "source": "University of Texas/NASA USRA 1990, Lunar road construction system design (NTRS 19900015143): 16 grading passes and five passes of a 1.5 m roller, all at 2 km/h"
+  },
+  "eRoadKWhPerKm": {
+    "value": 260,
+    "unit": "kWh/km",
+    "kind": "physical",
+    "description": "Energy to grade and compact a kilometre of 8 m wide soil road",
+    "source": "University of Texas/NASA USRA 1990, Lunar road construction system design (NTRS 19900015143): 96 MJ/km of grading and 17.5 kW of towing and vibration while compacting"
+  },
+
   "nLandingZones": {
     "value": 0,
     "min": 0,
@@ -2818,6 +3563,16 @@
     "group": "sitePrep",
     "description": "Diameter of the hemispherical habitat the regolith covers",
     "source": "design assumption: an inflatable habitat about 8 m across"
+  },
+  "hoursOutsidePerWeek": {
+    "value": 24,
+    "min": 0,
+    "max": 168,
+    "unit": "h/week",
+    "kind": "parameter",
+    "group": "sitePrep",
+    "description": "Time a crew member spends outside the covered habitat",
+    "source": "NASA 2021, Evidence Report: Risk of Injury and Compromised Performance Due to EVA Operations (NTRS 20220004017): lunar surface suits are being designed for up to 24 h of spacewalks a week each"
   },
   "nPrepExcavators": {
     "value": 0,
@@ -2924,6 +3679,74 @@
     "group": "refuel",
     "description": "Refuelled sorties per year",
     "source": "Chen, Sarton du Jonchay, Hou & Ho 2021 (arXiv:1910.04265), Table 1 one crewed lunar mission a year"
+  },
+  "landerFuel": {
+    "value": "hydrogen",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Fuel the reusable lander burns with the plant's oxygen",
+    "source": "model switch; hydrogen as in Chen et al. 2021 (arXiv:1910.04265), methane as in Polsgrove et al. 2015 (NTRS 20160006401)"
+  },
+  "IspMethalox": {
+    "value": 360,
+    "min": 320,
+    "max": 385,
+    "unit": "s",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Methane lander specific impulse",
+    "source": "Polsgrove, Thomas, Sutherlin, Stephens & Rucker 2015, Mars Ascent Vehicle Design for Human Exploration, AIAA 2015-4416 (NTRS 20160006401), pump-fed LOX/methane first-stage engine, 360 s"
+  },
+  "mixtureRatioMethalox": {
+    "value": 3.5,
+    "min": 2.6,
+    "max": 3.9,
+    "unit": "kg/kg",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Methane lander mixture ratio (O/F)",
+    "source": "Polsgrove, Thomas, Sutherlin, Stephens & Rucker 2015, Mars Ascent Vehicle Design for Human Exploration, AIAA 2015-4416 (NTRS 20160006401), pump-fed LOX/methane first-stage engine, O/F 3.5"
+  },
+  "depotLoadKg": {
+    "value": 25000,
+    "min": 5000,
+    "max": 100000,
+    "unit": "kg",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Propellant lifted to the depot per flight",
+    "source": "Borowski, Ryan, McCurdy & Sauls 2020 (NTRS 20200002038), tankers lifting about 25 t of lunar oxygen to low lunar orbit"
+  },
+  "fDepotTank": {
+    "value": 0.2,
+    "min": 0.02,
+    "max": 0.5,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Depot cargo tank mass per kg it holds",
+    "source": "Borowski, Ryan, McCurdy & Sauls 2020 (NTRS 20200002038), a 5 t tank for 25 t of oxygen"
+  },
+  "depotFlightsPerTanker": {
+    "value": 5,
+    "min": 1,
+    "max": 52,
+    "unit": "1/yr",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Depot flights per tanker per year",
+    "source": "Borowski, Ryan, McCurdy & Sauls 2020 (NTRS 20200002038), 4.4 to 5 flights per lander per year"
+  },
+  "fDepotLoss": {
+    "value": 0.01,
+    "min": 0,
+    "max": 0.2,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "refuel",
+    "description": "Propellant lost on the way to the depot",
+    "source": "Perrin & Casler 2016, Architecture Study for a Fuel Depot Supplied from Lunar Assets (NTRS 20160012100), boil-off 0.5 to 1.5% of the propellant shipped"
   },
   "MdryReusable": {
     "value": 5917,
@@ -3341,6 +4164,36 @@
     "description": "Design shielding depth",
     "source": "spec"
   },
+  "metalUsedKgPerYear": {
+    "value": 0,
+    "min": 0,
+    "max": 200000,
+    "unit": "kg/yr",
+    "kind": "parameter",
+    "group": "construction",
+    "description": "Metal the site can use each year",
+    "source": "model switch"
+  },
+  "fMetalSubstitution": {
+    "value": 0.25,
+    "min": 0.05,
+    "max": 1.5,
+    "unit": "kg/kg",
+    "kind": "parameter",
+    "group": "construction",
+    "description": "Landed parts each kg of plant metal replaces",
+    "source": "assumption: iron at 200 MPa and 7,870 kg/m^3 carries a quarter of the tension per kilogram that 6061-T6 aluminium at 276 MPa and 2,700 kg/m^3 does; the two are equally stiff per kilogram, which would give 1"
+  },
+  "kMetalShopMass": {
+    "value": 10,
+    "min": 0,
+    "max": 100,
+    "unit": "kg/(kg/day)",
+    "kind": "parameter",
+    "group": "construction",
+    "description": "Casting shop mass per kg/day of metal worked",
+    "source": "assumption; Guerrero-Gonzalez & Zabel 2023, Acta Astronautica 203:187-201 (doi:10.1016/j.actaastro.2022.11.050), whole ferrosilicon and oxygen plant at 6,776 kg for 25 t/yr of metal, 99 kg per kg/day, bounds it from above"
+  },
   "areaHabRoof": {
     "value": 200,
     "min": 50,
@@ -3372,7 +4225,7 @@
     "source": "Kleinhenz & Paz 2020, AIAA 2020-4042, extraction efficiency"
   },
   "etaSubHeater": {
-    "value": 0.4,
+    "value": 0.29,
     "min": 0.15,
     "max": 1,
     "unit": "1",
@@ -3396,7 +4249,7 @@
     "unit": "mode",
     "kind": "parameter",
     "group": "transport",
-    "description": "Polar layout: the whole plant on the crater floor on beamed power, or the mine in the crater and the processing plant on the sunlit ridge with tankers hauling the water",
+    "description": "Polar layout: the whole plant on the crater floor, or the mine in the crater and the processing plant on the sunlit ridge with tankers hauling the water",
     "source": "model switch; Kleinhenz & Paz 2020, AIAA 2020-4042, Sec. III-C: water mined in the shadowed crater and processed at an illuminated ridge"
   },
   "minePower": {
@@ -3406,6 +4259,34 @@
     "group": "transport",
     "description": "How the mine in the crater gets its power from the ridge layout: a cable laid down the slope, laser beams, or a reactor of its own",
     "source": "model switch; Kleinhenz & Paz 2020, AIAA 2020-4042, Fig. 5 sketches solar arrays on the ridge and a small reactor at the mine, and leaves both out of its totals"
+  },
+  "craterSupply": {
+    "value": "cable",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "How solar power reaches a plant on the crater floor: a cable down the wall, with the storage beside the arrays on the rim, or laser beams from the rim",
+    "source": "model switch; Robertson et al. 2021 (Georgia Tech, NIA, and NASA LaRC, NTRS 20210021603) compares cables and beams from solar towers on Shackleton's rim"
+  },
+  "dCraterCableKm": {
+    "value": 8.9,
+    "min": 1,
+    "max": 20,
+    "unit": "km",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Crater cable length, from the rim arrays to the plant on the floor",
+    "source": "Zuber et al. 2012, Nature 486, 378-381, Table 1: Shackleton is 4.1 km deep with walls averaging 30.5 degrees, so 8.1 km of slope; plus the 10% routing allowance of Robertson et al. 2021 (NTRS 20210021603)"
+  },
+  "fCraterCableLoss": {
+    "value": 0.05,
+    "min": 0.01,
+    "max": 0.2,
+    "unit": "1",
+    "kind": "parameter",
+    "group": "transport",
+    "description": "Crater cable loss, end to end, which sets how thick its conductors are",
+    "source": "Robertson et al. 2021 (Georgia Tech, NIA, and NASA LaRC, NTRS 20210021603), Sec. III-C: 5% voltage drop allowed at every distance from 1 to 15 km"
   },
   "tankerWaterKg": {
     "value": 800,
@@ -3504,7 +4385,7 @@
     "unit": "kg/kW",
     "kind": "parameter",
     "group": "transport",
-    "description": "Mass of the converters at each end of the cable to the mine, per kW through them",
+    "description": "Converter mass at each end of a cable into the crater, per kW through them",
     "source": "Kenney, Cull & Kankam 1990, NASA TM-103199, as used in NASA/TM-20210014627: 10 kg/kW of power management"
   },
   "fTankerMargin": {
@@ -3590,5 +4471,119 @@
     "group": "campaign",
     "description": "How cargo lands once the plant is running",
     "source": "Borowski et al. 2020 (NTRS 20200002038), surface-based landers refuelled with lunar propellant bring cargo down from orbit"
+  },
+  "mareApollo11": {
+    "kind": "mare",
+    "id": "apollo-11",
+    "label": "Apollo 11, Mare Tranquillitatis",
+    "latitudeDeg": 0.524,
+    "longitudeEDeg": 23.419,
+    "fromLanderKm": 4.8,
+    "soil": "highTiMare",
+    "fIlmenite": 0.091,
+    "fIlmBasalt": 0.185,
+    "nightHours": 355,
+    "tiO2MapPct": 7.6,
+    "tiO2SoilPct": 7.8,
+    "source": "python/tools/mare_sites.py: LROC NAC stereo terrain (Henriksen et al. 2017, doi:10.1016/j.icarus.2016.05.012), SLDEM2015 (Barker et al. 2016, doi:10.1016/j.icarus.2015.07.039), and WAC TiO2 (Sato et al. 2017, doi:10.1016/j.icarus.2017.06.013); ilmenite from Chambers 1995, M.S. thesis, University of Tennessee (trace.tennessee.edu/utk_gradthes/11075), Part 3 Table 1: soil 10084; basalt 10058; soil TiO2 from Lunar Sourcebook (1991) Table 7.15"
+  },
+  "mareApollo12": {
+    "kind": "mare",
+    "id": "apollo-12",
+    "label": "Apollo 12, Oceanus Procellarum",
+    "latitudeDeg": -3.038,
+    "longitudeEDeg": -23.498,
+    "fromLanderKm": 2.4,
+    "soil": "lowTiMare",
+    "fIlmenite": 0.021,
+    "fIlmBasalt": null,
+    "nightHours": 355,
+    "tiO2MapPct": 2.5,
+    "tiO2SoilPct": 3.0,
+    "source": "python/tools/mare_sites.py: LROC NAC stereo terrain (Henriksen et al. 2017, doi:10.1016/j.icarus.2016.05.012), SLDEM2015 (Barker et al. 2016, doi:10.1016/j.icarus.2015.07.039), and WAC TiO2 (Sato et al. 2017, doi:10.1016/j.icarus.2017.06.013); ilmenite from Chambers 1995, M.S. thesis, University of Tennessee (trace.tennessee.edu/utk_gradthes/11075), Part 3 Table 1: mean of soils 12001 and 12030; soil TiO2 from Lunar Sourcebook (1991) Table 7.15"
+  },
+  "mareApollo15": {
+    "kind": "mare",
+    "id": "apollo-15",
+    "label": "Apollo 15, Hadley Rille",
+    "latitudeDeg": 26.052,
+    "longitudeEDeg": 3.622,
+    "fromLanderKm": 2.5,
+    "soil": "lowTiMare",
+    "fIlmenite": 0.02,
+    "fIlmBasalt": null,
+    "nightHours": 380,
+    "tiO2MapPct": 1.0,
+    "tiO2SoilPct": 1.7,
+    "source": "python/tools/mare_sites.py: LROC NAC stereo terrain (Henriksen et al. 2017, doi:10.1016/j.icarus.2016.05.012), SLDEM2015 (Barker et al. 2016, doi:10.1016/j.icarus.2015.07.039), and WAC TiO2 (Sato et al. 2017, doi:10.1016/j.icarus.2017.06.013); ilmenite from Chambers 1995, M.S. thesis, University of Tennessee (trace.tennessee.edu/utk_gradthes/11075), Part 3 Table 1: mean of soils 15041 and 15071; soil TiO2 from Lunar Sourcebook (1991) Table 7.15"
+  },
+  "mareApollo17": {
+    "kind": "mare",
+    "id": "apollo-17",
+    "label": "Apollo 17, Taurus-Littrow",
+    "latitudeDeg": 20.193,
+    "longitudeEDeg": 30.915,
+    "fromLanderKm": 4.1,
+    "soil": "highTiMare",
+    "fIlmenite": 0.134,
+    "fIlmBasalt": 0.234,
+    "nightHours": 384,
+    "tiO2MapPct": 7.6,
+    "tiO2SoilPct": 8.4,
+    "source": "python/tools/mare_sites.py: LROC NAC stereo terrain (Henriksen et al. 2017, doi:10.1016/j.icarus.2016.05.012), SLDEM2015 (Barker et al. 2016, doi:10.1016/j.icarus.2015.07.039), and WAC TiO2 (Sato et al. 2017, doi:10.1016/j.icarus.2017.06.013); ilmenite from Chambers 1995, M.S. thesis, University of Tennessee (trace.tennessee.edu/utk_gradthes/11075), Part 3 Table 1: mean of soils 70181, 71061, 71501, and 79221; basalt 71055; soil TiO2 from Lunar Sourcebook (1991) Table 7.15"
+  },
+  "doseGalactic": {
+    "kind": "dose",
+    "id": "galactic",
+    "unit": "mSv/day",
+    "coverGPerCm2": [
+      0,
+      1,
+      5,
+      10,
+      20,
+      45,
+      90,
+      180,
+      200,
+      300,
+      400
+    ],
+    "dose": [
+      0.84,
+      0.79,
+      0.72,
+      0.66,
+      0.6,
+      0.63,
+      0.65,
+      0.545,
+      0.518,
+      0.361,
+      0.22
+    ],
+    "description": "Dose equivalent from galactic cosmic rays at solar minimum inside a regolith dome on the lunar surface",
+    "source": "Matthia & Berger 2024, Space Weather 22, e2024SW004095 (doi:10.1029/2024SW004095), Fig. 4 read to about 0.005 mSv/day, to 180 g/cm^2; deeper points follow the regolith curve of Horst et al. 2022 (dataset doi:10.17632/khrsvz9238.1, H_Moon_min), scaled to meet it there"
+  },
+  "doseSolarStorm": {
+    "kind": "dose",
+    "id": "solarStorm",
+    "unit": "mGy-Eq",
+    "coverGPerCm2": [
+      0,
+      1,
+      5,
+      10,
+      20
+    ],
+    "dose": [
+      500,
+      360,
+      182,
+      108,
+      54
+    ],
+    "description": "Bone marrow dose from the solar storms of October 1989 behind regolith, in a space suit",
+    "source": "Matthia & Berger 2024, Space Weather 22, e2024SW004095 (doi:10.1029/2024SW004095), Fig. 3b, sum of the October 1989 events, read from a logarithmic axis to a few percent"
   }
 }

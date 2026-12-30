@@ -43,7 +43,7 @@ def test_plant_supplies_each_component_up_to_its_demand(overrides: dict) -> None
     _, result = run(overrides)
     refuel = result["refuel"]
     assert refuel["isruO2KgPerDay"] == min(refuel["supplyO2KgPerDay"], refuel["demandO2KgPerDay"])
-    assert refuel["isruFuelKgPerDay"] == min(refuel["supplyH2KgPerDay"], refuel["demandFuelKgPerDay"])
+    assert refuel["isruFuelKgPerDay"] == min(refuel["supplyFuelKgPerDay"], refuel["demandFuelKgPerDay"])
     demand = refuel["demandO2KgPerDay"] + refuel["demandFuelKgPerDay"]
     assert_rel(refuel["usedKgPerDay"] + refuel["earthPropellantKgPerYear"] / 365, demand, 1e-12)
     assert result["campaign"]["usedKgPerDay"] == refuel["usedKgPerDay"]
@@ -74,7 +74,7 @@ def test_drawdown_draws_the_demand_use() -> None:
     assert len(befores) == len(afters) > 1
     for before, after in list(zip(befores, afters))[1:]:
         assert_rel(before["o2Kg"] - after["o2Kg"], refuel["isruO2KgPerDay"] * interval, 1e-9)
-        assert_rel(before["h2Kg"] - after["h2Kg"], refuel["isruFuelKgPerDay"] * interval, 1e-9)
+        assert_rel(before["fuelKg"] - after["fuelKg"], refuel["isruFuelKgPerDay"] * interval, 1e-9)
 
 
 @pytest.mark.parametrize("stream", ["custom", "lh2", "lox"])
@@ -94,13 +94,13 @@ def test_one_stream_store_shares_its_capacity_in_the_drawdown(stream: str) -> No
     load = refuel["oxidizerPerSortieKg"] + refuel["fuelPerSortieKg"]
     assert capacity > 2 * load
     timeline = refuel_timeline(params, result)
-    assert all(p["o2Kg"] + p["h2Kg"] <= capacity * (1 + 1e-12) for p in timeline)
+    assert all(p["o2Kg"] + p["fuelKg"] <= capacity * (1 + 1e-12) for p in timeline)
     before = next(p for p in timeline if p["event"] == "before sortie 1")
     after = next(p for p in timeline if p["event"] == "sortie 1")
     assert_rel(before["o2Kg"], capacity * refuel["oxidizerPerSortieKg"] / load, 1e-12)
-    assert_rel(before["h2Kg"], capacity * refuel["fuelPerSortieKg"] / load, 1e-12)
+    assert_rel(before["fuelKg"], capacity * refuel["fuelPerSortieKg"] / load, 1e-12)
     assert_rel(after["o2Kg"], before["o2Kg"] - refuel["oxidizerPerSortieKg"], 1e-12)
-    assert_rel(after["h2Kg"], before["h2Kg"] - refuel["fuelPerSortieKg"], 1e-12)
+    assert_rel(after["fuelKg"], before["fuelKg"] - refuel["fuelPerSortieKg"], 1e-12)
 
 
 def test_campaign_shorter_than_a_sortie_interval_credits_nothing() -> None:
@@ -156,7 +156,7 @@ def test_the_smallest_plant_that_meets_the_demand_for_all_it_makes(overrides: di
 
     sized = at(1)
     assert_rel(sized["isruO2KgPerDay"], sized["demandO2KgPerDay"], 1e-9)
-    if sized["supplyH2KgPerDay"] > 0:
+    if sized["supplyFuelKgPerDay"] > 0:
         assert_rel(sized["isruFuelKgPerDay"], sized["demandFuelKgPerDay"], 1e-9)
     assert_rel(at(1.01)["usedKgPerDay"], sized["usedKgPerDay"], 1e-9)
     assert at(0.99)["usedKgPerDay"] < sized["usedKgPerDay"] * (1 - 1e-4)
@@ -188,30 +188,34 @@ def test_the_target_is_held_at_its_bounds_when_the_demand_lies_outside_them() ->
         "dvDescent": 3200, "dvAscent": 3000, "IspReusable": 350,
     })
     assert heavy == {"targetKgPerDay": PARAM_META["targetKgPerDay"]["max"], "limitedBy": "oxygen", "bound": "unmet"}
-    thin = {**PROPELLANT, "cryoControlMode": "passive", "Nmli": 5}
-    assert simulate({**thin, "targetKgPerDay": PARAM_META["targetKgPerDay"]["max"]})["refuel"]["supplyH2KgPerDay"] == 0
+    thin = {**PROPELLANT, "polarLayout": "ridge", "cryoControlMode": "passive", "Nmli": 5}
+    assert simulate({**thin, "targetKgPerDay": PARAM_META["targetKgPerDay"]["max"]})["refuel"]["supplyFuelKgPerDay"] == 0
     assert size_to_demand(thin) == {"targetKgPerDay": PARAM_META["targetKgPerDay"]["max"], "limitedBy": "hydrogen", "bound": "unmet"}
 
 
-COOLED = {**PROPELLANT, "cryoControlMode": "capacity-limited", "Nmli": 10, "coolerCapacityW": 3000, "reserveDays": 120}
+# v0.47: tanks beside a crater mine are in shadow, so the tanks that boil off stand on the ridge.
+COOLED = {
+    **PROPELLANT, "polarLayout": "ridge", "cryoControlMode": "capacity-limited", "Nmli": 5,
+    "coolerCapacityW": 5000, "reserveDays": 120,
+}
 
 
 def covered_at(overrides: dict, target_kg_per_day: float) -> float:
     refuel = simulate({**overrides, "targetKgPerDay": target_kg_per_day})["refuel"]
     return min(
         refuel["supplyO2KgPerDay"] / refuel["demandO2KgPerDay"],
-        refuel["supplyH2KgPerDay"] / refuel["demandFuelKgPerDay"],
+        refuel["supplyFuelKgPerDay"] / refuel["demandFuelKgPerDay"],
     )
 
 
 def test_a_window_narrower_than_a_grid_step_is_found_at_the_peak() -> None:
-    narrow = {**COOLED, "sortiesPerYear": 1.17}
-    assert covered_at(narrow, 194.74) < 1
-    assert covered_at(narrow, 219.3) < 1
+    narrow = {**COOLED, "sortiesPerYear": 1.72}
+    assert covered_at(narrow, 278.1) < 1
+    assert covered_at(narrow, 313.2) < 1
     sizing = size_to_demand(narrow)
     assert sizing["bound"] == "within"
     assert sizing["limitedBy"] == "hydrogen"
-    assert_rel(sizing["targetKgPerDay"], 195.06, 0.001)
+    assert_rel(sizing["targetKgPerDay"], 286.75, 0.001)
     assert_rel(covered_at(narrow, sizing["targetKgPerDay"]), 1, 1e-9)
     assert covered_at(narrow, sizing["targetKgPerDay"] * 0.99) < 1
 
@@ -221,7 +225,7 @@ def test_a_demand_no_size_meets_returns_the_size_that_comes_closest() -> None:
     sizing = size_to_demand(short)
     assert sizing["bound"] == "unmet"
     assert sizing["limitedBy"] == "hydrogen"
-    assert_rel(sizing["targetKgPerDay"], 197.26, 0.001)
+    assert_rel(sizing["targetKgPerDay"], 287.92, 0.001)
     closest = covered_at(short, sizing["targetKgPerDay"])
     assert closest < 1
     for scale in (0.98, 1.02):
@@ -231,10 +235,10 @@ def test_a_demand_no_size_meets_returns_the_size_that_comes_closest() -> None:
 
 def test_a_capacity_limited_cooler_sizes_the_smallest_plant_that_meets_the_demand() -> None:
     cooled = {
-        **PROPELLANT, "sortiesPerYear": 0.5, "cryoControlMode": "capacity-limited", "Nmli": 10,
+        **PROPELLANT, "polarLayout": "ridge", "sortiesPerYear": 0.5, "cryoControlMode": "capacity-limited", "Nmli": 10,
         "coolerCapacityW": 3000, "reserveDays": 120,
     }
-    assert simulate({**cooled, "targetKgPerDay": PARAM_META["targetKgPerDay"]["max"]})["refuel"]["supplyH2KgPerDay"] == 0
+    assert simulate({**cooled, "targetKgPerDay": PARAM_META["targetKgPerDay"]["max"]})["refuel"]["supplyFuelKgPerDay"] == 0
     sizing = size_to_demand(cooled)
     assert sizing["bound"] == "within"
     assert sizing["limitedBy"] == "hydrogen"
@@ -242,7 +246,7 @@ def test_a_capacity_limited_cooler_sizes_the_smallest_plant_that_meets_the_deman
     sized = simulate({**cooled, "targetKgPerDay": sizing["targetKgPerDay"]})["refuel"]
     assert_rel(sized["isruFuelKgPerDay"], sized["demandFuelKgPerDay"], 1e-9)
     smaller = simulate({**cooled, "targetKgPerDay": sizing["targetKgPerDay"] * 0.99})["refuel"]
-    assert smaller["supplyH2KgPerDay"] < sized["demandFuelKgPerDay"]
+    assert smaller["supplyFuelKgPerDay"] < sized["demandFuelKgPerDay"]
 
 
 def test_inputs_are_clamped_before_sizing_and_the_current_target_does_not_matter() -> None:
@@ -254,3 +258,56 @@ def test_no_demand_means_nothing_to_size() -> None:
     assert size_to_demand({}) is None
     assert size_to_demand({"site": "polar", "refuelDemand": "lander"}) is None
     assert size_to_demand({"site": "polar", "enableSabatier": True, "polarProduct": "propellant", "refuelDemand": "lander"}) is None
+
+
+METHANE = {"refuelDemand": "lander", "landerFuel": "methane"}
+SABATIER = {**METHANE, "site": "polar", "enableSabatier": True, "sortiesPerYear": 8, "McargoDown": 5000}
+
+
+def test_a_methane_lander_takes_oxygen_from_a_soil_plant_and_twice_the_fuel_from_earth() -> None:
+    hydrogen, methane = simulate(EQUATORIAL)["refuel"], simulate(METHANE)["refuel"]
+    assert_rel(methane["propellantPerSortieKg"], 55438, 0.001)
+    assert methane["supplyFuelKgPerDay"] == 0
+    assert_rel(methane["earthPropellantKgPerYear"] / hydrogen["earthPropellantKgPerYear"], 2.02, 0.01)
+
+
+def test_only_a_methane_lander_can_use_a_sabatier_plant() -> None:
+    assert simulate({**SABATIER, "landerFuel": "hydrogen"})["refuel"] is None
+    result = simulate(SABATIER)
+    refuel = result["refuel"]
+    assert refuel["isruShare"] == 1
+    assert_rel(refuel["usedKgPerDay"] + refuel["surplusKgPerDay"], result["campaign"]["deliveredKgPerDay"], 1e-9)
+    sizing = size_to_demand(SABATIER)
+    assert sizing["limitedBy"] == "methane"
+    assert_rel(sizing["targetKgPerDay"], 566.9, 0.001)
+
+
+def test_oxygen_left_over_when_hauling_runs_out_of_methane_is_credited() -> None:
+    result = simulate({"site": "polar", "enableSabatier": True, "deliveryLander": "refuelled", "landerFuel": "methane"})
+    campaign, haul = result["campaign"], result["haul"]
+    assert 0 < haul["supplyShare"] < 1
+    made = campaign["cumulativeUsedKg"] / campaign["usedKgPerDay"] * campaign["deliveredKgPerDay"]
+    assert campaign["cumulativeUsedKg"] == pytest.approx(255_500, rel=1e-3)
+    assert campaign["cumulativeUsedKg"] + haul["productBurnedKg"] == pytest.approx(made, rel=1e-9)
+
+
+def test_propellant_sold_to_an_orbiting_depot() -> None:
+    soil = simulate({"refuelDemand": "depot"})
+    ice = simulate({"site": "polar", "polarProduct": "propellant", "refuelDemand": "depot"})
+    assert soil["depot"]["leoSavedPerProductKg"] == pytest.approx(1.67, rel=0.003)
+    assert ice["depot"]["leoSavedPerProductKg"] == pytest.approx(2.124, rel=0.003)
+    assert soil["depot"]["earthFuelPerFlightKg"] > 0
+    assert ice["depot"]["earthFuelPerFlightKg"] == 0
+    assert soil["campaign"]["creditPerProductKg"] == soil["depot"]["leoSavedPerProductKg"]
+    params, _ = normalize_params({"refuelDemand": "depot"})
+    end = campaign_timeline(params, soil)[-1]
+    assert end["leoMassSpentKg"] == pytest.approx(soil["campaign"]["leoMassSpentKg"], rel=1e-9)
+    # The tankers' cargo flights count towards the fleet.
+    busy = {"refuelDemand": "depot", "targetKgPerDay": 1030, "depotFlightsPerTanker": 6}
+    assert simulate(busy)["depot"]["tankers"] == 1
+    both = simulate({**busy, "deliveryLander": "refuelled"})["depot"]
+    assert (both["tankers"], both["haulTankers"]) == (2, 1)
+    nothing = simulate({"refuelDemand": "depot", "landerFuel": "methane", "depotLoadKg": 5000, "fDepotTank": 0.5, "dvDescent": 3000, "dvAscent": 3000})
+    assert nothing["depot"] is None
+    assert nothing["campaign"]["usedKgPerDay"] == 0
+    assert "depot-no-gain" in [warning["id"] for warning in nothing["warnings"]]

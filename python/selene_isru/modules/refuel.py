@@ -12,9 +12,32 @@ MIN_HORIZON_DAYS = 2 * DAYS_PER_YEAR
 HORIZON_SORTIES = 3
 
 
+def lander_engine(params: dict[str, Any]) -> tuple[float, float]:
+    """The reusable lander's specific impulse [s] and oxygen over fuel [kg/kg]."""
+    if params["landerFuel"] == "methane":
+        return params["IspMethalox"], params["mixtureRatioMethalox"]
+    return params["IspReusable"], params["mixtureRatio"]
+
+
+def makes_lander_fuel(params: dict[str, Any]) -> bool:
+    """Hydrogen in polar propellant mode, methane from the Sabatier loop; mirrors `makesLanderFuel`."""
+    if params["site"] != "polar":
+        return False
+    if params["landerFuel"] == "methane":
+        return params["enableSabatier"]
+    return not params["enableSabatier"] and params["polarProduct"] == "propellant"
+
+
+def fuels_lander(params: dict[str, Any]) -> bool:
+    """Whether the plant can supply the lander at all; mirrors `fuelsLander`."""
+    splits_water = not params["enableSabatier"] and params["polarProduct"] == "propellant"
+    return params["site"] != "polar" or makes_lander_fuel(params) or splits_water
+
+
 def sortie_propellant_kg(params: dict[str, Any]) -> dict[str, float]:
     """Ideal rocket equation, two legs, all propellant loaded on the surface."""
-    exhaust_velocity = params["IspReusable"] * c("g0")
+    isp, mixture_ratio = lander_engine(params)
+    exhaust_velocity = isp * c("g0")
     descent_kg = (params["MdryReusable"] + params["McargoDown"]) * (math.exp(params["dvDescent"] / exhaust_velocity) - 1)
     ascent_kg = (params["MdryReusable"] + params["McargoUp"] + descent_kg) * (
         math.exp(params["dvAscent"] / exhaust_velocity) - 1
@@ -24,8 +47,8 @@ def sortie_propellant_kg(params: dict[str, Any]) -> dict[str, float]:
         "descentKg": descent_kg,
         "ascentKg": ascent_kg,
         "totalKg": total_kg,
-        "oxidizerKg": total_kg * params["mixtureRatio"] / (1 + params["mixtureRatio"]),
-        "fuelKg": total_kg / (1 + params["mixtureRatio"]),
+        "oxidizerKg": total_kg * mixture_ratio / (1 + mixture_ratio),
+        "fuelKg": total_kg / (1 + mixture_ratio),
     }
 
 
@@ -35,10 +58,10 @@ def simulate_refuel(
     demand_o2 = sortie["oxidizerKg"] * params["sortiesPerYear"] / DAYS_PER_YEAR
     demand_fuel = sortie["fuelKg"] * params["sortiesPerYear"] / DAYS_PER_YEAR
     available_o2 = supply["o2KgPerDay"] * params["plantAvailability"]
-    available_h2 = supply["h2KgPerDay"] * params["plantAvailability"]
+    available_fuel = supply["fuelKgPerDay"] * params["plantAvailability"]
     # Each component is used up to its own demand; Earth makes up either shortfall.
     isru_o2 = min(available_o2, demand_o2)
-    isru_fuel = min(available_h2, demand_fuel)
+    isru_fuel = min(available_fuel, demand_fuel)
     used = isru_o2 + isru_fuel
     demand = demand_o2 + demand_fuel
 
@@ -64,14 +87,14 @@ def simulate_refuel(
         "demandO2KgPerDay": demand_o2,
         "demandFuelKgPerDay": demand_fuel,
         "supplyO2KgPerDay": available_o2,
-        "supplyH2KgPerDay": available_h2,
+        "supplyFuelKgPerDay": available_fuel,
         "isruO2KgPerDay": isru_o2,
         "isruFuelKgPerDay": isru_fuel,
         "isruShare": used / demand if demand > 0 else 0,
         "earthPropellantKgPerYear": (demand - used) * DAYS_PER_YEAR,
-        "surplusKgPerDay": available_o2 + available_h2 - used,
+        "surplusKgPerDay": available_o2 + available_fuel - used + supply["otherKgPerDay"] * params["plantAvailability"],
         "oxidizerSortiesPerYear": available_o2 * DAYS_PER_YEAR / sortie["oxidizerKg"] if sortie["oxidizerKg"] > 0 else 0,
-        "fuelSortiesPerYear": available_h2 * DAYS_PER_YEAR / sortie["fuelKg"] if sortie["fuelKg"] > 0 else 0,
+        "fuelSortiesPerYear": available_fuel * DAYS_PER_YEAR / sortie["fuelKg"] if sortie["fuelKg"] > 0 else 0,
         "usedKgPerDay": used,
         "sortieIntervalDays": DAYS_PER_YEAR / params["sortiesPerYear"],
     }
@@ -86,7 +109,7 @@ def refuel_timeline(params: dict[str, Any], result: dict[str, Any]) -> list[dict
     campaign = result["campaign"]
 
     loads = [refuel["oxidizerPerSortieKg"], refuel["fuelPerSortieKg"]]
-    rates = [refuel["supplyO2KgPerDay"], refuel["supplyH2KgPerDay"]]
+    rates = [refuel["supplyO2KgPerDay"], refuel["supplyFuelKgPerDay"]]
     capacities = _store_capacities_kg(params, result, loads, rates)
     interval = refuel["sortieIntervalDays"]
     operating_days = campaign["campaignEndDay"] - campaign["firstProductDay"]
@@ -99,7 +122,7 @@ def refuel_timeline(params: dict[str, Any], result: dict[str, Any]) -> list[dict
     points: list[dict[str, Any]] = []
 
     def add(t: float, levels: list[float], event: str) -> None:
-        points.append({"tDays": campaign["firstProductDay"] + t, "o2Kg": levels[0], "h2Kg": levels[1], "event": event})
+        points.append({"tDays": campaign["firstProductDay"] + t, "o2Kg": levels[0], "fuelKg": levels[1], "event": event})
 
     add(0, [0, 0], "production start")
     first = campaign["firstProductDay"]
@@ -156,11 +179,11 @@ def refuel_timeline(params: dict[str, Any], result: dict[str, Any]) -> list[dict
 def _store_capacities_kg(
     params: dict[str, Any], result: dict[str, Any], loads: list[float], rates: list[float]
 ) -> list[float]:
-    """Oxygen and hydrogen store capacity; mirrors `storeCapacitiesKg`."""
+    """Oxygen and fuel store capacity; mirrors `storeCapacitiesKg`."""
     inventories = result["cryo"]["inventories"]
     if params["storageStream"] == "auto":
         capacities = []
-        for stream, load in zip(("lox", "lh2"), loads, strict=True):
+        for stream, load in zip(("lox", "lch4" if params["landerFuel"] == "methane" else "lh2"), loads, strict=True):
             store = next((i for i in inventories if i["role"] == "product" and i["stream"] == stream), None)
             capacities.append(max(load, 0 if store is None else store["reserveInventoryKg"]))
         return capacities
