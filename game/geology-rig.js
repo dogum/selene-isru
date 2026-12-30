@@ -64,7 +64,7 @@ export function geologyRig({scene,height}){
   for(const p of sites)survey(o,p)
   for(const mesh of [metal,lamps]){
    mesh.instanceMatrix.needsUpdate=true
-   mesh.instanceColor.needsUpdate=true
+   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
    mesh.computeBoundingSphere()
   }
  }

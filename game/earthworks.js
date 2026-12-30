@@ -1,6 +1,6 @@
 import {revealed} from './scenery.js'
 import {goods} from './supply.js'
-import {bank,design,schedule,cancelLast,tools,alignments,routes,walk,label,cost,cubic,minutes,handMove,density,distance,capacity} from './civil.js'
+import {bank,obstructions,design,schedule,cancelLast,tools,alignments,routes,fieldLane,walk,label,cost,cubic,minutes,handMove,density,distance,capacity} from './civil.js'
 import {makeGrader} from './civil-rig.js'
 import {makeMarkers} from './civil-markers.js'
 import {surveyChart,profile} from './civil-map.js'
@@ -32,7 +32,7 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
  h.payload=()=>o?.depot?.road?.leg==='back'?o.depot.road.pod?goods[o.depot.road.id].kg:o.depot.road.id==='feed'?40:0:0
  function bind(next){
   if(next!==o){
-   mode='cut';spec=defaults(mode);trial=chosen=null;blade=quick=false;confirm=false;focus=next?.civil?.done||0;plan=null
+   survey=null;mode='cut';spec=defaults(mode);trial=chosen=null;blade=quick=false;confirm=false;focus=next?.civil?.done||0;plan=null
   }
   o=next;c=o?.civil
   if(h.bindCivil?.(c))world.renderer.shadowMap.needsUpdate=true
@@ -79,7 +79,8 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
     (confirm?'<p class="cv-warning">Started work stays on the ground. Unused kits return for unstarted orders only.</p>':''):
     '<p>'+(r?label(r)+' complete. '+cubic(r.cut)+' cut and '+cubic(r.fill)+' placed.':'Choose a task above to send your first order.')+'</p>'+
     row(c.pose?b('watch','View grader'):'',b('cut','New excavation'),b('road','Road survey'))) +
-   (road?'<div class="cv-check"><h3>North Depot</h3>'+b('test','Time loaded run')+'</div>'+
+   (road&&o.moon?'<div class="cv-check"><h3>Selected lane</h3></div>'+row(...c.roads.map((a,i)=>b('route.'+i,label(a),JSON.stringify(a.track)===JSON.stringify(road)))):'')+
+   (road&&!o.moon?'<div class="cv-check"><h3>North Depot</h3>'+b('test','Time loaded run')+'</div>'+
     (trial?stat(['Unprepared',trial.before+' s'],['Graded',trial.after+' s'],['Time saved',Math.round(100*(1-trial.after/trial.before))+'%'])+
     '<p class="cv-help">Two simulated Cruiser runs carrying 40 kg, same alignment and obstacles. No cargo spent.</p>':trial===false?'<p>Lane obstructed. Check both approaches.</p>':'')+
     row(...c.roads.map((a,i)=>b('route.'+i,label(a),JSON.stringify(a.track)===JSON.stringify(road))),btn('economy.north','Trade')):'')+
@@ -91,33 +92,43 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
    (c.shield?'<p>Hab 01 screened from the east · 600 W saved.</p>':'')+
    '<div class="cv-check"><small>'+c.done+' finished · '+cubic(c.cut)+' cut · '+cubic(c.fill)+' placed · '+c.kWh.toFixed(1)+' kWh charged</small></div>'
  }
- let message=''
+ let message='',survey
+ // A kilometre road has thousands of one-metre samples. Reuse its preview
+ // across live panel refreshes. Dispatch always rechecks the current ground.
+ function preview(){
+  if(!o.moon||mode!=='road')return design(o,h.base||h,spec)
+  const key=JSON.stringify([spec,obstructions(o),o.parts>=2,c.jobs.length?c.done:c.rev])
+  if(survey?.c===c&&survey.key===key&&survey.queue.length===c.jobs.length&&survey.queue.every((j,i)=>c.jobs[i]===j))return survey.plan
+  survey={c,key,queue:c.jobs.slice(),plan:design(o,h.base||h,spec)}
+  return survey.plan
+ }
  function render(msg=''){
   message=msg
   c=bank(o)
   if(confirm!==c.jobs.at(-1))confirm=false
   const isOrders=mode==='orders',road=mode==='road',level=mode==='level',loose=mode==='cut'||mode==='fill'
-  if(!isOrders)plan=design(o,h.base||h,spec)
+  if(!isOrders)plan=preview()
   else{
    const j=c.jobs[0]||c.last
-   plan={type:c.route||j?.track?'road':j?.type||'cut',x:j?.x??-34,z:j?.z??-32,radius:j?.radius||5,track:j?.track||c.route}
+   plan={via:c.roads.find(r=>r.track===c.route)?.via??j?.via,type:c.route||j?.track?'road':j?.type||'cut',x:j?.x??-34,z:j?.z??-32,radius:j?.radius||5,track:j?.track||c.route}
   }
   const j=plan.job
   const toolsBar='<nav class="cv-tabs">'+Object.entries({...tools,orders:'Orders'+(c.jobs.length?' · '+c.jobs.length:'')}).map(([k,t])=>b(k,t,k===mode)).join('')+'</nav>'
-  const status=isOrders?'Work areas and completed lanes':road?'Tap the map to move the nearest interior bend.':level||loose?'Tap the map to move the survey pin.':'Fixed survey area'
+  const status=isOrders?'Work areas and completed lanes':road?o.moon?'Tap the map to move the nearest stake.':'Tap the map to move the nearest interior bend.':level||loose?'Tap the map to move the survey pin.':'Fixed survey area'
   const chart='<div><canvas width="840" height="518" id="cvMap" aria-label="Survey map, north up"></canvas>'+
    pair('<span class="cv-cut">Cut</span> &nbsp; <span class="cv-fill">Fill</span>',status)+
    (road?profile(plan.section)+'<small>Original grade in grey · Proposed grade in blue</small>':
     '<div class="cv-check">'+(isOrders?'Ground survey':fmt(plan))+'<small>Bank '+cubic(c.stock)+' &nbsp; / &nbsp; '+o.parts+(o.parts===1?' kit':' kits')+'</small></div>')+'</div>'
   const choices=(key,opts,units)=>row(...opts.map(v=>b(key+'.'+v,v+units,spec[key]===v)))
-  const controls=road?row(...alignments.map(([t],i)=>b('via.'+i,t,spec.via===i&&!spec.route)),spec.route?b('reset','Reset'):'')+
+  const lanes=o.moon?o.sites.map(p=>[p.name]):alignments
+  const controls=road?row(...lanes.map(([t],i)=>b('via.'+i,t,spec.via===i&&!spec.route)),spec.route?b('reset','Reset'):'')+
     pair('Strip width',row(...[3,4,5].map(v=>b('size.'+v,v*2+' m',spec.size===v)))):
     loose?pair('Radius',choices('size',[3,4,6],' m'))+pair('Depth',choices('depth',[30,60,90],' cm')):''
   const pin=loose||level?row(b('here',cam.mode==='suit'?'At my boots':'At camera target'),b('reset','Reset pin'),b('inspect','Inspect')):''
   const warnings=msg||plan.error
   const right=isOrders?orders():
-   caption(road?Math.round(distance(plan.track))+' m   /   Depot corridor':level?'Certified utility site':loose?'Loose regolith':mode==='pad'?'Kite   /   launch apron':'Hab 01   /   east face')+
-   '<p>'+tips[mode]+'</p>'+controls+pin+
+   caption(road?Math.round(distance(plan.track))+' m   /   '+(o.moon?'Field lane':'Depot corridor'):level?'Certified utility site':loose?'Loose regolith':mode==='pad'?'Kite   /   launch apron':'Hab 01   /   east face')+
+   '<p>'+(o.moon&&road?'Pick a field and move the stakes. The grader balances cut and fill. Compacted wheel tracks improve grip and speed. Blue markers light the selected lane.':tips[mode])+'</p>'+controls+pin+
    (j?stat(['Cut',cubic(j.cut)],['Fill',cubic(j.fill)],['Work time',minutes(j.seconds)])+
     '<small>'+((j.cut+j.fill)*density/1000).toFixed(1)+' t moved · '+cost(j)+(cost(j)===1?' kit':' kits')+' · before stops</small>':'')+
    (warnings?'<p class="cv-warning">'+warnings+'</p>':'')+
@@ -129,9 +140,9 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
   surveyChart(document.getElementById('cvMap'),h,o,plan,p=>{
    if(isOrders)return
    if(road){
-    const pts=(spec.route||routes(spec.via)).slice()
-    let best=1
-    for(let i=2;i<pts.length-1;i++)if(walk(pts[i],p)<walk(pts[best],p))best=i
+    const pts=(spec.route||(o.moon?fieldLane(o,spec.via):routes(spec.via))).slice()
+    let best=o.moon?0:1
+    for(let i=best+1;i<pts.length-(o.moon?0:1);i++)if(walk(pts[i],p)<walk(pts[best],p))best=i
     pts[best]=p;spec.route=pts
    }else Object.assign(spec,p)
    render()
@@ -156,7 +167,7 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
   if(arg==='inspect'){view(plan);return}
   if(arg==='send'){
    if(mode==='orders')return
-   plan=design(o,h.base||h,spec)
+   survey=null;plan=design(o,h.base||h,spec)
    if(plan.error)return render(plan.error)
    if(!schedule(o,plan))return render('No clear approach. Try another work area.')
    trial=null
@@ -166,13 +177,20 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
    close();api.play();api.notify('GR-01 • '+label(plan.job)+' queued');return
   }
   if(Object.hasOwn(tools,arg)||arg==='orders'){
-   mode=arg;if(mode!=='orders'&&mode!==spec.type)spec=defaults(mode)
+   mode=arg
+   if(mode!=='orders'&&mode!==spec.type){
+    spec=defaults(mode)
+    if(o.moon&&mode==='road')spec.via=Math.max(0,o.moon.target||0)
+    if(o.moon&&['cut','level','fill'].includes(mode)){
+     const [x,z]=cam.framing??cam.getPosition();spec.x=Math.round(x);spec.z=Math.round(z)
+    }
+   }
   }else if(arg==='pause'){c.held=!c.held;write()}
   else if(arg==='cancel'){
    if(!confirm||confirm!==c.jobs.at(-1)){confirm=c.jobs.at(-1);return render()}
    cancelLast(o);confirm=false;write()
   }else if(arg==='via'){spec.via=+n;delete spec.route}
-  else if(arg==='reset')spec=defaults(mode)
+  else if(arg==='reset')spec={...defaults(mode),...(mode==='road'&&o.moon?{via:spec.via}:{})}
   else if(arg==='size'||arg==='depth')spec[arg]=+n
   else if(arg==='here'){const [x,z]=cam.framing??cam.getPosition();spec.x=Math.round(x);spec.z=Math.round(z)}
   else if(arg==='route'){c.route=c.roads[n].track;trial=null;write()}

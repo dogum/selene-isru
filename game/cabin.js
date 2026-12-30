@@ -2,7 +2,7 @@ import * as T from 'three'
 import {weld} from './frontier.js'
 // Driver station with a rigid three-point windshield, moving yoke and MFD.
 // Coordinates in metres relative to the driver's eyes, forward is -Z.
-export function cockpit(scene,car){
+export function cockpit(scene,car,height){
  const cab=new T.Group(),wheel=new T.Group()
  scene.add(cab);cab.add(wheel);cab.visible=false
  const {box:B,strut:S,finish}=weld(cab)
@@ -61,10 +61,16 @@ export function cockpit(scene,car){
  function update(s,active){
   cab.visible=active;car.visible=!active
   for(const [l,side] of beams){
-   l.intensity=s.lamps?940:0
+   // Forward throw for open country. Keep the same two light sources
+   // and falloff, and aim each beam down the next stretch of track.
+   const field=!!height?.moon
+   l.intensity=s.lamps?field?1450:940:0
+   l.distance=field?73:48
    if(!s.lamps)continue
    l.position.set(3.52,2.31,side*1.41).applyQuaternion(car.quaternion).add(car.position)
-   l.target.position.set(19,-1.12,side*2.56).applyQuaternion(car.quaternion).add(car.position)
+   const aim=l.target.position
+   aim.set(field?25:19,-1.12,side*2.56).applyQuaternion(car.quaternion).add(car.position)
+   if(field)aim.y=height(aim.x,aim.z)-.72
   }
   if(!active)return
   cab.position.copy(seat).applyQuaternion(car.quaternion).add(car.position)

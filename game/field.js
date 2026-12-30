@@ -3,33 +3,48 @@ import {running} from './circuits.js'
 import {north} from './depot.js'
 import {legs,transit,vehicle} from './fleet.js'
 import {ridge} from './ridge.js'
+import {trapDepth} from './relief.js'
 // Map uses the same ground heights as the wheels. North is decreasing Z.
 export const mapSpan=338
+export const fieldSpan=o=>o.moon?2.14*o.moon.limit:mapSpan
+export const fieldScale=(o,w,h)=>Math.min(w/(o.moon?fieldSpan(o):360),h/fieldSpan(o))
 export function cartography(height){
- let surface
- function terrain(){
+ let surface,lastSite
+ function terrain(moon,edge){
   const c=document.createElement('canvas');c.width=c.height=460
   const ctx=c.getContext('2d'),im=ctx.createImageData(460,460)
   for(let i=0;i<460;i++)for(let j=0;j<460;j++){
-   const x=i-230,z=j-230,h=height(x,z),dx=height(x+1,z)-h,dz=height(x,z+1)-h
-   const m=Math.min(180,Math.max(22,72+h*1.4+114*(dx-.36*dz)))+(Math.floor(h/4)!==Math.floor((h+dx)/4)?17:0)
-   im.data.set([m*.74,m*.88,m,255],4*(i+j*460))
+   const x=(i-230)*edge/230,z=(j-230)*edge/230,h=height(x,z),dx=height(x+1,z)-h,dz=height(x,z+1)-h
+   const depth=moon?trapDepth(moon.site,x,z):0
+   const m=Math.min(180,Math.max(22,72+h*(moon?.22:1.4)+114*(dx-.36*dz)))+(Math.floor(h/4)!==Math.floor((h+dx)/4)?17:0)
+   im.data.set([m*.74-depth*13,m*.88+depth*9,m+depth*33,255],4*(i+j*460))
   }
   ctx.putImageData(im,0,0);return c
  }
  return (canvas,o,rover,goal,full=false,regional=false)=>{
-  if(!surface)surface=terrain()
+  const edge=o.moon?.limit??230
+  if(!surface||lastSite!==o.moon?.site){lastSite=o.moon?.site;surface=terrain(o.moon,edge)}
   let g=canvas.getContext('2d'),w=canvas.width,h=canvas.height
   const a=w/2,b=h/2,r=Math.min(w,h)/2-4
   let cx=full?0:rover.x,cz=full?10:rover.z
-  let s=full?Math.min(w/360,h/mapSpan):r/115
+  let s=full?fieldScale(o,w,h):r/115
   const px=x=>a+(x-cx)*s,pz=z=>b+(z-cz)*s
   g.clearRect(0,0,w,h);g.save()
   if(!full){g.beginPath();g.arc(a,b,r,0,7);g.clip()}
   g.fillStyle='#0a111b';g.fillRect(0,0,w,h)
-  g.globalAlpha=.82;g.drawImage(surface,px(-230),pz(-230),s*460,s*460);g.globalAlpha=1
+  g.globalAlpha=.82;g.drawImage(surface,px(-edge),pz(-edge),s*2*edge,s*2*edge);g.globalAlpha=1
   g.strokeStyle='#daeaff24';g.lineWidth=1
-  for(let i=-250;i<=250;i+=50){g.beginPath();g.moveTo(px(i),0);g.lineTo(px(i),h);g.moveTo(0,pz(i));g.lineTo(w,pz(i));g.stroke()}
+  const grid=o.moon&&full?250:50,d=o.moon?1250:250
+  for(let i=-d;i<=d;i+=grid){g.beginPath();g.moveTo(px(i),0);g.lineTo(px(i),h);g.moveTo(0,pz(i));g.lineTo(w,pz(i));g.stroke()}
+  if(o.moon){
+   for(const road of o.civil?.roads||[]){
+    g.strokeStyle='#95e8e4';g.lineWidth=full?2:3;g.beginPath()
+    for(const p of road.track)g.lineTo(px(p.x),pz(p.z))
+    g.stroke()
+   }
+   const mark=o.moon.target??-1
+   goal=o.sites[mark]||{x:0,z:0,name:'Base camp'}
+  }
   if(goal){
    g.strokeStyle='#ffbb59';g.setLineDash([7,7]);g.lineWidth=2;g.beginPath();g.moveTo(px(rover.x),pz(rover.z));g.lineTo(px(goal.x),pz(goal.z));g.stroke();g.setLineDash([])
   }
@@ -41,15 +56,17 @@ export function cartography(height){
    for(const t of legs(v))g.lineTo(px(t.x),pz(t.z))
    g.stroke();g.fillRect(px(p.x)-5,pz(p.z)-5,10,10)
   }
-  for(let block of o.buildings){
+  for(let block of o.moon?[...o.buildings,...(o.layout?.items||[]).filter(b=>b.mobile)]:o.buildings){
    g.fillStyle='#dfebf8';g.fillRect(px(block.x)-3,pz(block.z)-3,7,7)
   }
   g.font='bold 20px SeleneLabel, Space, sans-serif';g.textAlign='center';g.fillStyle='#dce3ea'
   if(!full)g.fillText('N',a,30)
-  for(let marker of [{x:0,z:0,name:'Hab 01',scanned:true},...o.sites,...ridge,north]){
+  const markers=o.moon?[{x:0,z:0,name:'Base camp',scanned:true},...o.sites]:
+   [{x:0,z:0,name:'Hab 01',scanned:true},...o.sites,...ridge,north]
+  for(let marker of markers){
    let x=px(marker.x),z=pz(marker.z),d=Math.hypot(x-a,z-b)
    if(!full&&d>r-19){
-    if(marker!==goal&&!(goal?.name==='Hab 01'&&marker.x===0))continue
+    if(marker!==goal&&!(marker.x===goal?.x&&marker.z===goal?.z||goal?.name==='Hab 01'&&marker.x===0))continue
     x=a+(x-a)/d*(r-19);z=b+(z-b)/d*(r-19)
    }
    g.fillStyle=ridge.includes(marker)?'#82daff':marker.x===0?'#b5e9ff':marker.scanned?'#6df3c4':'#ffb143'
@@ -64,7 +81,7 @@ export function cartography(height){
   g.fillStyle='#fff';g.lineWidth=3;g.strokeStyle='#07121e';g.beginPath()
   g.moveTo(16,0);g.lineTo(-10,10);g.lineTo(-5,0);g.lineTo(-10,-10);g.closePath();g.fill();g.stroke();g.restore()
   if(!full){g.strokeStyle='#ffffff9c';g.lineWidth=4;g.beginPath();g.arc(a,b,r,0,7);g.stroke()}
-  else{g.fillStyle='white';g.textAlign='left';g.fillText('N ↑',21,34);g.fillRect(22,h-23,50*s,3);g.fillText('50 m',22,h-34)}
+  else{g.fillStyle='white';g.textAlign='left';g.fillText('N ↑',21,34);g.fillRect(22,h-23,grid*s,3);g.fillText(grid+' m',22,h-34)}
   g.restore()
  }
 }

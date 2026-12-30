@@ -1,7 +1,9 @@
 import {crewDemand} from './recipes.js'
 import {meter,captureGas} from './factory.js'
 import {initGeology,geologyStep} from './geology.js'
-import {extraPower,workshops,groups} from './layout-flow.js'
+import {skyAt,exposure} from './site-clock.js'
+import {surveyAt} from './geology.js'
+import {moonPower,extraPower,workshops,groups} from './layout-flow.js'
 import {thermalRelief} from './lunar-economy.js'
 import {regionStep,announce} from './region.js'
 import {supplyState,supplyStep} from './supply.js'
@@ -140,6 +142,11 @@ export function touchdown(s){
  record(o,'Argo 02 on the surface','Reyes and Park are aboard. Life support is drawing power.')
 }
 export function survey(o,i){
+ if(o.moon&&o.sites[i]){
+  const f=o.sites[i]
+  record(o,f.name,surveyAt(o,f.x,f.z,o.moon.site==='apollo-17'?'drill':'miner'))
+  return true
+ }
  const field=o.sites[i]
  if(!field||field.scanned||!running(o,'relay'))return false
  field.scanned=true;o.parts+=2;o.science++
@@ -185,10 +192,36 @@ import {starterFlow} from './starter-flow.js'
 import {spaceStep} from './spaceport.js'
 import {starterOn,stepFlow,powered} from './flow.js'
 import {carryStep} from './carry.js'
+function runSite(s,h,controls){
+ const o=s.o,m=o.moon
+ o.t+=dt;s.t+=dt
+ const sky=skyAt(m.site,o.t)
+ if(sky.phase!==o.shadow){
+  if(!sky.phase)o.cycles++
+  record(o,sky.phase?'Sun below the rim':'Sunlight restored','Surface watch · '+Math.round(o.t)+' s')
+ }
+ o.shadow=sky.phase;s.shade=1-sky.sun
+ const power=moonPower(s,dt,(x,z)=>exposure(m,x,z,sky)),take=power.take
+ geologyStep(s,dt,record)
+ logistics(o,dt,record)
+ robotStep(s,dt,take,true,record)
+ carryStep(s,dt)
+ kiteStep(o,dt)
+ industryStep(s,dt,take,true,record)
+ civilStep(o,dt,take,true,record,'Waiting for power')
+ motorStep(o,h,dt,take,true,record,controls,power.pool)
+ regionStep(o,dt,take,record,s.shade,survey)
+ workshops(s,dt,take,true)
+ stepFlow(o,dt,take)
+ spaceStep(o,dt,take)
+ power.finish()
+ supplyState(o);supplyStep(o)
+}
 export function operate(s,h=()=>0,controls){
  const o=s.o
  if(!o)return
  if(o.flow)bindCircuit(s)
+ if(o.moon)return runSite(s,h,controls)
  if(!o.crew){
   // The plant charges through construction and descent. The crew clock starts at touchdown.
   s.t+=dt

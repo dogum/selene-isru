@@ -9,19 +9,31 @@ export const alignments=[
  ['Direct',[[42,-44],[65,-61],[95,-89],[124,-118]]]
 ]
 export const tools={road:'Haul road',cut:'Excavate',fill:'Raise',level:'Foundation',pad:'Landing pad',shield:'Shield'}
-export const vertex=(x,z)=>513*(z+256)+x+256
-export const point=id=>({x:id%513-256,z:Math.floor(id/513)-256})
+import {vertex,point} from './ground-cell.js'
+export {vertex,point}
+export const fieldLimit=o=>o.moon?.limit??165
+// Offer an editable alignment from camp to a real assay site. Keep the
+// distant end short of the loading apron. Only the player commits it.
+export function fieldLane(o,i=0){
+ const site=o.sites[i]
+ const end=Math.hypot(site.x,site.z),dx=site.x/end,dz=site.z/end
+ const run=end-34,n=clamp(Math.ceil(run/145),3,12)
+ return Array.from({length:n+1},(_,k)=>{
+  const d=22+run*k/n
+  return {x:Math.round(dx*d),z:Math.round(dz*d)}
+ })
+}
 export const density=1.6 // kg per litre of undisturbed bulk material, game assumption
 export const capacity=6
 const clamp=(a,b,c)=>Math.min(c,Math.max(b,a))
-export const bank=o=>o.civil??={rev:0,cells:{},stock:0,bag:0,cut:0,fill:0,jobs:[],held:false,power:0,kWh:0,used:0,charge:capacity,travel:0,
+export const bank=o=>o.civil??={...(o.moon?{extent:o.moon.limit}:{}),rev:0,cells:{},stock:0,bag:0,cut:0,fill:0,jobs:[],held:false,power:0,kWh:0,used:0,charge:capacity,travel:0,
  cert:[],done:0,ground:0,arm:0,hand:0,roads:[],route:null,history:[]}
 export const routes=i=>alignments[i][1].map(([x,z])=>({x,z}))
 export const walk=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const distance=pts=>pts.slice(1).reduce((n,p,i)=>n+walk(p,pts[i]),0)
 export const cubic=q=>(q/1000).toFixed(Math.abs(q)<1000?3:1)+' m³'
 export const cost=job=>job.type==='road'?2:job.type==='pad'?1:0
-export const roadName=job=>alignments[job.via]?.[0]||'Custom'
+export const roadName=job=>job.fieldName||alignments[job.via]?.[0]||'Custom'
 export const label=job=>job.type==='road'?roadName(job)+(job.custom?' • revised':''):tools[job.type]
 export const minutes=secs=>Math.floor(Math.ceil(secs)/60)+':'+String(Math.ceil(secs)%60).padStart(2,'0')
 // Permanent reservations include future facilities so old construction orders stay buildable.
@@ -29,12 +41,14 @@ const fixed=[[0,0,4],[12,0,4.7],[-12,0,5.3],[-11,-12,4],[2,-12,4],[-9,18,4],[8,1
  [30,-23,7],[46,-27,4],[55,-30,4],[58,-10,8],[32,-54,8],[-31,-54,8],[-55,-20,7],[-55,-7,6],
  [-14,47,8],[93,65,6],[106,84,12],[138,60,8],[151,-145,8],[137,-144,6],[155,-122,10],[-142,-89,5],[-82,-55,4]]
 export function obstructions(o){
- return [...fixed,...(o.layout?.items||[]).filter(b=>b.mobile).map(b=>[b.x,b.z,b.r||3]),...o.buildings.map(b=>[b.x,b.z,b.kind==='solar'?5.7:b.kind==='well'?4:2.6]),...o.sites.map(p=>[p.x,p.z,2])]
+ const list=[...(o.moon?[]:fixed),...(o.layout?.items||[]).filter(b=>b.mobile).map(b=>[b.x,b.z,b.r||3]),...o.buildings.map(b=>[b.x,b.z,b.kind==='solar'?5.7:b.kind==='well'?4:2.6]),...o.sites.map(p=>[p.x,p.z,2])]
+ if(o.moon)list.moon=o.moon
+ return list
 }
 export function clearSoil(ob,x,z,type){
- if(Math.max(Math.abs(x),Math.abs(z))>165)return false
- if(type!=='shield'&&x>=-19&&x<=19&&z>=-6&&z<=6)return false
- if(Math.abs(x+55)<2.5&&z>=-25&&z<=49||Math.abs(z-47)<2.5&&x>=-57&&x<=-10)return false
+ if(Math.max(Math.abs(x),Math.abs(z))>fieldLimit(ob))return false
+ if(!ob.moon&&type!=='shield'&&x>=-19&&x<=19&&z>=-6&&z<=6)return false
+ if(!ob.moon&&(Math.abs(x+55)<2.5&&z>=-25&&z<=49||Math.abs(z-47)<2.5&&x>=-57&&x<=-10))return false
  return !ob.some(([a,b,r])=>!(type==='pad'&&a===58)&&Math.abs(x-a)<r+.6&&Math.hypot(x-a,z-b)<r+.6)
 }
 const smooth=t=>(t=clamp(t,0,1),t*t*(3-2*t))
@@ -52,7 +66,7 @@ export function design(o,base,spec){
  const c=bank(o),{type}=spec,ob=obstructions(o),road=type==='road',pad=type==='pad',shield=type==='shield',level=type==='level',loose=type==='cut'||type==='fill'
  if(!Object.hasOwn(tools,type))throw Error('Unknown work type')
  const size=clamp(Math.round(spec.size||4),3,6),deep=clamp(Math.round(spec.depth||65),20,115)
- const via=spec.via??0,track=road?(spec.route||routes(via)):null
+ const via=spec.via??0,track=road?(spec.route||(o.moon?fieldLane(o,via):routes(via))):null
  let x=pad?58:shield?23:Math.round(spec.x??-34),z=pad?-10:shield?0:Math.round(spec.z??-32)
  const radius=road?size:pad?10:shield?3:level?6:size+1
  const future={...c.cells}
@@ -67,10 +81,10 @@ export function design(o,base,spec){
  }
  const error=msg=>({error:msg,type,x,z,via,track,radius,supply})
  if(road){
-  if(!track||track.some(p=>!Number.isFinite(p.x+p.z)||Math.max(Math.abs(p.x),Math.abs(p.z))>156)||distance(track)>262)return error('Shorten the route or move a bend inside the survey.')
+  if(!track||track.length<2||track.length>20||track.some(p=>!Number.isFinite(p.x+p.z)||Math.max(Math.abs(p.x),Math.abs(p.z))>fieldLimit(o)-9)||distance(track)>(o.moon?2600:262))return error('Shorten the route or move a bend inside the survey.')
   if(track.some((p,i)=>i&&walk(p,track[i-1])<7))return error('Keep bends at least 7 m apart.')
   x=track[0].x;z=track[0].z
- }else if(!Number.isFinite(x+z)||Math.max(Math.abs(x),Math.abs(z))>165-radius)return error('Choose a site inside the survey.')
+ }else if(!Number.isFinite(x+z)||Math.max(Math.abs(x),Math.abs(z))>fieldLimit(o)-radius)return error('Choose a site inside the survey.')
 
  if(pad&&(c.pad||c.jobs.some(j=>j.type==='pad')))return error('The Kite apron is already prepared or on order.')
  if(shield&&(c.shield||c.jobs.some(j=>j.type==='shield')))return error('Hab 01 already has this berm or an open order.')
@@ -170,7 +184,7 @@ export function design(o,base,spec){
   }
  }
  const job={type,x,z,kind,radius,via,track,custom:!!spec.route,steps,i:0,dt:0,elapsed:0,seconds:steps.reduce((m,e)=>m+e.duration,0),cut,fill}
- if(road)job.km=distance(track)*.001
+ if(road){job.km=distance(track)*.001;if(o.moon)job.fieldName=o.sites[via].name}
  const missing=fill-cut-supply
  let problem=missing>0?'Excavate '+cubic(missing)+' more soil first.':c.jobs.length>=4?'Four orders already queued.':o.parts<cost(job)?'Need '+cost(job)+' construction kits.':''
  if(level&&cells.some(a=>a.w>.99&&Math.abs(a.b-(base(x,z)+shift))>2))problem='Too steep here. Move the foundation.'
@@ -205,7 +219,7 @@ export function transfer(o,a,b){
   }
   for(let j=-3;j<=3;j+=3)for(let k=-3;k<=3;k+=3){
    const x=p.x+j,z=p.z+k,id=vertex(Math.round(x),Math.round(z))
-   if(!j&&!k||seen.has(id)||Math.max(Math.abs(x),Math.abs(z))>170||!clear(p,{x,z}))continue
+   if(!j&&!k||seen.has(id)||Math.max(Math.abs(x),Math.abs(z))>(o.moon?.limit??170)||!clear(p,{x,z}))continue
    const g=p.g+Math.hypot(j,k)
    open.push({x,z,prev:p,g,f:g+1.14*walk({x,z},b)})
    seen.add(id)
@@ -270,7 +284,7 @@ function revise(c,changes,kind){
 function complete(o,c,j,record){
  const {type,x,z,track,via,custom,radius}=j
  if(type==='road'){
-  const road={track,via,radius,custom,type}
+  const road={track,via,radius,custom,type,...(j.fieldName?{fieldName:j.fieldName}:{})}
   c.roads=c.roads.filter(r=>JSON.stringify(r.track)!==JSON.stringify(track))
   c.roads.push(road);c.route=track;fitNetwork(o)
  }
@@ -284,7 +298,7 @@ function complete(o,c,j,record){
  c.last={type,x,z,via,custom,cut:j.cut,fill:j.fill,seconds:j.elapsed}
  c.history=[c.last,...c.history].slice(0,5)
  c.jobs.shift()
- const message=type==='road'?'Lane open. Time the loaded return from North Depot.':
+ const message=type==='road'&&o.moon?'Lane open. The lit studs mark the graded haul route.':type==='road'?'Lane open. Time the loaded return from North Depot.':
   type==='shield'?'Hab 01 east wall screened. Thermal demand reduced by 0.6 kW.':
   type==='level'?'Level foundation certified. Place a utility on the survey markers.':
   type==='pad'?o.pad?'Kite apron restored. Recovered two support kits.':'Kite apron ready. Pad now needs only a frame.':
@@ -379,9 +393,14 @@ export function checkCivil(c){
  if(!c)return
  const bad=()=>{throw Error('Invalid work order')}
  if(!Array.isArray(c.jobs)||c.jobs.length>4||!Number.isSafeInteger(c.stock)||c.stock<0||![0,20].includes(c.bag)||!Number.isFinite(c.charge)||c.charge<0||c.charge>capacity+.0001)bad()
+ const limit=c.extent===1200?1200:165
+ const valid=id=>{
+  const {x,z}=point(id)
+  return Number.isInteger(id)&&Math.abs(x)<=limit&&Math.abs(z)<=limit&&vertex(x,z)===id
+ }
  let sum=0
  for(const [k,v] of Object.entries(c.cells)){
-  if(!Number.isInteger(+k)||Math.abs(point(+k).x)>165||Math.abs(point(+k).z)>165||!Array.isArray(v)||!Number.isFinite(v[0])||Math.abs(v[0])>2||!Number.isFinite(v[1])||v[1]<0||v[1]>1)bad()
+  if(!valid(+k)||!Array.isArray(v)||!Number.isFinite(v[0])||Math.abs(v[0])>2||!Number.isFinite(v[1])||v[1]<0||v[1]>1)bad()
   sum+=Math.round(1000*v[0])
  }
  const inventory=c.stock+c.bag+(c.offsite??0)+(c.scoop??0)
@@ -391,7 +410,7 @@ export function checkCivil(c){
   if(!Object.hasOwn(tools,j.type)||!c.pose||!Array.isArray(j.steps)||!j.steps[j.i]||!Number.isFinite(j.dt+j.seconds+j.elapsed))bad()
   for(const s of j.steps){
    if(!['cut','fill','drive','compact'].includes(s.action)||!Number.isFinite(s.x+s.z+s.duration)||s.duration<=0||!Array.isArray(s.edits)||s.edits.length%3)bad()
-   for(let i=0;i<s.edits.length;i+=3)if(!Number.isInteger(s.edits[i])||!Number.isInteger(s.edits[i+1])||Math.abs(s.edits[i+1])>2000||!Number.isInteger(s.edits[i+2]))bad()
+   for(let i=0;i<s.edits.length;i+=3)if(!valid(s.edits[i])||!Number.isInteger(s.edits[i+1])||Math.abs(s.edits[i+1])>2000||!Number.isInteger(s.edits[i+2]))bad()
   }
  }
 }

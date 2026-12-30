@@ -66,6 +66,7 @@ function gate(o,s){
   o.policy==='shelter'&&s.battery<=s.cap*.85?'Shelter reserve':s.battery<=s.cap*.25?'Waiting for grid power':''
 }
 
+import {assayText as soilReading,assay as sampleAt} from './geology.js'
 export function stations(s,cam,world){
  const o=s.o,list=[],r=cam?.rover||at(6.7,12.9),crew=o?.crew,alive=!s.lost&&!s.won
  const add=(id,name,icon,p,size,state,status,reason,details,actions,alert=false,extra={})=>{
@@ -173,6 +174,23 @@ export function stations(s,cam,world){
  for(const [i,b] of o.buildings.entries()){
   const id='built'+i,k=b.kind,t=plans[k]
   if(!t)continue
+  // On the survey sites the skid's own controller and inventory are
+  // authoritative. No habitat thermostat, shared bank or fixed sockets.
+  if(o.moon&&k!=='well'){
+   const watts=f(b.kw||0,2)+' kW'
+   const message={
+    solar:b.kw?'Tracks sunlight at this location.':'No sunlight here. Wire the load to a lit array or another source.',
+    battery:'This battery charges and discharges only through its own cables.',
+    water:'Belt ice in. Pipe drinking water out.',
+    relay:'A powered relay enables remote work and crawler dispatch.'
+   }
+   const details=k==='solar'?watts+' / 9 kW rated':k==='battery'?f(b.charge||0,2)+' / 6 kWh · '+watts:
+    k==='water'?f(b.storage.water||0,3)+' L · '+f(b.storage.ice||0,3)+' kg ice · '+watts:
+    watts+' · '+o.sites.filter(v=>v.scanned).length+' / '+o.sites.length+' fields surveyed'
+   add(id,t.name,icons[k],b,rotated(footprint[k],b.yaw),b.state||idle,b.why||'Commissioning',message[k],details,
+    k==='relay'?[action('Survey map','map')]:[],b.why==='No power'||b.why==='Flat battery')
+   continue
+  }
   const gaps=latch(b,i),dead=gaps.length>0
   const enabled=channels(b).filter(v=>connected(b,v)).map(v=>controls(b,i,v))
   const linked=focus('Find habitat','hab')
@@ -477,7 +495,8 @@ export function stations(s,cam,world){
   const purpose=down?'Send a kit and assign a filter change.':d.alert||({rack:'Holds kits for construction and service.',drill:'Converts the deposit into feedstock.',
     plant:'Purifies ice to fill the field tank.',tank:isHub?'Feeds the colony or holds water for heating.':'WT-01 collects water here.',
     solar:'Local storage keeps this field running in shadow.',survey:'Surveys this deposit and assembles its equipment.',cassette:'Stores heat for the next shadow.'}[k])
-  add(a.id,fieldNames[k],icons[k],a,rotated(fieldSizes[k],a.yaw),state,desc,purpose,[d.name,...storage,f(a.kw)+' kW'].join(' · '),orders)
+  add(a.id,fieldNames[k],icons[k],a,rotated(fieldSizes[k],a.yaw),state,desc,purpose,[d.name,...storage,f(a.kw)+' kW'].join(' · '),orders,false,
+   o.moon&&!isHub&&k==='solar'?{instance:a.id}:{})
   const target={cassette:'tank',tank:'plant',drill:'plant',plant:'solar',rack:'tank'}[k]
   if(!target)return
   let b
@@ -486,12 +505,23 @@ export function stations(s,cam,world){
    fieldNames[k]+' to '+fieldNames[b.kind]+'.',d.name,[focus(fieldNames[k],a.id),focus(fieldNames[b.kind],b.id)],false,
    {path:[[a.x,a.z],[b.x,b.z]],parent:a.id})
  }
- if(o.buildings.some(b=>b.kind==='relay'))for(const [i,p] of o.sites.entries()){
+ if(o.moon||o.buildings.some(b=>b.kind==='relay'))for(const [i,p] of o.sites.entries()){
   const d=region?.districts[i],started=d&&['building','running','paused','depleted'].includes(d.status)
   const id='field'+i,orders=[],lowKit=d?.issue==='kits'
   const inbound=d&&m?.units.utility?.trip?.site===d.id
   const collecting=d&&m?.units.tanker?.trip?.site===d.id
   const trouble=!!d?.issue&&!(d.issue==='kits'&&inbound||d.issue==='full'&&collecting||d.issue==='service'&&d.ticket)
+  if(o.moon&&!started){
+   const kind=o.moon.site==='apollo-17'?'drill':'miner'
+   const q=sampleAt(o,p.x,p.z,kind),distance=Math.hypot(r.x-p.x,r.z-p.z)
+   const fieldJob=action(q.surveyed?'Drill core':'Survey here','sample.core')
+   add(id,p.name,'nav',p,[3.2,3.2,4],idle,q.drilled?'Cored':q.surveyed?'Surveyed':'Unsurveyed',
+    soilReading(o,p.x,p.z,kind),Math.round(distance)+' m from Cruiser',
+    [distance<16&&cam.mode==='drive'&&fieldJob,action('Drive to beacon','go.'+i),action('Mark site','locateSite.'+i),
+     q.drilled&&action(kind==='miner'?'Place harvester':'Place drill','add.'+kind),kind==='miner'&&q.drilled&&field(i,'Build district','start')])
+   if(d)for(const a of d.items)equipment(d,a,orders,false)
+   continue
+  }
   if(o.noLink)orders.push(relay||powerFix)
   if(!p.scanned&&d?.status!=='surveying')orders.push(field(i,'Dispatch surveyor','survey'))
   if(p.scanned&&!started)orders.push(field(i,'Build district','start'))
@@ -521,6 +551,16 @@ export function stations(s,cam,world){
   for(const a of region.hub.items)equipment(region.hub,a,[
    w?.active?field(i,'Bank heat','bank'):region.received>=40&&field(i,'Begin night run','begin'),
    field(i,'Supply crew','crew'),field(i,'Feed plant','plant'),field(i,'Keep reserve','reserve')],true)
+ }
+ if(o.moon){
+  const absent=new Set(['miner','plant','hab','crew','socket','west','east','bench','argo','person0','person1','Faraday Array','Sun Gate','depot','works','powerhub','powerfarm','powerplant','stack','yard','port','assembly'])
+  for(let i=list.length-1;i>=0;i--)if(absent.has(list[i].id))list.splice(i,1)
+  const car=list.find(v=>v.id==='rover')
+  if(car){
+   car.reason='Drive to a prospect, survey the ground, then drill a core.'
+   car.actions=[action(driving?'Step out':'Drive','drive'),action(r.lamps?'Lights off':'Lights on','lights'),action('Choose prospect','map')]
+   if(o.cargo)car.actions.unshift(action('Unload ice','sample.deposit'))
+  }
  }
  instanceCards(s,list,cam)
  markSortie(s,cam,list)
@@ -682,7 +722,7 @@ function instanceCards(s,list,cam){
    if(p)tools(p,b)
    continue
   }
-  const original=o.flow&&k==='assembly'?false:k==='pad'?padOf(o).id===b.id:!assigned.has(k)
+  const original=o.moon||o.flow&&k==='assembly'?false:k==='pad'?padOf(o).id===b.id:!assigned.has(k)
   assigned.add(k)
   let p=original&&index.get(legacyIDs[k])
   const [w,d,h]=rotated([c.w,c.d,c.h],b.yaw)
@@ -745,18 +785,21 @@ function networkCards(s,list,cam){
   p.actions=a.filter(v=>!copy.includes(v))
   const pin=ports(n),cables=lines.filter(e=>e.mode==='power')
   const down=lines.find(e=>e.paused&&e.mode!=='power')||(!powered(o,id)&&cables.find(e=>e.paused))
-  const outage=id!=='cut'&&!powered(o,id)
-  const missing=plant&&b.state===hold&&/^Needs /.test(b.why)
+  const district=o.moon&&b?.field!=null&&o.region?.districts[b.field]
+  const outage=district?district.issue==='power':id!=='cut'&&(!powered(o,id)||o.moon&&b?.why==='No power')
+  const missing=(plant||o.moon&&n.kind==='water')&&b.state===hold&&/^Needs /.test(b.why)
   let tips=[]
-  if(plant||n.kind==='water'&&lines.some(l=>l.mode!=='power')){
+  if(plant||n.kind==='water'&&(o.moon||lines.some(l=>l.mode!=='power'))){
    const stores=Object.entries(b.storage).filter(([,v])=>v>1e-7).map(([k,v])=>+v.toFixed(3)+' '+k)
    if(['warehouse','rack','refinery','assembly','tank','cell','water'].includes(n.kind)){
     if(b.state){
      p.state=b.state;p.status=b.why
      if(n.kind!=='water'||online(b))p.alert=false
     }
-    p.details=(stores.join(' · ')||'Empty')+(n.kind==='refinery'?' · '+f(b.made,3)+' kg refined':'')
-    p.reason=catalogue[n.kind].hint
+    if(!o.moon||n.kind!=='water'){
+     p.details=(stores.join(' · ')||'Empty')+(n.kind==='refinery'?' · '+f(b.made,3)+' kg refined':'')
+     p.reason=catalogue[n.kind].hint
+    }
    }
    if(b.state===run&&b.kw>0){
     const scale=b.rate<.995?' · '+pct(b.rate)+' speed':''
@@ -782,10 +825,11 @@ function networkCards(s,list,cam){
   }
   if(outage||down){
    p.state=outage?power:broken;p.status=outage?'No power':down.item+' disconnected'
-   p.reason=down?'Line '+down.id+' is open. Cargo stays on the line.':'Connect a cable to a live machine or Hab 01.'
+   p.reason=down?'Line '+down.id+' is open. Cargo stays on the line.':
+    o.moon?'Wire this machine to a lit array, charged battery or reactor.':'Connect a cable to a live machine or Hab 01.'
    p.alert=true
   }
-  if((n.kind==='annex'||n.kind==='pad'||n.kind==='water'||b?.starter)&&b){
+  if((n.kind==='annex'||n.kind==='pad'||!o.moon&&n.kind==='water'||b?.starter)&&b){
    for(const [k,q] of Object.entries(b.storage))if(q>1e-7)tips.push('Local '+k+' · '+f(q,3))
   }
   if(plant||id==='hub'||id==='cut'||b?.starter||n.kind==='water'){

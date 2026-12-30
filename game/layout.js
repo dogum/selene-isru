@@ -59,7 +59,8 @@ function enrich(o,b,mobile=false){
 export function initLayout(o){
  if(!o)return
  if(!o.layout){
-  const l=o.layout={version:1,next:1,items:[],rev:0,freeBuild:false}
+  const l=o.layout={version:1,next:1,items:[],rev:0,freeBuild:!!o.moon}
+  if(o.moon)return l
   for(const [kind,x,z] of fixed)l.items.push(enrich(o,{kind,x,z,starter:true,paid:[0,0]}))
   for(let [kind,x,z] of legacy){
    if(!(grid[kind]?o.authority?.[grid[kind]]:line[kind]?o.line?.[line[kind]]:o[kind]))continue
@@ -94,14 +95,15 @@ const landmarks=[[32,18,8,8,'the tanker unloading bay'],[135,-126,9,9,'the north
 function blocked(s,p,cam,height){
  const o=s.o,k=p.kind,c=catalogue[k],{x,z,yaw=0}=p
  if(!available(s,k))return 'Blueprint unavailable'
- if(!Number.isFinite(x+z+yaw)||outside(x,z))return 'Outside the survey'
+ if(!Number.isFinite(x+z+yaw)||(o.moon?Math.max(Math.abs(x),Math.abs(z))+Math.hypot(c.w,c.d)/2>o.moon.limit:outside(x,z)))return 'Outside the survey'
+ if(o.moon?.site==='apollo-17'&&(k==='well'||k==='fieldDrill'))return 'Dry mare · no water ice'
  if(k.startsWith('field')){const error=fieldCheck(o,p);if(error)return error}
  if(k==='well'&&field(o,p)<0)return 'Within 16 m of a scanned field'
- if((k==='farm'||k==='reactor')&&!o.authority?.hub)return 'Build a substation first'
- if(k==='tank'&&!o.line?.store)return 'Build a warehouse first'
- if(k==='cell'&&!o.refinery)return 'Build a refinery first'
+ if(!o.moon&&(k==='farm'||k==='reactor')&&!o.authority?.hub)return 'Build a substation first'
+ if(!o.moon&&k==='tank'&&!o.line?.store)return 'Build a warehouse first'
+ if(!o.moon&&k==='cell'&&!o.refinery)return 'Build a refinery first'
  for(const b of allBuildings(o))if(overlaps(p,b))return 'Clear the '+catalogue[b.kind].name
- for(const [x,z,w,d,name] of landmarks)if(overlaps(p,{x,z,w,d}))return 'Clear '+name
+ for(const [x,z,w,d,name] of o.moon?[]:landmarks)if(overlaps(p,{x,z,w,d}))return 'Clear '+name
  const suit=cam?.getPosition?.()
  for(const b of [Array.isArray(suit)?{x:suit[0],z:suit[1]}:suit,cam?.rover,o.civil?.pose,...o.sites])if(b&&overlaps(p,{...b,w:b===cam?.rover?5:1.6,d:b===cam?.rover?8:1.6}))return 'Clear the crew, vehicle or beacon'
  for(const unit of Object.values(o.motors?.units||{}))if(overlaps(p,{x:unit.x,z:unit.z,w:6,d:6}))return 'Wait for the truck to move'
@@ -122,7 +124,7 @@ function blocked(s,p,cam,height){
 }
 export function inspect(s,p,cam,height){
  const error=blocked(s,p,cam,height)
- if(error)return {error,rough:error==='Rough ground'&&!!s.o.crew&&Math.max(Math.abs(p.x),Math.abs(p.z))<=159}
+ if(error)return {error,rough:error==='Rough ground'&&!!s.o.crew&&Math.max(Math.abs(p.x),Math.abs(p.z))<=(s.o.moon?.limit||159)}
  const c=catalogue[p.kind]
  if(s.o.layout)return {error:shortage(s.o,buildingBill(s,p.kind)),rough:false}
  return {error:!free(s)&&(s.o.parts<c.cost||(s.o.components||0)<c.frames)?'Need '+c.cost+' kits'+(c.frames?' and '+c.frames+' frame'+(c.frames===1?'':'s'):''):'',rough:false}
@@ -145,7 +147,7 @@ function link(s,b,sign){
   f.bores=o.buildings.filter(a=>a.site===b.site).length;f.well=f.bores>0
  }
  if(k==='warehouse'||k==='rack')o.layout.extraStorage=16.2*Math.max(0,o.layout.items.filter(b=>b.kind==='warehouse').length-1)+5.4*o.layout.items.filter(b=>b.kind==='rack').length
- if(k==='battery'&&online(b))s.cap+=6*sign
+ if(!o.moon&&k==='battery'&&online(b))s.cap+=6*sign
  if((k==='annex'||k==='tank')&&b.mobile)o.waterCap=+(o.waterCap+1.8*sign).toFixed(3)
  if(k==='refinery'&&!o.refinery&&any)o.crack=true
  if(['refinery','pad','annex'].includes(k))o[k]=any

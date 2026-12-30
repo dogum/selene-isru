@@ -24,6 +24,23 @@ The source of record is the simulator alongside the game, at revision 46f867f9. 
 
 At this cadence the example still yields **173.0916 kg oxygen and 301.9084 kg slag** after glass and ceramic production. Give both outlets somewhere to go. Fusing low-grade tailings into usable glass, printed controls, part counts and stack integration are game abstractions. No claim of flight qualification, purity, validated equipment sizing or physical manufacturing times is intended. Travel uses the play clock. Plants spend energy on the existing compressed clock of one process minute per play second.
 
+## Free builds on surveyed terrain
+
+The campaign and Open colony keep the recipes and starter bus above. In the two new settlements there is no permanent source at camp. Choose a factory location from the power and soil you find there.
+
+| Place | What changes the layout |
+|---|---|
+| Connecting Ridge | Surface miners need permanent shadow. A collector inside the cold trap gets zero sunlight. Wire a harvester to the ridge, bring batteries or generate power locally. Highlands melt yields 0.368 kg oxygen per kg of feed. |
+| Near Apollo 17 | Dry basalt is rich in ilmenite. Concentrating and reducing it becomes attractive here. The high-Ti melt yields 0.242 kg oxygen per kg of feed. |
+
+**What a survey means.** Each save has a repeatable set of 40 m cells. The survey shows a range. A core or first cut reveals the local grade. The game anchors ice to 5.6 ± 2.9% water by mass from the single LCROSS impact at Cabeus. Apollo 17's four soils averaged 13.4% ilmenite, spanning 9.1–18.3%. We assume 0.8% for polar soil. The exact deposits, sizes and displayed bounds are game inventions. The Rover's scoop and harvesters share a finite surface reserve. Compact field bores and deep district drills draw from separate finite reserves per beacon. Clustering drills cannot reset them.
+
+**What travels.** Belts, stores, workers and hand deliveries preserve the mass-weighted ilmenite content of soil. Magnetic separation uses that blend in place of the 7.5% reference. Each molten batch still makes a 20 kg ingot. For play we count all Fe and Ti in ilmenite as usable metal plus 20% of the other material. Richer feed needs less soil and furnace time. At 2,200 K we use the site oxygen yield above and send the balance to slag. These assumptions simplify the reactor and mineral chemistry. See the simulator's notes in `docs/model-highland-soil-v046.md`, `docs/model-ice-grade-v049.md` and `docs/model-mare-sites-v051.md`.
+
+**Power across the divide.** A new machine plugs into its nearest neighbour within 10 m. Longer runs need a cable. Every wire network has its own sunlight, dispatch and storage. The two end motors of a transport link share the load equally. A district can import power through a wired skid and keeps its own battery. The small portable bore is self-contained. Mobile services can draw on any spare supply. Long cables have no voltage loss. They follow the terrain triangles, including grading, with buried sleeves at crossings.
+
+Run `node moon-industry.test.mjs` for two bare-ground builds, a power cut, district commissioning, assay and mass checks, save and resume, and 58 long wire profiles across both surveys plus two graded banks.
+
 ## Deliberate shortcuts
 
 - The starter harvest head has an emergency supply and slow workshop kit printing remains a recovery path. Depletion applies to new harvesters, drills and field bores. Ground reserves remain attached to coordinates across rebuilds.

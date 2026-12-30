@@ -1,3 +1,4 @@
+export {moonPower} from './island-power.js'
 import {queueRecipe,study,meter,tickMeter} from './factory.js'
 import {ore,extract} from './geology.js'
 import {powered,attached,roomFor} from './flow.js'
@@ -23,7 +24,7 @@ function status(b,rate,kw,why='Idle'){
 export function refine(o,dt,take,enabled){
  const units=groups(o).refinery
  if(!units?.length)return
- const rate=9/(50*60),fed=o.authority?.yard
+ const rate=9/(50*60),fed=!o.moon&&o.authority?.yard
  let want=0
  for(const b of units){
   if(b.recipe==='blend'){b.want=0;continue}
@@ -33,9 +34,10 @@ export function refine(o,dt,take,enabled){
   status(b,0,0,reason)
  }
  if(!want)return
- const share=fed?Math.min(1,o.authority.yardKW/want):take(want)
+ if(take.share)take.share(units,'want')
+ const share=take.share?0:fed?Math.min(1,o.authority.yardKW/want):take(want)
  for(const b of units)if(b.want){
-  const kw=share*b.want,ice=Math.min(b.storage.ice,dt*rate*kw)
+  const kw=(take.fraction?take.fraction(b):share)*b.want,ice=Math.min(b.storage.ice,dt*rate*kw)
   b.storage.ice-=ice;b.storage.propellant=(b.storage.propellant||0)+ice
   b.made=(b.made||0)+ice;o.refined+=ice;meter(o,{ice},{propellant:ice})
   if(!fed)o.refineryKW+=kw
@@ -77,6 +79,15 @@ export function workshops(s,dt,take,enabled){
  l.soil??=0
  for(const b of o.buildings){
   if(!b.mobile)continue
+  if(o.moon&&b.kind!=='well'){
+   if(b.kind==='water'){
+    const a=b.storage
+    run(b,3,3,!powered(o,b.id)?'No power':!(a.ice>=.045)?'Needs ice':roomFor(o,b.id,'water')<.045?'Full':'',()=>{
+     a.ice-=.045;a.water=(a.water||0)+.045;meter(o,{ice:.045},{water:.045})
+    })
+   }
+   continue
+  }
   const on=online(b)
   b.rate=b.kind==='well'?Number(o.sites[b.site].stock<6):Number(on)
   b.state=b.rate?'running':on?'full':'waiting'
@@ -85,6 +96,7 @@ export function workshops(s,dt,take,enabled){
  for(const b of l.items){
   if(b.starter||b.field!=null)continue
   const a=b.storage
+  if(o.moon&&['reactor','farm','tower','cell'].includes(b.kind))continue
   if(b.proof>0){
    b.proof=Math.max(0,b.proof-dt)
    if(!b.proof){
@@ -124,9 +136,10 @@ export function workshops(s,dt,take,enabled){
    case 'tower':status(b,1,0);break
   }
  }
- const share=demand?take(demand):1
+ if(take.share)take.share(jobs)
+ const share=!take.share&&demand?take(demand):1
  for(const {b,kw,period,emit} of jobs){
-  const r=kw?share:1
+  const r=kw?take.fraction?take.fraction(b):share:1
   status(b,r,r*kw,'No power')
   if(b.kind==='assembly'){line.motor+=b.kw;line.kw+=b.kw;line.energy+=b.kw*dt/60}
   b.progress=(b.progress||0)+dt*r/period

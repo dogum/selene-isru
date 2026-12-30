@@ -3,6 +3,7 @@ import {clvDrive} from './clv.js'
 import {boots} from './boots.js'
 import {shoulder} from './shoulder.js'
 import {overview} from './overview.js'
+import {surveyPass} from './survey-pass.js'
 import {inCabin,cabinBlock} from './annex.js'
 import {walker} from './hero.js'
 import * as T from 'three'
@@ -12,6 +13,7 @@ const V=T.Vector3,PI=Math.PI
 // Reuse the static collision bounds for every sample along the EVA camera boom.
 const fixtures=[[-13,0,4.8,2.27,6],[0,0,3.33,2.66,7],[12,0,4.31,3.26,7],[10.1,3.8,1.2,1,2],[-11,-12,1.6,1,6],[2,-12,3.4,2,5],[-4.8,10.6,.53,.53,2.1],[-5.9,0,3.2,.88,1.37],[5.5,0,2.8,.5,.91],[-12.5,3.7,1.2,.81,.85],[15,4.8,.6,.9,.85],[2.33,2.44,.73,.56,1.32],[-7,-4.7,.64,.84,1],[-3.8,-5.1,.64,.84,1],[14,-5.5,.64,.84,1]]
 export function controls(w,$,audio,notify=()=>{}){
+ const edge=()=>w.height.moon?.limit??215
  const c=w.camera,canvas=$('stage'),keys=new Set(),touch=new Map(),pad=$('pad')
  let at=new V(),eye=new V(),az=0,el=.21,r=36,look=0,panX=0,panY=0,moving=false
  let tracker=null
@@ -102,12 +104,12 @@ export function controls(w,$,audio,notify=()=>{}){
  }
  function suitAt(x,z,yaw=0,pitch=-.045,helmet=false){
   prepare('suit');placed=true;feet.reset(yaw);heading=az=yaw
-  eye.set(clamp(x,-215,215),0,clamp(z,-215,215));look=pitch
+  eye.set(clamp(x,-edge(),edge()),0,clamp(z,-edge(),edge()));look=pitch
   if(helmet||insideCabin()){lens.set(0);transition=0}
   if(block(eye.x,eye.z,0)){
    for(let d=.5;d<12;d+=.5)for(let i=0;i<24;i++){
     const X=x+d*Math.sin(i*PI/12),Z=z+d*Math.cos(i*PI/12)
-    if(Math.max(Math.abs(X),Math.abs(Z))<=215&&!block(X,Z,0)){eye.set(X,0,Z);return}
+    if(Math.max(Math.abs(X),Math.abs(Z))<=edge()&&!block(X,Z,0)){eye.set(X,0,Z);return}
    }
   }
  }
@@ -133,7 +135,7 @@ export function controls(w,$,audio,notify=()=>{}){
   const a=rover.yaw
   for(const d of [3.4,-3.4,4.6,-4.6]){
    const x=rover.x+d*Math.sin(a),z=rover.z+d*Math.cos(a)
-   if(Math.max(Math.abs(x),Math.abs(z))<=215&&!block(x,z,0))return suitAt(x,z,a-PI/2)
+   if(Math.max(Math.abs(x),Math.abs(z))<=edge()&&!block(x,z,0))return suitAt(x,z,a-PI/2)
   }
   suitAt(rover.x,rover.z,a-PI/2)
  }
@@ -261,6 +263,7 @@ export function controls(w,$,audio,notify=()=>{}){
    const dz=z-b[1]
    if(dx*dx+dz*dz<r*r)return true
   }
+  if(w.height.moon)return false
   return fixtures.some(([cx,cz,l,d,y],i)=>Math.abs(cx-x)<l&&Math.abs(cz-z)<d&&h<y&&(all||i!==7&&i!==8||w.objects[i-4].root.visible))
  }
  function pickupView(){
@@ -290,8 +293,8 @@ export function controls(w,$,audio,notify=()=>{}){
  function pan(dx,dy){
   if(!dx&&!dy)return
   tracker=null
-  at.x=clamp(at.x+(-dx*Math.cos(az)-dy*Math.sin(az))*r*.0018,-215,215)
-  at.z=clamp(at.z+(dx*Math.sin(az)-dy*Math.cos(az))*r*.0018,-215,215)
+  at.x=clamp(at.x+(-dx*Math.cos(az)-dy*Math.sin(az))*r*.0018,-edge(),edge())
+  at.z=clamp(at.z+(dx*Math.sin(az)-dy*Math.cos(az))*r*.0018,-edge(),edge())
   at.y=w.height(at.x,at.z)+1.9;marker=-1
  }
  canvas.oncontextmenu=e=>e.preventDefault()
@@ -356,7 +359,7 @@ export function controls(w,$,audio,notify=()=>{}){
    if(mode==='suit'&&e.pointerType==='mouse')mouse.look()
    if(over()&&transition<.2){
     const p=map.ground(e.clientX,e.clientY)
-    if(Math.max(Math.abs(p.x),Math.abs(p.z))>215||!feet.send(p.x,p.z))notify('No clear route • Choose open ground')
+    if(Math.max(Math.abs(p.x),Math.abs(p.z))>edge()||!feet.send(p.x,p.z))notify('No clear route • Choose open ground')
     else audio.event('pin')
    }
   }
@@ -392,7 +395,8 @@ export function controls(w,$,audio,notify=()=>{}){
    if(k===' '&&mode==='suit')jump()
    if(k==='0'||k==='home')home()
    if(!w.buildInput?.active&&'1234'.includes(k)&&k.length===1){
-    if(mode==='orbit')focus(+k-1)
+    if(w.height.moon&&k!=='4')home()
+    else if(mode==='orbit')focus(+k-1)
     else {const [x,,z]=targets[+k-1];k==='4'?enterMap(rover.x,rover.z,20):enterMap(x,z,20)}
    }
    if(k==='='||k==='+')zoom(-.27)
@@ -445,7 +449,7 @@ export function controls(w,$,audio,notify=()=>{}){
    if(climb)lift(climb*dt*clamp(r*.5,5,32))
    if(moving)tracker=null
    if(tracker){const p=tracker();if(p)at.set(p.x,w.height(p.x,p.z)+(p.aim??1.2),p.z)}
-   if(moving){let rate=clamp(r*.36,8,46);at.x=clamp(at.x+dx*rate,-215,215);at.z=clamp(at.z+dz*rate,-215,215);at.y=w.height(at.x,at.z)+1.9;marker=-1}
+   if(moving){let rate=clamp(r*.36,8,46);at.x=clamp(at.x+dx*rate,-edge(),edge());at.z=clamp(at.z+dz*rate,-edge(),edge());at.y=w.height(at.x,at.z)+1.9;marker=-1}
    const ease=value=>Math.abs(value)<1e-5?0:value
    const decay=reduced.matches?0:Math.exp(-dt*17)
    yawLag=ease(yawLag*decay);pitchLag=ease(pitchLag*decay);rangeLag=ease(rangeLag*decay)
@@ -458,11 +462,16 @@ export function controls(w,$,audio,notify=()=>{}){
    
    for(let [x,z,bw,bd,h] of [[rover.x,rover.z,3.97,3.8,vehicle.position.y+(cruiser===light?3:5.4)],[0,0,3.45,2.65,7],[-13,0,5,2.4,4.9],[12,0,4.5,3.4,6.6],[-11,-12,5.6,1.85,6.3],[2,-12,5.6,1.85,6.3]]){
     const d=Math.max(Math.abs(c.position.x-x)-bw,Math.abs(c.position.z-z)-bd)
-    if(d<2)c.position.y=Math.max(c.position.y,h)
+    if(d<2&&(!w.height.moon||x===rover.x&&z===rover.z))c.position.y=Math.max(c.position.y,h)
    }
    if(w.annex&&Math.abs(c.position.x-w.annex.x)<6.3&&Math.abs(c.position.z-w.annex.z)<4.75)
     c.position.y=Math.max(c.position.y,w.annex.y+4)
    c.lookAt(at);if(c.aspect<1)fov=56
+  }else if(w.height.moon){
+   film=tourTime??(film+dt)
+   const [eyeAt,watch]=surveyPass(w.height,rover,film)
+   c.position.fromArray(eyeAt);c.lookAt(...watch)
+   fov=c.aspect<1?64:44
   }else{
    film=tourTime??(film+dt);let seg=shots[Math.floor(film/6)%shots.length],u=film/6%1
    const delta=seg===shots[3]?new V(rover.x-6.7,vehicle.position.y-(cruiser===light?.83:0),rover.z-12.9):new V()

@@ -1,3 +1,4 @@
+import {siteRecipe} from './ore.js'
 import {recipes,studies,product,eligible,itemName,billText,qty,names,deliveries} from './recipes.js'
 import {roomFor,powered,nodes,attached} from './flow.js'
 
@@ -23,14 +24,14 @@ function shortage(a,bill){
 function spend(a,bill){
  for(const [k,q] of Object.entries(bill))a[k]=Math.max(0,a[k]-q)
 }
-function process(b){
+function process(b,o){
  let id=product(b)
  if(id==='autoDrive')id=b.storage.blanks>=2?'drive':'split'
  if(id==='autoKits')id=b.storage.blanks>=1?'kits':'split'
- return recipes[id]
+ return siteRecipe(o,recipes[id],b.soilGrade)
 }
 export function queueRecipe(o,b,run,block){
- const r=process(b),a=b.storage
+ const r=process(b,o),a=b.storage
  if(!r)return
  const short=shortage(a,r.inputs),full=Object.entries(r.outputs).find(([k,q])=>roomFor(o,b.id,k)+1e-9<q)
  b.limiting=full?.[0]||short||''
@@ -115,8 +116,9 @@ export function factoryCards(s,list){
   }
   if(b.kind==='fuelTank')p.details=(billText(b.storage)||'Empty')+' · 72 kg fuel capacity'
   if(['assembly','smelter','plant','refinery'].includes(b.kind)){
-   const r=process(b)
-   p.details=[billText(r.inputs)+' → '+billText(r.outputs)+' / '+r.time+' s · '+r.kw+' kW',p.details].filter(Boolean).join(' · ')
+   const r=process(b,o)
+   p.details=[billText(r.inputs)+' → '+billText(r.outputs)+' / '+(o.moon?+r.time.toFixed(2):r.time)+' s · '+r.kw+' kW',p.details].filter(Boolean).join(' · ')
+   if(o.moon&&r.inputs.soil&&b.storage.soil)p.details='Blend · '+(b.soilGrade??0).toFixed(2)+'% ilmenite · '+p.details
    p.reason=r.title+' · '+(b.why==='Full'?itemName(b.limiting)+' full. Add an outlet.':p.reason)
    for(const [key,v] of Object.entries(recipes))if(v.kind===b.kind&&eligible(o,v)&&(b.off||key!==product(b)))add(v.title,'recipe.'+id+'.'+key)
    if(b.storage.chassis&&!f.installed.expedition)add('Refit Crawler 02','qualify.'+id+'.expedition')

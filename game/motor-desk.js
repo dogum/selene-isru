@@ -45,8 +45,17 @@ function chart(el,o,id,h,mini=false){
  // Two fields lie outside the depot corridor. Frame the full survey as
  // soon as a field opens so a dispatched machine never leaves the chart.
  const corridor=types[id]&&!fields.length,near=mini||id==='digger'
- const span=mini?116:near?62:corridor?238:368,sc=w/span
- const cx=mini?focus.x:near?125:corridor?61:8,cz=mini?focus.z:near?-135:corridor?-58:0
+ let span=mini?116:near?62:corridor?238:368
+ let cx=mini?focus.x:near?125:corridor?61:8,cz=mini?focus.z:near?-135:corridor?-58:0
+ if(o.moon&&!mini&&!near){
+  // Keep both ends of a long freight trip and every active vehicle in view.
+  const pins=[bays.home,bays.north,...fields.map(d=>d.bay),...Object.values(m.units),...(o.civil?.route||[])]
+  if(focus)pins.push(focus)
+  const X=pins.map(p=>p.x),Z=pins.map(p=>p.z)
+  cx=(Math.min(...X)+Math.max(...X))/2;cz=(Math.min(...Z)+Math.max(...Z))/2
+  span=Math.max(280,Math.max(...X)-Math.min(...X)+92,(Math.max(...Z)-Math.min(...Z)+92)*w/H)
+ }
+ const sc=w/span
  const x=a=>w/2+(a-cx)*sc,z=a=>H/2+(a-cz)*sc
  const dot=(p,r,fill)=>{g.beginPath();g.arc(x(p.x),z(p.z),r,0,Math.PI*2);g.fillStyle=fill;g.fill()}
  const line=(points,color,width,dash=[])=>{
@@ -61,13 +70,16 @@ function chart(el,o,id,h,mini=false){
    g.fillStyle='rgb('+(n+5)+','+(n+17)+','+(n+27)+')';g.fillRect(i,j,5,5)
   }
  }
- for(let a=-210;a<210;a+=near?10:25){
-  line([{x:a,z:-220},{x:a,z:220}],'#a2d2dd24',1)
-  line([{x:-220,z:a},{x:220,z:a}],'#a2d2dd24',1)
+ const edge=o.moon?.limit??220,grid=near?10:span>750?100:25
+ for(let a=o.moon?-edge:-210;a<(o.moon?edge:210);a+=grid){
+  if(Math.abs(a-cx)<=span/2)line([{x:a,z:-edge},{x:a,z:edge}],'#a2d2dd24',1)
+  if(Math.abs(a-cz)<=H/sc/2)line([{x:-edge,z:a},{x:edge,z:a}],'#a2d2dd24',1)
  }
- const lane=o.civil?.route||routes(2)
- line([bays.home,...lane,bays.north],'#728e99',mini?6:10)
- line([bays.home,...lane,bays.north],'#203344',mini?3:6)
+ const lanes=o.moon?(o.civil?.roads||[]).map(r=>r.track):[[bays.home,...(o.civil?.route||routes(2)),bays.north]]
+ for(const lane of lanes){
+  line(lane,'#728e99',mini?6:10)
+  line(lane,'#203344',mini?3:6)
+ }
  for(const p of o.buildings)dot(p,mini?4:7,'#689299')
  if(focus){
   const path=types[id]?focus.path?.length?focus.path:pathFor(o,focus):focus.target?[focus.target]:[]
@@ -76,7 +88,7 @@ function chart(el,o,id,h,mini=false){
  for(const [k,p] of Object.entries(bays)){
   dot(p,mini?7:10,'#7dd8e8');dot(p,mini?3:5,'#162333')
   if(!mini&&(near||['home','north'].includes(k))){
-   const title={home:'HAB 01',north:'NORTH DEPOT',pit:'BORROW',bin:'HOPPER'}[k]
+   const title={home:o.moon?'BASE CAMP':'HAB 01',north:'NORTH DEPOT',pit:'BORROW',bin:'HOPPER'}[k]
    g.font='bold 21px SeleneLabel, Space, sans-serif'
    const tx=x(p.x)+(k==='north'||k==='pit'?-g.measureText(title).width-18:16),ty=z(p.z)+(k==='north'?25:k==='pit'?-22:0)
    g.fillStyle='#06101bda';g.fillRect(tx-5,ty-22,g.measureText(title).width+10,30)

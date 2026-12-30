@@ -1,3 +1,5 @@
+import {skyAt} from './site-clock.js'
+import {trapDepth} from './relief.js'
 import {loadCLV} from './clv.js'
 import {qualitySwitch} from './lean.js'
 import * as T from 'three'
@@ -38,7 +40,7 @@ function details(scene){
   if(!mats.has(col))mats.set(col,[])
   mats.get(col).push(g.index?g.toNonIndexed():g)
  }
- const trunks=new T.Group();scene.add(trunks)
+ const trunks=new T.Group(),equipment=new T.Group();scene.add(trunks,equipment)
  function cable(list,r,c){
   const pts=list.map(([x,z,y=.055])=>new V(x,y,z))
   part(new T.TubeGeometry(new T.CatmullRomCurve3(pts),96,r,8),c)
@@ -64,7 +66,7 @@ function details(scene){
  a.position.set(x,y,z);a.scale.setScalar(size);scene.add(a);return a}
  for(let [x,z] of [[-18,2.6],[-9,3.1],[-4,3.1],[3,3.1],[8,3.1],[16.7,3.1],[-18,-4],[17,-4],[-19,12],[18,12],[-11,14],[-4,14],[1.5,14],[12,14]]){
   for(let [y,r,h,c] of [[.07,.19,.14,dark],[.19,.095,.14,steel],[.48,.041,.53,amber],[.74,.073,.15,dark],[.84,.063,.08,-1],[.9,.074,.04,dark]])part(new T.CylinderGeometry(r,r,h,10),c,x,y,z)
-  glow(x,.84,z,1.16,0xffab57)
+  equipment.add(glow(x,.84,z,1.16,0xffab57))
  }
  // Stowed logistics cases on low aluminum sleds
  for(let [x,z] of [[-7,-4.7],[14,-5.5],[-12,3.7],[-13,3.7],[15,4.8],[-3.8,-5.1]]){
@@ -79,9 +81,9 @@ function details(scene){
  }
  for(let [col,gs] of mats){
   let mesh=new T.Mesh(mergeGeometries(gs),col<0?new T.MeshBasicMaterial({color:0xffde99}):new T.MeshStandardMaterial({color:col,metalness:.26,roughness:.6}))
-  mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)
+  mesh.castShadow=mesh.receiveShadow=true;equipment.add(mesh)
  }
- return {glow,trunks}
+ return {glow,trunks,equipment}
 }
 export async function setup(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
@@ -96,15 +98,16 @@ export async function setup(canvas){
  scene.background=new T.Color(0x03060b)
  const light=new T.DirectionalLight(0xfff2de,4.75)
  light.position.set(-48,20.64,16.8);light.castShadow=true
- const shadow=light.shadow;shadow.mapSize.setScalar(soft?1536:2048);shadow.bias=-.00013;shadow.normalBias=.021;shadow.radius=1.32
+ const shadow=light.shadow;shadow.mapSize.setScalar(software?768:2048);shadow.bias=-.00013;shadow.normalBias=.021;shadow.radius=1.32
  Object.assign(shadow.camera,{left:-26,right:26,top:19,bottom:-19,near:2,far:108});shadow.camera.updateProjectionMatrix()
- scene.add(light,new T.HemisphereLight(0x9dbcff,0xfff0e0,.29))
+ const fill=new T.HemisphereLight(0x9dbcff,0xfff0e0,.29)
+ scene.add(light,fill)
  environment(scene,renderer)
  const miner=makeMiner(),plant=makePlant(),hab=makeHab(),belt=makeBelt(5.7),pipe=makePipe(5),a1=makeArray(),a2=makeArray()
  await Promise.all([lighting(miner.root,'miner'),lighting(plant.root,'plant'),lighting(hab.root,'hab')])
  let [buffer,crew,clv,soil,norm,detail,earth,rock,rockN]=await assets
  const {height,ground}=surface(buffer,[soil,norm,detail,rock,rockN]),sky=skies(scene,earth)
- const {glow,trunks}=details(scene)
+ const {glow,trunks,equipment}=details(scene)
  // Quick-release cell at the left-hand nose of the Cruiser
  let battery=new T.Group(),rack=new T.Group();scene.add(battery,rack)
  function crate(m,x,y,z,sx,sy,sz,col,lit=false){
@@ -164,6 +167,19 @@ export async function setup(canvas){
  scene.add(light.target)
  const facing=new V()
  let lastShadow=-2,lastConfig='',lastDeploy=-1
+ function selectSite(moon){
+  if((height.moon||null)===(moon||null))return
+  height.select(moon)
+  sky.userData.site(moon?.site)
+  camera.far=moon?7200:1300
+  camera.updateProjectionMatrix()
+  for(const {root} of objects)root.visible=!moon
+  equipment.visible=rack.visible=crew.suit.visible=!moon
+  if(!moon){
+   fill.intensity=.29;shadow.camera.right=0
+  }
+  renderer.shadowMap.needsUpdate=true
+ }
  function draw(t,s,now){
   const o=s.o
   const film=o&&o.landing>=0&&o.landing<26
@@ -172,7 +188,7 @@ export async function setup(canvas){
    const west=o.quarry&&Math.hypot(camera.position.x+55,camera.position.z+13)<28
    let x=film?30:west?-55:far?car.x:2,z=film?-23:west?-13:far?car.z:-3
    let size=film?18:west?20:far?24:42
-   if(!film&&Math.hypot(camera.position.x,camera.position.z)>40){
+   if(!film&&(o.moon||Math.hypot(camera.position.x,camera.position.z)>40)){
     // Track the visible ground rather than the camera footprint. A low
     // look angle at the depot can put the berth outside a 24 m shadow tile.
     const c=camera.position
@@ -226,6 +242,26 @@ export async function setup(canvas){
   for(let i=0;i<s.bin;i++)ore(-9.42,1.16+Math.floor(i/2)*.27,-.26+i%2*.54,i)
   ice.visible=n>0;ice.count=n
   if(n)ice.instanceMatrix.needsUpdate=true
+  if(o?.moon){
+   const site=o.moon.site,sun=skyAt(site,o.t),p=camera.position
+   // Ground samples the shadow field per fragment. Adapt reflective surfaces
+   // around the operator only near the floor. The overview remains sunlit.
+   ground.userData.daylight.value=sun.sun
+   ground.userData.sunVector.value.set(Math.cos(sun.azimuth),Math.tan(sun.altitude),Math.sin(sun.azimuth))
+   height.focus=[car,...o.layout.items,...o.buildings,...Object.values(o.motors?.units||{})]
+   const darkness=trapDepth(site,p.x,p.z)*(1-smooth((p.y-height(p.x,p.z)-8)/90))
+   const visibility=1-darkness
+   const h=Math.min(1.25,sun.altitude*1.7)
+   const r=72*Math.cos(h),q=light.target.position
+   light.position.set(q.x+r*Math.cos(sun.azimuth),q.y+72*Math.sin(h),q.z+r*Math.sin(sun.azimuth))
+   light.intensity=.006+visibility*(.15+4.59*sun.sun)
+   fill.intensity=.027+.263*visibility
+   scene.environmentIntensity=.016+(.277+.167*sun.sun)*visibility
+   for(const {root} of objects)root.visible=false
+   for(const b of beacons)b.visible=false
+   ice.visible=battery.visible=powerGlow.visible=false
+   if(now-lastShadow>.16){renderer.shadowMap.needsUpdate=true;lastShadow=now}
+  }
   sky.position.copy(camera.position)
   ground.userData.cull(camera,soft)
   path??=qualitySwitch(scene,ground,renderer)
@@ -247,9 +283,11 @@ export async function setup(canvas){
  function resize(){
   const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
   camera.aspect=w/h;camera.updateProjectionMatrix()
-  const ratio=pixelRatio(w,h,devicePixelRatio,soft,cap,!full&&coarse?.matches)
+  // Keep CPU rasterization responsive on machines without WebGL hardware.
+  const limit=software&&!full?Math.min(cap,.5,Math.sqrt(380000/(w*h))):cap
+  const ratio=pixelRatio(w,h,devicePixelRatio,soft,limit,!full&&coarse?.matches)
   renderer.setDrawingBufferSize(w,h,ratio)
  }
  resize();window.addEventListener('resize',resize)
- return {scene,camera,height,draw,economy,get soft(){return soft},objects,pickRoots,crew,clv,renderer,battery}
+ return {scene,camera,height,draw,selectSite,economy,software,get soft(){return soft},objects,pickRoots,crew,clv,renderer,battery}
 }

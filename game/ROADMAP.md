@@ -54,6 +54,7 @@ Follow [the design rules](DESIGN.md). Work in this order. Each step changes what
 | 5 | Belts, pipes and power · 2.5 | Lay a route between chosen ports. Walk beside a load, spot a blockage and see flow resume after a repair. |
 | 6 | Recipes and research · 2.6 | Trace a ship component back to its ore. Choose a process improvement to relieve a bottleneck, then see where the next one forms. |
 | 7 | Rockets · 2.7 | Design a ship, have the factory build it and fly it. Learn from a failed attempt, retry quickly and use the return from orbit to dig deeper. |
+| 7a | The real Moon · 2.8 | Two independent survey starts on NASA terrain. Drive into darkness for ice, or base a metalworks on mare soil. |
 | 8 | The long night | See darkness coming, choose what keeps running and recover at dawn. Make that choice from the actual state of the base. |
 | 9 | Feel and performance | Walk, drive and change scale in a busy colony without losing control or losing sight of the job. Measure frame times on named hardware and protect the quiet. |
 | 10 | Newcomer playthrough | Watch someone play without coaching. Can they state the goal, automate a job, recover a stalled line, fly and explain their next attempt? Record where they needed help. |
@@ -95,7 +96,16 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 2.7 Rockets
+## Current release • 2.8 The real Moon
+
+Two free builds now sit alongside the original campaign. Choose a landscape at the title and drive immediately. Each has an independent save, a bare construction grid, a local survey layer, a field map and a six-pass graphics test.
+
+- **Ground.** A 2.4 km square per site combines NASA elevation posts, the high-detail centre from main and an angular skyline. Terrain tiles follow construction, wheels, cables and graded ground. The original world stays available. See [survey notes](SURVEY.md).
+- **Factory.** Assay ranges narrow to an exact grade on coring. Ice and ilmenite vary with location and run down. Local horizon masks affect wired generation. Districts can import power down a real line. Survey storage accepts returned samples.
+- **Checks.** Two fresh factory builds, round trips with reloads, road and off-road travel, long utilities, marker batches on an empty map, source checksums, the full light record and independent saves. Compare desktop performance with the copyable graphics test result.
+- **Limits.** The ice field, resource map and local temperatures are scenarios. No new crew survival pressure. Some service equipment and long-distance contracts still use legacy locations. Underground work, simultaneous remote colonies, the next campaign and the long night remain open.
+
+## 2.7 Rockets
 
 **Phase III · 7 of 10.** Chapter 8 ends with a factory-built cabin in lunar orbit. More engines improve lift but cost hardware and dry mass. Extra propellant might get the pilot home or pin the ship to the pad. [Flight notes](FLIGHT.md) give the worked examples.
 

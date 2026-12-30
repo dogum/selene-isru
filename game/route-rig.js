@@ -8,6 +8,7 @@ const paint={power:0xffb747,pipe:0x76cdff,belt:0x7afbd0}
 const mineral={ice:0xd3f6ff,soil:0xa18777,metal:0xe3d6bb,frames:0xfdb048,kits:0xff9729,blanks:0xc5c4ce,drives:0xe27429,oxygen:0x9ce9ff,water:0x29beef,propellant:0xc7a2ff,slag:0x8e817c,hydrogen:0xb8a1f5,panels:0x39538e,electronics:0x50c0a9,glass:0x91b7c7,iron:0xb7b9c3,wire:0xe28142,section:0xc5cbd5,engine:0xf6e6d7,seals:0xdca66d,plates:0xb8d1e5,chassis:0xffad38,ceramic:0xe6dfd6,concentrate:0x4c4b56,stage:0xcacfd4,rocket:0xfcf8ee}
 const iron=0x535960,rubber=0x262932,trim=0xc7c9c9,safety=0xe68c20
 import {level} from './elevation.js'
+import {tileIndex,ticks,LIMIT} from './relief.js'
 const box=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,8,1,false).rotateX(Math.PI/2)
 const rock=new T.DodecahedronGeometry(.5,0)
 const tmp=new T.Object3D(),color=new T.Color()
@@ -49,9 +50,62 @@ function pool(parent,name,geom,mat,shadow=false){
 const tap=(list,mode,dir,item)=>list?.find(p=>p.mode===mode&&(p.side===dir||p.side==='both'||mode==='power')&&(mode==='power'||p.items.includes(item)))||list?.find(p=>p.mode===mode)
 const ground=([x,z,rise])=>({x,z,rise})
 
+// A long chord can tunnel through dozens of ridges even with metre
+// sampling. Split exactly where its projection cuts a triangle edge.
+// The real survey has 5 m faces, graded cells have 1 m faces, and both
+// have diagonals at x+z = n * spacing. Keep negative sleeves intentional.
+function drape(path,mode,height){
+ const out=[path[0]],r=p=>p.rise??level[mode]
+ const span=ticks[1]-ticks[0],width=ticks.length-1
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],u=b.x-a.x,v=b.z-a.z
+  const len=Math.hypot(u,v)
+  if(len<.001){out.push(b);continue}
+  const stops=[0,1]
+  function cut(x,d,step){
+   if(!d)return
+   for(let n=Math.floor(Math.min(x,x+d)/step)+1;n*step<Math.max(x,x+d);n++){
+    const t=(n*step-x)/d
+    if(step===1){
+     const row=Math.floor((a.z+t*v+LIMIT)/span),col=Math.floor((a.x+t*u+LIMIT)/span)
+     if(!height.refined.has(row*width+col))continue
+    }
+    stops.push(t)
+   }
+  }
+  for(const step of height.refined?.size?[span,1]:[span]){
+   cut(a.x,u,step);cut(a.z,v,step);cut(a.x+a.z,u+v,step)
+  }
+  stops.sort((a,b)=>a-b)
+  for(const t of stops){
+   const x=a.x+t*u,z=a.z+t*v
+   if(Math.hypot(x-out.at(-1).x,z-out.at(-1).z)<1e-6)continue
+   out.push({x,z,rise:r(a)+(r(b)-r(a))*t})
+  }
+ }
+ if(mode==='power'){
+  // Give the flat twin cable enough clearance on a cross slope. At
+  // bends take the higher shoulder of both adjoining spans.
+  for(let i=1;i<out.length;i++){
+   const a=out[i-1],b=out[i],u=b.x-a.x,v=b.z-a.z,len=Math.hypot(u,v)
+   if(len<.001||r(a)<0||r(b)<0)continue
+   let pad=0
+   for(const t of [0,.5,1]){
+    const x=a.x+u*t,z=a.z+v*t,h=height(x,z)+level.power
+    for(const d of [-.10/len,.10/len])pad=Math.max(pad,height(x+v*d,z-u*d)+.044-h)
+   }
+   if(pad>0){
+    for(const j of [i-1,i])if(r(out[j])<level.power+pad)out[j]={...out[j],rise:level.power+pad}
+   }
+  }
+ }
+ return out
+}
+
 // Resample on the terrain once. Ramp length drives the same interpolation as
 // the simulation. A zero-length butt joint still owns valid physical ports.
 export function profile(path,mode,height){
+ if(height.moon)path=drape(path,mode,height)
  const sections=[]
  let length=0
  let a=path[0],y=height(a.x,a.z)+(a.rise??level[mode])
@@ -144,7 +198,7 @@ export function routeRig(world){
    }else if(mode==='power'){
     // Flat twin flex with a gold tracer and saddle clips. Different
     // section, hardware and cadence from a silver jacketed process pipe.
-    const clip=!light||a.at===0||step<1.23
+    const clip=!light||a.at===0||(height.moon?Math.floor(a.at/4)!==Math.floor((a.at+step)/4):step<1.23)
     if(light){
      solid(0x21232a,xx,yy,zz,.197,.084,span+.06,yaw,pitch)
     }else{
@@ -187,6 +241,8 @@ export function routeRig(world){
   const taps=new Map(machines.map(({b,taps})=>[b.id,taps]))
   for(const {b,taps} of machines)for(const p of taps)terminal(b,p,marks)
   const tracks=new Map()
+  const routes=height.routes
+  routes?.clear()
   const light=world.soft||list.reduce((acc,l)=>acc+l.length,0)>900
   for(const l of list){
    const a=tap(taps.get(l.from),l.mode,'out',l.item),b=tap(taps.get(l.to),l.mode,'in',l.item)
@@ -195,6 +251,7 @@ export function routeRig(world){
    if(path.length<2)continue
    path[0].rise=a.rise;path.at(-1).rise=b.rise
    const shape=profile(path,l.mode,height)
+   if(routes)for(const t of shape.sections)routes.add(tileIndex(t.x+t.dx*.5,t.z+t.dz*.5))
    tracks.set(l.id,shape)
    deck(shape,l,light)
   }
@@ -237,7 +294,7 @@ export function routeRig(world){
   }
  }
  function preview(aim){
-  if(pose&&pose.kind!=='well'&&!pose.kind.startsWith('field')&&pose.field==null)for(const p of ports(pose))terminal(pose,p,guide,1.57)
+  if(pose&&pose.kind!=='well'&&(cached.o.moon||!pose.kind.startsWith('field')&&pose.field==null))for(const p of ports(pose))terminal(pose,p,guide,1.57)
   if(!aim)return
   const c=aim.bad?0xff7960:paint[aim.mode]
   for(const {b,taps} of cached.machines){

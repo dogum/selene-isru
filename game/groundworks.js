@@ -4,15 +4,14 @@
 // renderer exactly the same surface, even on a partially graded shoulder.
 import * as T from 'three'
 
-const stride=513
-const key=(x,z)=>(z+256)*stride+x+256
+import {vertex as key,point} from './ground-cell.js'
 const column=i=>Math.round(i*512/170)
-const ticks=Array.from({length:171},(_,i)=>{
+const surveyTicks=Array.from({length:171},(_,i)=>{
  const d=column(i)/256-1
  return d*54+510*d**7
 })
-function bin(x){
- let l=0,r=170
+function bin(ticks,x){
+ let l=0,r=ticks.length-1
  while(l+1<r){const m=(l+r)>>1;if(ticks[m]>x)r=m;else l=m}
  return l
 }
@@ -20,8 +19,8 @@ function bin(x){
 // stays flat, including under the six independent wheel contact points.
 function weights(x,z){
  const a=Math.floor(x),b=Math.floor(z),u=x-a,v=z-b,k=key(a,b)
- return u+v<=1?[k,k+1,k+stride,1-u-v,u,v]:
-  [k+stride+1,k+stride,k+1,u+v-1,1-u,1-v]
+ return u+v<=1?[k,key(a+1,b),key(a,b+1),1-u-v,u,v]:
+  [key(a+1,b+1),key(a,b+1),key(a+1,b),u+v-1,1-u,1-v]
 }
 const clamp=x=>Math.min(1,Math.max(0,x))
 const packed=v=>v&&v[2]>=1&&v[2]<=3?clamp(v[1]):0
@@ -43,6 +42,7 @@ function clip(points,A,B,C){
 }
 
 export function terrainWorks(base,mesh,group,rocks=[]){
+ const ticks=base.grid||surveyTicks,side=ticks.length,limit=base.grid?ticks.at(-1):165
  const original=mesh?.geometry,atlas=original?.attributes
  const index=original?.index,backup=index?.array.slice()
  if(original){
@@ -55,7 +55,7 @@ export function terrainWorks(base,mesh,group,rocks=[]){
  const previous=new Map(),links=new Map(),dirty=new Set()
  function vertex(x,z,i,j){
   // Coincident intersections belong to one smooth vertex across cuts.
-  const code=Math.round(x*1e5)*5e7+Math.round(z*1e5)
+  const code=base.grid?Math.round(x*1e4)*25e6+Math.round(z*1e4):Math.round(x*1e5)*5e7+Math.round(z*1e5)
   const seen=lut.get(code)
   if(seen!==undefined)return seen
   const n=nodes.length
@@ -63,15 +63,15 @@ export function terrainWorks(base,mesh,group,rocks=[]){
   const u=(x-ticks[i])/(ticks[i+1]-ticks[i]),v=(z-ticks[j])/(ticks[j+1]-ticks[j])
   const ids=weights(x,z),survey=base(x,z)
   let coarse=0
-  for(let r=0;r<3;r++)coarse+=base(ids[r]%stride-256,Math.floor(ids[r]/stride)-256)*ids[r+3]
+  for(let r=0;r<3;r++){const p=point(ids[r]);coarse+=base(p.x,p.z)*ids[r+3]}
   const node={x,z,y:survey,survey,residual:coarse-survey,ids,
-   s:T.MathUtils.lerp(column(i),column(i+1),u)/512,
-   t:1-T.MathUtils.lerp(column(j),column(j+1),v)/512}
+   s:base.grid?x*.134:T.MathUtils.lerp(column(i),column(i+1),u)/512,
+   t:base.grid?-z*.134:1-T.MathUtils.lerp(column(j),column(j+1),v)/512}
   // Match the old, interpolated normals exactly on the undisturbed rim.
   if(atlas){
-   const a=j*171+i,normal=atlas.normal.array
-   const at=l=>u+v<=1?normal[3*a+l]*(1-u-v)+normal[3*a+3+l]*u+normal[3*a+513+l]*v:
-    normal[3*a+516+l]*(u+v-1)+normal[3*a+513+l]*(1-u)+normal[3*a+3+l]*(1-v)
+   const a=j*side+i,normal=atlas.normal.array
+   const at=l=>u+v<=1?normal[3*a+l]*(1-u-v)+normal[3*a+3+l]*u+normal[3*(a+side)+l]*v:
+    normal[3*(a+side+1)+l]*(u+v-1)+normal[3*(a+side)+l]*(1-u)+normal[3*a+3+l]*(1-v)
    node.nx=at(0);node.ny=at(1);node.nz=at(2)
   }
   for(let j=0;j<3;j++)if(ids[j+3]>1e-9){
@@ -84,7 +84,7 @@ export function terrainWorks(base,mesh,group,rocks=[]){
   return n
  }
  function refine(i,j){
-  const id=j*170+i
+  const id=j*(side-1)+i
   if(replaced.has(id))return
   replaced.add(id)
   if(index)index.array.fill(0,id*6,id*6+6)
@@ -110,7 +110,7 @@ export function terrainWorks(base,mesh,group,rocks=[]){
   }
  }
  function height(x,z){
-  if(cells&&Math.abs(x)<167&&Math.abs(z)<167){
+  if(cells&&Math.abs(x)<limit+2&&Math.abs(z)<limit+2){
    const bucket=zones.get(key(Math.floor(x),Math.floor(z)))
    if(bucket)for(const f of bucket){
     const dx=x-f.a.x,dz=z-f.a.z
@@ -121,8 +121,9 @@ export function terrainWorks(base,mesh,group,rocks=[]){
   return base(x,z)
  }
  height.base=base
+ if(base.grid)height.refined=replaced
  height.road=(x,z)=>{
-  if(!cells||Math.abs(x)>=167||Math.abs(z)>=167)return 0
+  if(!cells||Math.abs(x)>=limit+2||Math.abs(z)>=limit+2)return 0
   const [a,b,c,u,v,w]=weights(x,z)
   return packed(cells[a])*u+packed(cells[b])*v+packed(cells[c])*w
  }
@@ -295,13 +296,13 @@ export function terrainWorks(base,mesh,group,rocks=[]){
   // presented cells, never rely on a single tick's dirty list.
   let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity
   function mark(id,added){
-   const x=id%stride-256,z=Math.floor(id/stride)-256
-   if(Math.abs(x)>165||Math.abs(z)>165)return
+   const {x,z}=point(id)
+   if(Math.abs(x)>limit||Math.abs(z)>limit)return
    minX=Math.min(minX,x-1);maxX=Math.max(maxX,x+1)
    minZ=Math.min(minZ,z-1);maxZ=Math.max(maxZ,z+1)
    if(added){
-    const right=bin(x+1),bottom=bin(z+1)
-    for(let j=bin(z-1);j<=bottom;j++)for(let i=bin(x-1);i<=right;i++)refine(i,j)
+    const right=bin(ticks,x+1),bottom=bin(ticks,z+1)
+    for(let j=bin(ticks,z-1);j<=bottom;j++)for(let i=bin(ticks,x-1);i<=right;i++)refine(i,j)
    }
    const list=links.get(id)
    if(list)for(const i of list)dirty.add(i)

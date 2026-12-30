@@ -1,3 +1,5 @@
+import {assayText,localDeposit,registerCut,checkProbes,fieldBore} from './ore.js'
+export {moonFields,assay,surveyAt,assayText,coreSample,drillBeacon} from './ore.js'
 // The reserve belongs to the ground. A moved or recycled drill cannot reset
 // the ledger. One integer per worked cell, never a mass rounded each tick.
 const legacySeed=0x53454c45, cache=new WeakMap(), cardNames='ABCDEFGH'
@@ -12,6 +14,7 @@ function hash(seed,x,z,salt){
  return (h^(h>>>16))>>>0
 }
 export function seams(o){
+ if(o.moon)return []
  const g=o.geology
  if(g&&cache.get(g)?.seed===g.seed)return cache.get(g).seams
  const seed=g?.seed??legacySeed
@@ -29,6 +32,7 @@ export function seams(o){
 }
 const complete=(g,i)=>!!g?.scans.includes(i)
 function source(o,b){
+ if(o.moon)return localDeposit(o,b)
  const {x,z,kind}=b,g=o.geology
  for(const p of seams(o)){
   if(kind!==p.kind||(x-p.x)**2+(z-p.z)**2>p.radius**2)continue
@@ -40,12 +44,12 @@ function source(o,b){
 }
 export function ore(o,b){
  const src=source(o,b),count=Math.max(0,src.loads-(o.geology?.used[src.key]||0))
- return {...src,remaining:count*units[b.kind],why:count?'':'Seam exhausted'}
+ return {...src,remaining:count*units[b.kind],why:o.moon?src.why:count?'':'Seam exhausted'}
 }
 export function extract(o,b,kg){
  if(!Number.isFinite(kg)||kg!==units[b.kind])return false
  const g=initGeology(o),p=ore(o,b)
- if(p.why)return false
+ if(p.why||o.moon&&!registerCut(o,b,p))return false
  g.used[p.key]=(g.used[p.key]||0)+1
  return true
 }
@@ -55,6 +59,7 @@ function summary(p,kind){
 }
 export function oreHint(o,p){
  if(!o||!Object.hasOwn(units,p.kind))return ''
+ if(o.moon)return assayText(o,p.x,p.z,p.kind)
  const src=ore(o,p)
  return summary(src,p.kind)+(src.seam&&!complete(o.geology,src.seam.i)?' · Survey '+src.seam.name:'')
 }
@@ -67,6 +72,7 @@ export function checkGeology(o){
  if(!g||g.version!==1||g.seed!==(g.seed>>>0)||!g.used||typeof g.used!=='object'||Array.isArray(g.used)
   ||!Array.isArray(g.scans)||!g.scans.every(valid)||new Set(g.scans).size!==g.scans.length)bad()
  if(g.ping!==null&&(!g.ping||!valid(g.ping.i)||complete(g,g.ping.i)||!Number.isFinite(g.ping.left)||g.ping.left<=0||g.ping.left>seconds))bad()
+ if(o.moon)return checkProbes(o)
  for(const [key,n] of Object.entries(g.used)){
   const match=/^(drill|miner):(-?\d):(-?\d)$/.exec(key)
   const h=match&&hash(g.seed,+match[2],+match[3],match[1]==='drill'?31:19)
@@ -77,6 +83,7 @@ export function checkGeology(o){
 // The mission beacons have separate, known grades. Bores share the shallow
 // stratum. District processors already have a separate deep reserve.
 export function pumpBore(o,f,kg){
+ if(o.moon)return fieldBore(o,f,kg)
  f.boreLeft??=100+hash(o.geology?.seed??legacySeed,f.x,f.z,73)%160
  const amount=Math.min(Math.max(0,6-f.stock),f.boreLeft,kg)
  if(amount>0){f.stock+=amount;f.boreLeft-=amount}
@@ -108,6 +115,7 @@ export function stakeAt(o,p){
 }
 export function prospect(s,arg,cam){
  const o=s.o
+ if(o?.moon)return 'Use the field survey here'
  if(!active(s)||!/^(goto)?[0-7]$/.test(arg))return 'No assay here'
  const g=initGeology(o),p=seams(o)[Number(String(arg).slice(-1))]
  if(String(arg).startsWith('goto')){
@@ -145,10 +153,12 @@ export function geologyCards(s,list){
   const a=index.get(b.id)
   if(!a)continue
   const src=ore(o,b)
-  a.details=[a.details,summary(src,b.kind),src.seam?.name].filter(Boolean).join(' · ')
+  const deposit=o.moon?assayText(o,b.x,b.z,b.kind)+(src.drilled?' · '+Number(src.remaining.toFixed(3))+' kg left':''):summary(src,b.kind)
+  a.details=[a.details,deposit,src.seam?.name].filter(Boolean).join(' · ')
+  if(o.moon&&!src.why&&src.drilled)a.reason=deposit+'. '+(a.reason||'')
   if(src.why){
    a.status=src.why;a.state='waiting';a.alert=true
-   a.reason='This pocket is empty. Move to another patch or survey a deeper seam.'
+   a.reason=o.moon?(src.loads?'Move along the seam to the next sample.':src.why):'This pocket is empty. Move to another patch or survey a deeper seam.'
    const distance=p=>Math.hypot(b.x-p.x,b.z-p.z)
    const next=sites.filter(p=>p.kind===b.kind&&!ore(o,p).why).sort((a,b)=>distance(a)-distance(b))[0]
    if(next)a.actions.unshift({label:'Find '+next.name,cmd:'focus:'+next.id})

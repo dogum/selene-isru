@@ -1,3 +1,5 @@
+import {sites,RIDGE} from './site-clock.js'
+import {skyline} from './relief.js'
 import {icon} from './icons.js'
 
 // Mirror the launch slot selection in shift.js. A tie goes to the campaign.
@@ -28,7 +30,15 @@ function route(action,mode,title,primary){
   icon(mode==='Campaign'?'helmet':'dispatch')+'<span><small>'+mode+'</small>'+title+'</span></button>'
 }
 
-export function welcomeMarkup(campaign,free){
+function siteChoice(site,loaded){
+ // Each silhouette is a 105-degree crop of the measured skyline.
+ const heights=Array.from({length:71},(_,i)=>skyline(site,(i*1.5+(site===RIDGE?5:102))%360))
+ const floor=Math.min(...heights),span=Math.max(...heights)-floor
+ const trace=heights.map((v,i)=>i*2+','+(36-(v-floor)*25/(span||1)).toFixed(1)).join(' ')
+ const scene='<svg aria-hidden="true" viewBox="0 0 140 46" preserveAspectRatio="none"><circle cx="90" cy="20" r="6"/><polygon points="0,46 '+trace+' 140,46"/><polyline points="'+trace+'"/></svg>'
+ return '<button type="button" data-do="moon.'+site+'">'+scene+'<small>'+(loaded?'Resume · ':'')+(site===RIDGE?'South pole':'Apollo 17')+'</small><b>'+sites[site].name+'</b><span>'+(site===RIDGE?'Ice in shadow':'Iron-rich soil')+'</span></button>'
+}
+export function welcomeMarkup(campaign,free,saves={}){
  const sandbox=welcomeSlot(campaign,free)==='free'
  const last=sandbox?free:campaign
  const main=last?route('continue',sandbox?'Sandbox':'Campaign','Resume',true):
@@ -47,6 +57,8 @@ export function welcomeMarkup(campaign,free){
   <div class="intro-options">
    ${last?summary(last,sandbox):'<p>Build a ship from the Moon and fly it to orbit. First, make enough air for two people.</p>'}
    <div class="intro-routes">${main}${other}</div>
+   <div class="ls-title">Free build &nbsp; / &nbsp; NASA terrain</div>
+   <div class="ls-sites">${Object.keys(sites).map(id=>siteChoice(id,saves[id])).join('')}</div>
    <div class="intro-links">
     <button type="button" data-do="saves">${icon('log')}Saves</button>
     <button type="button" data-do="guide">${icon('nav')}Field guide</button>

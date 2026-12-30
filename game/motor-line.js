@@ -36,10 +36,10 @@ export function motorState(o){
 const isTruck=k=>k==='utility'||k==='tanker'
 const atDistrict=v=>v.leg==='district'
 const regionalLoad=(k,n)=>n*(k==='utility'?8:1)/motorSpecs[k].payload
-function validTrip(k,a){
+function validTrip(k,a,o){
  return isTruck(k)&&!!a&&(a.kind==null||a.kind===k)&&Number.isSafeInteger(a.id)&&a.id>=1&&
   typeof a.site==='string'&&a.site.length&&typeof a.name==='string'&&a.name.length&&
-  Number.isFinite(a.x)&&Number.isFinite(a.z)&&Math.max(Math.abs(a.x),Math.abs(a.z))<=215&&
+  Number.isFinite(a.x)&&Number.isFinite(a.z)&&Math.max(Math.abs(a.x),Math.abs(a.z))<=(o.moon?.limit??215)&&
   Number.isFinite(a.amount)&&a.amount>0&&regionalLoad(k,a.amount)<=1&&
   (k!=='utility'||Number.isSafeInteger(a.amount))
 }
@@ -56,7 +56,7 @@ export function tripBlocked(o,k){
  return ''
 }
 export function bookTrip(o,k,job){
- if(!validTrip(k,job)||tripBlocked(o,k))return false
+ if(!validTrip(k,job,o)||tripBlocked(o,k))return false
  const d=o.region?.districts.find(d=>d.id===job.site)
  if(!d||d.name!==job.name||d.bay.x!==job.x||d.bay.z!==job.z)return false
  const m=motorState(o),v=m.units[k]
@@ -133,7 +133,14 @@ export function motorOrder(o,k,cmd){
 }
 export function pathFor(o,v){
  const end=destination(v)
- if(v.trip)return [end]
+ if(v.trip){
+  const lane=o.civil?.route
+  if(o.moon&&lane?.length&&dist(v.trip,lane.at(-1))<50){
+   return [...(atDistrict(v)?lane:lane.slice().reverse()),end]
+  }
+  return [end]
+ }
+ if(o.moon)return [end]
  const road=o.civil?.route||routes(2)
  if(v.kind==='digger'||v.mode==='park'||v.leg==='home'&&!v.goods&&v.kind==='utility')return [end]
  // Separate the approach and departure ends of the north loading loop.
@@ -167,7 +174,7 @@ export function districtObstacles(o){
  return a
 }
 export function motorObstacles(o){
- const a=[...depotObstacles,...powerObstacles(o),...districtObstacles(o)]
+ const a=o.moon?districtObstacles(o):[...depotObstacles,...powerObstacles(o),...districtObstacles(o)]
  if(o.layout){
   a.push(...machineDisks(o))
  }else{
@@ -378,6 +385,7 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
      w.mode==='idle'||w.mode==='hold'||dist(v,w)<19
     ))near.push([w.x,w.z,motorSpecs[w.kind].r,types[w.kind][0]])
    }
+   if(o.moon)near.moon=o.moon
    if(manual){
     driveMotor(v,dt,input.throttle||0,input.steer||0,!!input.brake,h,near)
     if(v.blocked)v.hold=blockedBy(v,{x:v.x+Math.cos(v.yaw)*4,z:v.z-Math.sin(v.yaw)*4},motorSpecs[k].r,near)
@@ -411,7 +419,7 @@ export function checkMotors(o){
  const serials=new Set()
  for(const [k,v] of Object.entries(m.units))if(v.trip){
   const a=v.trip
-  if(!validTrip(k,a)||a.kind!==k||!Number.isFinite(a.placed)||serials.has(a.id)||v.pod||v.goods||v.mode==='idle'||v.mode==='park'||v.repeat||
+  if(!validTrip(k,a,o)||a.kind!==k||!Number.isFinite(a.placed)||serials.has(a.id)||v.pod||v.goods||v.mode==='idle'||v.mode==='park'||v.repeat||
     !['load','unload','return'].includes(a.stage)||a.stage==='return'&&k!=='utility'||
     v.leg!==((k==='utility'?a.stage==='unload':a.stage==='load')?'district':'home')||
     v.load!==(a.stage==='unload'?regionalLoad(k,a.amount):0))bad()

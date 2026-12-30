@@ -1,5 +1,5 @@
 import {padBusy} from './civil.js'
-import {mapSpan} from './field.js'
+import {fieldSpan} from './field.js'
 import {depotState,receiver} from './depot.js'
 import {flightThreshold} from './night.js'
 import {bots} from './robots.js'
@@ -35,7 +35,7 @@ export function commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,worl
    '<p>Use different sides of the ridge for simultaneous runs. Each crawler reserves room before it leaves. Route changes take effect at the apron.</p>'+row(btn('map','Map'),btn('desk.mill','Factory'))
  }
  function plan(i){
-  const f=o.sites[i],text=f.via?'Waypoint '+f.via.x+' E / '+(-f.via.z)+' N':'Direct from freight lane'
+  const mapSpan=fieldSpan(o),f=o.sites[i],text=f.via?'Waypoint '+f.via.x+' E / '+(-f.via.z)+' N':'Direct from freight lane'
   show('Dispatch   /   Route training',f.name,'<canvas id="surveyMap" width="850" height="522"></canvas><p id="routeNote">'+text+'. Tap beyond the apron on the '+(f.x<0?'west':'east')+' side to route both crawlers via one waypoint.</p>'+row(btn('straight.'+i,'Clear waypoint'),btn('desk.fleet','Done',true)))
   const map=document.getElementById('surveyMap')
   function draw(){

@@ -3,6 +3,15 @@
 // Each entry is a build recipe as well as its persisted material interface.
 // Solar includes a battery cabinet. A rack and folded survey unit arrive with
 // the beacon. The remaining four skids each need one kit and a local worker.
+import {drillBeacon,surveyAt} from './ore.js'
+
+// A district taps a deep reserve at the beacon. Record its finite mass
+// once, when the first drill bites. Replacing the rig never restocks it.
+export function tapField(o,d){
+ if(!o.moon||d.initial)return
+ d.grade=drillBeacon(o,o.sites[d.index])
+ d.deposit=d.initial=Math.round(d.grade*350)
+}
 export const fieldParts={
  survey:{capacity:{},inputs:{},outputs:{survey:1},seconds:8},
  rack:{capacity:{kits:12},inputs:{kits:1},outputs:{kits:1}},
@@ -53,7 +62,7 @@ export function createDistrict(o,i){
  const layout=[['survey',8,25],['rack',bay.x+6,bay.z],['solar',x,z-10],['drill',x-5,z],['plant',x+2,z],['tank',x+9,z]]
  const items=layout.map(([kind,x,z],n)=>fieldItem(id+'-'+n,kind,x,z))
  const initial=Math.round(s.grade*350)
- return {id,index:i,name:s.name,x,z,bay,items,grade:s.grade,
+ return {id,index:i,name:s.name,x,z,bay,items,grade:s.grade,...(o.moon?{polar:o.moon.site==='connecting-ridge'}:{}),
   status:s.scanned?'surveyed':'unknown',alert:'',issue:'',maintenance:false,ticket:'',work:0,progress:0,
   kw:0,gen:0,size:9,charge:0,initial,deposit:initial,produced:0,repairs:0,health:100,
   generated:0,consumed:0,spilled:0,loss:0,built:0,tailings:0}
@@ -107,6 +116,7 @@ export function refreshDistrict(d){
 export function districtAction(o,d,cmd){
  if(!o?.crew)return 'Await crew landing'
  if(!d)return 'Select a field'
+ if(o.moon?.site==='apollo-17'&&cmd==='start')return 'Dry mare · drill for ilmenite here'
  if(o.noLink)return 'Restore the relay'
  const a=crew(d)
  switch(cmd){
@@ -150,6 +160,12 @@ function surveyStep(o,d,a,dt,record){
  a.progress=Math.min(1,a.progress+dt/a.seconds)
  if(a.progress>=1-eps){
   a.state='idle';a.progress=1;d.status='surveyed'
+  if(o.moon){
+   const wet=o.moon.site==='connecting-ridge'
+   const reading=surveyAt(o,s.x,s.z,wet?'miner':'drill')
+   say(o,d,record,reading+(wet?' · run a cable from the ridge to power extraction.':' · deploy a regolith drill.'))
+   return
+  }
   say(o,d,record,'Worker confirmed a '+d.grade+'% deposit. Send four kits to open extraction.')
  }
 }
@@ -169,6 +185,7 @@ function assemble(o,d,a,dt,record){
  b.progress=Math.min(1,b.progress+dt/b.seconds)
  if(b.progress>=1-eps){
   b.state='online';b.progress=0
+  if(b.kind==='drill')tapField(o,d)
  }
  if(!viewProgress(d)){
   d.status='running';a.state='idle';a.progress=0
@@ -179,7 +196,7 @@ function assemble(o,d,a,dt,record){
 // demand are both met. The energy ledger includes storage losses.
 const efficiency=.95
 function startPower(d,dt,shade){
- let empty=0,gen=0
+ let empty=0,gen=d.gridKW||0
  for(const a of d.items){
   if(a.kind==='solar'){
    a.kw=built(a)?a.outputs.power*(1-shade):0
@@ -209,12 +226,12 @@ function closePower(d,dt){
 function runPlant(d,dt,available,isolated=''){
  const empty=room(d,'water')
  if(empty<eps){signal(d,'full','Collect water');return}
- if(available<eps){signal(d,'power','Waiting for sunrise');return}
+ if(available<eps){signal(d,'power',d.polar?'Permanent shadow · wire a field skid to ridge power':'Waiting for sunrise');return}
  // Only draw power for material actually moved. Share the available power
  // proportionally across upstream and downstream stages on partial supply.
  const demand=d.items.reduce((k,a)=>k+(built(a)&&a.id!==isolated&&a.state!=='fault'?(a.inputs.power||0):0),0)
  const throttle=demand?Math.min(1,available/demand):0
- const grade=Math.min(1.2,.9+Math.max(0,d.grade-4.8)/28)
+ const grade=d.polar?d.grade/5.6:Math.min(1.2,.9+Math.max(0,d.grade-4.8)/28)
  for(const a of d.items)if(a.kind==='drill'&&built(a)&&a.state!=='fault'){
   const quantity=Math.min(d.deposit,a.capacity.ice-a.storage.ice,dt*throttle*grade*a.outputs.ice)
   if(quantity<=0)continue
@@ -327,7 +344,7 @@ export function checkDistrict(d){
    !['unknown','surveying','surveyed','building','running','paused','depleted'].includes(d.status)||
    !['','kits','power','full','service','relay','depleted','water'].includes(d.issue)||
    typeof d.alert!=='string'||typeof d.maintenance!=='boolean'||
-   ![d.kw,d.gen,d.grade,d.charge,d.size,d.initial,d.deposit,d.produced,d.repairs,d.health,
+   ![d.gridKW??0,d.kw,d.gen,d.grade,d.charge,d.size,d.initial,d.deposit,d.produced,d.repairs,d.health,
     d.generated,d.consumed,d.spilled,d.loss,d.built,d.tailings].every(finite)||
    !percent(d.work)||!percent(d.progress)||d.health>100+eps||
    !Array.isArray(d.items)||d.items.length<kinds.length||

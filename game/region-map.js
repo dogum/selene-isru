@@ -1,11 +1,13 @@
-import {seams,ore} from './geology.js'
+import {seams,ore,assay,assayText} from './geology.js'
+import {conditions} from './site-clock.js'
+import {elevation} from './relief.js'
 import {thermalStatus} from './lunar-economy.js'
 import {districtForecast} from './region.js'
 // Paint the existing field chart and keep controls under the same pointer
 // while local clocks, vehicle assignments and tank levels change.
 import {stock} from './districts.js'
 import {holdReason,inboundTrip,queued,tripFor,hubCapacity} from './region.js'
-import {mapSpan} from './field.js'
+import {fieldScale} from './field.js'
 import {timeLeft} from './supply-routes.js'
 
 const safe=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -123,7 +125,7 @@ export function regionalLog(o,hint,tile){
    'Map a field, build a district and send WT-01 home with water. Start a run on the Map.','<b>'+(w?.best||0)+' / 3 best</b>')+entries
 }
 export function mapLayout(){
- return '<div class="rm-body"><div><div class="rm-plot"><canvas id="surveyMap" width="834" height="680" aria-label="South pole, live vehicle positions"></canvas><div id="rmPins"></div></div><div id="rmHub"></div></div><section><div id="rmSite"></div><div id="rmFeedback" role="status"></div><div id="rmRun"></div></section></div>'
+ return '<div class="rm-body"><div><div class="rm-plot"><canvas id="surveyMap" width="834" height="680" aria-label="Survey field, live vehicle positions"></canvas><div id="rmPins"></div></div><div id="rmHub"></div></div><section><div id="rmSite"></div><div id="rmFeedback" role="status"></div><div id="rmRun"></div></section></div>'
 }
 // Only replace a subtree when a control changes. In particular, updating a
 // clock must never swallow pointer-up, keyboard focus or a screen reader.
@@ -149,14 +151,29 @@ export function patch(el,html){
  }
  children(el,t.content)
 }
+function prospectInfo(o,rover,index){
+ const f=o.sites[index],c=conditions(o,f.x,f.z),{site,layer}=o.moon
+ const kind=site==='apollo-17'?'drill':'miner',probe=assay(o,f.x,f.z,kind)
+ const delta=elevation(site,f.x,f.z,layer)-elevation(site,0,0,layer)
+ const range=Math.round(Math.hypot(rover.x-f.x,rover.z-f.z))
+ const light=c.dark>.98?'Headlights needed':Math.round(c.lit*100)+'% sunlight'
+ const hint=probe.drilled?'Core confirmed. Place a '+(kind==='drill'?'regolith drill':'harvester')+' near the marker.':
+  probe.surveyed?'Drill a core to check the grade before building.':'Take the Cruiser to the marker to survey the ground.'
+ return '<div class="rm-top"><div><small>PROSPECT 0'+(index+1)+' &nbsp; / &nbsp; '+range+' m</small><h3>'+safe(f.name)+'</h3></div></div>'+
+  '<div class="rm-flag">'+safe(assayText(o,f.x,f.z,kind))+'</div>'+
+  '<div class="rm-line"><strong>'+c.terrain+'</strong><b>'+Math.round(c.kelvin-273.15)+' °C</b></div>'+
+  '<div class="rm-fine">'+sign(delta)+' m from camp elevation · '+light+'</div>'+
+  '<p>'+hint+'</p><div class="rm-controls"><button data-do="go.'+index+'" class="primary">Drive</button>'+
+  '<button data-do="locateSite.'+index+'">Mark</button><button data-do="go.-1">Drive home</button></div>'
+}
 export function drawMap(o,ui,chart,rover,goal,paused,clock,window){
  const $=id=>document.getElementById(id),c=$('surveyMap')
  if(!c||!o.region)return
  const p=o.region,d=p.districts[ui.index]||p.districts[0]
  chart(c,o,rover,goal,true,true)
- const g=c.getContext('2d'),w=c.width,h=c.height,s=Math.min(w/360,h/mapSpan)
+ const g=c.getContext('2d'),w=c.width,h=c.height,s=fieldScale(o,w,h)
  const X=a=>w/2+a.x*s,Y=a=>h/2+(a.z-10)*s
- const assays=survey(o,g,X,Y,s)
+ const assays=o.moon?'':survey(o,g,X,Y,s)
  for(const v of Object.values(o.motors.units)){
   if(!v.trip&&!v.pod)continue
   const dest=v.leg==='district'?v.trip:v.leg==='north'?{x:135,z:-126}:p.hub
@@ -167,9 +184,30 @@ export function drawMap(o,ui,chart,rover,goal,paused,clock,window){
   g.translate(X(v),Y(v));g.rotate(-v.yaw);g.fillRect(-8,-5,17,10);g.fillRect(10,-4,4,8);g.restore()
  }
  patch($('rmPins'),p.districts.map(a=>{
-  const pt=o.sites[a.index],x=X(pt)*100/w,y=Y(pt)*100/h
-  return '<button class="rm-pin '+(a.issue?'warn':'')+'" aria-pressed="'+(a===d)+'" data-do="field.'+a.index+'.select" style="left:'+x+'%;top:'+y+'%;transform:translate('+(x>69?'-93%':x<30?'-12%':'-50%')+','+(y>75?'-118%':'17%')+')"><b>'+safe(a.name)+'</b><span>'+safe(fieldLabel(o,a))+'</span></button>'
+  const pt=o.sites[a.index]
+  let x=X(pt)*100/w,y=Y(pt)*100/h
+  if(o.moon){
+   // Three prospects share one small patch on a 2.4 km chart. Keep
+   // their geodetic pins true and link to distinct hit targets.
+   const column=pt.x<0?3:97
+   const row=pt.x<0?20:pt.z<0?14:pt.z>50?86:50
+   g.strokeStyle=a===d?'#ffbe5b':'#b7d2e0ab';g.lineWidth=2
+   g.beginPath();g.moveTo(X(pt),Y(pt));g.lineTo(column*w/100,row*h/100);g.stroke()
+   x=column;y=row
+  }
+  const offset=o.moon?(x>50?'-100%':'0')+',-50%':(x>69?'-93%':x<30?'-12%':'-50%')+','+(y>75?'-118%':'17%')
+  const grade=o.moon&&assay(o,pt.x,pt.z,o.moon.site==='apollo-17'?'drill':'miner')
+  const status=!grade?fieldLabel(o,a):grade.drilled?'Core '+grade.grade+'%':grade.surveyed?grade.low+'–'+grade.high+'%':'Unsurveyed'
+  return '<button class="rm-pin '+(a.issue?'warn':'')+'" aria-pressed="'+(a===d)+'" data-do="field.'+a.index+'.select" style="left:'+x+'%;top:'+y+'%;transform:translate('+offset+')"><b>'+safe(o.moon?pt.name:a.name)+'</b><span>'+safe(status)+'</span></button>'
  }).join(''))
+ if(o.moon){
+  const sky=conditions(o,rover.x,rover.z)
+  patch($('rmSite'),prospectInfo(o,rover,d.index));patch($('rmRun'),'')
+  patch($('rmHub'),'<div class="rm-fine">North up · 250 m grid · '+safe(o.sites[o.moon.target]?.name||'Base camp')+' marked</div>')
+  $('rmFeedback').textContent=ui.message||''
+  $('rmClock').textContent=(paused?'Paused':'Live')+' · '+clock+'   /   '+Math.round(sky.lit*100)+'% sun at rover'
+  return
+ }
  patch($('rmSite'),detail(o,d));patch($('rmHub'),hub(o,d)+assays);patch($('rmRun'),reserve(o,d,window))
  $('rmFeedback').textContent=ui.message||(!o.noLink?'':'Relay offline · reconnect in Lines')
  $('rmClock').textContent=(paused?'Paused':'Live')+' · '+clock+'   /   '+(window.phase?'Sunrise':'Shadow')+' in '+timeLeft(window.left)

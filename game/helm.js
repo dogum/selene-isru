@@ -20,7 +20,7 @@ export function wheel(p,k,dt,loaded,obstacles,top){
  if(!k.brake)p.yaw+=k.steer*1.18*dt*(p.speed<-.05?-1:1)/(1+.4*Math.abs(p.speed))
  p.yaw=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw))
  const d=p.speed*dt,x=p.x+d*Math.cos(p.yaw),z=p.z-d*Math.sin(p.yaw)
- k.blocked=Math.max(Math.abs(x),Math.abs(z))>169||obstacles.some(([a,b,r])=>{
+ k.blocked=Math.max(Math.abs(x),Math.abs(z))>(h.moon?.limit??169)||obstacles.some(([a,b,r])=>{
   const next=(x-a)**2+(z-b)**2
   return next<(r+1.34)**2&&next<(p.x-a)**2+(p.z-b)**2
  })

@@ -22,9 +22,9 @@ export const motorSpecs={
 // Sweep a disk along a segment. A unit caught in a newly built footprint
 // can reverse out only when clearance increases throughout the step.
 function clear(a,x,z,r,obs){
- if(max(abs(x),abs(z))>LIMIT)return false
+ if(max(abs(x),abs(z))>(obs.moon?.limit??LIMIT))return false
  const u=x-a.x,w=z-a.z,ll=u*u+w*w||1
- if(min(a.x,x)<25&&max(a.x,x)>-25&&min(a.z,z)<22&&max(a.z,z)>-22){
+ if(!obs.moon&&min(a.x,x)<25&&max(a.x,x)>-25&&min(a.z,z)<22&&max(a.z,z)>-22){
   for(const [px,pz,rx,rz] of plant){
    const h=rx+r,k=rz+r,dx=a.x-px,dz=a.z-pz
    if(abs(dx)<h&&abs(dz)<k){
@@ -49,9 +49,9 @@ function clear(a,x,z,r,obs){
  return true
 }
 function free(p,r,obs){
- if(max(abs(p.x),abs(p.z))>LIMIT)return false
+ if(max(abs(p.x),abs(p.z))>(obs.moon?.limit??LIMIT))return false
  for(const [x,z,s] of obs)if((x-p.x)**2+(z-p.z)**2<(r+s)**2)return false
- for(const [x,z,u,w] of plant)if(abs(p.x-x)<u+r&&abs(p.z-z)<w+r)return false
+ if(!obs.moon)for(const [x,z,u,w] of plant)if(abs(p.x-x)<u+r&&abs(p.z-z)<w+r)return false
  return true
 }
 // Fit longitudinal grade and crossfall to the loaded wheel contacts,
@@ -136,6 +136,7 @@ const pilots=new WeakMap()
 // Public calls can also arrive at render cadence. Bound steering, surface
 // contact and collision updates independently from the display frame rate.
 export function driveMotor(v,dt,throttle,steer,brake,h,obstacles=[]){
+ if(h.moon&&!obstacles.moon)obstacles=Object.assign(obstacles.slice(),{moon:h.moon})
  pilots.delete(v)
  const p=motorSpecs[v.kind],n=max(1,Math.ceil(dt*30))
  for(let i=0;i<n;i++){
@@ -174,7 +175,7 @@ function detour(v,goal,r,obs,h,maxGrade=.63){
   }
   for(let i=-2;i<=2;i+=2)for(let j=-2;j<=2;j+=2){
    if(!i&&!j)continue
-   const x=a.x+i,z=a.z+j,k=Math.round(x)*512+Math.round(z)
+   const x=a.x+i,z=a.z+j,k=Math.round(x)*4097+Math.round(z)
    const g=a.g+(i&&j?Math.SQRT2*2:2)
    if(g>=(costs.get(k)??Infinity)||!pass(a,{x,z}))continue
    costs.set(k,g)
@@ -274,6 +275,7 @@ function guide(v,p,dt,points,h,obs,limit,fleet){
  return false
 }
 export function autoMotor(v,dt,points,h,obstacles=[],speedLimit=Infinity,fleet=null){
+ if(h.moon&&!obstacles.moon)obstacles=Object.assign(obstacles.slice(),{moon:h.moon})
  const p=motorSpecs[v.kind],n=max(1,Math.ceil(dt*30))
  for(let i=0;i<n;i++)if(guide(v,p,dt/n,points,h,obstacles,speedLimit,fleet))return true
  return false
@@ -284,10 +286,12 @@ export function autoMotor(v,dt,points,h,obstacles=[],speedLimit=Infinity,fleet=n
 // with each disk so a driver can find an obstruction from the other side
 // of the colony. Only the first three fields participate in collision tests.
 export function machineDisks(o){
- return [...(o.layout?.items||[]),...(o.buildings||[])].filter(b=>!b.starter).map(b=>[
+ const disks=[...(o.layout?.items||[]),...(o.buildings||[])].filter(b=>!b.starter).map(b=>[
   b.x,b.z,b.r||({pad:6,annex:7,refinery:4,well:3,solar:4.7,farm:8.5})[b.kind]||2.6,
   b.kind+' '+b.id
  ])
+ if(o.moon)disks.moon=o.moon
+ return disks
 }
 export function blockedBy(v,target,r,obs){
  const u=target.x-v.x,w=target.z-v.z,d=u*u+w*w||1

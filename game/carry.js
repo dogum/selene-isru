@@ -36,13 +36,13 @@ function pickup(o,id,item){
  const q=size(item,Math.min(stock(o,id,item),loads[item]))
  if(!(q>1e-7))return null
  const amount=-transfer(o,id,item,-q)
- return amount>0?{src:id,item,amount}:null
+ return amount>0?{src:id,item,amount,...(o.moon&&item==='soil'?{grade:station(o,id).b.soilGrade}:{})}:null
 }
 function unload(o,id,parcel){
  const {item,amount}=parcel
  const n=size(item,Math.min(amount,roomFor(o,id,item)))
  if(!(n>0))return false
- parcel.amount-=transfer(o,id,item,n)
+ parcel.amount-=transfer(o,id,item,n,parcel.grade)
  return parcel.amount<=1e-9
 }
 function berth(n,item,out){

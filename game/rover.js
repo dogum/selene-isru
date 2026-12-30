@@ -11,14 +11,14 @@ const berth={x:6.7,z:12.9,yaw:-2.72,speed:0,km:0,steer:0,autopilot:null,lamps:fa
 export const plant=[[-13,0,4.8,2.27,5.8],[0,0,3.33,2.66,7],[12,0,4.31,3.26,6],[10.1,3.8,1.2,1,2],[-11,-12,2,1.6,6],[2,-12,2,1.6,6],[-4.8,10.6,.45,.45,2],[-5.9,0,3.2,.88,1.4],[5.5,0,2.8,.5,1],[-12.5,3.7,1.2,1,1],[15,4.8,.6,.9,1],[2.33,2.44,.73,.56,1.4],[-7,-4.7,.64,.84,1],[-3.8,-5.1,.64,.84,1],[14,-5.5,.64,.84,1]]
 const angle=q=>atan2(sin(q),cos(q))
 function hit(x,z,r,extra){
- if(abs(x)<25&&abs(z)<20){
+ if(!extra.moon&&abs(x)<25&&abs(z)<20){
   for(const [a,b,w,d] of plant)if(max(abs(x-a)-w,0)**2+max(abs(z-b)-d,0)**2 < r*r)return true
  }
  for(const [a,b,s] of extra)if((x-a)**2+(z-b)**2<(r+s)**2)return true
  return false
 }
 function blocked(x,z,a,extra){
- if(max(abs(x),abs(z))>LIMIT)return true
+ if(max(abs(x),abs(z))>(extra.moon?.limit??LIMIT))return true
  const u=1.25*cos(a),v=-1.25*sin(a)
  return hit(x+u,z+v,2.33,extra)||hit(x-u,z-v,2.33,extra)||hit(x,z,2.33,extra)
 }
@@ -32,6 +32,21 @@ function course(s,g,extra,pin=false){
  const end=(x,z)=>hypot(x-g.x,z-g.z)<(pin?.2:4.85+(g.stand||0))
  function clear(a,b){
   const dx=b.x-a.x,dz=b.z-a.z,n=Math.ceil(hypot(dx,dz))
+  if(extra.moon){
+   // At kilometre range, intersect the route analytically with each
+   // footprint. No metre-by-metre scan of empty space in a detour.
+   const d=hypot(dx,dz),stop=max(0,d-(pin?.2:4.85+(g.stand||0)))
+   if(!stop)return true
+   const u=dx/d,v=dz/d
+   for(const [x,z,size] of extra){
+    const px=x-a.x,pz=z-a.z
+    const along=px*u+pz*v
+    if(along<=0)continue
+    const r=3.82+margin+size,t=min(stop,along)
+    if((px-u*t)**2+(pz-v*t)**2<r*r)return false
+   }
+   return true
+  }
   for(let k=1;k<=n;k++){
    let x=a.x+dx*k/n,z=a.z+dz*k/n
    if(end(x,z))return true
@@ -52,8 +67,8 @@ function course(s,g,extra,pin=false){
   }
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
    if(!i&&!j)continue
-   const x=a.x+i*2,z=a.z+j*2,k=Math.round(x)*512+Math.round(z),cost=a.cost+hypot(i,j)*2
-   if(max(abs(x),abs(z))>LIMIT||cost>=(seen.get(k)??Infinity)||hit(x,z,3.75+margin,extra))continue
+   const x=a.x+i*2,z=a.z+j*2,k=Math.round(x)*4097+Math.round(z),cost=a.cost+hypot(i,j)*2
+   if(max(abs(x),abs(z))>(extra.moon?.limit??LIMIT)||cost>=(seen.get(k)??Infinity)||hit(x,z,3.75+margin,extra))continue
    seen.set(k,cost);open.push({x,z,cost,f:cost+1.12*hypot(x-g.x,z-g.z),prev:a})
   }
  }
@@ -64,12 +79,16 @@ function course(s,g,extra,pin=false){
 // The nearest *directed segment* prevents backtracking after a mid-haul save.
 const home=depot(0)
 function byRoad(s,g,extra,route){
- const out=g.x===north.x&&g.z===north.z
- if(!route?.length||(!out&&(g.x!==home.x||g.z!==home.z)))return course(s,g,extra)
+ // A selected field lane may serve any beacon and either direction.
+ // Choose the nearer end, including on resume partway along the lane.
+ const lunar=!!extra.moon
+ const near=p=>hypot(p.x-g.x,p.z-g.z)
+ const out=lunar?route?.length&&near(route.at(-1))<=near(route[0]):g.x===north.x&&g.z===north.z
+ if(!route?.length||(lunar?near(out?route.at(-1):route[0])>45:!out&&(g.x!==home.x||g.z!==home.z)))return course(s,g,extra)
  const points=route.filter(p=>!hit(p.x,p.z,3.85,extra))
  if(!out)points.reverse()
  points.push(g)
- let from=out?home:north,index=0,best=Infinity
+ let from=lunar?points[0]:out?home:north,index=0,best=Infinity
  for(let i=0;i<points.length;i++){
   const to=points[i],dx=to.x-from.x,dz=to.z-from.z
   const u=clamp(((s.x-from.x)*dx+(s.z-from.z)*dz)/(dx*dx+dz*dz||1),0,1)
@@ -109,8 +128,14 @@ export function chassis(height,topSpeed=8.5){
  const reverse=-min(4,topSpeed)
  const s={...berth},light=topSpeed<4
  const mass=light?650:6000 // assumed vehicle masses (kg), excluding the manifest
- let goal=null,path=[]
+ let goal=null,path=[],lastExtra,working
  function step(dt,pedal,turn,brake,extra=[]){
+  if(height.moon){
+   if(lastExtra!==extra||working?.moon!==height.moon){
+    lastExtra=extra;working=Object.assign(extra.slice(),{moon:height.moon})
+   }
+   extra=working
+  }
   if(abs(pedal)>.035||abs(turn)>.035||brake)s.autopilot=null
   if(goal!==s.autopilot){
    goal=s.autopilot
@@ -163,10 +188,11 @@ export function chassis(height,topSpeed=8.5){
   }else {s.x=x;s.z=z;s.yaw=yaw;s.km+=abs(s.speed*dt)*.001}
  }
  function restore(data={}){
+  const limit=height.moon?.limit??LIMIT
   Object.assign(s,berth);s.lamps=!!data?.lamps
   for(const k of ['x','z','yaw','speed','km'])if(Number.isFinite(data?.[k]))s[k]=data[k]
-  s.x=clamp(s.x,-LIMIT,LIMIT);s.z=clamp(s.z,-LIMIT,LIMIT);s.speed=clamp(s.speed,reverse,topSpeed)
-  if(data?.autopilot&&max(abs(data.autopilot.x),abs(data.autopilot.z))<=LIMIT)s.autopilot={x:data.autopilot.x,z:data.autopilot.z,...(data.autopilot.stand===2?{stand:2}:{})}
+  s.x=clamp(s.x,-limit,limit);s.z=clamp(s.z,-limit,limit);s.speed=clamp(s.speed,reverse,topSpeed)
+  if(data?.autopilot&&max(abs(data.autopilot.x),abs(data.autopilot.z))<=limit)s.autopilot={x:data.autopilot.x,z:data.autopilot.z,...(data.autopilot.stand===2?{stand:2}:{})}
   goal=null
  }
  return {s,step,restore}
@@ -273,7 +299,7 @@ export function expeditionDrive(w){
  const marks=new T.Group();car.parent.add(marks)
  const {s,step,restore}=chassis(height),trail=tracks(marks,height)
  const target=new T.Vector3(),eye=new T.Vector3(),contact=wheelContact(marks)
- const cockpitRig=w.scene?cockpit(w.scene,car):null
+ const cockpitRig=w.scene?cockpit(w.scene,car,height):null
  let radius=14,elev=.35,offset=0,hold=0,hood=0,heading=s.yaw,shadows=0,camHeight=0,lift=0
  function pose(distance,turn,dt){
   const u=cos(s.yaw),v=-sin(s.yaw)
@@ -336,7 +362,7 @@ export function expeditionDrive(w){
   for(let k=1;k<=8;k++){
    const f=k/8,x=s.x+(eye.x-s.x)*f,z=s.z+(eye.z-s.z)*f
    let h=height(x,z)+.68
-   if(abs(x)<25&&abs(z)<20)for(const [bx,bz,l,d,H] of plant)if(abs(x-bx)<l+.6&&abs(z-bz)<d+.6)h=max(h,H+.6)
+   if(!height.moon&&abs(x)<25&&abs(z)<20)for(const [bx,bz,l,d,H] of plant)if(abs(x-bx)<l+.6&&abs(z-bz)<d+.6)h=max(h,H+.6)
    for(const [bx,bz,R] of extra)if(hypot(x-bx,z-bz)<R+.4)h=max(h,height(x,z)+5)
    floor=max(floor,y+2.8+(h-y-2.8)/f)
   }

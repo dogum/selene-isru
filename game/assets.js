@@ -1,3 +1,4 @@
+import {reliefSurface} from './relief-rig.js'
 import {terrainHeight} from './landscape.js'
 import {terrainWorks} from './groundworks.js'
 import * as T from 'three'
@@ -134,6 +135,34 @@ function overheadPlate(soil){
  c.width=c.height=1
  return overviewSoil(pixels.data,pixels.width)
 }
+const trackFinish=`
+    vec2 printPixel=fwidth(trackUV);
+    float worked=smoothstep(.015,.98,bedState.x);
+    if(worked>.001){
+      float fines=dot(fineColor,vec3(.32,.42,.26))-.18;
+      float roll=bedState.y;
+      vec3 spoil=vec3(.198,.186,.174)-bedState.z*vec3(.072,.066,.058);
+      vec3 grade=vec3(.102,.101,.099)+.015*bedState.w;
+      vec3 materialColor=mix(spoil,grade,roll);
+      materialColor+=clamp(fines,-.09,.13)*mix(1.08,.46,roll);
+      // GR-01 wheels, 2.46 m track and 28 mirrored grousers per 0.914 m
+      // wheel. A footprint filter removes the teeth before they alias.
+      if(bedState.w>.01){
+        float lateral=trackUV.x-1.23;
+        float d=abs(lateral);
+        float aa=clamp(.57*printPixel.x,.016,.48);
+        float tyre=1.-smoothstep(.226-aa,.226+aa,d);
+        float rim=1.-smoothstep(.014,.044+aa,abs(d-.245));
+        float rib=sin((trackUV.y+.153*lateral)*61.269);
+        float lug=(1.-smoothstep(.022,.086,printPixel.y))*smoothstep(.28,.83,rib);
+        float mark=bedState.w*(1.-smoothstep(.14,.76,printPixel.x));
+        materialColor*=1.+mark*(.084*rim-tyre*(.155+.145*lug));
+      }
+      diffuseColor.rgb=mix(diffuseColor.rgb,materialColor,worked);
+      nearField=max(nearField,worked);
+      farMix*=1.-worked;
+    }
+`
 export function surface(buffer,maps){
  const ground=new T.Group(),h=new Int16Array(buffer)
  const A=Array.from({length:513},(_,i)=>surveyPosition(i/256-1))
@@ -143,6 +172,7 @@ export function surface(buffer,maps){
  soil.anisotropy=4;soil.colorSpace=detail.colorSpace=T.SRGBColorSpace
  const overhead=overheadPlate(soil)
  ground.userData.daylight={value:1}
+ ground.userData.sunVector={value:new T.Vector3(0,1,0)}
  let m=new T.MeshStandardMaterial({color:0xedeff5,map:soil,normalMap:normal,normalScale:new T.Vector2(.88,.88),roughness:1})
  m.onBeforeCompile=s=>{
   s.uniforms.overhead={value:overhead}
@@ -192,32 +222,7 @@ export function surface(buffer,maps){
     }
     // Disturbed fines under the high-angle camera still need live normals.
     // Fade the baked survey plate only on touched soil, retaining its far rim.
-    vec2 printPixel=fwidth(trackUV);
-    float worked=smoothstep(.015,.98,bedState.x);
-    if(worked>.001){
-      float fines=dot(fineColor,vec3(.32,.42,.26))-.18;
-      float roll=bedState.y;
-      vec3 spoil=vec3(.198,.186,.174)-bedState.z*vec3(.072,.066,.058);
-      vec3 grade=vec3(.102,.101,.099)+.015*bedState.w;
-      vec3 materialColor=mix(spoil,grade,roll);
-      materialColor+=clamp(fines,-.09,.13)*mix(1.08,.46,roll);
-      // GR-01 wheels, 2.46 m track and 28 mirrored grousers per 0.914 m
-      // wheel. A footprint filter removes the teeth before they alias.
-      if(bedState.w>.01){
-        float lateral=trackUV.x-1.23;
-        float d=abs(lateral);
-        float aa=clamp(.57*printPixel.x,.016,.48);
-        float tyre=1.-smoothstep(.226-aa,.226+aa,d);
-        float rim=1.-smoothstep(.014,.044+aa,abs(d-.245));
-        float rib=sin((trackUV.y+.153*lateral)*61.269);
-        float lug=(1.-smoothstep(.022,.086,printPixel.y))*smoothstep(.28,.83,rib);
-        float mark=bedState.w*(1.-smoothstep(.14,.76,printPixel.x));
-        materialColor*=1.+mark*(.084*rim-tyre*(.155+.145*lug));
-      }
-      diffuseColor.rgb=mix(diffuseColor.rgb,materialColor,worked);
-      nearField=max(nearField,worked);
-      farMix*=1.-worked;
-    }
+    ${trackFinish}
    `).replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replaceAll('vNormalMapUv','mix(vNormalMapUv,tiled,fieldView)'))
      .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replaceAll('vNormalMapUv','tiled').replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1. - .65 * bedState.y);'))
      .replace('#include <opaque_fragment>',`
@@ -235,7 +240,37 @@ export function surface(buffer,maps){
  // Keep aggregates spatially coherent. The GPU only sees nearby gravel
  // and rocks in the view frustum, instead of every stone on the plateau.
  const patches=[]
- const height=terrainWorks(survey,mesh,ground,patches)
+ const classic=terrainWorks(survey,mesh,ground,patches)
+ const worlds=new Map()
+ let active=classic,display
+ const height=(x,z)=>active(x,z)
+ height.base=(x,z)=>active.base(x,z)
+ height.road=(x,z)=>active.road(x,z)
+ height.bindCivil=c=>active.bindCivil(c)
+ Object.defineProperty(height,'routes',{get:()=>active.routes})
+ Object.defineProperty(height,'refined',{get:()=>active.refined})
+ Object.defineProperty(height,'focus',{set:v=>{active.focus=v}})
+ Object.defineProperty(height,'patch',{get:()=>active.patch})
+ height.select=moon=>{
+  if(height.moon===moon)return
+  if(display)display.root.visible=false
+  if(moon){
+   if(!worlds.has(moon.site)){
+    const model=reliefSurface(moon.site,maps,ground.userData.daylight,trackFinish,ground.userData.sunVector)
+    worlds.set(moon.site,model);ground.add(model.root)
+   }
+   display=worlds.get(moon.site)
+   display.root.visible=true
+   active=display.height
+  }else{
+   display=undefined
+   active=classic
+  }
+  height.moon=moon
+  mesh.visible=!moon
+  if(classic.patch)classic.patch.visible=!moon&&classic.patch.geometry.drawRange.count>0
+  for(const [o] of patches)o.visible=!moon
+ }
  function partition(inst,span,limit){
   const groups=new Map(),mat=new T.Matrix4(),color=new T.Color()
   for(let i=0;i<inst.count;i++){
@@ -255,6 +290,7 @@ export function surface(buffer,maps){
   }
  }
  ground.userData.cull=(cam,soft)=>{
+  if(display)return display.cull(cam,soft)
   if(height.patch)height.patch.material=mesh.material
   for(const [obj,limit] of patches){
    const ball=obj.boundingSphere
@@ -329,5 +365,13 @@ export function skies(scene,tex){
  outgoingLight*=1.-smoothstep(.995,1.012,q);
  #include <opaque_fragment>`)}
  planet.position.set(126,91,-760);planet.scale.setScalar(63);sky.add(planet)
+ sky.userData.site=site=>{
+  stars.scale.setScalar(site?7.5:1)
+  if(!site){planet.position.set(126,91,-760);planet.scale.setScalar(63);return}
+  // Approximate mean Earth direction. Keep the familiar apparent size.
+  const polar=site==='connecting-ridge',bearing=polar?-.637:-2.88,el=polar?.009:.935
+  planet.position.set(Math.cos(el)*Math.sin(bearing),Math.sin(el),-Math.cos(el)*Math.cos(bearing)).multiplyScalar(5750)
+  planet.scale.setScalar(5750*63/780)
+ }
  return sky
 }

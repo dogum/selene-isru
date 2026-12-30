@@ -5,6 +5,7 @@ import {campaign,paceGuard} from './campaign.js'
 import {interaction} from './interact.js'
 import {overviewLabels} from './overview-labels.js'
 import {cameraUI} from './camera-ui.js'
+import {sites as surveySites} from './site-clock.js'
 import {stackSite} from './stack.js'
 import {guideMarkup,bindGuide} from './guide.js'
 import {online} from './circuits.js'
@@ -46,9 +47,10 @@ function endBench(complete){
  let p95=sorted[Math.floor(sorted.length*.95)]
  let description=mean>=50?'Smooth on this device.':mean>=25?'Playable, with some slow frames.':'Heavy rendering load. Try a smaller window or a faster GPU.'
  let r=world.renderer
+ const trial=['Selene 2.8',surveySites[sim.o?.moon?.site]?.name||'Original site',quality,r.domElement.width+' × '+r.domElement.height,mean.toFixed(1)+' fps','p95 '+p95.toFixed(1)+' ms',sorted.length+' frames',speed+'× clock'].join(' · ')
  $('panel').innerHTML=`<div class="eyebrow">Flyby complete</div><h2>${mean.toFixed(1)} fps</h2>
  <p>${description}</p><p>${sorted.length} measured frames at ${r.domElement.width} × ${r.domElement.height} pixels.<br>95% of frame intervals were under ${p95.toFixed(1)} ms.</p>
- <p>Six camera passes, with the current simulation speed and resolution. The first two seconds are warm-up.</p><div class="row"><button class="primary" id="resume">Return to site</button></div>`
+ <p>Six camera passes, with the current simulation speed and resolution. The first two seconds are warm-up.</p><textarea id="trialReadout" readonly rows="3" aria-label="Graphics comparison" onclick="this.select()">${trial}</textarea><div class="row"><button class="primary" id="resume">Return to site</button></div>`
  $('resume').onclick=()=>modal.close();cam.locked=true
  modal.className='desk summary'
  colony.guideDock('Flyby results')
@@ -326,6 +328,7 @@ async function start(){
   // On a slow frame at 4× the grader can move several metres. Follow its
   // final pose for this frame, while keeping driver inputs before physics.
   const followAfterStep=updateView&&colony.followingGrader
+  const still=presenting&&modal.className==='welcome'&&world.software
   if(presenting)colony.pose(now/1000)
   else if(updateView&&!followAfterStep)cam.update(check||paused&&cam.mode==='drive'?0:dt,check?(now-check.start)/1000:null,paused)
   // The simulation owns its clock. Menus consume input, never ticks.
@@ -370,7 +373,7 @@ async function start(){
     refresh();lastUi=now
     if(modal.open&&modal.classList.contains('field-guide')){
      const values=['O₂ '+Math.min(100,Math.round(sim.oxygen/sim.target*100))+'%',
-      'Battery '+Math.min(100,Math.round(sim.battery/sim.cap*100))+'%',(sim.o?.crew||0)+' crew']
+      sim.cap?'Battery '+Math.min(100,Math.round(sim.battery/sim.cap*100))+'%':'No battery',(sim.o?.crew||0)+' crew']
      $('panel').querySelectorAll('.fg-stats span').forEach((el,i)=>{
       if(el.lastChild?.nodeType===3&&el.lastChild.data!==values[i])el.lastChild.data=values[i]
      })
@@ -391,7 +394,7 @@ async function start(){
   }
   let c=world.camera,pose=[c.position.x,c.position.y,c.position.z,c.quaternion.x,c.quaternion.y,c.quaternion.z,c.fov,c.aspect].join()
   let quiet=!bar.active&&cam.mode!=='fly'&&!colony.placing&&(!sim.started||paused||sim.lost||!sim.o&&sim.hatchAge>4)
-  const presentationDue=presenting&&now-lastRender>=1000/24&&(pose!==lastPose||now-lastRender>1500)
+  const presentationDue=presenting&&now-lastRender>=1000/24&&(pose!==lastPose||!still&&now-lastRender>1500)
   const gameDue=!presenting&&(!quiet||pose!==lastPose||now-lastRender>(paused?1500:135))
   if(age===1||!document.hidden&&(presentationDue||gameDue)){
     colony.paint(time);liftoff.update(sim.o,time,colony.flightUI.id,colony.flightUI.mode)

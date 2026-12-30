@@ -4,14 +4,14 @@ import {clamp} from './assets.js'
 import {inCabin,deckHeight} from './annex.js'
 
 const {abs,min,max,round,ceil,hypot,sqrt,sin}=Math
-const gravity=1.62,walk=2.78,sprint=4.7,brake=24,limit=215
-const outside=(x,z)=>max(abs(x),abs(z))>limit
+const gravity=1.62,walk=2.78,sprint=4.7,brake=24
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 
 // Direct paths cost one sweep. Only allocate a search when an obstacle
 // cuts that line. Grid points sit on integer metres to line up with the
 // narrow centre aisle and ramp in either Annex. Keep the exact endpoints.
-function path(start,goal,block,extra){
+function path(start,goal,block,extra,limit){
+ const outside=(x,z)=>max(abs(x),abs(z))>limit
  if(outside(goal.x,goal.z)||block(goal.x,goal.z,0,false,extra))return []
  // Local buckets bound the work per sample on a crowded apron.
  const near=new Map()
@@ -19,7 +19,7 @@ function path(start,goal,block,extra){
   const [x,z,d,p]=item,r=p?.annex?12:d+.5
   for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)
    for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++){
-    const k=i*64+j
+    const k=i*1024+j
     if(!near.has(k))near.set(k,[])
     near.get(k).push(item)
    }
@@ -43,7 +43,7 @@ function path(start,goal,block,extra){
   }
   for(let i=1;i<=n;i++){
    const u=i/n,x=a.x+dx*u,z=a.z+dz*u
-   const local=near.get(Math.floor(x/8)*64+Math.floor(z/8))||empty
+   const local=near.get(Math.floor(x/8)*1024+Math.floor(z/8))||empty
    if(block(x,z,0,false,local)||block(x+px,z+pz,0,false,local)||block(x-px,z-pz,0,false,local))return false
   }
   return true
@@ -57,7 +57,7 @@ function path(start,goal,block,extra){
   for(let i=1;i<open.length;i++)if(open[i].rank<open[best].rank)best=i
   let a=open[best];open[best]=open.at(-1);open.pop()
   if(a.cost>costs.get(a.key))continue
-  if(distance(a,goal)<1.6&&clear(a,goal)){
+  if((distance(a,goal)<1.6||limit>215&&n%40===0)&&clear(a,goal)){
    // Drop collinear grid points before the more expensive visibility
    // checks, then pull the route taut between the surviving bends.
    const bends=[goal]
@@ -71,7 +71,7 @@ function path(start,goal,block,extra){
    return route
   }
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
-   const x=round(a.x)+i,z=round(a.z)+j,key=512*x+z
+   const x=round(a.x)+i,z=round(a.z)+j,key=4097*x+z
    if(outside(x,z)||(a.x===x&&a.z===z))continue
    const cost=a.cost+hypot(a.x-x,a.z-z)
    if(cost>=(costs.get(key)??Infinity))continue
@@ -99,7 +99,7 @@ export function boots(w,eye,block,cabin,audio,hero){
  }
  function send(x,z){
   if(!Number.isFinite(x)||!Number.isFinite(z)||hip||vy)return false
-  const next=path(eye,{x,z},block,w.obstacles?.()||[])
+  const next=path(eye,{x,z},block,w.obstacles?.()||[],w.height.moon?.limit??215)
   if(!next.length)return false
   route=next;retries=0
   return true
@@ -141,14 +141,14 @@ export function boots(w,eye,block,cabin,audio,hero){
     mx=waypoint.x-startX;mz=waypoint.z-startZ
    }
   }
-  const steps=ceil(max(abs(mx),abs(mz))/.09)
+  const limit=w.height.moon?.limit??215,steps=ceil(max(abs(mx),abs(mz))/.09)
   for(let i=0;i<steps;i++){
    const X=clamp(eye.x+mx/steps,-limit,limit),Z=clamp(eye.z+mz/steps,-limit,limit)
    if(!block(X,Z,hip,false,extra)){eye.x=X;eye.z=Z;continue}
    if(waypoint){
     // A new building or parked rover can cut a route after a click.
     const goal=route.at(-1)
-    route=++retries>3?[]:path(eye,goal,block,extra);vx=vz=0
+    route=++retries>3?[]:path(eye,goal,block,extra,limit);vx=vz=0
     break
    }
    if(!block(X,eye.z,hip,false,extra))eye.x=X;else vx=0

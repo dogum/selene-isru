@@ -17,3 +17,25 @@ export function openColony(){
  record(o,'Open colony','Two bores surveyed. Starter cargo has 10.2 kg of ice and two frames. Set your own priorities.')
  return s
 }
+
+import {LIMIT} from './relief.js'
+import {sites} from './site-clock.js'
+import {moonFields} from './geology.js'
+import {initLayout} from './layout.js'
+import {initFlow} from './flow.js'
+import {studies} from './recipes.js'
+
+// Settlement coordinates stay local. A saved settlement owns its site and
+// surface reference, not a global active map or an altered campaign seed.
+export function newSite(site,seed){
+ if(!Object.hasOwn(sites,site))throw Error('Unknown landing site')
+ const s=Object.assign(initial(),{seed,sandbox:true,started:true,won:true,oxygen:.96,hatchAge:10,battery:0,cap:0,gen:0,draw:0})
+ begin(s)
+ const o=stocks(s.o)
+ Object.assign(o,{moon:{site,layer:'surface',limit:LIMIT,target:0,cores:0,returns:0},free:true,crew:2,landing:26,parts:20,water:3.4,records:[]})
+ o.sites=moonFields(o)
+ initLayout(o);initFlow(o)
+ for(const k of Object.keys(studies))o.factory.research[k]=true
+ record(o,sites[site].name,'Surface survey · All blueprints available. The Cruiser carries a spectrometer and a coring tool.')
+ return s
+}

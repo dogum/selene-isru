@@ -1,6 +1,7 @@
 import {pumpBore} from './geology.js'
+import {transfer as deliver} from './flow.js'
 import {helm,wheel,clamp,retrace} from './helm.js'
-import {obstructions,transfer} from './civil.js'
+import {obstructions,transfer,vertex} from './civil.js'
 import {machineDisks,blockedBy,surveyRoute} from './motor-drive.js'
 import {powerObstacles} from './authority.js'
 // A program is copied at departure. Editing it cannot move a loaded vehicle.
@@ -19,11 +20,11 @@ export function fleet(o){
 // colony dispatches it, without creating a second crawler in the sim.
 export function vehicle(o,n){return n?{...o.second,route:o.second?.route??-1,sites:o.sites,t:o.t}:o}
 export function program(o,i,x,z){
- if(!o.sites[i]?.well||!Number.isFinite(x+z)||Math.abs(x)>175||z< -135||z>155||x*Math.sign(o.sites[i].x)<46)return false
+ if(!o.sites[i]?.well||!Number.isFinite(x+z)||(o.moon?Math.max(Math.abs(x),Math.abs(z))>o.moon.limit:Math.abs(x)>175||z< -135||z>155)||x*Math.sign(o.sites[i].x)<46)return false
  const f=o.sites[i],end={x:f.x,z:f.z+6},a={x:f.x<0?-35:43,z:27}
  for(const b of [a,end]){
   if(Math.hypot(b.x-x,b.z-z)<10)return false
-  for(const [bx,bz,r] of [[-55,-13,14],[0,-48,20],[56,-30,11],[58,-10,10],[-31,-54,10],[32,-54,10],...powerObstacles(o),...o.buildings.filter(b=>b.site!==i).map(b=>[b.x,b.z,b.kind==='well'?4:7])]){
+  for(const [bx,bz,r] of o.moon?machineDisks(o):[[-55,-13,14],[0,-48,20],[56,-30,11],[58,-10,10],[-31,-54,10],[32,-54,10],...powerObstacles(o),...o.buildings.filter(b=>b.site!==i).map(b=>[b.x,b.z,b.kind==='well'?4:7])]){
    const dx=x-b.x,dz=z-b.z,u=Math.min(1,Math.max(0,((bx-b.x)*dx+(bz-b.z)*dz)/(dx*dx+dz*dz)))
    if(Math.hypot(bx-b.x-u*dx,bz-b.z-u*dz)<r)return false
   }
@@ -60,14 +61,16 @@ export function direct(o,n,i){
 // Transit, the rig and the saved cargo all read this one physical path.
 function survey(o,v,n){
  const f=o.sites[v.route],back=v.leg==='back',start=!v.freight&&!back
- const key=[o.layout.rev,o.buildings.length,v.route,v.via?.x,v.via?.z].join('/')
+ const key=[o.layout.rev,o.buildings.length,v.route,v.via?.x,v.via?.z,...(o.moon?[o.civil?.done,JSON.stringify(o.civil?.route)]:[])].join('/')
  if(v.roadBlock?.key===key)return v.roadBlock.message
  if(v.lane?.key===key&&(!v.lane.partial||!start&&v.lane.partial===v.leg))return ''
  const obstacles=machineDisks(o),current=vehicle(o,n),old=legs(current)
  const dock=depot(n),bend={x:f.x<0?-35:43,z:27}
  const well=o.buildings.find(b=>b.kind==='well'&&b.site===v.route)
  const end=well?crawlerDock(o,{...current,lane:null}):{x:f.x,z:f.z+6}
- const pins=[bend,...(v.via?[v.via]:[])]
+ const road=o.moon&&o.civil?.route
+ const useRoad=road?.length&&!v.via&&Math.hypot(f.x-road.at(-1).x,f.z-road.at(-1).z)<45
+ const pins=useRoad?road:[bend,...(v.via?[v.via]:[])]
  const p=transit(current),path=[{x:p.x,z:p.z}]
  // Find the front of the untravelled section using the saved arclength.
  const retained=[]
@@ -112,6 +115,19 @@ function survey(o,v,n){
 // by half on Crawler 02. Same 2.7 kg bins, loading limits and lane rules.
 // A second retrofit never stacks. Manual driving keeps the original helm.
 export const crawlerSpeed=(o,second)=>second&&o.factory?.installed?.expedition?3.36:2.24
+// The bare-site apron has no hidden habitat store. Use nearby physical
+// bins first. Anything left is accessible to the Cruiser at camp.
+function unloadIce(o,n,kg){
+ if(!o.moon){o.raw+=kg;return}
+ const dock=depot(n)
+ for(const b of o.layout.items){
+  if(b.kind!=='warehouse'&&b.kind!=='rack')continue
+  if(Math.min(Math.hypot(b.x-dock.x,b.z-dock.z),Math.hypot(b.x,b.z))>=14)continue
+  kg-=deliver(o,b.id,'ice',kg)
+  if(kg<=0)return
+ }
+ o.moon.cache=(o.moon.cache||0)+kg
+}
 export function logistics(o,dt,record){
  for(let f of o.sites)if(f.well)pumpBore(o,f,dt*yieldRate(o,f)*(f.bores||1))
  if(o.route<0&&!o.second)return
@@ -126,7 +142,7 @@ export function logistics(o,dt,record){
   else if(start&&f.boreLeft===0&&!f.stock)v.wait='Bore exhausted · change route'
   else if(start&&v.day&&o.shadow)v.wait='Waiting for sunlight'
   else if(start&&other.freight>0&&f.x*o.sites[other.route].x>0)v.wait='Shared lane occupied'
-  else if(start&&o.raw+(other.freight?other.pending||2.7:0)+2.7>capacityKg(o)+1e-7)v.wait=o.flow?'Cold store full · belt ice to a warehouse':'Store full · run press or fuel'
+  else if(!o.moon&&start&&o.raw+(other.freight?other.pending||2.7:0)+2.7>capacityKg(o)+1e-7)v.wait=o.flow?'Cold store full · belt ice to a warehouse':'Store full · run press or fuel'
   const k=helm(o,n?'crawler2':'crawler')
   if(v.wait){if(k)k.tap=false;if(v.detour)v.detour.speed=0;continue}
   if(start)v.via=f.via||null
@@ -134,7 +150,7 @@ export function logistics(o,dt,record){
    v.wait=survey(o,v,n)
    if(v.wait)continue
   }
-  const current=vehicle(o,n),p=transit(current),speed=crawlerSpeed(o,n),du=speed*dt/p.length
+  const current=vehicle(o,n),p=transit(current),speed=crawlerSpeed(o,n),du=speed*dt/p.length*(o.moon&&o.civil?.roads.length&&o.civil.cells[vertex(Math.round(p.x),Math.round(p.z))]?.[1]>.4?1.34:1)
   if(k){
    const car=v.detour??={x:p.x,z:p.z,yaw:p.yaw-Math.PI/2,travel:0,speed:0,reversed:v.leg==='back'}
    delete car.rejoin;delete v.roadBlock
@@ -175,7 +191,7 @@ export function logistics(o,dt,record){
    if(k)v.freight=0
    else {v.freight=Math.max(0,v.freight-du);if(v.freight>0)continue}
    if(v.pending>0){
-    o.turn=1-n;o.trips++;v.loads=(v.loads||0)+1;o.raw+=v.pending;o.delivered+=v.pending
+    o.turn=1-n;o.trips++;v.loads=(v.loads||0)+1;unloadIce(o,n,v.pending);o.delivered+=v.pending
     o.received=n
     if(o.trips<=3)record(o,'Freight received','Crawler 0'+(n+1)+' delivered a load from '+f.name+'.')
    }

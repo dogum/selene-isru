@@ -26,7 +26,7 @@ import {routeRig} from './route-rig.js'
 import {editLink,initFlow,links} from './flow.js'
 import {carryOrder} from './carry.js'
 import {layoutRig} from './layout-rig.js'
-import {catalogue,initLayout,primary,layoutOrder,byId,endGroup} from './layout.js'
+import {allBuildings as allSiteBuildings,catalogue,initLayout,primary,layoutOrder,byId,endGroup} from './layout.js'
 import {lineAction,worksAt,works,worksBodies,monitorWorks} from './works.js'
 import {worksRig,beltPose} from './works-rig.js'
 import {authorityAction,powerObstacles} from './authority.js'
@@ -38,7 +38,9 @@ import {configure,nameColony} from './night.js'
 import {stackRig,stackSite} from './stack.js'
 import {dedicationMarkup,watchMarkup,watchLine} from './watch.js'
 import {commandDesk} from './command.js'
-import {openColony} from './sandbox.js'
+import {newSite,openColony} from './sandbox.js'
+import {destination,fieldWork,fieldTask as surveyTask} from './fieldwork.js'
+import {sites as terrainSites,skyAt,conditions,RIDGE} from './site-clock.js'
 import {inventory} from './inventory.js'
 import {bots,claimed,dock,extension} from './robots.js'
 import {droidRig} from './droids.js'
@@ -95,7 +97,8 @@ export function shift(world,cam,audio,api){
  let service=null,lastCycle=0,lastAlert=0,lastTrip=0
  const write=(slot='auto',loud=false)=>{
   if(!s?.started)return false
-  if(s.sandbox)slot=slot==='manual'?'freeManual':'free'
+  if(o?.moon)slot=o.moon.site+(slot==='manual'?'-manual':'')
+  else if(s.sandbox)slot=slot==='manual'?'freeManual':'free'
   const ok=put(slot,s,cam,goal)
   if(loud||!ok&&!failed)api.notify(ok?'Shift saved on this device':'Storage unavailable • Keep this tab open',4)
   failed=!ok
@@ -131,7 +134,7 @@ export function shift(world,cam,audio,api){
   if(!force&&(panels.holding||wall<ui.next))return
   if(wall>ui.at)ui.message=''
   ui.next=wall+.25
-  drawMap(o,ui,chart,cam.rover,target(),freezeMap,time(o.t),windowAt(o.t))
+  drawMap(o,ui,chart,cam.rover,target(),freezeMap,time(o.t),o.moon?skyAt(o.moon.site,o.t):windowAt(o.t))
   patchMap($('rmCourses'),mapRoutes());panels.remember()
  }
  function fieldOrder(i,cmd){
@@ -231,10 +234,20 @@ export function shift(world,cam,audio,api){
   document.body.classList.remove('placing','landing','occupied')
   for(const k of ['waymark','caption','drive','ops','waterTile','weather','navhud'])$(k).hidden=true
   world.renderer.shadowMap.needsUpdate=true;cam.locked=false
+  chooseTerrain(null)
   cam.resetRover();$('walk').hidden=false
   if(!o)world.obstacles=()=>[]
  }
+ function chooseTerrain(m){
+  world.selectSite?.(m)
+  document.body.classList.toggle('survey-site',!!m)
+  for(const [id,normal,field] of [['ice','Ice loads','Cargo'],['air','Habitat O₂','Light'],['water','Water','Surface']]){
+   const label=$(id).parentElement?.querySelector?.('small')
+   if(label)label.textContent=m?field:normal
+  }
+ }
  function setScene(){
+  if(o.moon)chooseTerrain(o.moon)
   initLayout(o);initFlow(o);initGeology(o);bindCircuit(s)
   if(o.crew){motorState(o);notice=supplyState(o).signal;const p=region(o);seen=p.events;seenDrop=p.last?.id||0}
   civil.bind(o)
@@ -262,7 +275,7 @@ export function shift(world,cam,audio,api){
    }
    return blocks
   }
-  world.obstacles=()=>[...placed(),
+  world.obstacles=()=>o.moon?[...placed(),...districtObstacles(o),...annexBodies(o),...o.buildings.map(b=>[b.x,b.z,2.6])]:[...placed(),
    ...districtObstacles(o),...annexBodies(o),...(o.cell&&!primary(o,'cell')?.mobile?[[stackSite.x,stackSite.z,3.3]]:[]),...(o.refinery&&!primary(o,'refinery')?.mobile?[[yard.x,yard.z,3.6]]:[]),...(o.pad&&!primary(o,'pad')?.mobile?[[apron.x,apron.z,5.7]]:[]),
    ...(o.crew?[dock,...depotObstacles]:[]),...(o.bots?.length>2?[extension]:[]),...powerObstacles(o),...worksBodies(o),...(o.quarry?exclusion:[]),...o.buildings.map(b=>[b.x,b.z,b.kind==='solar'?1.65:b.kind==='well'?2.6:plans[b.kind].r]),
    ...o.sites.map(f=>[f.x,f.z,1]),...(o.crew?ridge.map(t=>[t.x,t.z,t.r]):[]),...(o.crew?[[30,-23,5.5],[-9,18,3.9]]:[])
@@ -274,10 +287,11 @@ export function shift(world,cam,audio,api){
   if(!data)return
   close();clear();api.replace(data.sim);s=data.sim;o=s.o;goal=data.goal??-1
   if(o){setScene();habitat(o,s.t);space(o)}
+  if(o?.moon)ui.index=Math.max(0,o.moon.target)
   cam.restoreRover(data.rover)
   cam.restore(data,!!o?.crew)
   if(film())document.body.classList.add('landing')
-  write();api.notify(data.legacy&&o?.factory?.preRoutes?'Free play · Goods kept in place, slag at West mill. Copied cell recipes. Original protected.':data.legacy&&o?.flow?.migrated?'Free-play copy · '+o.flow.migrated+' lines laid · Ice at Hab 01, kits at workshop. Original preserved.':data.legacy?(data.sim.sandbox?'Free-play copy • Original preserved':'Campaign copy • Original preserved'):data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
+  write();api.notify(o?.moon?terrainSites[o.moon.site].name+' · '+(data.saved?'Survey resumed':'WASD drive · F lights · M map'):data.legacy&&o?.factory?.preRoutes?'Free play · Goods kept in place, slag at West mill. Copied cell recipes. Original protected.':data.legacy&&o?.flow?.migrated?'Free-play copy · '+o.flow.migrated+' lines laid · Ice at Hab 01, kits at workshop. Original preserved.':data.legacy?(data.sim.sandbox?'Free-play copy • Original preserved':'Campaign copy • Original preserved'):data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
  }
  function launch(){
   clear()
@@ -287,7 +301,7 @@ export function shift(world,cam,audio,api){
   document.body.classList.add('welcoming')
   modal.className='welcome'
   modal.setAttribute('aria-labelledby','welcomeTitle')
-  panel.innerHTML=welcomeMarkup(campaign,free)
+  panel.innerHTML=welcomeMarkup(campaign,free,Object.fromEntries(Object.keys(terrainSites).map(k=>[k,!!read(k)])))
   if(!modal.open)modal.showModal()
   modal.scrollTop=0
   panel.querySelector('[autofocus]').focus({preventScroll:true})
@@ -295,13 +309,14 @@ export function shift(world,cam,audio,api){
  function openSave(){
   const buttons=slot=>{
    const d=read(slot),label=d?time(d.sim.t)+' · '+new Date(d.saved).toLocaleString():'Empty'
-   return tile(slot==='auto'?'Campaign · Auto':slot==='free'?'Open colony · Auto':slot==='freeManual'?'Open colony · Manual':slot==='air'?'First breath checkpoint':'Manual save',label,d?btn('load.'+slot,'Load'):'')
+   const site=terrainSites[slot.replace('-manual','')]
+   return tile(site?site.name+(slot.endsWith('-manual')?' · Manual':' · Auto'):slot==='auto'?'Campaign · Auto':slot==='free'?'Open colony · Auto':slot==='freeManual'?'Open colony · Manual':slot==='air'?'First breath checkpoint':'Manual save',label,d?btn('load.'+slot,'Load'):'')
   }
   const originals=['factory-','flow-','layout-','prior-','surface-','archive-'].map(source=>['auto','manual','air','free','freeManual'].map((slot,i)=>{
    const d=read(source+slot)
    return d?tile(['Campaign','Campaign manual','First breath','Open colony','Open colony manual'][i],time(d.sim.t)+' · '+new Date(d.saved).toLocaleString(),btn('load.'+source+slot,source==='factory-'?'Load 2.6 copy':source==='flow-'?'Load 2.5 copy':source==='layout-'?'Load 2.4 copy':source==='prior-'?'Load 2.3 copy':source==='surface-'?'Load 2.2 copy':'Load earlier copy')):''
   }).join('')).join('')
-  show('Local storage','Shift records','<p>The game saves every 10 seconds and after key actions. Saves stay in this browser on this device. Keep a manual save to try a different strategy.</p>'+buttons('auto')+buttons('air')+buttons('manual')+buttons('free')+buttons('freeManual')+(originals?'<h3>Protected originals</h3><p>Load a copy into the active autosave. Established bases open in free play. Shifts before First Breath continue the introduction.</p>'+originals:'')+row(btn('save','Save now',true,!s?.started),btn('new','New campaign'),btn('newFree','New open colony'),s.started?btn('title','Save & exit to title'):btn('guide','Field guide')))
+  show('Local storage','Shift records','<p>The game saves every 10 seconds and after key actions. Saves stay in this browser on this device. Keep a manual save to try a different strategy.</p>'+buttons('auto')+buttons('air')+buttons('manual')+buttons('free')+buttons('freeManual')+Object.keys(terrainSites).map(k=>buttons(k)+buttons(k+'-manual')+row(btn('resetSite.'+k,'New '+terrainSites[k].name))).join('')+(originals?'<h3>Protected originals</h3><p>Load a copy into the active autosave. Established bases open in free play. Shifts before First Breath continue the introduction.</p>'+originals:'')+row(btn('save','Save now',true,!s?.started),btn('new','New campaign'),btn('newFree','New open colony'),s.started?btn('title','Save & exit to title'):btn('guide','Field guide')))
  }
  function warm(){
   if(!s.o){begin(s);o=s.o;document.body.classList.remove('clean')}
@@ -373,6 +388,15 @@ export function shift(world,cam,audio,api){
    ].map(([done,title,k])=>tile(title,'Surface fleet',done?'<span class="good">Done</span>':btn('motors.select.'+k,'Fleet'))).join(''):'')+hint('Station channel')+o.records.map(r=>tile(r.title,r.body,'<span class="clock">'+time(r.t)+'</span>')).join(''))
  }
  function grid(){
+  if(o.moon){
+   const site=terrainSites[o.moon.site],sky=skyAt(o.moon.site,o.t)
+   const at=b=>conditions(o,b.x,b.z)
+   const panels=allSiteBuildings(o).filter(b=>['solar','farm','battery','reactor','tower','cell'].includes(b.kind))
+   return show('Grid   /   '+site.name,'Power by location',metrics(['Generating',fixed(s.gen)+' kW'],['Drawing',fixed(s.draw)+' kW'],['Stored',fixed(s.battery)+' / '+fixed(s.cap)+' kWh'])+
+    hint((sky.phase?'Sunrise in ':'Next shadow in ')+time(sky.left))+
+    '<p>Each wired group draws on its own storage. '+(o.moon.site===RIDGE?'The ridge can send power down to the cold trap. Panels in permanent shadow cannot charge.':'Night here lasts 384 lunar hours, compressed to 80 seconds. Pair batteries with solar or use fission.')+'</p>'+
+    panels.map(b=>tile(catalogue[b.kind].name+' · '+b.id,(b.circuit||'Isolated')+' / '+Math.round(at(b).lit*100)+'% local sun · '+(b.charge!=null?fixed(b.charge)+' kWh':fixed(b.kw||0)+' kW'),btn('locate.unit'+b.id,'Show'))).join('')+row(btn('add.solar','Solar array'),btn('add.battery','Battery'),btn('add.reactor','Reactor')),'grid')
+  }
   const w=windowAt(o.t),peak=15+s.deploy*9+running(o,'solar')*9
   const extra=o.buildings.filter(b=>b.kind==='solar'&&online(b)).reduce((n,b)=>n+9*(sunlight(b.x)+.035),0)
   const net=Math.max(.01,criticalKW(o)-(o.ridgeFeed?1.5:0)+Number(!!running(o,'relay'))*.5-(.675+.63*s.deploy+extra))
@@ -632,7 +656,7 @@ export function shift(world,cam,audio,api){
   }
   return task('Beyond the Ridge   /   '+pack,'Park within 13 m of the dish or swap packs at Sun Gate.','go.'+(goal===4||f.wh<65?4:3),'Set course','expedition','Brief')
  }
- function target(){return goal===5?north:o.sites[goal]||ridge[goal-3]||camp}
+ function target(){return o.moon?destination(o):goal===5?north:o.sites[goal]||ridge[goal-3]||camp}
  function holdRover(){
   if(!o?.crew)return 'The motor pool opens when the crew lands.'
   if(o.eva?.id>=0)return 'Finish your EVA job first.'
@@ -665,10 +689,23 @@ export function shift(world,cam,audio,api){
  function map(){
   if(!o.crew){show('Navigation','Flight hold','<p>The field map opens after Argo 02 touches down. Prepare a water station and storage skid for the crew.</p>'+row(btn('build','Build',true),btn('close','Back')));return}
   motorState(o);region(o);ui.message=''
-  show('Field map &nbsp; / &nbsp; <span id="rmClock"></span>','South pole',mapLayout()+'<div id="rmCourses"></div>')
+  show('Field map &nbsp; / &nbsp; <span id="rmClock"></span>',o.moon?terrainSites[o.moon.site].name:'South pole',mapLayout()+'<div id="rmCourses"></div>')
   modal.classList.add('field-live');updateMap(true)
  }
  function mapRoutes(){
+  if(o.moon){
+   const d=o.region.districts[ui.index],f=o.sites[ui.index],a=terrainSites[o.moon.site]
+   const polar=o.moon.site===RIDGE
+   let html='<div class="rm-old">'+tile(a.coords,'2.4 km square · 5 m measurements. '+(polar?'Ice prospect and cold trap are modeled.':'Apollo 17 is 4.1 km west of camp.'))+
+    tile('Base camp · '+Math.round(Math.hypot(cam.rover.x,cam.rover.z))+' m','Landed ice · '+fixed(o.moon.cache||0)+' kg',btn('go.-1','Return'),'home')
+   if(polar&&f.scanned&&f.grade){
+    const cmd=(k,title)=>btn('field.'+ui.index+'.'+k,title)
+    html+=tile('District · '+d.name,(d.alert||d.status)+' · '+fixed(d.kw)+' kW used. Supply from a wired skid in permanent shadow.',
+      d.status==='surveyed'?cmd('start','Commission'):btn('motors','Fleet'))
+    if(!f.well)html+=tile('Ice bore','Portable power included. Place beside the beacon.',btn('bore.'+ui.index,'Place bore'))
+   }
+   return html+'</div>'
+  }
   const has=running(o,'relay')
   let html='<div class="rm-old">'+tile(cam.roverName,'Deployed vehicle',btn('motor','Motor pool'),'drive')
   html+=tile('North Depot · '+Math.round(distance(north,cam.rover))+' m','Trade one ice pallet by rover or Kite.',btn('economy','Contracts')+btn('go.5','Drive',goal===5),'nav')
@@ -716,6 +753,11 @@ export function shift(world,cam,audio,api){
    row(btn('bore.'+i,'Place bore',true,o.parts<2),btn('map','Other sites'),btn('close','Return')))
  }
  function nav(i,auto=true){
+  if(o.moon){
+   if(i!==-1&&!o.sites[i])return
+   o.moon.target=i
+   ui.index=Math.max(0,i)
+  }
   close();goal=i;if(cam.mode!=='drive')cam.drive();api.speed(1);api.play()
   const f=target()
   cam.rover.autopilot=auto?{x:f.x,z:f.z,...(i>=3?{stand:2}:{})}:null
@@ -729,7 +771,10 @@ export function shift(world,cam,audio,api){
    if(!o.sites[id]?.scanned)id=o.sites.findIndex(f=>f.scanned&&!f.well)
    if(id>=0){goal=id;const f=o.sites[id];cam.setCenter(f.x,f.z,38)}
   }
-  if(!['suit','overview'].includes(cam.mode))cam.setCenter(0,0,62)
+  if(!['suit','overview'].includes(cam.mode)){
+   const [x,z]=o.moon?cam.getPosition():[0,0]
+   cam.setCenter(x,z,62)
+  }
   world.buildInput.open(kind)
  }
  function endBatch(){
@@ -839,7 +884,7 @@ export function shift(world,cam,audio,api){
  }
  // Title is an idle scene. Dedication is a live view of the current shift.
  function pose(now){
-  if(modal.className==='welcome')cam.invite(now-introTime)
+  if(modal.className==='welcome')cam.invite(world.software?0:now-introTime)
   else if(ceremony){
    const c=world.camera,{x,z}=stackSite
    const t=reduced.matches?0:Math.min(1,(now-ceremony)/13)
@@ -969,6 +1014,27 @@ export function shift(world,cam,audio,api){
    case 'close':close();return
    case 'inspectRide':cam.locked=true;models.open(o,cam.rover.vehicle==='clv'?'clv':'cruiser',id=>visible(s,id));return
    case 'inventory':cam.locked=true;models.open(o,undefined,id=>visible(s,id));return
+   case 'resetSite':
+    if(!Object.hasOwn(terrainSites,arg))return
+    show('Free build',terrainSites[arg].name,'<p>Start on bare ground? This replaces only this site’s autosave. Its manual save, other sites and campaign stay intact.</p>'+row(btn('freshSite.'+arg,'Start over',true),btn('saves','Cancel')));return
+   case 'moon':
+   case 'freshSite':{
+    if(!Object.hasOwn(terrainSites,arg))return
+    if(s.started&&!write())return
+    const data=name==='moon'&&read(arg)
+    restore(data||{sim:newSite(arg),rover:{x:0,z:0,yaw:0,speed:0,lamps:false,km:0},mode:'drive',goal:0})
+    return
+   }
+   case 'locateSite':
+    if(!o?.moon||!o.sites[i])return
+    goal=o.moon.target=ui.index=i
+    if(cam.rover.autopilot){cam.rover.autopilot=null;cam.rover.speed=0}
+    close();write();api.notify('Marked · '+target().name);return
+   case 'sample':
+    if(!o?.moon)return
+    api.notify(fieldWork(o,cam,arg),5);goal=o.moon.target
+    audio.event(arg==='scan'?'select':arg==='deposit'?'latch':'servo')
+    key='';write();return
    case 'firstLight':
     if(read('auto')&&!read('auto').legacy){restore(read('auto'));return}
     leaveMenu();close();cam.spawn(!!s.story);return
@@ -1213,6 +1279,7 @@ export function shift(world,cam,audio,api){
   const {rover:r}=cam,aut=!!r.autopilot
   const task=(title,text,id,label,alt='',altName='')=>({title,text,id,label,alt,altName})
   if(plan?.k)return task(lineName(plan.k)+'   /   '+fixed(plan.length)+' of '+plan.budget+' m',plan.error||'Tap ground to add up to five stakes. Drag to adjust the newest.','install',plan.k==='dc'?'Latch power':'Seal hose','unpin','Undo stake')
+  if(o.moon&&!plan&&!motors.active)return surveyTask(o,cam)
   const leg=sortieGoal(s,cam)
   if(leg&&!motors.active){
    const bearing=cam.mode==='suit'&&!leg.near?heading(world.camera,leg.x,leg.z)+' · ':''
@@ -1333,7 +1400,7 @@ export function shift(world,cam,audio,api){
  function hud(){
   if(!o||film())return
   if(!s.story)waypoint()
-  const crew=!!o.crew,walk=cam.mode==='suit',drive=cam.mode==='drive',w=windowAt(o.t),r=cam.rover
+  const crew=!!o.crew,walk=cam.mode==='suit',drive=cam.mode==='drive',w=o.moon?skyAt(o.moon.site,o.t):windowAt(o.t),r=cam.rover
   const stage=!crew?0:!running(o,'relay')?1:!o.manual?2:o.route<0?3:o.science<3?4:o.certified?6:5
   const active=current()
   const packet=o.handCargo||o.porterOrder
@@ -1345,7 +1412,7 @@ export function shift(world,cam,audio,api){
   $('entry').hidden=true;$('drive').hidden=!crew
   $('drive').classList.toggle('active',drive)
   txt('ice',s.bin+s.buffer+s.cargo.length);txt('air',Math.round(100*s.oxygen/s.target)+'%')
-  txt('water',fixed(o.water)+' L');txt('charge',Math.round(100*s.battery/s.cap)+'%')
+  txt('water',fixed(o.water)+' L');txt('charge',s.cap?Math.round(100*s.battery/s.cap)+'%':'—')
   $('charge').style.color=s.battery<s.cap*.22?'var(--amber)':'white'
   $('air').style.color=s.oxygen<.4?'var(--amber)':'white'
   $('water').style.color=o.water<.7?'var(--amber)':'white'
@@ -1436,8 +1503,24 @@ export function shift(world,cam,audio,api){
   $('nightButton').hidden=active.id==='night'||active.alt==='night'
   $('nightButton').classList.toggle('earned',!!o.cell?.badge&&!o.cell.name)
   txt('forecast',(w.phase?'Sunrise in ':'Shadow in ')+time(w.left)+'  ·  '+(w.phase?(o.cell?.kw?'Stack '+fixed(o.cell.kw)+' kW':'On storage'):windowAt(o.t+w.left+.001).duration+'s crossing'))
+  if(o.moon){
+   const [bx,bz]=cam.getPosition(),x=cam.mode==='overview'?world.camera.position.x:bx,z=cam.mode==='overview'?world.camera.position.z:bz
+   const m=o.moon,env=conditions(o,x,z),site=terrainSites[m.site],pc=Math.round(env.lit*100)
+   txt('ice',+o.cargo.toFixed(2)+' kg');txt('air',pc+'%');txt('water',Math.round(env.kelvin-273.15)+' °C')
+   txt('episode','Free build   /   '+site.name)
+   txt('goal',env.terrain)
+   txt('status',Math.round(world.height(x,z))+' m rel.  ·  '+x.toFixed()+' E  /  '+(-z).toFixed()+' N')
+   txt('progress',fixed(s.gen)+' kW in  ·  '+fixed(s.draw)+' kW used')
+   $('level').style.width=pc+'%'
+   txt('forecast',env.dark>.98?'No sunrise here · F headlights':(w.phase?'Sunrise in ':'Shadow in ')+time(w.left))
+   $('waymark').hidden=true
+   if((drive||walk)&&!plan){
+    const g=target()
+    if(Math.hypot(g.x-bx,g.z-bz)>14)mark(g.x,g.z,g.name)
+   }
+  }
   txt('prompt',active.title);txt('desc',active.text)
-  let id=[plan?.kind,!!plan?.error,active.id,active.label,active.alt].join('/')
+  let id=[plan?.kind,!!plan?.error,active.id,active.label,active.alt,active.altName].join('/')
   if((!s.story||outside||plan||motors.active)&&key!==id){
    key=id;$('actions').innerHTML=btn(active.id,active.label,true,!!plan?.error)+(active.alt?btn(active.alt,active.altName):'')+(plan?btn('direct','Straight')+btn('cancel','Cancel'):'')
   }
@@ -1540,20 +1623,20 @@ export function shift(world,cam,audio,api){
   }
   drain(o,cam.rover,world.height)
   o.moving=cam.rover.speed
-  if(o.crew&&Math.floor(o.t)%360===166&&last!==Math.floor(o.t)){last=Math.floor(o.t);api.notify('Shadow in 25 seconds • Check the grid',4);audio.event('warn')}
+  if(!o.moon&&o.crew&&Math.floor(o.t)%360===166&&last!==Math.floor(o.t)){last=Math.floor(o.t);api.notify('Shadow in 25 seconds • Check the grid',4);audio.event('warn')}
  }
  function paint(now){
   world.scene.userData.chapter=s?.story?.chapter??Infinity
   if(!o)return
   regional(o,now);if(cam.mode==='overview')for(const mark of regional.beacons())mark.visible=false
-  civil.paint(o,now);power(o,now);northScene(o,now);tern(o,now);southScene(o,now);ridgeScene(o,now)
+  civil.paint(o,now);power(o,now);northScene(o.moon?null:o,now);tern(o,now);southScene(o.moon?null:o,now);ridgeScene(o.moon?null:o,now)
   if(plan?.k)drawRoute()
   if(o?.factory?.notice){api.notify(o.factory.notice,6);delete o.factory.notice}
   units.update(o,now);routes.update(o,now);geology(s)
-  if(infra.update(o.buildings,o.crew&&count(o,'relay')?o.sites:[],now,s.shade,o))world.renderer.shadowMap.needsUpdate=true
+  if(infra.update(o.buildings,o.moon||o.crew&&count(o,'relay')?o.sites:[],now,s.shade,o))world.renderer.shadowMap.needsUpdate=true
   if(o.quarry&&!rig)rig=cutRig(world.scene,world.height)
   rig?.update(o.quarry)
-  terrain(o,now);drone(o,now);drone2(vehicle(o,1),now);arrival.update(o.landing,now)
+  terrain(o.moon?null:o,now);drone(o,now);drone2(vehicle(o,1),now);if(!o.moon)arrival.update(o.landing,now)
   if(o.crew&&!droids)droids=droidRig(world.scene,world.height)
   droids?.(o,now);habitat(o,now);space(o)
   if(o.flight&&desk.watchingPad()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -1579,6 +1662,7 @@ export function shift(world,cam,audio,api){
    if((k==='e'||k==='enter'&&document.activeElement.tagName!=='BUTTON')&&plan&&!plan.error)finishLine()
    return true
   }
+  if(o?.moon&&cam.mode==='drive'&&k==='enter'&&aim){action(aim);return true}
   if(k==='9'&&o?.crew){action('arrival');return true}
   if(k==='v'&&motors.active){action('motorOverview');return true}
   if(allowed(s,'motors')&&o?.crew&&!['b','m','g','l','t','n','q','z','j','u','y','k'].includes(k)&&motors.keydown(o,k))return true

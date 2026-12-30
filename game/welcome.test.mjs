@@ -13,7 +13,7 @@ const original=JSON.stringify([story,free])
 function check(a,b,slot,primary,other){
  const html=welcomeMarkup(a,b)
  assert.equal(welcomeSlot(a,b),slot)
- assert.deepEqual([...html.matchAll(/data-do="([^"]+)"/g)].map(m=>m[1]),[primary,other,'saves','guide'])
+ assert.deepEqual([...html.matchAll(/data-do="([^"]+)"/g)].map(m=>m[1]),[primary,other,'moon.connecting-ridge','moon.apollo-17','saves','guide'])
  assert.equal(html.match(/autofocus/g).length,1)
  assert.ok(html.includes('data-do="'+primary+'" class="primary" autofocus'))
  assert.ok(html.includes('id="welcomeTitle"'))

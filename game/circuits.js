@@ -1,7 +1,7 @@
 // Radial distribution. The grid and Hab 01 have independent home runs.
 // [] is a direct cable, null an empty reel. A released coupling keeps its route.
 import {syncCable,powered,nodes,ports} from './flow.js'
-export const channels=b=>b.kind==='well'?[]:b.kind==='water'?['dc','pipe']:['dc']
+export const channels=b=>b.busOnly||b.kind==='well'?[]:b.kind==='water'?['dc','pipe']:['dc']
 export const connected=(b,k)=>b[k]!==null&&!b[k+'Open']
 export const online=b=>(connected(b,'dc')||!!b.fed)&&(b.kind!=='water'||connected(b,'pipe'))
 export const running=(o,k)=>o.buildings.reduce((n,b)=>n+Number(b.kind===k&&online(b)),0)
@@ -31,7 +31,7 @@ function isolate(s,b,was){
 export function refreshCircuit(o,changed,prior){
  const s=shifts.get(o)
  for(const b of o.buildings){
-  if(b.dc===undefined||!b.id)continue
+  if(o.moon||b.dc===undefined||!b.id)continue
   mounted.set(b,o)
   const was=b===changed?prior:online(b)
   if(arguments.length===1&&b.dc===null){
@@ -66,7 +66,7 @@ export function socket(b,k,out=false){
 }
 export function path(b,k,points=b[k]||[]){
  const o=mounted.get(b)
- if(k==='dc'&&b.id&&o?.flow){
+ if(k==='dc'&&b.id&&o?.flow&&!o.moon){
   const pin=n=>ports(n).find(p=>p.mode==='power')
   const start=pin(b),end=pin(nodes(o).find(n=>n.id==='hub'))
   return [[start.x,start.z],...points,[end.x,end.z]]
@@ -88,7 +88,7 @@ export function measure(b,k,points=b[k]||[]){
  return {length,budget,error}
 }
 export function setLine(s,b,k,points,open=false,undo=false){
- if(!s.o.buildings.includes(b)||!channels(b).includes(k))return false
+ if(s.o.moon||!s.o.buildings.includes(b)||!channels(b).includes(k))return false
  // The long-route tool permits more stakes. Already plotted paths must
  // remain releasable and repairable from the original service card.
  if(points!==null&&(!Array.isArray(points)||points.length>32||

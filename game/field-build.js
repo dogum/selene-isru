@@ -1,6 +1,6 @@
 // A field skid is one paid building and one live district machine. The
 // layout carries its stable ID/pose. The district owns the material ledger.
-import {fieldItem,fieldParts,createDistrict,stock,change,refreshDistrict} from './districts.js'
+import {fieldItem,fieldParts,createDistrict,stock,change,refreshDistrict,tapField} from './districts.js'
 import {region} from './region.js'
 
 const kinds={fieldSolar:'solar',fieldDrill:'drill',fieldPlant:'plant',fieldTank:'tank'}
@@ -8,6 +8,7 @@ const site=(o,p)=>o.sites.findIndex(s=>s.scanned&&Math.hypot(s.x-p.x,s.z-p.z)<=4
 const near=(p,a,r)=>Math.hypot(p.x-a.x,p.z-a.z)<r
 
 export function fieldCheck(o,p){
+ if(o.moon?.site==='apollo-17')return 'Dry mare · drill for ilmenite here'
  if(!kinds[p.kind])return 'Choose a field machine'
  if(!o.crew)return 'Await crew landing'
  const i=site(o,p)
@@ -43,6 +44,7 @@ export function fieldLink(o,b,sign){
  if(sign>0)b.field=site(o,b)
  const d=region(o).districts[b.field]
  if(sign>0){
+  if(kind==='drill')tapField(o,d)
   const a=fieldItem(b.id,kind,b.x,b.z)
   a.placed=true;a.state='online';a.yaw=b.yaw||0
   if(b.filterDuty){a.duty=b.filterDuty;if(a.duty>=fieldParts[kind].service.litres-1e-8)a.state='fault'}

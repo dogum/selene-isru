@@ -1,6 +1,7 @@
 // Stores have exactly one address. Quantities are kg or litres, except
 // discrete shop goods. The original ledger fields are the contents of
 // three named stores so existing orders cannot spend goods in transit.
+import {blendSoil} from './ore.js'
 import {catalogue,allBuildings,initLayout} from './layout.js'
 import {online,refreshCircuit} from './circuits.js'
 import {studies,fluids,solidItems,discrete,recipePorts,researchInputs} from './recipes.js'
@@ -25,25 +26,55 @@ export const links=o=>o?.flow?.links||empty
 function graph(o){
  const f=o.flow,l=o.layout
  let g=cache.get(o)
- if(g&&g.f===f&&g.rev===f?.rev&&g.build===l?.rev&&g.n===o.buildings.length)return g
- const list=[{id:'hub',kind:'hub',name:'Hab 01',x:12,z:0,w:9,d:6,yaw:0},{id:'cut',kind:'cut',name:'West mill',x:-55,z:-3,w:5,d:4,yaw:0}]
+ const districts=o.moon&&o.region?.districts
+ const fieldCount=districts?districts.reduce((n,d)=>n+d.built,0):0
+ if(g&&g.fieldCount===fieldCount&&g.f===f&&g.rev===f?.rev&&g.build===l?.rev&&g.n===o.buildings.length)return g
+ const list=o.moon?[]:[{id:'hub',kind:'hub',name:'Hab 01',x:12,z:0,w:9,d:6,yaw:0},{id:'cut',kind:'cut',name:'West mill',x:-55,z:-3,w:5,d:4,yaw:0}]
  const starter={}
  for(const b of allBuildings(o)){
-  if(b.field!=null||b.kind.startsWith('field')||b.kind==='well')continue
+  if(b.kind==='well'||!o.moon&&(b.field!=null||b.kind.startsWith('field')))continue
   const {name,w,d}=catalogue[b.kind]
   if(b.starter)starter[b.kind]??=b
   list.push({id:b.id,kind:b.kind,name,x:b.x,z:b.z,yaw:b.yaw,w,d,b})
+ }
+ // Shipped district skids expose the same power tap as placed ones.
+ // Their private material bins stay entirely in the district ledger.
+ if(districts)for(const d of districts)for(const a of d.items){
+  if(a.placed||a.kind!=='solar'||a.state==='planned')continue
+  const kind='fieldSolar',b={id:a.id,kind,field:d.index,x:a.x,z:a.z,yaw:a.yaw,storage:{}}
+  const {name,w,d:depth}=catalogue[kind]
+  list.push({...b,name,w,d:depth,b})
  }
  const by=new Map(list.map(n=>[n.id,n])),adj=new Map(list.map(n=>[n.id,[]]))
  for(const line of links(o)){
   adj.get(line.from)?.push(line);adj.get(line.to)?.push(line)
  }
- const live=new Set(['hub'])
- for(const id of live)for(const e of adj.get(id)||empty)if(e.mode==='power'&&!e.paused)live.add(id===e.from?e.to:e.from)
- g={list,by,adj,live,starter,f,rev:f?.rev,build:l?.rev,n:o.buildings.length}
+ const live=new Set(),islands=[],bus=new Map()
+ // A lunar outpost has no invisible home bus. Every independent component
+ // can be lit from either end but it cannot borrow power across a gap.
+ if(o.moon){
+  for(const n of list){
+   if(bus.has(n.id))continue
+   const circuit={nodes:[]},ids=new Set([n.id])
+   islands.push(circuit)
+   for(const id of ids){
+    bus.set(id,circuit)
+    circuit.nodes.push(by.get(id).b)
+    for(const e of adj.get(id))if(e.mode==='power'&&!e.paused)ids.add(id===e.from?e.to:e.from)
+   }
+   if(circuit.nodes.some(b=>['solar','farm','reactor','tower','cell','battery'].includes(b.kind)))
+    for(const id of ids)live.add(id)
+  }
+ }else{
+  live.add('hub')
+  for(const id of live)for(const e of adj.get(id)||empty)if(e.mode==='power'&&!e.paused)live.add(id===e.from?e.to:e.from)
+ }
+ g={fieldCount,islands,bus,list,by,adj,live,starter,f,rev:f?.rev,build:l?.rev,n:o.buildings.length}
  cache.set(o,g)
  return g
 }
+export const circuits=o=>graph(o).islands
+export const busOf=(o,id)=>graph(o).bus.get(id)
 export const nodes=o=>o?graph(o).list:empty
 export const attached=(o,id)=>graph(o).adj.get(id)||empty
 export const powered=(o,id)=>!o.flow||graph(o).live.has(id)
@@ -51,7 +82,7 @@ export const starterOn=(o,kind)=>!o.flow||powered(o,graph(o).starter[kind]?.id)
 export function ports(n){
  const c=catalogue[n.kind]||n,ang=n.yaw||0,out=[]
  const add=(mode,side,items,u,v,rise)=>out.push({mode,side,items,node:n.id,x:n.x+u*Math.cos(ang)+v*Math.sin(ang),z:n.z-u*Math.sin(ang)+v*Math.cos(ang),rise})
- const spec=io[n.kind]||[c.inputs||[],c.outputs||[]]
+ const spec=n.field!=null||n.b?.field!=null?[[],[]]:io[n.kind]||[c.inputs||[],c.outputs||[]]
  for(let i=0;i<2;i++)for(const mode of ['belt','pipe']){
   const items=spec[i].filter(v=>mode==='pipe'?liquid.has(v):solids.includes(v))
   if(items.length)add(mode,i?'out':'in',items,(i?1:-1)*c.w*.5,mode==='pipe'?-.2*c.d:0,mode==='pipe'?.75:1.02)
@@ -88,12 +119,13 @@ export function roomFor(o,id,k){
  n.kind==='miner'?.225:n.kind==='plant'&&k==='ice'?.45:n.kind==='refinery'&&k==='ice'?3.6:cap[k]||0
  return Math.max(0,max-stock(o,id,k))
 }
-export function transfer(o,id,k,q){
+export function transfer(o,id,k,q,grade){
  const n=graph(o).by.get(id)
  if(!n||!Number.isFinite(q)||n.kind==='cut'&&!io.cut[1].includes(k)||n.kind==='hub'&&!io.hub[1].includes(k))return 0
  const [a,key]=store(o,n,k),v=a[key]||0
  let d=q>0?Math.min(q,roomFor(o,id,k)):Math.max(-v,q)
  if(whole.has(k))d=Math.trunc(d)
+ if(k==='soil'&&n.b)blendSoil(o,n.b,v,d,grade)
  a[key]=v+d
  return d
 }
@@ -110,7 +142,7 @@ export function connect(o,from,to,mode,item='',tier=1,points=[],dry=false,syncin
  if(!src||!dst)return 'Match an outlet with an inlet'
  item||=src.items.find(k=>dst.items.includes(k))
  if(!src.items.includes(item)||!dst.items.includes(item))return 'These ports carry different goods'
- if(![1,2,3].includes(tier)||!Array.isArray(points)||points.length>32||points.some(p=>!Array.isArray(p)||![2,3].includes(p.length)||!p.every((v,i)=>Number.isFinite(v)&&Math.abs(v)<=(i===2?64:512))))return 'Invalid route'
+ if(![1,2,3].includes(tier)||!Array.isArray(points)||points.length>32||points.some(p=>!Array.isArray(p)||![2,3].includes(p.length)||!p.every((v,i)=>Number.isFinite(v)&&Math.abs(v)<=(i===2?64:o.moon?.limit||512))))return 'Invalid route'
  if(attached(o,from).some(e=>e.mode===mode&&e.item===item&&(e.to===to||mode==='power'&&e.from===to)))return 'Already linked'
  if(dry)return chargeLine(o,{mode},tier,0,true)
  const f=o.flow,e={id:'L'+f.next++,from,to,mode,item,tier,points:points.map(p=>[...p]),paused:false,packets:[],length:0,rate:0,why:'Ready',sent:0,delivered:0}
@@ -122,7 +154,7 @@ export function connect(o,from,to,mode,item='',tier=1,points=[],dry=false,syncin
  if(fee){f.next--;return fee}
  f.links.push(e);f.rev++
  if(f.breaks)f.breaks=f.breaks.filter(d=>!(d.from===from&&d.to===to&&d.item===item))
- if(mode==='power'&&!syncing){
+ if(mode==='power'&&!syncing&&!o.moon){
   const unit=from==='hub'?b.b:to==='hub'?a.b:null
   const was=unit&&online(unit)
   if(unit?.dc!==undefined){
@@ -139,7 +171,11 @@ function refund(o,e){
  const n=graph(o).by.get(e.from)
  if(n&&e.packets.length){
   const [a,k]=store(o,n,e.item)
-  a[k]=(a[k]||0)+e.packets.reduce((r,p)=>r+p.qty,0)
+  if(!o.moon||e.item!=='soil')a[k]=(a[k]||0)+e.packets.reduce((r,p)=>r+p.qty,0)
+  else for(const p of e.packets){
+   blendSoil(o,n.b,a[k]||0,p.qty,p.grade)
+   a[k]=(a[k]||0)+p.qty
+  }
  }
  e.packets=[]
 }
@@ -170,7 +206,7 @@ export function editLink(o,id,cmd){
  }
  else return 'No further upgrade'
  f.rev++
- if(e.mode==='power'){
+ if(e.mode==='power'&&!o.moon){
   if(unit){
    if(cmd==='remove')unit.dc=null
    unit.dcOpen=cmd!=='remove'&&e.paused
@@ -184,7 +220,7 @@ export function editLink(o,id,cmd){
 // edge at all. The original cable editor and the free routing tool use
 // the same edge, including its intermediate stakes.
 export function syncCable(o,b){
- if(!o.flow||b.dc===undefined)return
+ if(!o.flow||o.moon||b.dc===undefined)return
  const old=attached(o,b.id).find(e=>e.dc)
  if(old)o.flow.links.splice(o.flow.links.indexOf(old),1)
  o.flow.rev++
@@ -287,7 +323,11 @@ function couple(s,b){
  }
  const g=graph(o),n=g.by.get(b.id)
  if(!n)return
- if(b.dc!==undefined)syncCable(o,b)
+ if(o.moon){
+  if(b.dc!==undefined)b.busOnly=true
+  const near=g.list.filter(v=>v!==n&&v.b).map(v=>[Math.hypot(v.x-n.x,v.z-n.z),v.id]).sort((a,b)=>a[0]-b[0])[0]
+  if(near?.[0]<=10)connect(o,n.id,near[1],'power')
+ }else if(b.dc!==undefined)syncCable(o,b)
  else if(s.story||Math.hypot(n.x-12,n.z)<12)connect(o,n.id,'hub','power')
  else{
   const near=g.list.filter(v=>v.b&&v!==n&&g.live.has(v.id)).map(v=>[Math.hypot(v.x-n.x,v.z-n.z),v.id]).sort((a,b)=>a[0]-b[0])[0]
@@ -296,7 +336,7 @@ function couple(s,b){
  if(s.story)commission(o,b,false)
  // Automatic couplers only bridge a small physical gap. Tap a passing
  // belt at the projection of the new inlet, preserving upstream bends.
- if(!b.starter&&b.dc===undefined)for(const p of ports(n)){
+ if(!b.starter&&(o.moon||b.dc===undefined))for(const p of ports(n)){
   if(p.mode==='power')continue
   let best=2.25,mate
   for(const v of g.list){
@@ -351,7 +391,11 @@ export function stepFlow(o,dt,take=()=>1){
  const g=graph(o)
  // Preserve motor energy between dispatch ticks. Meter at the same
  // fixed rate as the bus and move every motor by the paid duty fraction.
- f.drive=(f.drive||0)+dt*(f.demand?take(f.demand):1)
+ if(o.moon){
+  for(const e of f.links)if(e.mode!=='power'&&!e.paused){
+   e.paid=(e.paid||0)+dt*(e.load?take(e.load,e.from,e.to):0)
+  }
+ }else f.drive=(f.drive||0)+dt*(f.demand?take(f.demand):1)
  f.tick+=dt
  if(f.tick<.1-1e-9)return
  f.tick=Math.max(0,f.tick-.1)
@@ -363,6 +407,8 @@ export function stepFlow(o,dt,take=()=>1){
  for(let i=0;i<N;i++){
   const e=list[(i+f.turn)%N],{item,mode,from,to,packets:q}=e
   e.rate=0
+  let power=duty
+  if(o.moon&&mode!=='power'){power=Math.min(1,(e.paid||0)*10);e.paid=e.load=0}
   if(e.paused){e.why='Disconnected';continue}
   if(mode==='power'){e.why=g.live.has(from)?'Connected':'No power';e.rate=Number(e.why==='Connected');continue}
   const a=g.by.get(from),b=g.by.get(to)
@@ -376,8 +422,10 @@ export function stepFlow(o,dt,take=()=>1){
   const idle='Waiting for '+item
   const count=slots(e)
   if(!q.length&&stock(o,from,item)<1e-10){e.why=idle;continue}
-  f.demand+=(.12+e.length*.003)*e.tier
-  const r=duty
+  const demand=(.12+e.length*.003)*e.tier
+  if(o.moon)e.load=demand
+  else f.demand+=demand
+  const r=power
   if(!r){e.why='No power';continue}
   e.rate=r
   let u=1
@@ -397,7 +445,7 @@ export function stepFlow(o,dt,take=()=>1){
   for(let j=1;j<=incoming.length;j++){
    const e=incoming[(start+j)%incoming.length],q=e.packets
    if(e.to!==to||e.item!==item||!e.rate||q[0]?.u!==1)continue
-   const qty=transfer(o,to,item,q[0].qty)
+   const qty=transfer(o,to,item,q[0].qty,q[0].grade)
    if(!qty){e.why='Full';continue}
    ;(f.receipts??={})[key]=e.id
    e.delivered+=qty;q[0].qty-=qty
@@ -427,7 +475,7 @@ export function stepFlow(o,dt,take=()=>1){
     if(size<=1e-8)continue
    }
    const qty=-transfer(o,from,item,-size)
-   if(qty){l.sent+=qty;l.packets.push({u:0,qty});l.why='Moving';(f.cursor??={})[key]=l.id}
+   if(qty){l.sent+=qty;l.packets.push(o.moon&&item==='soil'?{u:0,qty,grade:g.by.get(from).b.soilGrade}:{u:0,qty});l.why='Moving';(f.cursor??={})[key]=l.id}
    break
   }
   seen.add('>'+key)
@@ -447,13 +495,19 @@ export function validateFlow(o){
  if(!f)return
  if(!Array.isArray(f.links)||!Number.isSafeInteger(f.next)||!Number.isFinite(f.tick)||!Number.isInteger(f.turn)||f.turn<0)throw Error('Invalid network')
  const seen=new Set(),g=graph(o)
+ if(o.moon)for(const {b} of g.list){
+  if(b.soilGrade!==undefined&&(!Number.isFinite(b.soilGrade)||b.soilGrade<0||b.soilGrade>100))throw Error('Invalid soil blend')
+  if((b.kind==='battery'||b.kind==='tower')&&b.charge!==undefined&&
+     (!Number.isFinite(b.charge)||b.charge<0||b.charge>(b.kind==='tower'?8:6)))throw Error('Invalid battery')
+ }
  for(const e of f.links){
   const a=g.by.get(e.from),b=g.by.get(e.to)
+  if(o.moon&&(!Number.isFinite(e.paid??0)||!Number.isFinite(e.load??0)||e.paid<0||e.load<0))throw Error('Invalid drive')
   if(!a||!b||a===b||!/^L\d+$/.test(e.id)||seen.has(e.id)||+e.id.slice(1)>=f.next||![1,2,3].includes(e.tier)||
     !ports(a).some(p=>p.mode===e.mode&&p.side!=='in'&&p.items.includes(e.item))||!ports(b).some(p=>p.mode===e.mode&&p.side!=='out'&&p.items.includes(e.item))||
     e.deck!==undefined&&(!Array.isArray(e.deck)||e.deck.length<2||e.deck.some(v=>!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite)))||
-    !(e.length>0&&Number.isFinite(e.length))||!Array.isArray(e.points)||e.points.length>32||e.points.some(v=>!Array.isArray(v)||![2,3].includes(v.length)||!v.every((x,i)=>Number.isFinite(x)&&Math.abs(x)<=(i===2?64:512)))||
-    !Array.isArray(e.packets)||e.packets.some(p=>!(p.u>=0&&p.u<=1&&p.qty>0&&Number.isFinite(p.qty))||whole.has(e.item)&&!Number.isInteger(p.qty)))throw Error('Invalid line')
+    !(e.length>0&&Number.isFinite(e.length))||!Array.isArray(e.points)||e.points.length>32||e.points.some(v=>!Array.isArray(v)||![2,3].includes(v.length)||!v.every((x,i)=>Number.isFinite(x)&&Math.abs(x)<=(i===2?64:o.moon?.limit||512)))||
+    !Array.isArray(e.packets)||e.packets.some(p=>!(p.u>=0&&p.u<=1&&p.qty>0&&Number.isFinite(p.qty))||whole.has(e.item)&&!Number.isInteger(p.qty)||p.grade!==undefined&&(!Number.isFinite(p.grade)||p.grade<0||p.grade>100)))throw Error('Invalid line')
   seen.add(e.id)
  }
 }

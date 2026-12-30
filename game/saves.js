@@ -1,3 +1,5 @@
+import {sites} from './site-clock.js'
+import {LIMIT} from './relief.js'
 import {groundUtilities} from './elevation.js'
 import {validateSpace} from './spaceport.js'
 import {checkFactory} from './factory.js'
@@ -26,6 +28,11 @@ export function validate(raw){
  const o=data.sim.o
  if(o&&(!Array.isArray(o.buildings)||o.version!==2||o.sites?.length!==3||!Number.isFinite(o.landing)))throw Error('Invalid colony')
  if(o){
+  if(o.moon){
+   const m=o.moon
+   if(!Object.hasOwn(sites,m.site)||m.layer!=='surface'||!Number.isInteger(m.target)||m.target< -1||m.target>=o.sites.length||!data.sim.sandbox||data.sim.story)throw Error('Invalid survey settlement')
+   m.limit=LIMIT
+  }
   checkCivil(o.civil);checkMotors(o);checkSupply(o);checkRegion(o);migrate(o);if(o.layout)validateLayout(o);validateFlow(o);checkFactory(o);if(o.geology)checkGeology(o)
   validateSpace(o);if(o.flow)groundUtilities(o)
   // Never replay physical input after a reload. An automatic truck keeps its leg.

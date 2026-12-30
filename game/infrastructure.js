@@ -818,7 +818,7 @@ export function makeInfrastructure(scene,height){
  }
  function update(buildings,sites,now,shade,o){
   buildings=buildings.filter(b=>!b.mobile)
-  if(o?.crew)buildings=[{kind:'bench',x:-9,z:18,yaw:0},...buildings]
+  if(o?.crew&&!o.moon)buildings=[{kind:'bench',x:-9,z:18,yaw:0},...buildings]
   if(!revealed(scene,'beacon'))sites=[]
   const surveyId=sites.map(s=>s.x+','+s.z).join(';')
   if(surveyId!==survey){

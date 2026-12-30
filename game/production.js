@@ -1,3 +1,4 @@
+import {siteRecipe} from './ore.js'
 import {recipes,studies,names,eligible,billText,qty,itemName,amount} from './recipes.js'
 import {nodes,stock,links,powered} from './flow.js'
 import {catalogue} from './layout.js'
@@ -43,10 +44,11 @@ function tip(o){
  return btn('locate.unit'+b.id,catalogue[b.kind].name+' · '+task+' ↗')
 }
 function trace(o,k,current){
- const groups=Object.values(recipes).filter(r=>r.outputs[k]&&eligible(o,r))
+ const groups=Object.values(recipes).filter(r=>r.outputs[k]&&eligible(o,r)).map(r=>siteRecipe(o,r))
  const next=Object.values(recipes).filter(r=>r.inputs[k]&&eligible(o,r)).map(r=>r.title)
  return '<div class="prod-trace"><strong>'+itemName(k)+'</strong> · '+qty(k,current.at)+' stored · '+qty(k,current.moving)+' in transit'+
-  groups.map(r=>'<p><b>'+catalogue[r.kind].name+' · '+r.title+'</b><br>'+(Object.entries(r.inputs).map(([key,q])=>btn('rates.'+key,amount(key,q))).join(' + ')||'Survey the ground')+' → '+billText(r.outputs)+'<br>'+r.time+' s · '+r.kw+' kW</p>').join('')+
+  groups.map(r=>'<p><b>'+catalogue[r.kind].name+' · '+r.title+'</b><br>'+(Object.entries(r.inputs).map(([key,q])=>btn('rates.'+key,amount(key,q))).join(' + ')||'Survey the ground')+' → '+billText(r.outputs)+'<br>'+(o.moon?+r.time.toFixed(2):r.time)+' s · '+r.kw+' kW</p>').join('')+
+  (o.moon&&groups.some(r=>r.inputs.soil)?'<p>Reference soil at this site. See the smelter for the grade of the mix on its belt.</p>':'')+
   (['seals','electronics'].includes(k)?'<p>Tern delivered '+(o.factory.imported[k]||0)+' · made here '+(o.factory.made[k]||0)+'</p>':'')+
   (next.length?'Feeds '+next.join(' · '):'')+'</div>'
 }

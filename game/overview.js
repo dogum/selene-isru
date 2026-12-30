@@ -5,17 +5,20 @@ import {clamp} from './assets.js'
 export function overview(w){
  const c=w.camera
  let x=0,z=0,span=60,target=span,u=0,v=0
- const limit=()=>Math.min(840,465/Math.min(1,c.aspect))
+ const edge=()=>w.height.moon?.limit??215
+ // Use the actual lens on portrait screens. Leave enough far plane for
+ // the deepest basin and a return flight at a large map scale.
+ const limit=()=>w.height.moon?Math.min(5000,2.1*edge()/Math.min(1,c.aspect)):Math.min(840,465/Math.min(1,c.aspect))
  const lens=()=>c.aspect<1?54:42
  const focal=()=>1/(2*Math.tan(lens()*Math.PI/360))
  const scale=()=>span/innerHeight
  function center(X,Z,S=span){
-  x=clamp(X,-215,215);z=clamp(Z,-215,215)
+  x=clamp(X,-edge(),edge());z=clamp(Z,-edge(),edge())
   span=target=clamp(S,10,limit())
  }
  function pan(dx,dz){
-  x=clamp(x+dx*scale(),-215,215)
-  z=clamp(z+dz*scale(),-215,215)
+  x=clamp(x+dx*scale(),-edge(),edge())
+  z=clamp(z+dz*scale(),-edge(),edge())
  }
  function zoom(amount,px=innerWidth/2,py=innerHeight/2){
   target=clamp(target*Math.exp(amount),10,limit())
@@ -30,7 +33,7 @@ export function overview(w){
    const floor=w.height(x,z)
    let d=span-next,X=x,Z=z
    for(let i=0;i<5;i++){
-    X=clamp(x+d*u,-215,215);Z=clamp(z+d*v,-215,215)
+    X=clamp(x+d*u,-edge(),edge());Z=clamp(z+d*v,-edge(),edge())
     d=span-next+(floor-w.height(X,Z))/focal()
    }
    x=X;z=Z;span=next
@@ -43,8 +46,8 @@ export function overview(w){
  function ground(px,py){
   const dx=(px-innerWidth/2)/innerHeight/focal(),dz=(py-innerHeight/2)/innerHeight/focal()
   const h=w.height(x,z)+span*focal()
-  let lo=0,hi=h+80
-  for(let i=0;i<19;i++){
+  let lo=0,hi=w.height.moon?span*focal()*2+500:h+80
+  for(let i=0;i<(w.height.moon?23:19);i++){
    const t=(lo+hi)/2
    if(h-t>w.height(x+t*dx,z+t*dz))lo=t
    else hi=t
