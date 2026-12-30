@@ -164,7 +164,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (261 vectors) plus
+`packages/engine/test/golden_vectors.json` (264 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -190,7 +190,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `reactorFleet`, `nearTermFission`, `fissionCrossoverKw`, `solarMassAtKwe`, `craterCabled`, `craterBeamed`, `cableLink`, `nightStore`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`, `groundTemperatures`, `RIDGE_TEMPERATURES`, `RIDGE_LIGHT`, `measuredRidge`, `MARE_SITES`, `mareSite`). If a UI
+`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `reactorFleet`, `nearTermFission`, `landerEngine`, `makesLanderFuel`, `fuelsLander`, `fissionCrossoverKw`, `solarMassAtKwe`, `craterCabled`, `craterBeamed`, `cableLink`, `nightStore`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`, `groundTemperatures`, `RIDGE_TEMPERATURES`, `RIDGE_LIGHT`, `measuredRidge`, `MARE_SITES`, `mareSite`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -289,7 +289,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~363 KB of ~377 KB. A ratchet
+The current build sits at ~367 KB of ~377 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -528,6 +528,7 @@ in `assets/ASSET_LICENSES.md`.
 | README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
 | Crew on foot, their rovers and landers: counts, late loading, joints, walk, fallback when a model is missing | `surface-crew.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
+| Methane landers: engine by fuel, fuel from Earth, Sabatier plants serving methane landers only, sizing by methane, rail, NASA's Mars ascent masses | v0.55 tests in `refuel.test.ts` / `test_refuel.py`, `polsgrove-2015-methane-ascent` in `external-benchmarks.test.ts`, `methane-lander.test.tsx` |
 | Several reactors and spares, power left after a failure, doses that add, near-term masses against NASA's ten systems and splits, Stirling converter count, rail, extra reactors in the scene | v0.54 anchors in `regression.test.ts` / `test_regression.py`, `mason-2025-system-masses` and `colozza-2020-reactor-distance` in `external-benchmarks.test.ts`, `reactor-fleet.test.tsx` |
 | Night store: fuel cell stacks per kW and tanks per kWh against NASA's pole and equator designs, batteries, the crossover against NASA's 10–18 h, retired `SEstorage` | v0.53 anchors in `regression.test.ts` / `test_regression.py`, `smith-2022-regenerative-fuel-cell` and `jakupca-2024-battery-crossover` in `external-benchmarks.test.ts`, `night-store.test.tsx` |
 | Crater plant's solar power by cable or laser, its length and loss, crossover with a fixed cable mass, saved beam cases kept, rail, scene, NASA's 2021 cable and laser comparison | v0.52 anchors in `regression.test.ts` / `test_regression.py`, `robertson-2021-crater-cable` in `external-benchmarks.test.ts`, `power-slopes.test.ts`, `ridge-tankers.test.tsx`, `legacy-params.test.ts` |
@@ -653,7 +654,8 @@ script run on a clean checkout at all.
   `model-mare-sites-v051.md` →
   `model-crater-cable-v052.md` →
   `model-batteries-v053.md` →
-  `model-reactor-fleet-v054.md`) is
+  `model-reactor-fleet-v054.md` →
+  `model-methane-landers-v055.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -826,6 +828,8 @@ script run on a clean checkout at all.
   darkness is too long for batteries.
 - [`docs/model-reactor-fleet-v054.md`](docs/model-reactor-fleet-v054.md) — several reactors
   sharing the load, spares, doses that add, and NASA's heavier near-term masses.
+- [`docs/model-methane-landers-v055.md`](docs/model-methane-landers-v055.md) — a lander that
+  burns methane, and why making methane on the Moon costs more than landing it.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

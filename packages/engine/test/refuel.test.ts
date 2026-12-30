@@ -34,7 +34,7 @@ describe("refuelling demand", () => {
       const { params, result } = run(input);
       const refuel = result.refuel!;
       expect(refuel.isruO2KgPerDay).toBe(Math.min(refuel.supplyO2KgPerDay, refuel.demandO2KgPerDay));
-      expect(refuel.isruFuelKgPerDay).toBe(Math.min(refuel.supplyH2KgPerDay, refuel.demandFuelKgPerDay));
+      expect(refuel.isruFuelKgPerDay).toBe(Math.min(refuel.supplyFuelKgPerDay, refuel.demandFuelKgPerDay));
       const demand = refuel.demandO2KgPerDay + refuel.demandFuelKgPerDay;
       expectRel(refuel.usedKgPerDay + refuel.earthPropellantKgPerYear / 365, demand, 1e-12);
       expectRel(refuel.demandO2KgPerDay * 365, refuel.oxidizerPerSortieKg * params.sortiesPerYear, 1e-12);
@@ -69,7 +69,7 @@ describe("refuelling demand", () => {
     expect(tanker.refuel!.surplusKgPerDay).toBeCloseTo(0, 9);
     expectRel(
       tanker.campaign.usedKgPerDay,
-      tanker.refuel!.supplyO2KgPerDay + tanker.refuel!.supplyH2KgPerDay,
+      tanker.refuel!.supplyO2KgPerDay + tanker.refuel!.supplyFuelKgPerDay,
       1e-12
     );
     expect(tanker.campaign.usedKgPerDay).toBeGreaterThan(water.usedKgPerDay);
@@ -107,7 +107,7 @@ describe("refuelling demand", () => {
       const { o2KgPerDay: o2, h2KgPerDay: h2 } = result.production;
       const kept = 1 - store!.actualLossKgPerDay / (o2 + h2);
       expectRel(result.refuel!.supplyO2KgPerDay, o2 * kept * params.plantAvailability, 1e-12);
-      expectRel(result.refuel!.supplyH2KgPerDay, h2 * kept * params.plantAvailability, 1e-12);
+      expectRel(result.refuel!.supplyFuelKgPerDay, h2 * kept * params.plantAvailability, 1e-12);
     }
   });
 
@@ -203,9 +203,9 @@ describe("tank drawdown agrees with the demand", () => {
       Math.max(load, result.cryo.inventories.find((inventory) => inventory.stream === stream)?.reserveInventoryKg ?? 0);
     for (const point of timeline) {
       expect(point.o2Kg).toBeGreaterThanOrEqual(0);
-      expect(point.h2Kg).toBeGreaterThanOrEqual(0);
+      expect(point.fuelKg).toBeGreaterThanOrEqual(0);
       expect(point.o2Kg).toBeLessThanOrEqual(capacity("lox", refuel.oxidizerPerSortieKg) * (1 + 1e-12));
-      expect(point.h2Kg).toBeLessThanOrEqual(capacity("lh2", refuel.fuelPerSortieKg) * (1 + 1e-12));
+      expect(point.fuelKg).toBeLessThanOrEqual(capacity("lh2", refuel.fuelPerSortieKg) * (1 + 1e-12));
     }
     expect(timeline[0]!.tDays).toBe(result.campaign.firstProductDay);
     // Starting empty, the draw per sortie matches the use at steady rate.
@@ -216,7 +216,7 @@ describe("tank drawdown agrees with the demand", () => {
     const interval = 365 / params.sortiesPerYear;
     for (let i = 1; i < befores.length; i += 1) {
       const drawnO2 = befores[i]!.o2Kg - afters[i]!.o2Kg;
-      const drawnH2 = befores[i]!.h2Kg - afters[i]!.h2Kg;
+      const drawnH2 = befores[i]!.fuelKg - afters[i]!.fuelKg;
       expectRel(drawnO2, refuel.isruO2KgPerDay * interval, 1e-9);
       expectRel(drawnH2, refuel.isruFuelKgPerDay * interval, 1e-9);
     }
@@ -231,20 +231,20 @@ describe("tank drawdown agrees with the demand", () => {
       const loadKg = refuel.oxidizerPerSortieKg + refuel.fuelPerSortieKg;
       expect(capacityKg, storageStream).toBeGreaterThan(2 * loadKg);
       const timeline = refuelTimeline(params, result);
-      for (const point of timeline) expect(point.o2Kg + point.h2Kg).toBeLessThanOrEqual(capacityKg * (1 + 1e-12));
+      for (const point of timeline) expect(point.o2Kg + point.fuelKg).toBeLessThanOrEqual(capacityKg * (1 + 1e-12));
       // A year between sorties fills both shares, and a sortie takes only its load.
       const before = timeline.find((point) => point.event === "before sortie 1")!;
       const after = timeline.find((point) => point.event === "sortie 1")!;
       expectRel(before.o2Kg, (capacityKg * refuel.oxidizerPerSortieKg) / loadKg, 1e-12);
-      expectRel(before.h2Kg, (capacityKg * refuel.fuelPerSortieKg) / loadKg, 1e-12);
+      expectRel(before.fuelKg, (capacityKg * refuel.fuelPerSortieKg) / loadKg, 1e-12);
       expectRel(after.o2Kg, before.o2Kg - refuel.oxidizerPerSortieKg, 1e-12);
-      expectRel(after.h2Kg, before.h2Kg - refuel.fuelPerSortieKg, 1e-12);
+      expectRel(after.fuelKg, before.fuelKg - refuel.fuelPerSortieKg, 1e-12);
     }
     // At the equator the one store holds only oxygen.
     const { params, result } = run({ ...EQUATORIAL, storageStream: "custom", reserveDays: 120 });
     const before = refuelTimeline(params, result).find((point) => point.event === "before sortie 1")!;
     expect(before.o2Kg).toBe(result.cryo.inventories[0]!.reserveInventoryKg);
-    expect(before.h2Kg).toBe(0);
+    expect(before.fuelKg).toBe(0);
   });
 
   test("no demand, no drawdown", () => {
@@ -268,7 +268,7 @@ describe("sizing the plant to its demand", () => {
     const sized = at(1);
     // Each component the plant makes meets its demand...
     expectRel(sized.isruO2KgPerDay, sized.demandO2KgPerDay, 1e-9);
-    if (sized.supplyH2KgPerDay > 0) expectRel(sized.isruFuelKgPerDay, sized.demandFuelKgPerDay, 1e-9);
+    if (sized.supplyFuelKgPerDay > 0) expectRel(sized.isruFuelKgPerDay, sized.demandFuelKgPerDay, 1e-9);
     // ...a larger plant adds nothing the lander burns, and a smaller one supplies less.
     expectRel(at(1.01).usedKgPerDay, sized.usedKgPerDay, 1e-9);
     expect(at(0.99).usedKgPerDay).toBeLessThan(sized.usedKgPerDay * (1 - 1e-4));
@@ -304,7 +304,7 @@ describe("sizing the plant to its demand", () => {
     // Passive stores with the thinnest blanket boil off all the hydrogen at any
     // size: the demand cannot be met, so the target holds at its maximum.
     const thin = { ...PROPELLANT, polarLayout: "ridge", cryoControlMode: "passive", Nmli: 5 } as const;
-    expect(simulate({ ...thin, targetKgPerDay: PARAM_META.targetKgPerDay.max }).refuel!.supplyH2KgPerDay).toBe(0);
+    expect(simulate({ ...thin, targetKgPerDay: PARAM_META.targetKgPerDay.max }).refuel!.supplyFuelKgPerDay).toBe(0);
     expect(sizeToDemand(thin)).toEqual({ targetKgPerDay: PARAM_META.targetKgPerDay.max, limitedBy: "hydrogen", bound: "unmet" });
   });
 
@@ -312,7 +312,7 @@ describe("sizing the plant to its demand", () => {
   const COOLED = { ...PROPELLANT, polarLayout: "ridge", cryoControlMode: "capacity-limited", Nmli: 5, coolerCapacityW: 5000, reserveDays: 120 } as const;
   const coveredAt = (input: Partial<SimParams>, targetKgPerDay: number): number => {
     const refuel = simulate({ ...input, targetKgPerDay }).refuel!;
-    return Math.min(refuel.supplyO2KgPerDay / refuel.demandO2KgPerDay, refuel.supplyH2KgPerDay / refuel.demandFuelKgPerDay);
+    return Math.min(refuel.supplyO2KgPerDay / refuel.demandO2KgPerDay, refuel.supplyFuelKgPerDay / refuel.demandFuelKgPerDay);
   };
 
   test("a window narrower than a grid step: the peak between grid sizes is searched", () => {
@@ -347,14 +347,14 @@ describe("sizing the plant to its demand", () => {
     // Above about 200 kg/day the stores outgrow a 3 kW cooler and boil off all
     // their hydrogen, so the largest plant meets nothing while a small one does.
     const cooled = { ...PROPELLANT, polarLayout: "ridge", sortiesPerYear: 0.5, cryoControlMode: "capacity-limited", Nmli: 10, coolerCapacityW: 3000, reserveDays: 120 } as const;
-    expect(simulate({ ...cooled, targetKgPerDay: PARAM_META.targetKgPerDay.max }).refuel!.supplyH2KgPerDay).toBe(0);
+    expect(simulate({ ...cooled, targetKgPerDay: PARAM_META.targetKgPerDay.max }).refuel!.supplyFuelKgPerDay).toBe(0);
     const sizing = sizeToDemand(cooled)!;
     expect(sizing.bound).toBe("within");
     expect(sizing.limitedBy).toBe("hydrogen");
     expectRel(sizing.targetKgPerDay, 84, 0.05);
     const sized = simulate({ ...cooled, targetKgPerDay: sizing.targetKgPerDay }).refuel!;
     expectRel(sized.isruFuelKgPerDay, sized.demandFuelKgPerDay, 1e-9);
-    expect(simulate({ ...cooled, targetKgPerDay: sizing.targetKgPerDay * 0.99 }).refuel!.supplyH2KgPerDay).toBeLessThan(sized.demandFuelKgPerDay);
+    expect(simulate({ ...cooled, targetKgPerDay: sizing.targetKgPerDay * 0.99 }).refuel!.supplyFuelKgPerDay).toBeLessThan(sized.demandFuelKgPerDay);
   });
 
   test("inputs are clamped before sizing, and the current target does not matter", () => {
@@ -366,5 +366,83 @@ describe("sizing the plant to its demand", () => {
     expect(sizeToDemand({})).toBeNull();
     expect(sizeToDemand({ site: "polar", refuelDemand: "lander" })).toBeNull();
     expect(sizeToDemand({ site: "polar", enableSabatier: true, polarProduct: "propellant", refuelDemand: "lander" })).toBeNull();
+  });
+});
+
+describe("methane landers (v0.55)", () => {
+  const METHANE = { refuelDemand: "lander", landerFuel: "methane" } as const;
+  const SABATIER = { ...METHANE, site: "polar", enableSabatier: true, sortiesPerYear: 8, McargoDown: 5000 } as const;
+
+  test("a soil plant gives oxygen, and twice as much fuel comes from Earth", () => {
+    const hydrogen = simulate(EQUATORIAL).refuel!;
+    const { refuel: methane, warnings } = simulate(METHANE);
+    expectRel(methane!.propellantPerSortieKg, 55438, 0.001);
+    expectRel(methane!.oxidizerPerSortieKg / methane!.fuelPerSortieKg, 3.5, 1e-12);
+    expect(methane!.supplyFuelKgPerDay).toBe(0);
+    expectRel(methane!.earthPropellantKgPerYear, methane!.fuelPerSortieKg, 1e-9);
+    expectRel(methane!.earthPropellantKgPerYear / hydrogen.earthPropellantKgPerYear, 2.02, 0.01);
+    expect(warnings.some((warning) => warning.id === "refuel-tank-exceeded")).toBe(false);
+  });
+
+  test("only a methane lander can use a Sabatier plant, whose products balance", () => {
+    expect(simulate({ ...SABATIER, landerFuel: "hydrogen" }).refuel).toBeNull();
+    const { refuel, production, campaign, cryo } = simulate(SABATIER);
+    expect(refuel!.isruShare).toBe(1);
+    expect(refuel!.supplyFuelKgPerDay).toBeGreaterThan(0);
+    // Everything stored is used, left over, or lost: hydrogen the loop did not react is left over.
+    expectRel(refuel!.usedKgPerDay + refuel!.surplusKgPerDay, campaign.deliveredKgPerDay, 1e-9);
+    expect(refuel!.surplusKgPerDay).toBeGreaterThan(refuel!.supplyO2KgPerDay + refuel!.supplyFuelKgPerDay - refuel!.usedKgPerDay);
+    const methaneStore = cryo.inventories.find((store) => store.stream === "lch4")!;
+    expect(methaneStore.reserveInventoryKg).toBeGreaterThanOrEqual(refuel!.fuelPerSortieKg * (1 - 1e-12));
+    // The loop's carbon is landed from Earth, and weighs more than the methane it makes.
+    expectRel(production.co2ImportedKgPerDay / production.ch4KgPerDay, 2.75, 1e-9);
+    expect(campaign.paybackDays).toBeNull();
+  });
+
+  test("the polar plant that splits its water gives a methane lander oxygen alone", () => {
+    const { refuel } = simulate({ ...PROPELLANT, landerFuel: "methane" });
+    expect(refuel!.supplyO2KgPerDay).toBeGreaterThan(0);
+    expect(refuel!.supplyFuelKgPerDay).toBe(0);
+  });
+
+  test("each lander reads its own engine", () => {
+    expect(simulate({ ...METHANE, IspReusable: 380, mixtureRatio: 5 }).refuel).toEqual(simulate(METHANE).refuel);
+    expect(simulate({ ...EQUATORIAL, IspMethalox: 340, mixtureRatioMethalox: 3 }).refuel).toEqual(simulate(EQUATORIAL).refuel);
+  });
+
+  test("a Sabatier plant is sized by its methane, and its store draws down to zero or more", () => {
+    const sizing = sizeToDemand(SABATIER)!;
+    expect(sizing.limitedBy).toBe("methane");
+    expectRel(sizing.targetKgPerDay, 566.9, 0.001);
+    const { params } = normalizeParams({ ...SABATIER, targetKgPerDay: sizing.targetKgPerDay });
+    const result = simulate(params);
+    expectRel(result.refuel!.isruFuelKgPerDay, result.refuel!.demandFuelKgPerDay, 1e-9);
+    for (const point of refuelTimeline(params, result)) {
+      expect(point.o2Kg).toBeGreaterThanOrEqual(0);
+      expect(point.fuelKg).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  test("hauling cargo carries methane down where the plant makes none", () => {
+    const soil = simulate({ deliveryLander: "refuelled", landerFuel: "methane" }).haul!;
+    expect(soil.earthFuelPerFlightKg).toBeGreaterThan(simulate({ deliveryLander: "refuelled" }).haul!.earthFuelPerFlightKg * 1.8);
+    const loop = simulate({ site: "polar", enableSabatier: true, deliveryLander: "refuelled", landerFuel: "methane" }).haul!;
+    expect(loop.earthFuelPerFlightKg).toBe(0);
+    expect(simulate({ site: "polar", enableSabatier: true, deliveryLander: "refuelled" }).haul).toBeNull();
+  });
+
+  test("oxygen left over when hauling runs out of methane is still credited", () => {
+    const { campaign, haul } = simulate({ site: "polar", enableSabatier: true, deliveryLander: "refuelled", landerFuel: "methane" });
+    expect(haul!.supplyShare).toBeGreaterThan(0);
+    expect(haul!.supplyShare).toBeLessThan(1);
+    const made = (campaign.cumulativeUsedKg / campaign.usedKgPerDay) * campaign.deliveredKgPerDay;
+    expectRel(campaign.cumulativeUsedKg, 255_500, 1e-3);
+    expectRel(campaign.cumulativeUsedKg + haul!.productBurnedKg, made, 1e-9);
+    // Oxygen alone, or both components in the engine's ratio, leave nothing.
+    for (const params of [{}, { site: "polar" as const, polarProduct: "propellant" as const }]) {
+      const all = simulate({ ...params, deliveryLander: "refuelled", sparesFracPerYear: 0.3, targetKgPerDay: 10 });
+      expect(all.haul!.supplyShare).toBeLessThan(1);
+      expect(all.campaign.usedKgPerDay).toBe(0);
+    }
   });
 });

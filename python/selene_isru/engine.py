@@ -17,7 +17,7 @@ from .modules.light import HOURS_IN_LUNAR_DAY, RIDGE_SPANS, mean_light, profile_
 from .modules.logistics import simulate_logistics
 from .modules.materials import material_ledger
 from .modules.power import night_store, simulate_power
-from .modules.refuel import simulate_refuel, sortie_propellant_kg
+from .modules.refuel import fuels_lander, makes_lander_fuel, simulate_refuel, sortie_propellant_kg
 from .modules.sabatier import simulate_sabatier, simulate_water_electrolysis
 from .modules.landing_pads import landing_pad_design, landing_pad_warnings
 from .modules.ridge_plant import plant_on_ridge, simulate_ridge_plant, tanker_fleet, tanker_power_w
@@ -51,9 +51,8 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         else None
     )
     water_electrolysis = sabatier if sabatier is not None else propellant
-    # A refuelling demand applies to plants that make lander propellant: oxygen
-    # at the equator, LOX and LH2 in polar propellant mode.
-    makes_lander_propellant = params["site"] != "polar" or propellant is not None
+    # A refuelling demand applies to plants that make propellant for its lander.
+    makes_lander_propellant = fuels_lander(params)
     refuel_sortie = (
         sortie_propellant_kg(params)
         if params["refuelDemand"] == "lander" and makes_lander_propellant
@@ -172,12 +171,12 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         if buffer_loss_kg_per_day > 0 and production["waterKgPerDay"] > 0
         else 1
     )
-    # Oxygen and hydrogen that reach the vehicle in propellant mode. Only auto
-    # storage keeps LOX and LH2 in stores of their own; a one-stream what-if
-    # store holds the whole product whatever its stream is called, so its loss
-    # takes both gases down in proportion.
+    # Oxygen, hydrogen, and methane that reach the vehicle. Only auto storage
+    # keeps them in stores of their own; a one-stream what-if store holds the
+    # whole product whatever its stream is called, so its loss takes each down
+    # in proportion.
     def own_store(inventory: dict[str, Any]) -> bool:
-        return params["storageStream"] == "auto" and inventory["stream"] in ("lox", "lh2")
+        return params["storageStream"] == "auto" and inventory["stream"] in ("lox", "lh2", "lch4")
 
     other_product_loss_kg_per_day = storage_loss_kg_per_day(
         lambda inventory: is_product(inventory) and not own_store(inventory)
@@ -190,25 +189,40 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
 
     stored_o2_kg_per_day = max(0, production["o2KgPerDay"] * loop_throughput - own_store_loss_kg_per_day("lox"))
     stored_h2_kg_per_day = max(0, production["h2KgPerDay"] * loop_throughput - own_store_loss_kg_per_day("lh2"))
+    stored_ch4_kg_per_day = max(0, production["ch4KgPerDay"] * loop_throughput - own_store_loss_kg_per_day("lch4"))
+    stored_kg_per_day = stored_o2_kg_per_day + stored_h2_kg_per_day + stored_ch4_kg_per_day
     kept_share = (
-        max(0, 1 - other_product_loss_kg_per_day / (stored_o2_kg_per_day + stored_h2_kg_per_day))
-        if other_product_loss_kg_per_day > 0 and stored_o2_kg_per_day + stored_h2_kg_per_day > 0
+        max(0, 1 - other_product_loss_kg_per_day / stored_kg_per_day)
+        if other_product_loss_kg_per_day > 0 and stored_kg_per_day > 0
         else 1
     )
     net_o2_kg_per_day = stored_o2_kg_per_day * kept_share
     net_h2_kg_per_day = stored_h2_kg_per_day * kept_share
+    net_ch4_kg_per_day = stored_ch4_kg_per_day * kept_share
     net_product_kg_per_day = max(0, product_kg_per_day * loop_throughput - storage_loss_kg_per_day(is_product))
+    # What the lander can take, and the product it cannot burn. A soil plant's oxygen is its whole product.
+    made_fuel_kg_per_day = (
+        0
+        if not makes_lander_fuel(params)
+        else net_ch4_kg_per_day
+        if params["landerFuel"] == "methane"
+        else net_h2_kg_per_day
+    )
+    lander_supply = (
+        {"o2KgPerDay": net_product_kg_per_day, "fuelKgPerDay": 0, "otherKgPerDay": 0}
+        if water_electrolysis is None
+        else {
+            "o2KgPerDay": net_o2_kg_per_day,
+            "fuelKgPerDay": made_fuel_kg_per_day,
+            "otherKgPerDay": net_h2_kg_per_day + net_ch4_kg_per_day - made_fuel_kg_per_day,
+        }
+    )
     # With a demand, each component is used against its own need and Earth
-    # tops up the other, so all the oxygen and hydrogen made can be useful.
+    # tops up the other, so all the oxygen and fuel made can be useful.
     refuel: dict[str, Any] | None = None
     refuel_warnings: list[dict[str, Any]] = []
     if refuel_sortie is not None:
-        supply = (
-            {"o2KgPerDay": net_o2_kg_per_day, "h2KgPerDay": net_h2_kg_per_day}
-            if propellant is not None
-            else {"o2KgPerDay": net_product_kg_per_day, "h2KgPerDay": 0}
-        )
-        refuel, refuel_warnings = simulate_refuel(params, refuel_sortie, supply)
+        refuel, refuel_warnings = simulate_refuel(params, refuel_sortie, lander_supply)
     if propellant is None:
         campaign_product_kg_per_day = net_product_kg_per_day
     elif refuel is not None:
@@ -241,8 +255,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             + (0 if ridge_plant is None else ridge_plant["linkMassKg"])
             + (power["selectedPowerMassKg"] if power["architecture"] == "nuclear" else 0),
             "refuel": refuel,
-            # Both components from a polar propellant plant, oxygen alone from a soil plant, neither from the rest.
-            "makesHydrogen": propellant is not None if makes_lander_propellant else None,
+            "landerSupply": lander_supply if makes_lander_propellant else None,
         },
     )
     campaign_warnings = campaign.pop("warnings")
@@ -477,21 +490,21 @@ def _production_state(
 def _storage_demands(
     params: dict[str, Any], production: dict[str, float], sortie: dict[str, float] | None
 ) -> list[dict[str, Any]]:
-    """A refuelled lander loads a whole sortie at once, so the LOX and LH2
-    stores must hold at least one sortie's oxidizer and hydrogen. A one-stream
+    """A refuelled lander loads a whole sortie at once, so the LOX and fuel
+    stores must hold at least one sortie's oxidizer and fuel. A one-stream
     storage what-if holds the plant's whole product, whatever its stream: the
-    sortie's oxygen at the equator, its oxygen and hydrogen in propellant mode."""
+    sortie's oxygen, and its fuel too where the plant makes it."""
     demands = _base_storage_demands(params, production)
     if sortie is None:
         return demands
     if params["storageStream"] != "auto":
         product_load_kg = (
-            sortie["oxidizerKg"] if params["site"] != "polar" else sortie["oxidizerKg"] + sortie["fuelKg"]
+            sortie["oxidizerKg"] + sortie["fuelKg"] if makes_lander_fuel(params) else sortie["oxidizerKg"]
         )
         return [{**demand, "minInventoryKg": product_load_kg} for demand in demands]
     return [
         {**demand, "minInventoryKg": sortie["oxidizerKg"] if demand["stream"] == "lox" else sortie["fuelKg"]}
-        if demand["role"] == "product" and demand["stream"] in ("lox", "lh2")
+        if demand["role"] == "product" and demand["stream"] in ("lox", "lch4" if params["landerFuel"] == "methane" else "lh2")
         else demand
         for demand in demands
     ]
@@ -758,7 +771,7 @@ def size_to_demand(input_params: dict[str, Any]) -> dict[str, Any] | None:
             return None
         return {
             "oxygen": refuel["supplyO2KgPerDay"] / refuel["demandO2KgPerDay"] if refuel["demandO2KgPerDay"] > 0 else 0,
-            "hydrogen": refuel["supplyH2KgPerDay"] / refuel["demandFuelKgPerDay"]
+            params["landerFuel"]: refuel["supplyFuelKgPerDay"] / refuel["demandFuelKgPerDay"]
             if refuel["demandFuelKgPerDay"] > 0
             else 0,
         }
@@ -768,9 +781,9 @@ def size_to_demand(input_params: dict[str, Any]) -> dict[str, Any] | None:
     low_cover = coverage(min_target)
     if low_cover is None:
         return None
-    # The components the plant makes, from its mode: oxygen at the equator, both in polar
-    # propellant mode. Not from what is delivered: a store that boils off all its hydrogen still owes it.
-    made = ["oxygen", "hydrogen"] if params["site"] == "polar" else ["oxygen"]
+    # The components the plant makes, from its mode: always oxygen, and the fuel where it makes the
+    # lander's. Not from what is delivered: a store that boils off all its hydrogen still owes it.
+    made = ["oxygen", params["landerFuel"]] if makes_lander_fuel(params) else ["oxygen"]
 
     def limiting(cover: dict[str, float]) -> str:
         last = made[0]

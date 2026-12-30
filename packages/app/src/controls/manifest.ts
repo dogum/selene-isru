@@ -1,4 +1,4 @@
-import { craterBeamed, craterCabled, DEFAULTS, PARAM_META, plantOnRidge, reducesIlmenite } from "@selene-isru/engine";
+import { craterBeamed, craterCabled, DEFAULTS, fuelsLander, PARAM_META, plantOnRidge, reducesIlmenite } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { evidenceForParam, type ParamEvidence } from "./evidence";
 import { measuredRidge } from "../lib/ridgeSites";
@@ -242,6 +242,7 @@ export type RailVisibilityParams = Pick<
   | "polarProduct"
   | "enableSabatier"
   | "refuelDemand"
+  | "landerFuel"
   | "equatorialProcess"
   | "ilmFeed"
   | "fissionConverter"
@@ -383,13 +384,13 @@ export function readsIlmeniteFeed(key: keyof SimParams, params: Pick<SimParams, 
   return !(params.ilmFeed === "basalt" ? SOIL_FEED_ONLY : BASALT_FEED_ONLY).has(key);
 }
 
-/**
- * Plants whose product a refuelled lander burns: oxygen from soil, LOX and
- * LH2 in polar propellant mode. Elsewhere the engine ignores the demand.
- */
-export function makesLanderPropellant(params: Pick<SimParams, "site" | "enableSabatier" | "polarProduct">): boolean {
-  return minesSoil(params.site) || (!params.enableSabatier && params.polarProduct === "propellant");
+/** A Sabatier plant spends its hydrogen on methane, so it can only refuel a methane lander. */
+function needsMethaneLander(params: Pick<SimParams, "site" | "landerFuel" | "enableSabatier" | "polarProduct">): boolean {
+  return params.site === "polar" && params.enableSabatier && !fuelsLander(params);
 }
+
+const HYDROGEN_LANDER = new Set<keyof SimParams>(["IspReusable"]);
+const METHANE_LANDER = new Set<keyof SimParams>(["IspMethalox", "mixtureRatioMethalox"]);
 
 /** Liquefier mass input for each liquefied product stream. */
 export const LIQUEFIER_PARAM: Record<string, keyof SimParams> = {
@@ -454,12 +455,17 @@ export function railParamsForGroup(
   // while the plant reduces ilmenite.
   if ((group.id === "extraction-mre" || group.id === "construction") && reducesIlmenite(params)) return [];
   if (group.id === "refuel") {
-    if (!makesLanderPropellant(params) || (params.refuelDemand !== "lander" && params.deliveryLander !== "refuelled")) return [];
+    if (!fuelsLander(params) || (params.refuelDemand !== "lander" && params.deliveryLander !== "refuelled")) return [];
     // The demand splits at the vehicle mixture ratio, which the propellant
     // group shows at the ice plant; elsewhere it lives here.
-    const mixture = minesSoil(params.site) ? paramsForGroup("propellant").filter((def) => def.key === "mixtureRatio") : [];
+    const methane = params.landerFuel === "methane";
+    const mixture = minesSoil(params.site) && !methane ? paramsForGroup("propellant").filter((def) => def.key === "mixtureRatio") : [];
     // A delivery lander climbs empty, as often as there is cargo.
-    const flown = params.refuelDemand === "lander" ? all : all.filter((def) => def.key !== "sortiesPerYear" && def.key !== "McargoUp");
+    const flown = all.filter(
+      (def) =>
+        !(methane ? HYDROGEN_LANDER : METHANE_LANDER).has(def.key) &&
+        (params.refuelDemand === "lander" || (def.key !== "sortiesPerYear" && def.key !== "McargoUp"))
+    );
     return [...flown, ...mixture];
   }
   if (group.id === "power") {
@@ -534,7 +540,7 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
   sabatier: ["enableSabatier"],
   campaign: ["deploymentManifest", "deliveryLander"],
   "site-prep": ["sitePrepTiming", "padMethod"],
-  refuel: ["refuelDemand"]
+  refuel: ["refuelDemand", "landerFuel"]
 };
 
 /**
@@ -543,7 +549,7 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
  */
 export function railModeParamsForGroup(
   group: GroupDef,
-  params: Pick<SimParams, "site" | "enableSabatier" | "polarProduct" | "equatorialProcess" | "polarLayout">
+  params: Pick<SimParams, "site" | "enableSabatier" | "polarProduct" | "equatorialProcess" | "polarLayout" | "landerFuel" | "refuelDemand" | "deliveryLander">
 ): Array<keyof SimParams> {
   // The illumination profile belongs to polar light; the converter and siting to every site.
   if (group.id === "power" && !hasPolarLight(params.site)) return ["fissionConverter", "fissionSiting", "cableForm", "powerStrings", "fissionMassBasis", "storageType"];
@@ -552,8 +558,10 @@ export function railModeParamsForGroup(
   // The feed choice belongs to the ilmenite plant.
   if (group.id === "oxygen-process" && params.equatorialProcess !== "ilmenite") return ["equatorialProcess"];
   if (group.id === "extraction-mre" && reducesIlmenite(params)) return [];
-  if (group.id === "refuel" && !makesLanderPropellant(params)) return [];
-  if (group.id === "campaign" && !makesLanderPropellant(params)) return ["deploymentManifest"];
+  if (group.id === "refuel" && needsMethaneLander(params)) return ["landerFuel"];
+  if (group.id === "refuel" && !fuelsLander(params)) return [];
+  if (group.id === "refuel" && params.refuelDemand !== "lander" && params.deliveryLander !== "refuelled") return ["refuelDemand"];
+  if (group.id === "campaign" && !fuelsLander(params)) return ["deploymentManifest"];
   // The mine needs its own supply only when the plant is somewhere else.
   if (group.id === "layout") return ["polarLayout", plantOnRidge(params) ? "minePower" : "craterSupply"];
   return GROUP_MODE_PARAMS[group.id] ?? [];

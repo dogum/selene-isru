@@ -201,7 +201,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   mixtureRatio: {
     rangeRationale: "Fuel-rich to near-stoichiometric LOX/LH2 engines; NASA's polar case uses 6, and RL10-class engines run about 5.5–5.9.",
-    validity: "Sets usable propellant and splits a refuelling demand into oxygen and hydrogen. Electrolysis gives O/F 7.94, so without a demand hydrogen limits usable propellant and the surplus oxygen is reported but not credited.",
+    validity: "Sets usable propellant and splits a hydrogen lander's demand into oxygen and hydrogen. Electrolysis gives O/F 7.94, so without a demand hydrogen limits usable propellant and the surplus oxygen is reported but not credited.",
     applicability: "Polar propellant mode, and the refuelling demand at every site",
     defaultUncertainty: 0.05
   },
@@ -596,9 +596,34 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Oxygen or propellant plants · refuelling demand or delivery lander",
     defaultUncertainty: 0.1
   },
+  landerFuel: {
+    maturity: "DESIGN ASSUMPTION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20160006401",
+    sourceSection: "Polsgrove, Thomas, Sutherlin, Stephens & Rucker 2015, Mars Ascent Vehicle Design for Human Exploration (AIAA 2015-4416), main propulsion system",
+    validity: "Sets the engine's specific impulse and mixture ratio; the lander's dry mass and tank capacity stay the same inputs, though methane's denser tanks would weigh less. A soil plant makes only oxygen, so either fuel comes from Earth, and a methane lander needs about twice as much. At the pole, splitting water makes hydrogen and the Sabatier loop makes methane. The loop's CO2 is landed from Earth, 2.75 kg for each kilogram of methane, so it costs more than landing methane. The payback day credits every kilogram the plant supplies, so a thirstier lander can look better there; compare the propellant still sent from Earth.",
+    applicability: "Oxygen or propellant plants · refuelling demand or delivery lander"
+  },
+  IspMethalox: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20160006401",
+    sourceSection: "Polsgrove, Thomas, Sutherlin, Stephens & Rucker 2015, Mars Ascent Vehicle Design for Human Exploration (AIAA 2015-4416), main propulsion system",
+    rangeRationale: "From pressure-fed methane engines (NASA measured 345 s and expected about 348 s with a full nozzle) up to high-pressure pump-fed ones.",
+    validity: "NASA's Mars ascent design takes 360 s from a pump-fed engine that had not been built. Applied to both legs by the ideal rocket equation.",
+    applicability: "Methane lander · refuelling demand or delivery lander",
+    defaultUncertainty: 0.04
+  },
+  mixtureRatioMethalox: {
+    maturity: "SIMPLIFIED CORRELATION",
+    sourceUrl: "https://ntrs.nasa.gov/citations/20160006401",
+    sourceSection: "Polsgrove, Thomas, Sutherlin, Stephens & Rucker 2015, Mars Ascent Vehicle Design for Human Exploration (AIAA 2015-4416), main propulsion system",
+    rangeRationale: "Fuel-rich to just under the 3.99 that burns methane completely.",
+    validity: "Splits a methane lander's load into oxygen and methane. The Sabatier loop makes about 4.2 kg of oxygen per kilogram of methane, so methane runs short first.",
+    applicability: "Methane lander · refuelling demand or delivery lander",
+    defaultUncertainty: 0.05
+  },
   IspReusable: {
     rangeRationale: "Down to 350 s for degraded or heavily throttled engines, up to RL10B-2-class hydrogen engines (about 465 s); the source uses 420 s.",
-    validity: "Ideal rocket equation on both legs at this Isp. The demand always splits at the LOX/LH2 mixture ratio.",
+    validity: "Ideal rocket equation on both legs at this Isp. A methane lander has its own.",
     applicability: "Oxygen or propellant plants · refuelling demand or delivery lander",
     defaultUncertainty: 0.03
   },

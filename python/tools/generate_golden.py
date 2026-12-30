@@ -83,6 +83,7 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["fissionMassBasis"] = "nearTerm" if i % 5 == 1 else "megawatt"
         params["minePower"] = ("cable", "beam", "reactor")[(i // 6) % 3]
         params["refuelDemand"] = "lander" if i % 5 < 2 else "none"
+        params["landerFuel"] = "methane" if i % 7 in (2, 5) else "hydrogen"
         params["equatorialProcess"] = "ilmenite" if i % 4 == 2 else "mre"
         params["ilmFeed"] = "basalt" if i % 8 == 6 else "soil"
         params["fissionConverter"] = "stirling" if i % 6 == 4 else "thermoelectric" if i % 11 == 7 else "brayton"
@@ -175,6 +176,11 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     # Refuelling demand: Chen et al.'s crewed sortie from LLO at the equator,
     # and an NRHO tanker cadence on polar propellant with passive storage.
     scenarios.append(("equatorial-refuel-crew-sortie", {"refuelDemand": "lander"}))
+    # Methane landers: fuel from Earth at a soil plant, from the Sabatier loop at the pole, hauling cargo there too.
+    methane = {"landerFuel": "methane", "refuelDemand": "lander"}
+    scenarios.append(("equatorial-refuel-methane", methane))
+    scenarios.append(("polar-refuel-methane", {"site": "polar", "enableSabatier": True, **methane, "sortiesPerYear": 4, "McargoDown": 5000}))
+    scenarios.append(("polar-hauled-methane", {"site": "polar", "enableSabatier": True, "landerFuel": "methane", "deliveryLander": "refuelled"}))
     scenarios.append(
         (
             "polar-propellant-refuel-nrho",

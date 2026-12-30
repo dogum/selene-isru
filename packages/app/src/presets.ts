@@ -56,6 +56,12 @@ export const PRESETS: Preset[] = [
     patch: { refuelDemand: "lander" }
   },
   {
+    // The same sortie on methane, with the Mars ascent design's engine.
+    id: "methane-refuelling",
+    label: "Methane Lander Refuelling",
+    patch: { refuelDemand: "lander", landerFuel: "methane" }
+  },
+  {
     // The same vehicle as a polar tanker: 8 sorties a year landing 5 t.
     id: "polar-tanker",
     label: "Polar Propellant Tanker",

@@ -75,7 +75,7 @@ describe("campaign CSV", () => {
     const { params, result } = run({ site: "polar", polarProduct: "propellant", refuelDemand: "lander", sortiesPerYear: 8 });
     const timeline = refuelTimeline(params, result);
     const lines = refuelCsv(timeline).split("\n");
-    expect(lines[0]).toBe("tDays [day from first landing],event,o2Kg [kg in store],h2Kg [kg in store]");
+    expect(lines[0]).toBe("tDays [day from first landing],event,o2Kg [kg in store],fuelKg [kg in store]");
     expect(lines).toHaveLength(timeline.length + 1);
     expect(lines[1]).toBe(`${result.campaign.firstProductDay},production start,0,0`);
     expect(lines.some((line) => line.includes(",sortie 1,"))).toBe(true);

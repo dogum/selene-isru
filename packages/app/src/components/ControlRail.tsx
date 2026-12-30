@@ -1,11 +1,10 @@
 import { useMemo, useRef, useState } from "react";
-import { fedSoilType, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, nearTermFission, reactorFleet, simulate, sizeToDemand } from "@selene-isru/engine";
+import { fedSoilType, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, fuelsLander, makesLanderFuel, nearTermFission, reactorFleet, simulate, sizeToDemand } from "@selene-isru/engine";
 import type { DemandSizing, RefuelResult, SimParams, Warning } from "@selene-isru/engine";
 import {
   groupsForSite,
   isChangedFromDefault,
   isModeChanged,
-  makesLanderPropellant,
   matchesModeQuery,
   matchesParamQuery,
   railModeParamsForGroup,
@@ -20,6 +19,7 @@ import { canonicalProfileJson, parseSiteProfileText, SAMPLE_POLAR_PROFILE } from
 import { ICE_RANGE, icePercent, iceRangeResults } from "../lib/ice";
 import { MARE_IDS, marePatch, marePosition, percentText } from "../lib/mareSites";
 import { NAMED_SOILS, soilName } from "../lib/soil";
+import { LANDER_FUELS } from "../lib/landerFuel";
 import { useStore } from "../state/store";
 import { ParamRow } from "./ParamRow";
 import { MEASURED_RIDGES, RIDGE_NAMES, ridgeEarthText, ridgeGroundText, ridgeLightText, ridgePosition } from "../lib/ridgeSites";
@@ -57,18 +57,18 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
 
-  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType } = params;
+  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, landerFuel, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType } = params;
   // Custom Site plans the MRE plant and the crater plant only, so its rail has no process or layout switch.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
   const groups = useMemo(() => {
-    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType };
+    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, landerFuel, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
       .filter((group) => !(customWorkspace && (group.id === "oxygen-process" || group.id === "layout")))
       .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams) }));
-  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType, customWorkspace, streamKey]);
+  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, landerFuel, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.
@@ -214,7 +214,7 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
   const site = useStore((s) => s.params.site);
   const result = useStore((s) => s.result);
   const enableSabatier = useStore((s) => s.params.enableSabatier);
-  const refuelsLanders = useStore((s) => makesLanderPropellant(s.params));
+  const refuelsLanders = useStore((s) => fuelsLander(s.params));
   const setParam = useStore((s) => s.setParam);
   const flyTo = useStore((s) => s.flyTo);
 
@@ -279,7 +279,9 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
           {group.id === "site-prep" && (showMode("sitePrepTiming") || showMode("padMethod")) && (
             <SitePrepControls timing={showMode("sitePrepTiming")} pad={showMode("padMethod")} />
           )}
-          {group.id === "refuel" && showMode("refuelDemand") && <RefuelModeControls />}
+          {group.id === "refuel" && (showMode("refuelDemand") || showMode("landerFuel")) && (
+            <RefuelModeControls demand={showMode("refuelDemand")} fuel={showMode("landerFuel")} />
+          )}
           {group.id === "power" && (showMode("fissionConverter") || showMode("fissionSiting") || showMode("cableForm") || showMode("powerStrings")) && (
             <FissionConverterControls
               converter={showMode("fissionConverter")}
@@ -784,27 +786,46 @@ function SitePrepControls({ timing: showTiming, pad: showPad }: { timing: boolea
   );
 }
 
-function RefuelModeControls(): React.JSX.Element {
-  const demand = useStore((s) => s.params.refuelDemand);
-  const site = useStore((s) => s.params.site);
+function RefuelModeControls({ demand: showDemand, fuel: showFuel }: { demand: boolean; fuel: boolean }): React.JSX.Element {
+  const params = useStore((s) => s.params);
+  const result = useStore((s) => s.result);
   const setParam = useStore((s) => s.setParam);
+  const { refuelDemand: demand, landerFuel } = params;
+  const { production, refuel } = result;
+  const fuel = LANDER_FUELS[landerFuel].name;
+  const otherFuel = landerFuel === "methane" ? "hydrogen" : "methane";
+  const other = useMemo(() => (refuel === null ? null : simulate({ ...params, landerFuel: otherFuel }).refuel), [params, refuel, otherFuel]);
 
   return (
     <div className="rail-mode-grid">
-      <label>
+      {showDemand && <label>
         <span>PRODUCT DEMAND</span>
         <select value={demand} onChange={(event) => setParam("refuelDemand", event.target.value as typeof demand)}>
           <option value="none">EVERY KG USEFUL</option>
           <option value="lander">REFUELLED LANDER</option>
         </select>
-      </label>
-      {demand === "lander" && (
+      </label>}
+      {showFuel && <label>
+        <span>LANDER FUEL</span>
+        <select value={landerFuel} onChange={(event) => setParam("landerFuel", event.target.value as typeof landerFuel)}>
+          <option value="hydrogen">LIQUID HYDROGEN</option>
+          <option value="methane">LIQUID METHANE</option>
+        </select>
+      </label>}
+      {!fuelsLander(params) && (
+        <p className="rail-mode-note">This plant turns its hydrogen into methane, so it can only refuel a methane lander.</p>
+      )}
+      {refuel !== null && (
         <p className="rail-mode-note">
-          A reusable LOX/LH₂ lander based at the plant flies round trips to a staging orbit. The campaign credits only
-          the propellant it burns{minesSoil(site) ? "; its hydrogen comes from Earth" : ""}.
+          A reusable lander based at the plant flies round trips to a staging orbit on oxygen and {fuel}. The campaign credits
+          only the propellant it burns{makesLanderFuel(params) ? "" : `; its ${fuel} comes from Earth`}.
+          {other !== null &&
+            ` It needs ${(refuel.earthPropellantKgPerYear / 1000).toFixed(1)} t/yr of propellant from Earth; a ${otherFuel} lander would need ${(other.earthPropellantKgPerYear / 1000).toFixed(1)}.`}
+          {landerFuel === "methane" && makesLanderFuel(params) && production.ch4KgPerDay > 0 &&
+            ` Each kilogram of methane takes ${(production.co2ImportedKgPerDay / production.ch4KgPerDay).toFixed(2)} kg of CO₂ from Earth, so landing methane would be lighter.`}
         </p>
       )}
-      {demand === "lander" && <SizeToDemandControl />}
+      {showDemand && demand === "lander" && <SizeToDemandControl />}
     </div>
   );
 }
@@ -855,8 +876,9 @@ function sizingNote(sizing: DemandSizing, params: SimParams, refuel: RefuelResul
   }
   if (minesSoil(params.site)) return `Target set to ${target} of oxygen: the lander burns all of it.`;
   const surplus = refuel === null ? 0 : refuel.surplusKgPerDay;
-  const over = sizing.limitedBy === "hydrogen" ? "oxygen" : "hydrogen";
-  return `Target set to ${target} of water: it meets the lander's oxygen and hydrogen demand${
+  const fuel = LANDER_FUELS[params.landerFuel].name;
+  const over = params.landerFuel === "methane" ? "other product" : sizing.limitedBy === "hydrogen" ? "oxygen" : "hydrogen";
+  return `Target set to ${target} of water: it meets the lander's oxygen${makesLanderFuel(params) ? ` and ${fuel}` : ""} demand${
     surplus > 0 ? `, with ${formatQtyProse(surplus, "kg/day")} of ${over} left over` : ""
   }.`;
 }

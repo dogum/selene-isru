@@ -258,6 +258,16 @@ export function normalizeParams(input: Partial<SimParams>): NormalizedParams {
       continue;
     }
 
+    if (key === "landerFuel") {
+      if (raw === "hydrogen" || raw === "methane") {
+        assign("landerFuel", raw);
+      } else {
+        assign("landerFuel", DEFAULTS.landerFuel);
+        warnings.push({ id: "param-clamped", severity: "info", module: "params", message: "Parameter was reset to a supported option.", value: 0, limit: 0 });
+      }
+      continue;
+    }
+
     if (key === "refuelDemand") {
       if (raw === "none" || raw === "lander") {
         assign("refuelDemand", raw);

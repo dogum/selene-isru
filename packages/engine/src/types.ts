@@ -16,6 +16,7 @@ export type StorageType = "fuelCell" | "battery";
 /** whose reactor masses a fission plant uses */
 export type FissionMassBasis = "megawatt" | "nearTerm";
 export type RefuelDemand = "none" | "lander";
+export type LanderFuel = "hydrogen" | "methane";
 export type EquatorialProcess = "mre" | "ilmenite";
 export type IlmeniteFeed = "soil" | "basalt";
 export type FissionConverter = "brayton" | "stirling" | "thermoelectric";
@@ -682,6 +683,12 @@ export interface SimParams {
   ePadOuterKwhPerM2: number;
   kPadSinterKgPerKw: number;
   refuelDemand: RefuelDemand;
+  /** what the reusable lander burns with oxygen; it carries the engine's Isp and mixture ratio */
+  landerFuel: LanderFuel;
+  /** methane lander specific impulse [s] */
+  IspMethalox: number;
+  /** methane lander oxygen over methane [kg/kg] */
+  mixtureRatioMethalox: number;
   /** [1/yr] */
   sortiesPerYear: number;
   /** [kg] */
@@ -838,11 +845,11 @@ export interface HaulResult extends HaulPlan {
   orbitLeoPerKg: number;
   /** launch mass per kg of net cargo landed; compare `leoMassPerLandedKg` [kg in LEO/kg] */
   leoPerLandedKg: number;
-  /** cargo each flight lands, after hydrogen from Earth for the next one [kg] */
+  /** cargo each flight lands, after fuel from Earth for the next one [kg] */
   netCargoKg: number;
   /** [kg] */
   propellantPerFlightKg: number;
-  /** hydrogen from Earth per flight; 0 when the plant makes it [kg] */
+  /** fuel from Earth per flight; 0 when the plant makes it [kg] */
   earthFuelPerFlightKg: number;
   /** the plant's product burned per kg of net cargo [kg/kg] */
   productPerCargoKg: number;
@@ -924,7 +931,7 @@ export interface RefuelResult {
   propellantPerSortieKg: number;
   /** [kg] */
   oxidizerPerSortieKg: number;
-  /** hydrogen per sortie [kg] */
+  /** hydrogen or methane per sortie [kg] */
   fuelPerSortieKg: number;
   /** [kg/day] */
   demandO2KgPerDay: number;
@@ -932,11 +939,11 @@ export interface RefuelResult {
   demandFuelKgPerDay: number;
   /** oxygen the plant makes, after storage losses and downtime [kg/day] */
   supplyO2KgPerDay: number;
-  /** hydrogen the plant makes, after storage losses and downtime; 0 at the equator [kg/day] */
-  supplyH2KgPerDay: number;
+  /** the lander's fuel the plant makes, after storage losses and downtime; 0 where it makes none [kg/day] */
+  supplyFuelKgPerDay: number;
   /** oxygen the plant supplies to the demand, after downtime [kg/day] */
   isruO2KgPerDay: number;
-  /** hydrogen the plant supplies to the demand, after downtime [kg/day] */
+  /** fuel the plant supplies to the demand, after downtime [kg/day] */
   isruFuelKgPerDay: number;
   /** share of the propellant burned that the plant supplies [1] */
   isruShare: number;
@@ -946,7 +953,7 @@ export interface RefuelResult {
   surplusKgPerDay: number;
   /** sorties a year whose oxidizer the plant could supply [1/yr] */
   oxidizerSortiesPerYear: number;
-  /** sorties a year whose hydrogen the plant could supply; 0 if it makes none [1/yr] */
+  /** sorties a year whose fuel the plant could supply; 0 if it makes none [1/yr] */
   fuelSortiesPerYear: number;
   /** product the demand uses, after downtime [kg/day] */
   usedKgPerDay: number;
@@ -1219,7 +1226,7 @@ export interface SimResult {
   };
   /** deployment-to-end mass ledger in kg of LEO mass; see modules/campaign.ts */
   campaign: CampaignResult;
-  /** null unless a refuelling demand is set and the plant makes oxygen or LOX/LH2 */
+  /** null unless a refuelling demand is set and the plant makes propellant for its lander */
   refuel: RefuelResult | null;
   /** the refuelled delivery lander; null when landers are used once, or it cannot help */
   haul: HaulResult | null;
@@ -1367,8 +1374,8 @@ export type UncertaintyResult = Record<"plantMassThroughputDays" | "secTotal" | 
 export interface DemandSizing {
   /** smallest plant target at which every component the plant makes meets its demand; in the product the target is set in [kg/day] */
   targetKgPerDay: number;
-  /** the component that meets its demand last, and so sets the size: hydrogen in polar propellant mode, oxygen at the equator */
-  limitedBy: "oxygen" | "hydrogen";
+  /** the component that meets its demand last, and so sets the size: usually hydrogen in polar propellant mode, oxygen at the equator */
+  limitedBy: "oxygen" | LanderFuel;
   /** "within" the target's bounds; "min" when even the smallest plant meets the demand; "unmet" when no size within the bounds meets it, and the target is the size that comes closest */
   bound: "within" | "min" | "unmet";
 }

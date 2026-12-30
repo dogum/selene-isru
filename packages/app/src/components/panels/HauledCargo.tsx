@@ -1,5 +1,6 @@
 import type { HaulResult } from "@selene-isru/engine";
 import { formatQtyProse, formatQtyText } from "../../lib/format";
+import { LANDER_FUELS } from "../../lib/landerFuel";
 import { useStore } from "../../state/store";
 
 /**
@@ -8,7 +9,7 @@ import { useStore } from "../../state/store";
  * gains. Every number is an engine output.
  */
 export function HauledCargo({ haul }: { haul: HaulResult }): React.JSX.Element {
-  const gearRatio = useStore((s) => s.params.gearRatio);
+  const { gearRatio, landerFuel } = useStore((s) => s.params);
   const { campaign, refuel } = useStore((s) => s.result);
   const landings = haul.landingKg.filter((kg) => kg > 0).length;
   const gains = haul.netLeoGainKg >= 0;
@@ -40,7 +41,7 @@ export function HauledCargo({ haul }: { haul: HaulResult }): React.JSX.Element {
           <span>PROPELLANT PER FLIGHT</span>
           <strong className="num">{formatQtyText(haul.propellantPerFlightKg, "kg")}</strong>
           <small>
-            {haul.earthFuelPerFlightKg > 0 ? `${formatQtyProse(haul.earthFuelPerFlightKg, "kg")} of it hydrogen from Earth` : "all made by the plant"}
+            {haul.earthFuelPerFlightKg > 0 ? `${formatQtyProse(haul.earthFuelPerFlightKg, "kg")} of it ${LANDER_FUELS[landerFuel].name} from Earth` : "all made by the plant"}
           </small>
         </div>
       </div>
