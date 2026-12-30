@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { fedSoilType, PARAM_META, sizeToDemand } from "@selene-isru/engine";
+import { fedSoilType, PARAM_META, PHYSICAL_CONSTANTS, sizeToDemand } from "@selene-isru/engine";
 import type { DemandSizing, RefuelResult, SimParams, Warning } from "@selene-isru/engine";
 import {
   groupsForSite,
@@ -17,6 +17,7 @@ import {
 import { GROUP_CAMERA } from "../viewer/bindings";
 import { formatQtyProse, formatQtyText } from "../lib/format";
 import { canonicalProfileJson, parseSiteProfileText, SAMPLE_POLAR_PROFILE } from "../lib/siteProfile";
+import { ICE_RANGE, icePercent, iceRangeResults } from "../lib/ice";
 import { NAMED_SOILS, soilName } from "../lib/soil";
 import { useStore } from "../state/store";
 import { ParamRow } from "./ParamRow";
@@ -260,6 +261,7 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
           )}
           {group.id === "extraction-mre" && showMode("soilType") && <SoilControls />}
           {group.id === "extraction-sub" && showMode("polarProduct") && <PolarProductControls />}
+          {defs.some((def) => def.key === "chiIce") && <IceRangeNote />}
           {group.id === "layout" && (showMode("polarLayout") || showMode("minePower")) && (
             <PlantLayoutControls layout={showMode("polarLayout")} mine={showMode("minePower")} />
           )}
@@ -328,6 +330,23 @@ function RidgeLocationControls(): React.JSX.Element {
         </p>
       )}
     </div>
+  );
+}
+
+function IceRangeNote(): React.JSX.Element {
+  const params = useStore((s) => s.params);
+  const output = useStore((s) => s.result.excavation.leanIceOutputFraction);
+  const [lean, rich] = useMemo(() => iceRangeResults(params), [params]);
+  const [low, high] = ICE_RANGE.map(icePercent);
+  const size = (result: typeof lean): string =>
+    `${formatQtyProse(result.energy.gridPowerW, "W")} and ${formatQtyProse(result.logistics.totalInfraMassKg, "kg")}`;
+
+  return (
+    <p className="rail-mode-note">
+      NASA's LCROSS impact measured {icePercent(PHYSICAL_CONSTANTS.chiIceLcross.value)} ice in one crater, give or take{" "}
+      {icePercent(PHYSICAL_CONSTANTS.chiIceLcrossSigma.value)}. Sized for {low} ice, this plant needs {size(lean)}; for {high}, {size(rich)}.
+      {output !== null && output < 1 && ` Built as set, it makes ${Math.round(output * 100)}% of its target if the ice turns out to be ${low}.`}
+    </p>
   );
 }
 

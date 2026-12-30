@@ -11,6 +11,7 @@ import {
   studyScenarioResult
 } from "../../analysis/studyExport";
 import { BUILD_INFO, buildStamp, MODEL_BOUNDARY } from "../../lib/build";
+import { ICE_RANGE, icePercent } from "../../lib/ice";
 import { formatQtyText } from "../../lib/format";
 import { paramsToUrl } from "../../lib/url";
 import { useStore } from "../../state/store";
@@ -251,6 +252,8 @@ export function EngineeringReport(): React.JSX.Element {
         <section className="report-section">
           <h3>Polar site-profile summary</h3>
           <table><tbody>
+            <tr><th>Ice in the soil / cover stripped</th><td>{icePercent(params.chiIce)} · {formatQtyText(params.zIceCover, "m")} over {formatQtyText(params.zIceMined, "m")}</td></tr>
+            {result.excavation.leanIceOutputFraction !== null && <tr><th>Output if the ice is {icePercent(ICE_RANGE[0])} (LCROSS low)</th><td>{Math.round(result.excavation.leanIceOutputFraction * 100)}% of target</td></tr>}
             <tr><th>Mode / name</th><td>{result.power.siteProfile.mode} · {result.power.siteProfile.name}</td></tr>
             <tr><th>Cycle / average illumination</th><td>{formatQtyText(result.power.siteProfile.cycleHours, "h")} · {(result.power.siteProfile.averageIllumination * 100).toFixed(1)}%</td></tr>
             <tr><th>Receiver visibility / longest outage</th><td>{(result.power.siteProfile.averageReceiverVisibility * 100).toFixed(1)}% · {formatQtyText(result.power.siteProfile.longestReceiverOutageHours, "h")}</td></tr>

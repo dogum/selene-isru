@@ -657,7 +657,8 @@
         "targetKgPerDay": 67.26,
         "chiIce": 0.05,
         "etaIceCapture": 0.75,
-        "overburdenRatio": 0.667
+        "zIceCover": 0.2,
+        "zIceMined": 0.3
       },
       "expected": {
         "excavatorMassKg": 161,

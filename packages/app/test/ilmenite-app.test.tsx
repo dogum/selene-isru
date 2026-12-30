@@ -87,14 +87,14 @@ describe("oxygen process rail", () => {
     // and only the pole strips overburden.
     for (const params of [mre, ilmenite]) {
       expect(shown("excavation", params)).toEqual(expect.arrayContaining(["eMining", "excavatorMassKg", "haulDistanceM"]));
-      expect(shown("excavation", params)).not.toContain("overburdenRatio");
+      expect(shown("excavation", params)).not.toContain("zIceCover");
       expect(inputActivity(params, "eMining").activity).toBe("drives-results");
       expect(inputActivity(params, "excavatorMassKg").activity).toBe("drives-results");
       expect(inputActivity(params, "haulDistanceM").activity).toBe("drives-results");
     }
     const polar: SimParams = { ...DEFAULTS, site: "polar" };
-    expect(shown("excavation", polar)).toContain("overburdenRatio");
-    expect(inputActivity(polar, "overburdenRatio").activity).toBe("drives-results");
+    expect(shown("excavation", polar)).toEqual(expect.arrayContaining(["zIceCover", "zIceMined"]));
+    expect(inputActivity(polar, "zIceCover").activity).toBe("drives-results");
     // The group header reads the soil moved, overburden included, not the blade diagnostic.
     const polarResult = simulate(polar);
     expect(group("excavation").readout!(polarResult)).toEqual({ value: polarResult.excavation.soilMovedKgPerDay, unit: "kg/day" });

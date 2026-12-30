@@ -12,7 +12,8 @@ Prints, for the ground within 1 km of each site, the numbers constants/constants
     warmest   yearly maximum at the surface                  Polar Resource Product
     coldest   lowest of 144 season-and-hour averages         seasonal Polar Cumulative Product
 
-and the crater floors' yearly means that back the shadowed ground's default. The Polar Resource
+the crater floors' yearly means that back the shadowed ground's default, and how deep ice has to
+lie to last (losing under 1 kg/m^2 in a billion years) in ground of each yearly mean, south of 80 S. The Polar Resource
 Product (605 MB) is downloaded whole. The seasonal maps are 31 GB, sorted by position, so only
 the rows around each site are read. The app and the engine never run this.
 
@@ -85,7 +86,7 @@ def yearly(folder: Path) -> dict[str, np.ndarray]:
 
     lon, lat = np.radians(column(9)), np.radians(column(10))
     where = np.stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)], 1)
-    return {"where": where, "mean": column(12), "max": column(13)}
+    return {"where": where, "mean": column(12), "max": column(13), "lat": lat, "ice": column(14)}
 
 
 def within(table: dict[str, np.ndarray], lat: float, lon: float, km: float) -> np.ndarray:
@@ -156,6 +157,12 @@ def main() -> None:
     for crater, (lat, lon, km) in CRATERS.items():
         near = within(table, lat, lon, km)
         print(json.dumps({"crater": crater, "medianMeanK": round(float(np.median(table["mean"][near])), 1), "medianMaxK": round(float(np.median(table["max"][near])), 1)}))
+
+    # A negative depth means the product gives none, so each band covers only the ground it does.
+    known = (table["lat"] < math.radians(-80)) & (table["ice"] >= 0)
+    for low, high in ((20, 60), (60, 80), (80, 100), (100, 110), (110, 120)):
+        depth = table["ice"][known & (table["mean"] >= low) & (table["mean"] < high)]
+        print(json.dumps({"meanK": [low, high], "iceDepthM": [round(float(v), 3) for v in np.quantile(depth, [0.1, 0.5, 0.9])]}))
 
 
 if __name__ == "__main__":

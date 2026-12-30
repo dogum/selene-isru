@@ -1,4 +1,5 @@
 import type { SimParams } from "@selene-isru/engine";
+import { ICE_SPREAD } from "../lib/ice";
 
 export type EvidenceMaturity =
   | "REFERENCE DATA"
@@ -572,10 +573,12 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     defaultUncertainty: 0.12
   },
   chiIce: {
-    rangeRationale: "0.5–12 wt% volatile-bearing feed envelope for polar trade exploration.",
-    validity: "Assumes a spatially uniform bulk ice fraction; assay heterogeneity is not resolved.",
-    applicability: "Polar site only · excavation and sublimation",
-    defaultUncertainty: 0.25
+    rangeRationale: "From the 0.5% that LRO's neutron detector finds near the LCROSS site if the ice is spread evenly through the top metre (Sanin et al. 2017), to about two standard errors above LCROSS.",
+    validity: "One impact in one crater: 5.6% with a standard error of 2.9%. The authors warn of patches smaller than 10 km, and that neutron data give about a third as much at the crater scale. ShadowCam finds no widespread surface ice above 20-30% (Li et al. 2026). The model spreads the ice evenly through the mined layer.",
+    applicability: "Crater mine · digging, heating, and water captured",
+    sourceUrl: "https://doi.org/10.1126/science.1186986",
+    sourceSection: "Colaprete et al. 2010 · abstract and Table 2",
+    defaultUncertainty: ICE_SPREAD
   },
   Vcell: {
     rangeRationale: "Engineering operating envelope, from just above the oxides' decomposition voltage to the 9-13 V the study's smallest reactors need.",
@@ -1059,9 +1062,14 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     applicability: "Every plant: MRE, ilmenite, and the polar mine",
     defaultUncertainty: 0.5
   },
-  overburdenRatio: {
-    rangeRationale: "From an ice deposit at the surface (0) to a metre of dry overburden over a 20 cm mined layer (5). NASA's baseline strips 20 cm to mine 30 cm.",
-    validity: "Polar pit mine only. Neutron data put a desiccated layer of tens of centimetres over most polar ice, but its depth at any one site is unknown. The steady ratio spreads stripping over the campaign; in practice the first strip delays the start of production.",
+  zIceMined: {
+    rangeRationale: "From a 10 cm skim to 3 m. NASA's baseline mines 30 cm.",
+    validity: "Crater pit mine only. A deeper cut strips less cover per tonne of ice, but nobody has measured how the ice changes with depth, and digging does not get harder with depth in the model.",
+    defaultUncertainty: 0.5
+  },
+  zIceCover: {
+    rangeRationale: "From ice at the surface to 1.5 m of dry soil. NASA's baseline strips 20 cm to mine 30 cm.",
+    validity: "Crater pit mine only, at the same density as the ice layer. Its true depth at any site is unknown. Cold alone needs little: Diviner's temperatures let ice last within about 1 cm of the surface where the yearly mean is under 60 K, but only below about 20 cm at 100-110 K and 50 cm at 110-120 K. Small impacts bury it deeper. The campaign spreads stripping over time, after an initial strip.",
     defaultUncertainty: 0.5
   },
   ...Object.fromEntries(

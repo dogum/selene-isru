@@ -372,7 +372,8 @@ const POLAR_CONFIG: Record<string, AssetConfig> = {
     group: "excavation",
     module: "excavation",
     controlLabels: {
-      overburdenRatio: "Overburden per kg mined",
+      zIceCover: "Dry soil over the ice",
+      zIceMined: "Icy layer mined",
       eMining: "Mining energy",
       haulDistanceM: "Haul distance",
       zDepth: "Cut depth"

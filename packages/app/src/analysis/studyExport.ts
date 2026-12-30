@@ -12,6 +12,7 @@ import type { CampaignResult, HaulResult, IlmeniteResult, ParamMeta, RefuelResul
 import { evidenceForParam } from "../controls/evidence";
 import type { StudyScenario } from "../state/store";
 import { formatInputValue, formatQtyText } from "../lib/format";
+import { ICE_SPREAD } from "../lib/ice";
 import { upgradeLegacyDesign, upgradeLegacyParams } from "../lib/legacyParams";
 import { scenarioNotes } from "../lib/scenarioNotes";
 import { nonDefaultParams, paramsToUrl } from "../lib/url";
@@ -514,7 +515,7 @@ export function reportSnapshot(params: SimParams): {
   // pole, the feed's ilmenite grade for an ilmenite plant, MRE current efficiency otherwise.
   const dominant: keyof SimParams =
     params.site === "polar" ? "chiIce" : reducesIlmenite(params) ? ilmeniteGradeKey(params) : "etaCurrent";
-  const spread: Partial<Record<keyof SimParams, number>> = { chiIce: 0.25, fIlmenite: 0.3, fIlmBasalt: 0.3, etaCurrent: 0.12 };
+  const spread: Partial<Record<keyof SimParams, number>> = { chiIce: ICE_SPREAD, fIlmenite: 0.3, fIlmBasalt: 0.3, etaCurrent: 0.12 };
   // A fixed, stated spec so a printed report says exactly what it sampled.
   const spec: UncertaintySpec[] = [
     { key: "targetKgPerDay", rel: 0.1 },

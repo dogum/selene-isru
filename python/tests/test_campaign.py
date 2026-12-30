@@ -153,7 +153,7 @@ def test_payback_during_the_ramp_counts() -> None:
     # The same case as campaign.test.ts: at full output spares outrun the sorties, but the ramp has already paid.
     _, result = run(
         {
-            "site": "polar", "polarProduct": "propellant", "nPlantTrains": 12, "landerPayloadKg": 12_000,
+            "site": "polar", "chiIce": 0.05, "polarProduct": "propellant", "nPlantTrains": 12, "landerPayloadKg": 12_000,
             "targetKgPerDay": 20_000, "landingsPerYear": 6, "refuelDemand": "lander", "sortiesPerYear": 12,
             "sparesFracPerYear": 0.3, "gearRatio": 10,
         }

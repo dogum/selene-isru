@@ -82,5 +82,7 @@ export const PRESETS: Preset[] = [
     label: "Minimal Outpost",
     patch: { targetKgPerDay: 100, missionYears: 10 }
   },
-  { id: "rich-ice", label: "PSR Ice-Rich Assay", patch: { site: "polar", chiIce: 0.12 } }
+  // One standard error either side of LCROSS's 5.6 +/- 2.9% (Colaprete et al. 2010).
+  { id: "lean-ice", label: "Crater Ice, LCROSS Low (2.7%)", patch: { site: "polar", chiIce: 0.027 } },
+  { id: "rich-ice", label: "Crater Ice, LCROSS High (8.5%)", patch: { site: "polar", chiIce: 0.085 } }
 ];

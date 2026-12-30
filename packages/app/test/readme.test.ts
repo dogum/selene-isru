@@ -24,8 +24,9 @@ describe("README", () => {
       `needs ${Math.round(run({ targetKgPerDay: 10 }).energy.secTotal_kWhPerKg)} kWh per kilogram of oxygen, twice what ${Math.round(run({ targetKgPerDay: 54.8 }).electrolysis.reactorKgPerDay)} kg/day reactors need`,
       `gives ${ridge.electrolysis.xO2Effective.toFixed(2)} kg of oxygen per kilogram against ${equator.electrolysis.xO2Effective.toFixed(2)} kg from mare. It digs ${Math.round((1 - ridge.excavation.soilMovedKgPerDay / equator.excavation.soilMovedKgPerDay) * 100)}% less`,
       `default plant lands ${tonnes(run({ fissionSiting: "terrain", dSeparationKm: 0.7 }).logistics.totalInfraMassKg)}; bury it and it lands ${tonnes(run({ fissionSiting: "buried", dSeparationKm: 0.1 }).logistics.totalInfraMassKg)}`,
-      `takes ${kw({ site: "polar", chiIce: 0.1 })} where`,
-      `and ${kw({ site: "polar", chiIce: 0.01 })} where`
+      `gives a ${tonnes(run({ site: "polar" }).logistics.totalInfraMassKg)} plant for a tonne of water a day; at 2.7% it takes ${tonnes(run({ site: "polar", chiIce: 0.027 }).logistics.totalInfraMassKg)}`,
+      `finds 2.7% makes ${Math.round(run({ site: "polar" }).excavation.leanIceOutputFraction! * 100)}% of its target`,
+      `finds 1%, it needs ${kw({ site: "polar", chiIce: 0.01 })} to catch up, up from ${kw({ site: "polar" })}`
     ]) {
       expect(readme).toContain(claim);
     }

@@ -78,7 +78,7 @@ def test_each_process_ignores_the_others_inputs() -> None:
     assert mre["ilmenite"] is None
     assert simulate({"fIlmenite": 0.2, "kIlmGasLoopMass": 40, "kIlmBedMass": 1.5, "tIlmResidenceH": 1, "eIlmBeneficiation": 30_000}) == mre
     ilmenite = simulate(ILMENITE)
-    changed = simulate({**ILMENITE, "Vcell": 3.6, "kReactorMass": 30, "overburdenRatio": 3})
+    changed = simulate({**ILMENITE, "Vcell": 3.6, "kReactorMass": 30, "zIceCover": 0.9})
     assert changed["energy"] == ilmenite["energy"]
     assert changed["logistics"] == ilmenite["logistics"]
     assert simulate({"site": "polar", "equatorialProcess": "ilmenite"}) == simulate({"site": "polar"})

@@ -9,7 +9,7 @@ import { parseParams, serializeParams } from "../src/lib/url";
 
 // What a library case saved before v0.9 holds: every input, the retired ones included.
 function savedBeforeV09(params: Partial<SimParams>, legacy: Record<string, number> = {}): Record<string, unknown> {
-  const { overburdenRatio: _overburdenRatio, ...current } = { ...DEFAULTS, ...params };
+  const { zIceCover: _zIceCover, zIceMined: _zIceMined, ...current } = { ...DEFAULTS, ...params };
   return { ...current, eMining: 120_000, kExcFleet: 8.5, eIlmMining: 10_100, kIlmMiningMass: 0.0244, ...legacy };
 }
 
@@ -148,5 +148,15 @@ describe("inputs renamed or retired in v0.9", () => {
     expect(saved.params).not.toHaveProperty("kMiningMass");
     expect(saved.params.excavatorMassKg).toBe(DEFAULTS.excavatorMassKg);
     expect(saved.params).not.toHaveProperty("eIlmMining");
+  });
+});
+
+describe("the crater's cover, a ratio until v0.49", () => {
+  it("becomes the same cover in metres, and an untouched one takes the default", () => {
+    const own = upgradeLegacyParams({ site: "polar", chiIce: 0.05, overburdenRatio: 2 });
+    expect(own).toEqual({ site: "polar", chiIce: 0.05, zIceMined: 0.3, zIceCover: 0.6 });
+    const result = simulate(own as Partial<SimParams>);
+    expect(result.excavation.overburdenKgPerDay).toBeCloseTo(2 * result.production.regolithKgPerDay, 6);
+    expect(upgradeLegacyParams({ site: "polar", overburdenRatio: 0.667 })).toEqual({ site: "polar" });
   });
 });

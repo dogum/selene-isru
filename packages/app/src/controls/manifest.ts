@@ -161,7 +161,8 @@ export const SITE_ONLY_PARAMS: Partial<Record<keyof SimParams, readonly SiteMode
   Tambient: ["equatorial", "ridge"],
   Tsurface: ["equatorial", "ridge"],
   // Only the polar pit mine strips overburden to reach its ore.
-  overburdenRatio: ["polar"]
+  zIceCover: ["polar"],
+  zIceMined: ["polar"]
 };
 
 /** Params handled outside the rail (top bar / group gates). */
