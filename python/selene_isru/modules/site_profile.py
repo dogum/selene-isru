@@ -154,7 +154,8 @@ def _parse_imported(params: dict[str, Any]) -> dict[str, Any] | None:
         hour = raw.get("hour")
         illumination = raw.get("illumination")
         # A plant on a ridge sits beside its arrays: a receiver only counts where power is beamed into the crater.
-        beamed = params["site"] == "polar" and (params["polarLayout"] == "crater" or params["minePower"] == "beam")
+        supply = params["craterSupply"] if params["polarLayout"] == "crater" else params["minePower"]
+        beamed = params["site"] == "polar" and supply == "beam"
         visibility = raw.get("receiverVisibility", 1) if beamed else 1
         temperature = raw.get("surfaceTemperatureK", ground_temperatures(params)[1])
         values = (hour, illumination, visibility, temperature)

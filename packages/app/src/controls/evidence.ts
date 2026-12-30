@@ -1277,8 +1277,29 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   polarLayout: {
     maturity: "DESIGN ASSUMPTION",
-    validity: "In the crater, the whole plant runs in the dark on a reactor or on beamed power. On the ridge, only the mine and extractor stay below; vapor freezes into parked tankers, which drive it up to a plant in sunlight. NASA's 2020 study chose the ridge. This model finds the crater lighter whenever a reactor may stand beside it, and the ridge several times lighter on sunlight alone.",
+    validity: "In the crater, the whole plant runs in the dark on a reactor or on solar power from the rim. On the ridge, only the mine and extractor stay below; vapor freezes into parked tankers, which drive it up to a plant in sunlight. NASA's 2020 study chose the ridge. This model finds the crater lighter whenever a reactor may stand beside it, and the two within about a tenth of each other on sunlight alone, once the crater is fed by cable and not lasers.",
     applicability: "Polar site"
+  },
+  craterSupply: {
+    maturity: "DESIGN ASSUMPTION",
+    validity: "The cable keeps the energy store on the rim beside the arrays, so it carries only the load. Beams charge a store on the floor, so the lasers are sized for the arrays' full output. One cable is charged, with no spare. A 2021 study for NASA lays three, and with much lighter lasers than NASA's 2026 design it finds beams lighter than cables beyond 3 km at 10 to 50 kW. Nothing here lays the cable or checks the slope.",
+    applicability: "Polar site · crater layout · solar option"
+  },
+  dCraterCableKm: {
+    sourceUrl: "https://doi.org/10.1038/nature11216",
+    sourceSection: "Zuber et al. 2012, Table 1: depth 4.1 km, average wall slope 30.5 degrees; 10% routing from NTRS 20210021603",
+    rangeRationale: "From a small, shallow crater to a gentle route twice as long as Shackleton's wall.",
+    validity: "Shackleton's own wall, at close to the slope loose soil can hold. A smaller crater would need less cable. Laying one down such a slope has not been demonstrated.",
+    applicability: "Polar site · crater layout · cable",
+    defaultUncertainty: 0.3
+  },
+  fCraterCableLoss: {
+    sourceUrl: "https://ntrs.nasa.gov/citations/20210021603",
+    sourceSection: "Robertson et al. 2021, Sec. III-C: 5% voltage drop allowed",
+    rangeRationale: "From a heavy cable that loses 1% to a light one that loses a fifth.",
+    validity: "Conductors are sized to lose exactly this. At the default plant the total solar mass is close to its lowest at 5%. The converters at each end lose more on top.",
+    applicability: "Polar site · crater layout · cable",
+    defaultUncertainty: 0.4
   },
   minePower: {
     maturity: "DESIGN ASSUMPTION",
@@ -1338,8 +1359,8 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     sourceUrl: "https://ntrs.nasa.gov/citations/19900015868",
     sourceSection: "Kenney, Cull & Kankam 1990 (NASA TM-103199), the figure NASA/TM-20210014627 also uses",
     rangeRationale: "From light modern converters to four times the 1990 figure.",
-    validity: "Charged at both ends of the cable to the mine. The reactor's own cable carries its converters inside the calibrated conversion mass instead.",
-    applicability: "Polar site · ridge layout · cable",
+    validity: "Charged at both ends of a cable into the crater. The reactor's own cable carries its converters inside the calibrated conversion mass instead.",
+    applicability: "Polar site · cable into the crater",
     defaultUncertainty: 0.4
   },
   padMethod: {

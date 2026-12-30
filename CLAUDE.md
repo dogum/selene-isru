@@ -164,7 +164,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (253 vectors) plus
+`packages/engine/test/golden_vectors.json` (256 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -190,7 +190,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`, `groundTemperatures`, `RIDGE_TEMPERATURES`, `RIDGE_LIGHT`, `measuredRidge`, `MARE_SITES`, `mareSite`). If a UI
+`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `fissionCrossoverKw`, `solarMassAtKwe`, `craterCabled`, `craterBeamed`, `cableLink`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`, `groundTemperatures`, `RIDGE_TEMPERATURES`, `RIDGE_LIGHT`, `measuredRidge`, `MARE_SITES`, `mareSite`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -234,8 +234,7 @@ decide most branches, so ask the one you mean rather than naming a site:
 `minesSoil(site)` (equatorial and ridge run a soil plant) and
 `hasPolarLight(site)` (polar and ridge have an illumination fraction, not a day
 and night), both in `packages/app/src/lib/sites.ts`. The soil melted is `feedSoil(params)`, never the oxide inputs, which only hand-set soil reads.
-Only the crater plant beams
-power, and only the equatorial plant offers ilmenite. `plantOnRidge(params)` asks whether
+The crater plant takes solar power down a cable or by laser (`craterSupply`), and only the equatorial plant offers ilmenite. `plantOnRidge(params)` asks whether
 the polar plant has moved up to the ridge (`polarLayout`), leaving its mine in the crater;
 that is a layout of the `polar` site, not the `ridge` site. Custom Site has no ridge
 environment (`SiteEnvironment` excludes it). `ridgeLocation` names a real ridge,
@@ -529,6 +528,7 @@ in `assets/ASSET_LICENSES.md`.
 | README numbers, source count, and links match the engine and the repo | `readme.test.ts` |
 | Crew on foot, their rovers and landers: counts, late loading, joints, walk, fallback when a model is missing | `surface-crew.test.ts` |
 | Load order, one download per model, Three-free shell, terrain noise unchanged | `site-loading.test.ts` |
+| Crater plant's solar power by cable or laser, its length and loss, crossover with a fixed cable mass, saved beam cases kept, rail, scene, NASA's 2021 cable and laser comparison | v0.52 anchors in `regression.test.ts` / `test_regression.py`, `robertson-2021-crater-cable` in `external-benchmarks.test.ts`, `power-slopes.test.ts`, `ridge-tankers.test.tsx`, `legacy-params.test.ts` |
 | Named mare sites: soil, ilmenite, and night by Apollo landing, terrain files, Earth overhead, rail, link | v0.51 anchors in `regression.test.ts` / `test_regression.py`, `mare-sites.test.tsx`, `readme.test.ts` |
 | Sharper ridge ground: sunlight and solar mass re-traced on shape-from-shading maps | v0.39 and v0.48 anchors in `regression.test.ts` / `test_regression.py`, `ridge-terrain.test.tsx` |
 | Crater ice from LCROSS with its error, output on lean ice, cover and mined layer as depths, Brief holding the ground's grade | v0.49 anchors in `regression.test.ts` / `test_regression.py`, `ice.test.tsx`, `legacy-params.test.ts` |
@@ -648,7 +648,8 @@ script run on a clean checkout at all.
   `model-light-order-v048.md` →
   `model-ice-grade-v049.md` →
   `model-sharper-ground-v050.md` →
-  `model-mare-sites-v051.md`) is
+  `model-mare-sites-v051.md` →
+  `model-crater-cable-v052.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -813,6 +814,9 @@ script run on a clean checkout at all.
   shape-from-shading ground, and how little the sunlight moves.
 - [`docs/model-mare-sites-v051.md`](docs/model-mare-sites-v051.md) — four Apollo landing areas
   at the equator, with their terrain, returned soil, and night, and why only ilmenite cares.
+- [`docs/model-crater-cable-v052.md`](docs/model-crater-cable-v052.md) — a cable down the
+  crater wall as the crater plant's solar supply, against lasers, and why a study for NASA
+  found lasers lighter.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

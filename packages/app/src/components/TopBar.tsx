@@ -43,6 +43,7 @@ const POLAR_EQUIPMENT = [
 function equipmentFor(site: string, reducesIlmenite: boolean, scene: PolarScene): ReadonlyArray<readonly [string, string]> {
   if (site === "polar") {
     if (scene === "crater") return POLAR_EQUIPMENT;
+    if (scene === "crater-cable") return POLAR_EQUIPMENT.map(([key, label]) => [key, key === "receiver" ? "Substation + Sabatier" : label] as const);
     return [
       ...POLAR_EQUIPMENT.filter(([key]) => key !== "receiver" || scene === "ridge-beam")
         .map(([key, label]) => [key, key === "receiver" ? "Mine beam receiver" : key === "tanks" ? "Ridge plant" : label] as const),

@@ -31,7 +31,7 @@ export function createBlankSiteDesign(
     id: resolved.id,
     name: resolved.name,
     environment,
-    params: { ...DEFAULTS, site: environment },
+    params: { ...DEFAULTS, site: environment, craterSupply: "beam" },
     assets: [],
     connections: [],
     planner: {

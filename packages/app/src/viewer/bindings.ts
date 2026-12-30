@@ -1,4 +1,4 @@
-import { plantOnRidge } from "@selene-isru/engine";
+import { craterCabled, plantOnRidge } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 
 export type SiteMode = SimParams["site"];
@@ -200,11 +200,11 @@ export function beamRadius(beamedFloorPowerW: number | null): number {
   return 0.4 + 2.2 * logNorm(beamedFloorPowerW, 1e2, 1e6);
 }
 
-/** What the polar scene has to build: the crater plant, or a ridge plant and its mine's supply. */
-export type PolarScene = "crater" | "ridge-cable" | "ridge-beam" | "ridge-reactor";
+/** What the polar scene has to build: the crater plant on beams or a cable, or a ridge plant and its mine's supply. */
+export type PolarScene = "crater" | "crater-cable" | "ridge-cable" | "ridge-beam" | "ridge-reactor";
 
-export function polarScene(params: Pick<SimParams, "site" | "polarLayout" | "minePower">): PolarScene {
-  return plantOnRidge(params) ? `ridge-${params.minePower}` : "crater";
+export function polarScene(params: Pick<SimParams, "site" | "polarLayout" | "minePower" | "craterSupply">): PolarScene {
+  return plantOnRidge(params) ? `ridge-${params.minePower}` : craterCabled(params) ? "crater-cable" : "crater";
 }
 
 /** What a soil plant's scene has to build: the molten regolith reactor and its casting yard, or the ilmenite plant. */
@@ -217,7 +217,7 @@ export function soilScene(params: Pick<SimParams, "site" | "equatorialProcess">)
 export type ScenePlan = PolarScene | SoilScene;
 
 /** Which of its scenes a site has to build for a case; changing it rebuilds the scene. */
-export function scenePlan(params: Pick<SimParams, "site" | "equatorialProcess" | "polarLayout" | "minePower">): ScenePlan {
+export function scenePlan(params: Pick<SimParams, "site" | "equatorialProcess" | "polarLayout" | "minePower" | "craterSupply">): ScenePlan {
   return params.site === "polar" ? polarScene(params) : soilScene(params);
 }
 

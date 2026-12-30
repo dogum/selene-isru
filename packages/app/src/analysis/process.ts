@@ -1,3 +1,4 @@
+import { craterCabled } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { formatQtyText } from "../lib/format";
 import { minesSoil } from "../lib/sites";
@@ -166,6 +167,25 @@ const KNOWLEDGE: Record<"equatorial" | "polar", Record<string, AssetKnowledge>> 
       ],
       maturity: "DESIGN ASSUMPTION"
     }
+  }
+};
+
+/** Assets whose role differs when the crater plant's solar power comes down a cable. */
+const CRATER_CABLE_KNOWLEDGE: Record<string, AssetKnowledge> = {
+  receiver: {
+    ...KNOWLEDGE.polar.receiver!,
+    purpose: "Take power from the rim's cable or the reactor, collect water, and optionally produce methane and oxygen.",
+    inputs: ["Recovered water", "Cable or nuclear power", "Electrolyzer voltage", "Sabatier conversion"]
+  },
+  towers: {
+    purpose: "Collect rim sunlight, store it beside the arrays, and send a steady load down a cable.",
+    inputs: ["Grid demand", "Solar incidence", "Cable length", "Cable loss"],
+    assumptions: [
+      "One cable, designed as the reactor's is, with a converter and its radiator at each end. No spare is charged.",
+      "The store stays on the rim, so the cable carries the load and not the arrays' peak.",
+      "Laying a cable down a 30 degree wall is not modelled."
+    ],
+    maturity: "SIMPLIFIED CORRELATION"
   }
 };
 
@@ -500,6 +520,7 @@ export function processEdges(result: SimResult, params: SimParams): ProcessEdgeV
       }
     ];
   }
+  const powerKind = result.power.architecture !== "solar" ? "NUCLEAR" : craterCabled(params) ? "CABLE" : "BEAM";
   return [
     feed,
     {
@@ -512,8 +533,8 @@ export function processEdges(result: SimResult, params: SimParams): ProcessEdgeV
     {
       from: powerSource,
       to: "receiver",
-      shortLabel: result.power.architecture === "solar" ? "BEAM POWER" : "NUCLEAR POWER",
-      label: `${result.power.architecture === "solar" ? "BEAM" : "NUCLEAR"} POWER · ${q(result.energy.gridPowerW, "W")}`,
+      shortLabel: `${powerKind} POWER`,
+      label: `${powerKind} POWER · ${q(result.energy.gridPowerW, "W")}`,
       kind: "power"
     },
     {
@@ -533,10 +554,11 @@ export function processEdges(result: SimResult, params: SimParams): ProcessEdgeV
   ];
 }
 
-export function assetKnowledge(site: SimParams["site"], assetKey: string, reducesIlmenite = false, ridgePlant = false): AssetKnowledge | null {
+export function assetKnowledge(site: SimParams["site"], assetKey: string, reducesIlmenite = false, ridgePlant = false, craterCable = false): AssetKnowledge | null {
   if (site === "equatorial" && reducesIlmenite && ILMENITE_KNOWLEDGE[assetKey] !== undefined) return ILMENITE_KNOWLEDGE[assetKey];
   if (site === "ridge" && RIDGE_KNOWLEDGE[assetKey] !== undefined) return RIDGE_KNOWLEDGE[assetKey];
   if (ridgePlant && RIDGE_PLANT_KNOWLEDGE[assetKey] !== undefined) return RIDGE_PLANT_KNOWLEDGE[assetKey];
+  if (craterCable && CRATER_CABLE_KNOWLEDGE[assetKey] !== undefined) return CRATER_CABLE_KNOWLEDGE[assetKey];
   return KNOWLEDGE[minesSoil(site) ? "equatorial" : "polar"][assetKey] ?? null;
 }
 

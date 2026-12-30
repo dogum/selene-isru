@@ -151,6 +151,23 @@ describe("inputs renamed or retired in v0.9", () => {
   });
 });
 
+describe("the crater plant's laser beams, its only solar supply until v0.52", () => {
+  it("stay in a case that tuned them, and give way to the cable in one that did not", () => {
+    expect(upgradeLegacyParams({ site: "polar", rReceiver: 3 })).toEqual({ site: "polar", rReceiver: 3, craterSupply: "beam" });
+    expect(upgradeLegacyParams({ site: "polar", chiIce: 0.03 })).toEqual({ site: "polar", chiIce: 0.03 });
+    expect(upgradeLegacyParams({ site: "equatorial", rReceiver: 3 })).toEqual({ site: "equatorial", rReceiver: 3 });
+    // A library case holds every input, so an old one keeps the result it was saved with.
+    const { craterSupply: _new, ...saved } = { ...DEFAULTS, site: "polar" as const };
+    const kept = upgradeLegacyParams(saved) as unknown as SimParams;
+    expect(kept.craterSupply).toBe("beam");
+    expect(simulate(kept).power.beamHardwareKg).toBeGreaterThan(0);
+    // One saved since names its supply, and a link that tunes the beams' inputs says which it is.
+    expect(upgradeLegacyParams({ ...DEFAULTS, site: "polar" })).toEqual({ ...DEFAULTS, site: "polar" });
+    const query = serializeParams({ ...DEFAULTS, site: "polar", rReceiver: 3 });
+    expect(parseParams(query)).toEqual({ site: "polar", rReceiver: 3, craterSupply: "cable" });
+  });
+});
+
 describe("the crater's cover, a ratio until v0.49", () => {
   it("becomes the same cover in metres, and an untouched one takes the default", () => {
     const own = upgradeLegacyParams({ site: "polar", chiIce: 0.05, overburdenRatio: 2 });

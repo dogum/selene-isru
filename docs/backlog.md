@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-mare-sites-v051.md`](model-mare-sites-v051.md)), plus the
+[`model-crater-cable-v052.md`](model-crater-cable-v052.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -24,7 +24,8 @@ Empty. Pick from the tables below.
 
 | Item | Size | From |
 |---|---|---|
-| The crater plant's solar option down a cable instead of hundreds of laser beams (v0.43 has the cable for a ridge plant's mine); beam station overheads; fuel cell round trip by scale and site, and a battery option | M | v0.33 |
+| Beam station overheads; fuel cell round trip by scale and site, and a battery option | M | v0.33 |
+| Crater cable: a spare, cold conductors, and the machine that lays it, once a source prices them | S | v0.52 |
 | The Stirling's heat-pipe interfaces and later efficiency levels (FSP 2008's 0.51 and Mason 2025's 0.48 of Carnot), which would bring the Stirling/Brayton crossover from 116 kWe toward Mason's 90; a thermoelectric reactor that does not grow per kWt as fast, ZT with temperature, and thermoelectric auxiliary loads | M | v0.32 |
 | A second fission reactor, convertor unit-size limits (a megawatt Stirling needs many convertors per string), and NASA's heavier near-term 10–100 kWe masses | M | v0.31 |
 | Gas cooler and recuperator mass against their effectiveness; a compressor inlet that warms at noon, a reactor that cools with age, and radiators by site and time of day (317 K ground at the equator without a reflective sheet; 210-257 K at a ridge's warmest) | M | v0.42 |

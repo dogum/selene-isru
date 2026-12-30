@@ -607,7 +607,7 @@ def test_power_strings_v031() -> None:
     assert simulate({"fissionConverter": "stirling"})["power"]["stringFixedKg"] == 4 * DEFAULTS["mStringStirlingKg"]
     # The strings' fixed mass raises the solar/nuclear crossover.
     assert_rel(base["power"]["pCritW"] / 1000, 3.287, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
-    assert_rel(simulate({"site": "polar"})["power"]["pCritW"] / 1000, 2.397, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
+    assert_rel(simulate({"site": "polar", "craterSupply": "beam"})["power"]["pCritW"] / 1000, 2.397, 0.001)  # v0.32: Stirling fraction of Carnot with temperature, string masses refit; v0.33: storage and beaming at NASA's designs; v0.37: natural dust on the arrays
     # An unsupported layout resets to the default and says so.
     reset = simulate({"powerStrings": "3x33"})
     assert reset["power"]["stringFixedKg"] == base["power"]["stringFixedKg"]
@@ -668,7 +668,7 @@ def test_excavation_and_transmission_converters_v030() -> None:
         1e-12,
     )
     # A solar plant digs no hole, and a surface reactor needs none.
-    solar = simulate({"site": "polar", "targetKgPerDay": 10, "fissionSiting": "buried", "kLaserKgPerKw": 5})
+    solar = simulate({"site": "polar", "craterSupply": "beam", "targetKgPerDay": 10, "fissionSiting": "buried", "kLaserKgPerKw": 5})
     assert solar["power"]["architecture"] == "solar"
     assert solar["excavation"]["reactorEarthworkDays"] == 0
     assert base["excavation"]["reactorEarthworkDays"] == 0
@@ -694,8 +694,8 @@ def test_reactor_line_of_sight_horizon_v029() -> None:
     raised = simulate({"hReactorM": 10, "hOutpostM": 20})
     assert raised["logistics"]["totalInfraMassKg"] == base["logistics"]["totalInfraMassKg"]
     # A solar plant has no reactor to see.
-    assert simulate({"site": "polar", "targetKgPerDay": 10, "kLaserKgPerKw": 5})["power"]["architecture"] == "solar"
-    assert "outpost-beyond-horizon" not in warning_ids(simulate({"site": "polar", "targetKgPerDay": 10, "dSeparationKm": 3, "kLaserKgPerKw": 5}))
+    assert simulate({"site": "polar", "craterSupply": "beam", "targetKgPerDay": 10, "kLaserKgPerKw": 5})["power"]["architecture"] == "solar"
+    assert "outpost-beyond-horizon" not in warning_ids(simulate({"site": "polar", "craterSupply": "beam", "targetKgPerDay": 10, "dSeparationKm": 3, "kLaserKgPerKw": 5}))
 
 
 def test_ac_transmission_v028() -> None:
@@ -1001,11 +1001,12 @@ def test_initial_overburden_strip_runs_alongside_commissioning_v015() -> None:
 
 def test_dust_on_the_solar_arrays_v037() -> None:
     # Deliberate: natural dust at Chang'e-3's rate is on by default; landings are off.
-    polar = simulate({"site": "polar", "chiIce": 0.05})
+    beams = {"site": "polar", "chiIce": 0.05, "craterSupply": "beam"}
+    polar = simulate(beams)
     assert_rel(polar["power"]["arrayDustTransmittance"], 0.9585, 0.001)
     assert_rel(polar["power"]["solarMassKg"] / 1000, 312.6, 0.001)
     assert_rel(simulate({})["power"]["solarMassKg"] / 1000, 883.2, 0.001)
-    landings = {"site": "polar", "chiIce": 0.05, "nDustLandingsPerYear": 2}
+    landings = {**beams, "nDustLandingsPerYear": 2}
     assert_rel(simulate(landings)["power"]["arrayDustTransmittance"], 0.534, 0.002)
     assert_rel(simulate({**landings, "dustCleanYears": 1})["power"]["arrayDustTransmittance"], 0.882, 0.002)
     padded = simulate({**landings, "nLandingPads": 1})
@@ -1016,7 +1017,7 @@ def test_night_storage_and_laser_beaming_at_nasas_designs_v033() -> None:
     # Deliberate: the round trip falls from 60% to 38%, the beam from 24% to 17% end to end,
     # and the lasers and receivers are charged for the first time.
     # v0.37: without the dust that v0.37 adds.
-    clean = {"dustNaturalMgCm2Yr": 0}
+    clean = {"dustNaturalMgCm2Yr": 0, "craterSupply": "beam"}
     equatorial = simulate(clean)
     assert_rel(equatorial["power"]["solarMassKg"] / 1000, 879.8, 0.001)
     assert equatorial["power"]["beamHardwareKg"] == 0
@@ -1028,7 +1029,7 @@ def test_night_storage_and_laser_beaming_at_nasas_designs_v033() -> None:
     pilot = simulate({**clean, "site": "polar", "chiIce": 0.05, "targetKgPerDay": 10})
     assert pilot["power"]["architecture"] == "nuclear"
     assert_rel(pilot["power"]["solarMassKg"], 3097, 0.001)
-    beamed = simulate({"site": "polar", "chiIce": 0.05, "targetKgPerDay": 10, "kLaserKgPerKw": 5})
+    beamed = simulate({"site": "polar", "chiIce": 0.05, "craterSupply": "beam", "targetKgPerDay": 10, "kLaserKgPerKw": 5})
     assert beamed["power"]["architecture"] == "solar"
     assert "beam-links" in warning_ids(beamed)
     assert "beam-links" not in warning_ids(pilot)
@@ -1046,7 +1047,7 @@ def test_polar_plant_on_the_ridge_fed_by_tankers_v043() -> None:
     assert_rel(cable["logistics"]["totalInfraMassKg"] / 1000, 35.39, 0.001)
     assert_rel(simulate({**base, "minePower": "reactor"})["logistics"]["totalInfraMassKg"] / 1000, 28.76, 0.001)
     assert_rel(simulate({**base, "minePower": "beam"})["logistics"]["totalInfraMassKg"] / 1000, 136.8, 0.001)
-    assert_rel(crater["power"]["solarMassKg"] / 1000, 312.6, 0.001)
+    assert_rel(simulate({"site": "polar", "chiIce": 0.05, "craterSupply": "beam"})["power"]["solarMassKg"] / 1000, 312.6, 0.001)
     assert_rel(cable["power"]["solarMassKg"] / 1000, 95.72, 0.001)
     assert simulate({**base, "dTankerRouteKm": 50})["ridgePlant"]["tankerCount"] == 7
     # The fleet sites the mine's own reactor too, even under a solar ridge.
@@ -1163,6 +1164,23 @@ def test_crater_ice_is_lcross_with_its_error_v049() -> None:
     assert_rel(lean["logistics"]["totalInfraMassKg"] / 1000, 30.7, 0.005)
     assert_rel(base["excavation"]["leanIceOutputFraction"], 0.027 / 0.056, 1e-12)
     assert simulate({})["excavation"]["leanIceOutputFraction"] is None
+
+
+def test_the_crater_plants_solar_power_by_cable_v052() -> None:
+    # Deliberate: the crater's solar option comes down a cable by default; the landed plant runs on fission and stays.
+    cable = simulate({"site": "polar"})
+    beam = simulate({"site": "polar", "craterSupply": "beam"})
+    assert cable["power"]["architecture"] == "nuclear"
+    assert cable["logistics"]["totalInfraMassKg"] == beam["logistics"]["totalInfraMassKg"]
+    assert_rel(beam["power"]["solarMassKg"] / 1000, 299.2, 0.001)
+    assert_rel(cable["power"]["solarMassKg"] / 1000, 103.2, 0.001)
+    assert_rel(cable["power"]["craterCableKg"] / 1000, 14.86, 0.001)
+    assert_rel(cable["power"]["pCritW"] / 1000, 0.6699, 0.001)
+    assert cable["power"]["beamHardwareKg"] == 0
+    assert beam["power"]["craterCableKg"] == 0
+    assert simulate({"site": "polar", "dCraterCableKm": 20})["power"]["pCritW"] == 0
+    for params in ({"polarLayout": "ridge", "site": "polar"}, {"site": "ridge"}, {}):
+        assert simulate({**params, "craterSupply": "beam", "dCraterCableKm": 4}) == simulate(params)
 
 
 def test_an_imported_profile_is_sized_for_its_long_ramps_and_its_dimmest_light() -> None:

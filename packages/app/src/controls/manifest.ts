@@ -1,4 +1,4 @@
-import { DEFAULTS, PARAM_META, plantOnRidge, reducesIlmenite } from "@selene-isru/engine";
+import { craterBeamed, craterCabled, DEFAULTS, PARAM_META, plantOnRidge, reducesIlmenite } from "@selene-isru/engine";
 import type { SimParams, SimResult } from "@selene-isru/engine";
 import { evidenceForParam, type ParamEvidence } from "./evidence";
 import { measuredRidge } from "../lib/ridgeSites";
@@ -256,6 +256,7 @@ export type RailVisibilityParams = Pick<
   | "mareLocation"
   | "polarLayout"
   | "minePower"
+  | "craterSupply"
   | "deliveryLander"
   | "soilType"
 >;
@@ -305,16 +306,20 @@ export function readsFissionSiting(key: keyof SimParams, params: Pick<SimParams,
   return SITING_INPUTS[params.fissionSiting].includes(key) || !Object.values(SITING_INPUTS).some((keys) => keys.includes(key));
 }
 
-/** Laser beam inputs. The crater plant's solar option beams its power; a ridge plant beams only if its mine is lit that way. */
+/** Laser beam inputs, for power beamed to a plant on the crater floor or to a ridge plant's mine. */
 const BEAM_INPUTS = new Set<keyof SimParams>([
   "thetaDivBeam", "rReceiver", "etaEmitter", "etaPvReceiver", "etaCellPacking", "w0Beam", "kLaserKgPerKw", "kBeamReceiverKgPerM2", "IbeamReceiver"
 ]);
 
-/** Whether a power input applies to where the polar plant stands. A ridge plant's beam crosses the mine link, not the crater's drop. */
-export function readsPolarLayout(key: keyof SimParams, params: Pick<SimParams, "site" | "polarLayout" | "minePower">): boolean {
-  if (!plantOnRidge(params)) return true;
-  return key !== "zCraterDrop" && (params.minePower === "beam" || !BEAM_INPUTS.has(key));
+/** Whether a power input applies to how the polar plant is laid out. A ridge plant's beam crosses the mine link, not the crater's drop. */
+export function readsPolarLayout(key: keyof SimParams, params: Pick<SimParams, "site" | "polarLayout" | "minePower" | "craterSupply">): boolean {
+  if (params.site !== "polar") return true;
+  if (key === "zCraterDrop" && plantOnRidge(params)) return false;
+  return craterBeamed(params) || (key !== "zCraterDrop" && !BEAM_INPUTS.has(key));
 }
+
+/** Inputs of the cable down to a plant on the crater floor. */
+const CRATER_CABLE_INPUTS = new Set<keyof SimParams>(["dCraterCableKm", "fCraterCableLoss"]);
 
 /** Dimensions of a landing zone and its berm; without zones they are hidden. */
 const LANDING_ZONE_INPUTS = new Set<keyof SimParams>(["dLanderM", "aLandingM", "zLandingZoneM", "hLandingBermM"]);
@@ -386,8 +391,10 @@ export function railParamsForGroup(
     (SITE_ONLY_PARAMS[def.key]?.includes(params.site) ?? true)
   );
   if (group.id === "layout") {
-    if (!plantOnRidge(params)) return [];
-    return all.filter((def) =>
+    if (!plantOnRidge(params)) {
+      return craterCabled(params) ? all.filter((def) => CRATER_CABLE_INPUTS.has(def.key) || def.key === "kPmadKgPerKw") : [];
+    }
+    return all.filter((def) => !CRATER_CABLE_INPUTS.has(def.key) &&
       (def.key !== "dMineLinkKm" || params.minePower !== "reactor") && (def.key !== "kPmadKgPerKw" || params.minePower === "cable")
     );
   }
@@ -492,7 +499,7 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
   "oxygen-process": ["equatorialProcess", "ilmFeed"],
   "extraction-mre": ["soilType"],
   "extraction-sub": ["polarProduct"],
-  layout: ["polarLayout", "minePower"],
+  layout: ["polarLayout", "minePower", "craterSupply"],
   cryo: ["storageStream", "cryoControlMode"],
   power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings"],
   sabatier: ["enableSabatier"],
@@ -519,7 +526,7 @@ export function railModeParamsForGroup(
   if (group.id === "refuel" && !makesLanderPropellant(params)) return [];
   if (group.id === "campaign" && !makesLanderPropellant(params)) return ["deploymentManifest"];
   // The mine needs its own supply only when the plant is somewhere else.
-  if (group.id === "layout" && !plantOnRidge(params)) return ["polarLayout"];
+  if (group.id === "layout") return ["polarLayout", plantOnRidge(params) ? "minePower" : "craterSupply"];
   return GROUP_MODE_PARAMS[group.id] ?? [];
 }
 

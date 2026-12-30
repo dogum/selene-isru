@@ -498,7 +498,7 @@
             "boiloffKgPerDay": 0.0,
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.83333333333333,
-            "receiverVisibility": 0.83333333333333,
+            "receiverVisibility": 1.0,
             "surfaceTemperatureK": 183.33333333333,
             "sunFromEarthDeg": null
           },
@@ -512,7 +512,7 @@
             "boiloffKgPerDay": 0.0,
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.66666666666667,
-            "receiverVisibility": 0.66666666666667,
+            "receiverVisibility": 1.0,
             "surfaceTemperatureK": 156.66666666667,
             "sunFromEarthDeg": null
           },
@@ -526,7 +526,7 @@
             "boiloffKgPerDay": 0.0,
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.5,
-            "receiverVisibility": 0.5,
+            "receiverVisibility": 1.0,
             "surfaceTemperatureK": 130.0,
             "sunFromEarthDeg": null
           },
@@ -540,7 +540,7 @@
             "boiloffKgPerDay": 0.0,
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.33333333333333,
-            "receiverVisibility": 0.33333333333333,
+            "receiverVisibility": 1.0,
             "surfaceTemperatureK": 103.33333333333,
             "sunFromEarthDeg": null
           },
@@ -554,7 +554,7 @@
             "boiloffKgPerDay": 0.0,
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.16666666666667,
-            "receiverVisibility": 0.16666666666667,
+            "receiverVisibility": 1.0,
             "surfaceTemperatureK": 76.666666666667,
             "sunFromEarthDeg": null
           },
@@ -568,7 +568,7 @@
             "boiloffKgPerDay": 0.0,
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.0,
-            "receiverVisibility": 0.0,
+            "receiverVisibility": 1.0,
             "surfaceTemperatureK": 50.0,
             "sunFromEarthDeg": null
           },
@@ -582,7 +582,7 @@
             "boiloffKgPerDay": 0.0,
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.16666666666667,
-            "receiverVisibility": 0.16666666666667,
+            "receiverVisibility": 1.0,
             "surfaceTemperatureK": 76.666666666667,
             "sunFromEarthDeg": null
           },
@@ -596,7 +596,7 @@
             "boiloffKgPerDay": 0.0,
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.33333333333333,
-            "receiverVisibility": 0.33333333333333,
+            "receiverVisibility": 1.0,
             "surfaceTemperatureK": 103.33333333333,
             "sunFromEarthDeg": null
           },
@@ -610,7 +610,7 @@
             "boiloffKgPerDay": 0.0,
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.5,
-            "receiverVisibility": 0.5,
+            "receiverVisibility": 1.0,
             "surfaceTemperatureK": 130.0,
             "sunFromEarthDeg": null
           },
@@ -624,7 +624,7 @@
             "boiloffKgPerDay": 0.0,
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.66666666666667,
-            "receiverVisibility": 0.66666666666667,
+            "receiverVisibility": 1.0,
             "surfaceTemperatureK": 156.66666666667,
             "sunFromEarthDeg": null
           },
@@ -638,7 +638,7 @@
             "boiloffKgPerDay": 0.0,
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.83333333333333,
-            "receiverVisibility": 0.83333333333333,
+            "receiverVisibility": 1.0,
             "surfaceTemperatureK": 183.33333333333,
             "sunFromEarthDeg": null
           },

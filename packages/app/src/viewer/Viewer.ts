@@ -122,6 +122,9 @@ export function interactiveAssetLabels(result: SimResult, mobile = false): Recor
           tanks: "RIDGE PLANT + CRYO FARM PCR-01"
         };
   }
+  if (result.site === "polar" && result.power.craterCableKg > 0) {
+    return { ...base, receiver: mobile ? "SUBSTATION" : "SUBSTATION + SABATIER SS-01" };
+  }
   if (result.site !== "equatorial" || result.ilmenite === null) return base;
   const { castingYard: _none, ...plant } = base;
   return mobile

@@ -46,6 +46,7 @@ describe("conservation and operating-mode invariants", () => {
 
     const solar = simulate({
       site: "polar",
+      craterSupply: "beam",
       targetKgPerDay: 10,
       MshieldKg: 8000,
       kConversionKgPerKwe: 60,

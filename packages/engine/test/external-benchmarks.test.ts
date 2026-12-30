@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, sortiePropellantKg, terrainClearKm } from "../src/index";
+import { beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableLink, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, sortiePropellantKg, terrainClearKm } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -918,6 +918,24 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(cargoLander).toBeLessThan(expected.cargoLanderPropellantKg!);
     // The study's 6 kg in LEO per kg landed is the default gear ratio.
     expect(DEFAULTS.gearRatio).toBe(expected.leoKgPerLandedKg);
+  });
+
+  test("a crater cable weighs what one of NASA's three does, within half", () => {
+    const item = benchmark("robertson-2021-crater-cable");
+    const { distanceKm, routing, cables, voltageDrop } = item.inputs! as Record<string, number>;
+    const expected = item.expected as Record<string, number>;
+    const lengthKm = distanceKm! * routing!;
+    const line = { ...DEFAULTS, cableForm: "dc" as const };
+    for (const kw of [10, 25, 50]) {
+      const link = cableLink(line, lengthKm, voltageDrop! / lengthKm, kw * 1000);
+      const efficiency = (kw * 1000) / link.sentW;
+      // Their converters are 28 V and this plant's 120 V; the two chains land within 4%.
+      expectRelative2(efficiency, expected[`efficiency${kw}kW`]!, 0.04);
+      const cableKg = cableMassKg({ ...line, dSeparationKm: lengthKm, fCableLossPerKm: voltageDrop! / lengthKm }, kw / 0.9);
+      const theirs = expected[`cablesKg${kw}kW`]! / cables!;
+      expect(cableKg / theirs).toBeGreaterThan(0.75);
+      expect(cableKg / theirs).toBeLessThan(1.5);
+    }
   });
 
   test("open benchmarks remain visibly unresolved", () => {

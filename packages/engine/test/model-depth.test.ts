@@ -52,7 +52,7 @@ describe("v0.3 model-depth ledgers", () => {
   });
 
   test("imports and samples a deterministic polar site profile", () => {
-    const params = { site: "polar" as const, polarProfileMode: "profile" as const, polarProfileData: PROFILE };
+    const params = { site: "polar" as const, craterSupply: "beam" as const, polarProfileMode: "profile" as const, polarProfileData: PROFILE };
     const result = simulate(params);
     expect(result.power.siteProfile.mode).toBe("profile");
     expect(result.power.siteProfile.name).toBe("Test ridge cycle");

@@ -79,6 +79,24 @@
       "modelSimplification": "Documentation anchor only; not applied as the default because it is site-specific"
     },
     {
+      "id": "robertson-2021-crater-cable",
+      "kind": "cross-check",
+      "quantity": "DC cable from solar towers on Shackleton's rim to an 8 km distant load: mass of one of its three cables per km, and power delivered over power made",
+      "inputs": { "distanceKm": 8, "routing": 1.1, "cables": 3, "voltageDrop": 0.05 },
+      "expected": {
+        "cablesKg10kW": 5654.02,
+        "cablesKg25kW": 8670.19,
+        "cablesKg50kW": 12298.74,
+        "efficiency10kW": 0.853,
+        "efficiency25kW": 0.87,
+        "efficiency50kW": 0.87
+      },
+      "source": "Robertson et al. 2021, The Effectiveness of Power Distribution Systems for Deployment on the Lunar Surface (Georgia Tech, NIA, and NASA LaRC, NTRS 20210021603), Tables 6-8",
+      "sourceUrl": "https://ntrs.nasa.gov/citations/20210021603",
+      "sourceLocator": "Conductor Bundle and Insulation Bundle rows, 8 km column; System Power Efficiency row",
+      "modelSimplification": "The study lays three copper cables in PTFE at a tenth of its breakdown stress, so any two may fail. The engine lays one aluminium cable in FEP and a fixed 239 kg/km for spool, fibre, and protection, fitted to another NASA design. One of the study's cables is the fair comparison, not all three."
+    },
+    {
       "id": "mazarico-2011-ridge-sunlight",
       "kind": "cross-check",
       "quantity": "average Sun visibility at ground level at each named ridge's building spot",

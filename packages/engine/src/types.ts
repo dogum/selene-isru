@@ -9,6 +9,8 @@ export type PolarProduct = "water" | "propellant";
 export type PolarLayout = "crater" | "ridge";
 /** How the ridge layout powers its mine. */
 export type MinePower = "beam" | "cable" | "reactor";
+/** how solar power reaches a plant on the crater floor */
+export type CraterSupply = "beam" | "cable";
 export type RefuelDemand = "none" | "lander";
 export type EquatorialProcess = "mre" | "ilmenite";
 export type IlmeniteFeed = "soil" | "basalt";
@@ -381,6 +383,11 @@ export interface SimParams {
   polarProduct: PolarProduct;
   polarLayout: PolarLayout;
   minePower: MinePower;
+  craterSupply: CraterSupply;
+  /** [km] */
+  dCraterCableKm: number;
+  /** [1] end to end */
+  fCraterCableLoss: number;
   /** [kg] */
   tankerWaterKg: number;
   /** [km] one way */
@@ -1133,6 +1140,14 @@ export interface SimResult {
     pCritW: number;
     /** [W] */
     pCritDynamicW: number;
+    /** arrays, storage, and beams per kW of load, the part of solarMassKg that scales with output; a crater cable is apart [kg/kW] */
+    solarSlopeKgPerKw: number;
+    /** cable down the crater wall, its converters, and their radiators, part of solarMassKg; 0 elsewhere or on beams [kg] */
+    craterCableKg: number;
+    /** power the crater cable and its converters lose, made by the rim arrays; 0 elsewhere or on beams [W] */
+    craterCableLossW: number;
+    /** crater cable voltage, line to line; 0 elsewhere or on beams [V] */
+    craterCableV: number;
     /** lasers, beam directors, and receivers that carry a polar solar plant's power to the crater floor, part of solarMassKg; 0 at the equator [kg] */
     beamHardwareKg: number;
     /** receiver area on the crater floor that keeps its cells inside their temperature; 0 at the equator [m^2] */
