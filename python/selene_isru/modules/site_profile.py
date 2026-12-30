@@ -4,7 +4,7 @@ import json
 import math
 from typing import Any
 
-from ..constants import c
+from ..constants import RIDGE_LIGHT, c
 
 
 # Average sunlight [1] and longest shadow [h] a mast sees at each named ridge.
@@ -29,6 +29,11 @@ RIDGE_TEMPERATURES = {
 }
 
 
+def measured_ridge(params: dict[str, Any]) -> str | None:
+    """The named ridge a case stands on, or None for a hand-set or other site."""
+    return params["ridgeLocation"] if params["site"] == "ridge" and params["ridgeLocation"] != "manual" else None
+
+
 def ground_temperatures(params: dict[str, Any]) -> tuple[float, float, float]:
     """Mean, warmest, and coldest ground [K] where a case's reactors dig and its arrays stand."""
     if params["site"] == "ridge" and params["ridgeLocation"] != "manual":
@@ -50,13 +55,14 @@ def _scalar_profile(params: dict[str, Any]) -> dict[str, Any]:
     equatorial = params["site"] == "equatorial"
     fraction, shadow = (0.5, c("tNight")) if equatorial else polar_light(params)
     _, warmest, coldest = ground_temperatures(params)
+    ridge = measured_ridge(params)
     day = shadow * fraction / (1 - fraction)
     cycle = day + shadow
     transition = min(1e-6, shadow / 1000)
     return {
-        "mode": "scalar",
-        "name": "Equatorial lunar day/night cycle" if equatorial else "Sunlit ridge assumptions" if params["site"] == "ridge" else "Scalar polar assumptions",
-        "cycleHours": cycle,
+        "mode": "scalar" if ridge is None else "record",
+        "name": "One traced year of sunlight" if ridge is not None else "Equatorial lunar day/night cycle" if equatorial else "Sunlit ridge assumptions" if params["site"] == "ridge" else "Scalar polar assumptions",
+        "cycleHours": cycle if ridge is None else RIDGE_LIGHT[ridge]["hours"],
         "averageIllumination": fraction,
         "averageReceiverVisibility": 1,
         "averageDeliveredFraction": fraction,
@@ -64,7 +70,7 @@ def _scalar_profile(params: dict[str, Any]) -> dict[str, Any]:
         "longestReceiverOutageHours": shadow,
         "minimumSurfaceTemperatureK": coldest,
         "maximumSurfaceTemperatureK": warmest,
-        "points": [
+        "points": [] if ridge is not None else [
             {"hour": 0, "illumination": 1, "receiverVisibility": 1, "surfaceTemperatureK": warmest},
             {"hour": day, "illumination": 1, "receiverVisibility": 1, "surfaceTemperatureK": warmest},
             {"hour": day + transition, "illumination": 0, "receiverVisibility": 1, "surfaceTemperatureK": coldest},

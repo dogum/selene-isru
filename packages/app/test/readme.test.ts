@@ -37,6 +37,9 @@ describe("README", () => {
     const sunlit = (result: typeof ridge) => `${Math.round(result.power.siteProfile.averageIllumination * 100)}%`;
     expect(readme).toContain(`is sunlit ${sunlit(ridge)} of the time`);
     expect(readme).toContain(`${sunlit(leibnitz)}, so the same solar plant weighs ${tonnes(ridge.power.solarMassKg)} on one and ${tonnes(leibnitz.power.solarMassKg)} on the other`);
+    const rim = run({ site: "ridge", ridgeLocation: "shackleton-rim" });
+    expect(readme).toContain(`less sun than Connecting ridge, ${sunlit(rim)} to ${sunlit(ridge)}, but its shadows are shorter, so its solar plant is lighter: ${tonnes(rim.power.solarMassKg)} to ${tonnes(ridge.power.solarMassKg)}`);
+    expect(readme).toContain(`They cross at about ${(ridge.power.pCritW / 1000).toFixed(1)} kW`);
     expect(ilmenite.logistics.nMissions).toBe(2);
     const blocked = (params: Partial<SimParams>) => Math.round((1 - run(params).power.arrayDustTransmittance) * 100);
     expect(readme).toContain(`block ${blocked({ nDustLandingsPerYear: 2, dArrayLandingKm: 1 })}% of an array's light`);

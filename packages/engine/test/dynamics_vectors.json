@@ -22,7 +22,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 1,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 385
+            "surfaceTemperatureK": 385,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 59.0,
@@ -35,7 +36,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 1,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 385
+            "surfaceTemperatureK": 385,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 118.0,
@@ -48,7 +50,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 1,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 385
+            "surfaceTemperatureK": 385,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 177.0,
@@ -61,7 +64,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 1,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 385
+            "surfaceTemperatureK": 385,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 236.0,
@@ -74,7 +78,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 1,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 385
+            "surfaceTemperatureK": 385,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 295.0,
@@ -87,7 +92,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 1,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 385
+            "surfaceTemperatureK": 385,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 354.0,
@@ -100,7 +106,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 95.0
+            "surfaceTemperatureK": 95.0,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 413.0,
@@ -113,7 +120,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 95.0
+            "surfaceTemperatureK": 95.0,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 472.0,
@@ -126,7 +134,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 95.0
+            "surfaceTemperatureK": 95.0,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 531.0,
@@ -139,7 +148,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 95.0
+            "surfaceTemperatureK": 95.0,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 590.0,
@@ -152,7 +162,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 95.0
+            "surfaceTemperatureK": 95.0,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 649.0,
@@ -165,7 +176,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 95.0
+            "surfaceTemperatureK": 95.0,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 708.0,
@@ -178,7 +190,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 1,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 385
+            "surfaceTemperatureK": 385,
+            "sunFromEarthDeg": null
           }
         ],
         "summary": {
@@ -212,7 +225,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 1,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 257.2
+            "surfaceTemperatureK": 257.2,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 50.431034482759,
@@ -225,7 +239,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 1.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 257.2
+            "surfaceTemperatureK": 257.2,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 100.86206896552,
@@ -238,7 +253,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 1.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 257.2
+            "surfaceTemperatureK": 257.2,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 151.29310344828,
@@ -251,7 +267,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 1.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 257.2
+            "surfaceTemperatureK": 257.2,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 201.72413793103,
@@ -264,7 +281,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 1.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 257.2
+            "surfaceTemperatureK": 257.2,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 252.15517241379,
@@ -277,7 +295,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 1.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 257.2
+            "surfaceTemperatureK": 257.2,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 302.58620689655,
@@ -290,7 +309,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 0.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 74.5
+            "surfaceTemperatureK": 74.5,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 353.01724137931,
@@ -303,7 +323,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 0.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 74.5
+            "surfaceTemperatureK": 74.5,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 403.44827586207,
@@ -316,7 +337,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 1,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 257.2
+            "surfaceTemperatureK": 257.2,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 453.87931034483,
@@ -329,7 +351,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 1.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 257.2
+            "surfaceTemperatureK": 257.2,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 504.31034482759,
@@ -342,7 +365,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 1.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 257.2
+            "surfaceTemperatureK": 257.2,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 554.74137931034,
@@ -355,7 +379,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 1.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 257.2
+            "surfaceTemperatureK": 257.2,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 605.1724137931,
@@ -368,7 +393,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 1.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 257.2
+            "surfaceTemperatureK": 257.2,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 655.60344827586,
@@ -381,7 +407,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 1.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 257.2
+            "surfaceTemperatureK": 257.2,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 706.03448275862,
@@ -394,7 +421,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 0.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 74.5
+            "surfaceTemperatureK": 74.5,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 756.46551724138,
@@ -407,7 +435,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 0.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 74.5
+            "surfaceTemperatureK": 74.5,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 806.89655172414,
@@ -420,7 +449,8 @@
             "netProductionKgPerDay": 500.0,
             "illumination": 1,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 257.2
+            "surfaceTemperatureK": 257.2,
+            "sunFromEarthDeg": null
           }
         ],
         "summary": {
@@ -455,7 +485,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 1.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 210.0
+            "surfaceTemperatureK": 210.0,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 2.0,
@@ -468,7 +499,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.83333333333333,
             "receiverVisibility": 0.83333333333333,
-            "surfaceTemperatureK": 183.33333333333
+            "surfaceTemperatureK": 183.33333333333,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 4.0,
@@ -481,7 +513,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.66666666666667,
             "receiverVisibility": 0.66666666666667,
-            "surfaceTemperatureK": 156.66666666667
+            "surfaceTemperatureK": 156.66666666667,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 6.0,
@@ -494,7 +527,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.5,
             "receiverVisibility": 0.5,
-            "surfaceTemperatureK": 130.0
+            "surfaceTemperatureK": 130.0,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 8.0,
@@ -507,7 +541,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.33333333333333,
             "receiverVisibility": 0.33333333333333,
-            "surfaceTemperatureK": 103.33333333333
+            "surfaceTemperatureK": 103.33333333333,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 10.0,
@@ -520,7 +555,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.16666666666667,
             "receiverVisibility": 0.16666666666667,
-            "surfaceTemperatureK": 76.666666666667
+            "surfaceTemperatureK": 76.666666666667,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 12.0,
@@ -533,7 +569,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.0,
             "receiverVisibility": 0.0,
-            "surfaceTemperatureK": 50.0
+            "surfaceTemperatureK": 50.0,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 14.0,
@@ -546,7 +583,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.16666666666667,
             "receiverVisibility": 0.16666666666667,
-            "surfaceTemperatureK": 76.666666666667
+            "surfaceTemperatureK": 76.666666666667,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 16.0,
@@ -559,7 +597,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.33333333333333,
             "receiverVisibility": 0.33333333333333,
-            "surfaceTemperatureK": 103.33333333333
+            "surfaceTemperatureK": 103.33333333333,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 18.0,
@@ -572,7 +611,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.5,
             "receiverVisibility": 0.5,
-            "surfaceTemperatureK": 130.0
+            "surfaceTemperatureK": 130.0,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 20.0,
@@ -585,7 +625,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.66666666666667,
             "receiverVisibility": 0.66666666666667,
-            "surfaceTemperatureK": 156.66666666667
+            "surfaceTemperatureK": 156.66666666667,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 22.0,
@@ -598,7 +639,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 0.83333333333333,
             "receiverVisibility": 0.83333333333333,
-            "surfaceTemperatureK": 183.33333333333
+            "surfaceTemperatureK": 183.33333333333,
+            "sunFromEarthDeg": null
           },
           {
             "tHours": 24.0,
@@ -611,7 +653,8 @@
             "netProductionKgPerDay": 1000.0,
             "illumination": 1.0,
             "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 210.0
+            "surfaceTemperatureK": 210.0,
+            "sunFromEarthDeg": null
           }
         ],
         "summary": {
@@ -643,119 +686,128 @@
             "tankFillKg": 0.0,
             "boiloffKgPerDay": 0.0,
             "netProductionKgPerDay": 100.0,
-            "illumination": 1,
+            "illumination": 0.61042313117066,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 230.8
+            "surfaceTemperatureK": 166.2081551481,
+            "sunFromEarthDeg": -2025.5251360877
           },
           {
-            "tHours": 170.14824797844,
+            "tHours": 88.625,
             "daylight": true,
             "solarOutputW": 0,
             "loadW": 134846.02716402,
             "batterySoC": 1,
-            "tankFillKg": 708.95103324349,
+            "tankFillKg": 369.27083333333,
             "boiloffKgPerDay": 0.0,
             "netProductionKgPerDay": 100.0,
-            "illumination": 1.0,
-            "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 230.8
-          },
-          {
-            "tHours": 340.29649595687,
-            "daylight": true,
-            "solarOutputW": 0,
-            "loadW": 134846.02716402,
-            "batterySoC": 1,
-            "tankFillKg": 1417.902066487,
-            "boiloffKgPerDay": 0.0,
-            "netProductionKgPerDay": 100.0,
-            "illumination": 1.0,
-            "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 230.8
-          },
-          {
-            "tHours": 510.44474393531,
-            "daylight": true,
-            "solarOutputW": 0,
-            "loadW": 134846.02716402,
-            "batterySoC": 1,
-            "tankFillKg": 2126.8530997305,
-            "boiloffKgPerDay": 0.0,
-            "netProductionKgPerDay": 100.0,
-            "illumination": 1.0,
-            "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 230.8
-          },
-          {
-            "tHours": 680.59299191375,
-            "daylight": true,
-            "solarOutputW": 0,
-            "loadW": 134846.02716402,
-            "batterySoC": 1,
-            "tankFillKg": 2835.8041329739,
-            "boiloffKgPerDay": 0.0,
-            "netProductionKgPerDay": 100.0,
-            "illumination": 1.0,
-            "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 230.8
-          },
-          {
-            "tHours": 850.74123989218,
-            "daylight": true,
-            "solarOutputW": 0,
-            "loadW": 134846.02716402,
-            "batterySoC": 1,
-            "tankFillKg": 3544.7551662174,
-            "boiloffKgPerDay": 0.0,
-            "netProductionKgPerDay": 100.0,
-            "illumination": 1.0,
-            "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 230.8
-          },
-          {
-            "tHours": 1020.8894878706,
-            "daylight": true,
-            "solarOutputW": 0,
-            "loadW": 134846.02716402,
-            "batterySoC": 1,
-            "tankFillKg": 4253.7061994609,
-            "boiloffKgPerDay": 0.0,
-            "netProductionKgPerDay": 100.0,
-            "illumination": 1.0,
-            "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 230.8
-          },
-          {
-            "tHours": 1191.0377358491,
-            "daylight": true,
-            "solarOutputW": 0,
-            "loadW": 134846.02716402,
-            "batterySoC": 1,
-            "tankFillKg": 4962.6572327044,
-            "boiloffKgPerDay": 0.0,
-            "netProductionKgPerDay": 100.0,
-            "illumination": 1.0,
-            "receiverVisibility": 1.0,
-            "surfaceTemperatureK": 230.8
-          },
-          {
-            "tHours": 1361.1859838275,
-            "daylight": true,
-            "solarOutputW": 0,
-            "loadW": 134846.02716402,
-            "batterySoC": 1,
-            "tankFillKg": 5671.6082659479,
-            "boiloffKgPerDay": 0.0,
-            "netProductionKgPerDay": 100.0,
-            "illumination": 1,
+            "illumination": 0.21270803949224,
             "receiverVisibility": 1,
-            "surfaceTemperatureK": 230.8
+            "surfaceTemperatureK": 100.26699294781,
+            "sunFromEarthDeg": -2070.5420253579
+          },
+          {
+            "tHours": 177.25,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 134846.02716402,
+            "batterySoC": 1,
+            "tankFillKg": 738.54166666667,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 0.19452750352609,
+            "receiverVisibility": 1,
+            "surfaceTemperatureK": 97.252660084626,
+            "sunFromEarthDeg": -2115.5589146281
+          },
+          {
+            "tHours": 265.875,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 134846.02716402,
+            "batterySoC": 1,
+            "tankFillKg": 1107.8125,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 0.64925246826516,
+            "receiverVisibility": 1,
+            "surfaceTemperatureK": 172.64605923836,
+            "sunFromEarthDeg": -2160.5758038982
+          },
+          {
+            "tHours": 354.5,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 134846.02716402,
+            "batterySoC": 1,
+            "tankFillKg": 1477.0833333333,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 0.89382228490832,
+            "receiverVisibility": 1,
+            "surfaceTemperatureK": 213.1957348378,
+            "sunFromEarthDeg": -2205.5926931684
+          },
+          {
+            "tHours": 443.125,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 134846.02716402,
+            "batterySoC": 1,
+            "tankFillKg": 1846.3541666667,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 1.0,
+            "receiverVisibility": 1,
+            "surfaceTemperatureK": 230.8,
+            "sunFromEarthDeg": -2250.6095824385
+          },
+          {
+            "tHours": 531.75,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 134846.02716402,
+            "batterySoC": 1,
+            "tankFillKg": 2215.625,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 1.0,
+            "receiverVisibility": 1,
+            "surfaceTemperatureK": 230.8,
+            "sunFromEarthDeg": -2295.6264717087
+          },
+          {
+            "tHours": 620.375,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 134846.02716402,
+            "batterySoC": 1,
+            "tankFillKg": 2584.8958333333,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 1.0,
+            "receiverVisibility": 1,
+            "surfaceTemperatureK": 230.8,
+            "sunFromEarthDeg": -2340.6433609789
+          },
+          {
+            "tHours": 709.0,
+            "daylight": true,
+            "solarOutputW": 0,
+            "loadW": 134846.02716402,
+            "batterySoC": 1,
+            "tankFillKg": 2954.1666666667,
+            "boiloffKgPerDay": 0.0,
+            "netProductionKgPerDay": 100.0,
+            "illumination": 0.61042313117066,
+            "receiverVisibility": 1,
+            "surfaceTemperatureK": 166.2081551481,
+            "sunFromEarthDeg": -2025.5251360877
           }
         ],
         "summary": {
           "minSoC": 1,
           "dutyCycle": 1.0,
-          "tankPeakKg": 5671.6082659479,
+          "tankPeakKg": 2954.1666666667,
           "curtailedFraction": 0
         }
       }

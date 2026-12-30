@@ -5,6 +5,7 @@ from typing import Any
 
 from ..constants import c
 from .dust import array_dust
+from .light import RIDGE_SPANS, profile_spans, size_for_light
 from .site_profile import polar_light, resolve_polar_profile
 
 
@@ -566,6 +567,20 @@ def beam_hardware(params: dict[str, Any], rim_power_w: float) -> dict[str, float
     }
 
 
+def _solar_sizing(
+    params: dict[str, Any],
+    profile: dict[str, Any],
+    day_hours: float,
+    night_hours: float,
+    array_kg_per_kw: float,
+) -> tuple[float, float]:
+    """Array output over the load and the load-hours stored: closed form for one cycle, a walk for a real order of shadows."""
+    if profile["mode"] == "scalar":
+        return 1 + night_hours / (day_hours * params["etaRoundTrip"]), night_hours
+    spans = RIDGE_SPANS[params["ridgeLocation"]] if profile["mode"] == "record" else profile_spans(profile)
+    return size_for_light(spans, params["etaRoundTrip"], array_kg_per_kw, 1000 / (params["DoD"] * params["etaDischarge"] * params["SEstorage"]))
+
+
 def simulate_power(
     params: dict[str, Any],
     grid_power_w: float,
@@ -579,14 +594,16 @@ def simulate_power(
     day_hours, night_hours = site_cycle_hours(params, active_profile)
     beam_transfer = beam_efficiency(params) if beamed else 1
     delivery_efficiency = params["etaWire"] * beam_transfer
-    p_array = p_grid / delivery_efficiency + p_grid * night_hours / (day_hours * params["etaRoundTrip"] * delivery_efficiency)
-    solar_delivered_capacity_w = p_array * delivery_efficiency * (grid_power_w / p_grid)
-    solar_denominator = c("ISOLAR") * params["etaCell"] * math.cos(params["thetaSun"]) * params["Fdegrade"]
     # The array still delivers its load under the dust it has gathered at the mission's end.
     dust = array_dust(params)
+    array_kg_per_kw = (params["Rarray"] / dust["transmittance"] + (beam_hardware(params, 1000)["massKg"] if beamed else 0)) / delivery_efficiency
+    array_ratio, storage_hours = _solar_sizing(params, active_profile, day_hours, night_hours, array_kg_per_kw)
+    p_array = p_grid * array_ratio / delivery_efficiency
+    solar_delivered_capacity_w = p_array * delivery_efficiency * (grid_power_w / p_grid)
+    solar_denominator = c("ISOLAR") * params["etaCell"] * math.cos(params["thetaSun"]) * params["Fdegrade"]
     array_kw = p_array / 1000 / dust["transmittance"]
     solar_array_m2 = array_kw * 1000 / max(1e-9, solar_denominator)
-    e_storage_wh = p_grid * night_hours / (params["DoD"] * params["etaDischarge"])
+    e_storage_wh = p_grid * storage_hours / (params["DoD"] * params["etaDischarge"])
     m_storage = e_storage_wh / params["SEstorage"]
     beam = beam_hardware(params, p_array) if beamed else {"massKg": 0, "receiverM2": 0, "links": 0}
     solar_mass_kg = params["Rarray"] * array_kw + m_storage + beam["massKg"]
@@ -703,6 +720,8 @@ def simulate_power(
         "beamedFloorPowerW": beamed_floor_power_w,
         "beamDeliveryMarginW": beam_delivery_margin_w,
         "solarDeliveredCapacityW": solar_delivered_capacity_w,
+        "solarArrayRatio": array_ratio,
+        "solarStorageHours": storage_hours,
         "siteDayHours": day_hours,
         "siteNightHours": night_hours,
         "siteProfile": active_profile,

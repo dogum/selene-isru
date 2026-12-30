@@ -1,6 +1,7 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
 import { arrayDust } from "./dust";
-import { polarLight, resolvePolarProfile } from "./siteProfile";
+import { profileSpans, ridgeLightSpans, sizeForLight } from "./light";
+import { polarLight, resolvePolarProfile, measuredRidge } from "./siteProfile";
 import type {
   PolarProfileSummary,
   PowerStrategy,
@@ -42,6 +43,8 @@ export interface PowerOutput {
   beamedFloorPowerW: number | null;
   beamDeliveryMarginW: number | null;
   solarDeliveredCapacityW: number;
+  solarArrayRatio: number;
+  solarStorageHours: number;
   siteDayHours: number;
   siteNightHours: number;
   siteProfile: PolarProfileSummary;
@@ -736,6 +739,24 @@ export function siteCycleHours(params: SimParams, profile?: PolarProfileSummary)
   return { dayHours, nightHours };
 }
 
+/**
+ * Array output over the load [1] and the load-hours stored [h]. A single light
+ * and dark cycle needs just enough array to refill the store in the light;
+ * a real order of shadows is walked for the lightest pair.
+ */
+function solarSizing(
+  params: SimParams,
+  profile: PolarProfileSummary,
+  cycle: { dayHours: number; nightHours: number; arrayKgPerKw: number }
+): { arrayRatio: number; storageHours: number } {
+  if (profile.mode === "scalar") {
+    return { arrayRatio: 1 + cycle.nightHours / (cycle.dayHours * params.etaRoundTrip), storageHours: cycle.nightHours };
+  }
+  const ridge = measuredRidge(params);
+  const spans = profile.mode === "record" && ridge !== null ? ridgeLightSpans(ridge) : profileSpans(profile);
+  return sizeForLight(spans, params.etaRoundTrip, cycle.arrayKgPerKw, 1000 / (params.DoD * params.etaDischarge * params.SEstorage));
+}
+
 export function simulatePower(
   params: SimParams,
   gridPowerW: number,
@@ -750,17 +771,20 @@ export function simulatePower(
   const beamed = params.site === "polar" && params.polarLayout === "crater";
   const beamTransfer = beamed ? beamEfficiency(params) : 1;
   const deliveryEfficiency = params.etaWire * beamTransfer;
-  const Parray =
-    Pgrid / deliveryEfficiency +
-    (Pgrid * nightHours) / (dayHours * params.etaRoundTrip * deliveryEfficiency);
+  // The array still delivers its load under the dust it has gathered at the mission's end.
+  const dust = arrayDust(params);
+  const { arrayRatio, storageHours } = solarSizing(params, activeProfile, {
+    dayHours,
+    nightHours,
+    arrayKgPerKw: (params.Rarray / dust.transmittance + (beamed ? beamHardware(params, 1000).massKg : 0)) / deliveryEfficiency
+  });
+  const Parray = (Pgrid * arrayRatio) / deliveryEfficiency;
   const solarDeliveredCapacityW = Parray * deliveryEfficiency * (gridPowerW / busPowerW);
   const solarDenominator =
     PHYSICAL_CONSTANTS.ISOLAR.value * params.etaCell * Math.cos(params.thetaSun) * params.Fdegrade;
-  // The array still delivers its load under the dust it has gathered at the mission's end.
-  const dust = arrayDust(params);
   const arrayKw = Parray / 1000 / dust.transmittance;
   const solarArrayM2 = (arrayKw * 1000) / Math.max(1e-9, solarDenominator);
-  const EstorageWh = (Pgrid * nightHours) / (params.DoD * params.etaDischarge);
+  const EstorageWh = (Pgrid * storageHours) / (params.DoD * params.etaDischarge);
   const Mstorage = EstorageWh / params.SEstorage;
   const beam = beamed ? beamHardware(params, Parray) : NO_BEAM;
   const solarMassKg = params.Rarray * arrayKw + Mstorage + beam.massKg;
@@ -995,6 +1019,8 @@ export function simulatePower(
     beamedFloorPowerW,
     beamDeliveryMarginW,
     solarDeliveredCapacityW,
+    solarArrayRatio: arrayRatio,
+    solarStorageHours: storageHours,
     siteDayHours: dayHours,
     siteNightHours: nightHours,
     siteProfile: activeProfile,

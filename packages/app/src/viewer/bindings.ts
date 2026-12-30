@@ -496,9 +496,18 @@ export function ridgeArrayCount(result: SimResult): number {
   return clamp(Math.round(2 + 10 * logNorm(result.power.solarArrayM2, 30, 5_000)), 2, RIDGE_ARRAY_CAP);
 }
 
-/** The Sun's bearing through a cycle [rad]. The ridge's cycle starts with the Sun off the overview camera's shoulder. */
-export function sunAzimuthRad(phase: number, site: SiteMode): number {
-  return phase * Math.PI * 2 + Math.PI * (site === "ridge" ? 0.4 : -0.25);
+/** Where the sky draws Earth at the polar sites, as a bearing from the scene's -z toward +x [deg]. */
+export const SCENE_EARTH_DEG = (Math.atan2(-0.74, 1) * 180) / Math.PI;
+
+/**
+ * The Sun's bearing through a cycle [rad]. A named ridge has the real one, which
+ * its real skyline then blocks where it should. Elsewhere it is illustrative: at
+ * the south pole the Sun circles to the left, and a hand-set ridge's cycle
+ * starts with it off the overview camera's shoulder.
+ */
+export function sunAzimuthRad(phase: number, site: SiteMode, sunFromEarthDeg: number | null = null): number {
+  if (sunFromEarthDeg !== null) return ((SCENE_EARTH_DEG + sunFromEarthDeg - 90) * Math.PI) / 180;
+  return phase * Math.PI * (site === "equatorial" ? 2 : -2) + Math.PI * (site === "ridge" ? 0.4 : -0.25);
 }
 
 /**

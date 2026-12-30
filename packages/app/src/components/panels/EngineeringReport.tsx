@@ -255,6 +255,7 @@ export function EngineeringReport(): React.JSX.Element {
             <tr><th>Cycle / average illumination</th><td>{formatQtyText(result.power.siteProfile.cycleHours, "h")} · {(result.power.siteProfile.averageIllumination * 100).toFixed(1)}%</td></tr>
             <tr><th>Receiver visibility / longest outage</th><td>{(result.power.siteProfile.averageReceiverVisibility * 100).toFixed(1)}% · {formatQtyText(result.power.siteProfile.longestReceiverOutageHours, "h")}</td></tr>
             <tr><th>Average delivered fraction</th><td>{(result.power.siteProfile.averageDeliveredFraction * 100).toFixed(1)}%</td></tr>
+            <tr><th>Solar array / storage</th><td>{result.power.solarArrayRatio.toFixed(2)}× the load · {formatQtyText(result.power.solarStorageHours, "h")}</td></tr>
             <tr><th>Surface-temperature range</th><td>{result.power.siteProfile.minimumSurfaceTemperatureK.toFixed(0)}–{result.power.siteProfile.maximumSurfaceTemperatureK.toFixed(0)} K</td></tr>
           </tbody></table>
         </section>

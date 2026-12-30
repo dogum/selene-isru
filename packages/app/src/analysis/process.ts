@@ -219,7 +219,7 @@ const RIDGE_KNOWLEDGE: Record<string, AssetKnowledge> = {
     purpose: "Power the oxygen plant and the crew camp from one system, solar or fission, whichever lands less.",
     inputs: ["Process load", "Camp load", "Sunlit fraction", "Longest shadow"],
     assumptions: [
-      "Arrays stand vertically on the ridge and see the Sun directly; storage carries the plant and the camp through the longest shadow.",
+      "Arrays stand vertically on the ridge and see the Sun directly; at a named ridge the arrays and storage carry the plant and the camp through its hardest year, shadow by shadow.",
       "The whole power system is charged to the plant, the camp's share included."
     ],
     maturity: "SIMPLIFIED CORRELATION"

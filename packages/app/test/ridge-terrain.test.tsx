@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ControlGroups } from "../src/components/ControlRail";
 import { caseSummary } from "../src/analysis/summary";
-import { MEASURED_RIDGES, measuredRidge, ridgeLightText, ridgePosition } from "../src/lib/ridgeSites";
+import { MEASURED_RIDGES, measuredRidge, ridgeEarthText, ridgeLightText, ridgePosition } from "../src/lib/ridgeSites";
 import { useStore } from "../src/state/store";
 import { groundToBuild, loadTerrain, MeasuredTerrain, terrainFor } from "../src/viewer/dioramas/measuredTerrain";
 import { makeTerrain } from "../src/viewer/dioramas/shared";
@@ -25,6 +25,7 @@ describe("measured ridges (v0.39)", () => {
     expect([...MEASURED_RIDGES].sort()).toEqual(Object.keys(RIDGE_SUNLIGHT).sort());
     expect(ridgePosition("connecting-ridge")).toBe("89.45°S 222.8°E");
     expect(ridgeLightText("connecting-ridge")).toBe("sunlit 93%, longest shadow 101 h");
+    expect(ridgeEarthText("connecting-ridge")).toBe("Earth in view 54% of the time, gone for up to 14 days");
     for (const ridge of MEASURED_RIDGES) {
       expect(ridgePosition(ridge)).toMatch(/^8\d\.\d\d°S \d+\.\d°E$/);
       const terrain = new MeasuredTerrain(bytes(ridge));

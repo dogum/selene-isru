@@ -1,4 +1,4 @@
-import { DEFAULTS, PARAM_META, PHYSICAL_CONSTANTS, SOILS } from "./constants";
+import { DEFAULTS, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOILS } from "./constants";
 import { normalizeParams } from "./normalize";
 import { simulateConstruction } from "./modules/construction";
 import { simulateCryo, type StorageDemand } from "./modules/cryo";
@@ -15,7 +15,8 @@ import { simulateSabatier, simulateWaterElectrolysis, type WaterElectrolysisOutp
 import { landingPadDesign, landingPadWarnings } from "./modules/landingPads";
 import { plantOnRidge, simulateRidgePlant, tankerFleet, tankerPowerW } from "./modules/ridgePlant";
 import { simulateSitePrep } from "./modules/sitePrep";
-import { groundTemperatures, resolvePolarProfile, samplePolarProfile } from "./modules/siteProfile";
+import { groundTemperatures, measuredRidge, resolvePolarProfile, samplePolarProfile, type GroundTemperatures } from "./modules/siteProfile";
+import { meanLight, profileSpans, ridgeLightSpans, ridgeMonth, ridgeSunFromEarthDeg, walkStore } from "./modules/light";
 import { feedSoil } from "./modules/soil";
 import { simulateThermal } from "./modules/thermal";
 import {
@@ -32,6 +33,7 @@ import type {
   HaulPlan,
   HaulResult,
   IlmeniteResult,
+  PolarProfilePoint,
   PowerStrategy,
   SimParams,
   SoilType,
@@ -51,7 +53,7 @@ import type {
 const J_PER_KWH = 3_600_000;
 const SECONDS_PER_DAY = 86_400;
 
-export { DEFAULTS, PARAM_META, PHYSICAL_CONSTANTS, SOILS };
+export { DEFAULTS, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOILS };
 export { normalizeParams } from "./normalize";
 export type { NormalizedParams } from "./normalize";
 export { shieldFullBalanceM } from "./modules/construction";
@@ -82,7 +84,7 @@ export type { HaulTerms } from "./modules/haul";
 export { refuelTimeline, sortiePropellantKg } from "./modules/refuel";
 export type { RefuelSource, RefuelTimelinePoint, SortiePropellant } from "./modules/refuel";
 export type { BraytonCycle, CableDesign } from "./modules/power";
-export type { CableForm, FissionConverter, FissionSiting, PadMethod, RidgeLocation } from "./types";
+export type { CableForm, FissionConverter, FissionSiting, PadMethod, RidgeLight, RidgeLocation, MeasuredRidge } from "./types";
 export {
   beamCapture,
   beamEfficiency,
@@ -125,7 +127,7 @@ export { landingPadDesign } from "./modules/landingPads";
 export { plantOnRidge } from "./modules/ridgePlant";
 export { habitatCoverKg, landingZoneGeometry } from "./modules/sitePrep";
 export { sabatierKp } from "./modules/sabatier";
-export { groundTemperatures, polarLight, resolvePolarProfile, samplePolarProfile, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES } from "./modules/siteProfile";
+export { groundTemperatures, measuredRidge, polarLight, resolvePolarProfile, samplePolarProfile, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES } from "./modules/siteProfile";
 export { coldSoilMeanCpJPerKgK, fedSoilType, feedSoil, soilCpJPerKgK, soilSensibleHeatJPerKg } from "./modules/soil";
 export type { FedSoilType, FeedSoil } from "./modules/soil";
 export { secSubDeliveredJPerKg, secSubJPerKg } from "./modules/thermal";
@@ -565,6 +567,8 @@ export function simulate(
       beamedFloorPowerW: power.beamedFloorPowerW,
       beamDeliveryMarginW: power.beamDeliveryMarginW,
       solarDeliveredCapacityW: power.solarDeliveredCapacityW,
+      solarArrayRatio: power.solarArrayRatio,
+      solarStorageHours: power.solarStorageHours,
       siteDayHours: power.siteDayHours,
       siteNightHours: power.siteNightHours,
       siteProfile: power.siteProfile
@@ -802,8 +806,20 @@ function energyLineItems(
   return lines;
 }
 
+/** A named ridge's light over one step of its record, on ground that cools with it. */
+function ridgePoint(spans: Parameters<typeof meanLight>[0], hour: number, stepHours: number, ground: GroundTemperatures): PolarProfilePoint {
+  const illumination = meanLight(spans, hour, hour + stepHours);
+  return {
+    hour,
+    illumination,
+    receiverVisibility: 1,
+    surfaceTemperatureK: ground.coldestK + (ground.warmestK - ground.coldestK) * illumination
+  };
+}
+
 /**
  * Sample one or more lunar day/night cycles from the steady-state simulation.
+ * A named ridge plays the lunar day that holds its year's hardest spell.
  * Time is in hours; powers are W; tank inventory is kg; production/boil-off are kg/day.
  */
 export function simulateTimeseries(
@@ -818,7 +834,11 @@ export function simulateTimeseries(
   const tDay = result.power.siteDayHours;
   const ground = groundTemperatures(params);
   const tNight = result.power.siteNightHours;
-  const cycleHours = params.site !== "equatorial" ? result.power.siteProfile.cycleHours : tDay + tNight;
+  const profile = result.power.siteProfile;
+  const ridge = profile.mode === "record" ? measuredRidge(params) : null;
+  const month = ridge === null ? null : ridgeMonth(ridge);
+  const spans = ridge === null ? profileSpans(profile) : ridgeLightSpans(ridge);
+  const cycleHours = month !== null ? month.hours : params.site !== "equatorial" ? profile.cycleHours : tDay + tNight;
   const steps = cycles * samplesPerCycle;
   const dtHours = cycleHours / samplesPerCycle;
   const loadNominalW = result.energy.gridPowerW;
@@ -827,16 +847,23 @@ export function simulateTimeseries(
   const netProductionNominalKgPerDay = Math.max(0, result.production.targetKgPerDay - result.cryo.boiloffKgPerDay);
   const points = [];
   let deliveredWh = 0;
+  const storageCapacityWh = Math.max(1e-9, loadNominalW * result.power.solarStorageHours / (params.DoD * params.etaDischarge));
+  // A real record may still be refilling its store when the sampled stretch opens.
   let batterySoC = 1;
+  if (result.power.architecture === "solar" && profile.mode !== "scalar") {
+    const { shortfallHours } = walkStore(spans, result.power.solarArrayRatio, params.etaRoundTrip, month?.startHour ?? 0);
+    batterySoC = Math.max(reserveSoC, 1 - loadNominalW * shortfallHours / params.etaDischarge / storageCapacityWh);
+  }
   let tankFillKg = 0;
-  const storageCapacityWh = Math.max(1e-9, loadNominalW * tNight / (params.DoD * params.etaDischarge));
   const requestedWh = loadNominalW * steps * dtHours;
 
   for (let step = 0; step <= steps; step += 1) {
     const tHours = step * dtHours;
     const inCycle = tHours % cycleHours;
-    const profilePoint = params.site !== "equatorial"
-      ? samplePolarProfile(result.power.siteProfile, inCycle)
+    const profilePoint = month !== null
+      ? ridgePoint(spans, month.startHour + inCycle, dtHours, ground)
+      : params.site !== "equatorial"
+      ? samplePolarProfile(profile, inCycle)
       : {
           hour: inCycle,
           illumination: inCycle < tDay ? 1 : 0,
@@ -887,7 +914,8 @@ export function simulateTimeseries(
       netProductionKgPerDay,
       illumination: profilePoint.illumination,
       receiverVisibility: profilePoint.receiverVisibility,
-      surfaceTemperatureK: profilePoint.surfaceTemperatureK
+      surfaceTemperatureK: profilePoint.surfaceTemperatureK,
+      sunFromEarthDeg: ridge === null || month === null ? null : ridgeSunFromEarthDeg(ridge, month.startHour + inCycle)
     });
     if (step < steps) {
       tankFillKg = Math.max(0, tankFillKg + netProductionKgPerDay * dtHours / 24);

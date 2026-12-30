@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  PARAM_META,
   braytonCycle,
   cableDesign,
   cableInputKw,
@@ -35,11 +36,13 @@ import {
   simulateTimeseries,
   SOILS,
   soilCpJPerKgK,
-  soilSensibleHeatJPerKg
+  soilSensibleHeatJPerKg,
+  RIDGE_LIGHT,
 } from "../src/index";
 import { simulateConstruction } from "../src/modules/construction";
 import { simulatePower } from "../src/modules/power";
-import type { SimParams } from "../src/types";
+import { ridgeLightSpans, walkStore } from "../src/modules/light";
+import type { MeasuredRidge, SimParams } from "../src/types";
 
 const J_PER_KWH = 3_600_000;
 
@@ -971,8 +974,8 @@ describe("regression anchors", () => {
     expect(base.power.siteProfile.averageIllumination).toBe(0.9258);
     expect(base.power.siteProfile.longestShadowHours).toBe(101);
     expectRel(manual.power.solarMassKg / 1000, 322.5, 0.001);
-    expectRel(base.power.solarMassKg / 1000, 264.9, 0.001);
-    expectRel(simulate({ site: "ridge", ridgeLocation: "leibnitz-beta" }).power.solarMassKg / 1000, 763.8, 0.001);
+    expectRel(base.power.solarMassKg / 1000, 339.5, 0.001); // v0.48: from 264.9, the real order of its shadows
+    expectRel(simulate({ site: "ridge", ridgeLocation: "leibnitz-beta" }).power.solarMassKg / 1000, 889.6, 0.001); // v0.48: from 763.8
     // The default plant runs on fission, so its landed mass barely moves.
     expectRel(base.logistics.totalInfraMassKg, manual.logistics.totalInfraMassKg, 0.001);
     // v0.40: a pilot plant's small reactor needs twice the power, so fission now wins
@@ -1153,6 +1156,45 @@ describe("regression anchors", () => {
     }
   });
 
+  test("a named ridge's shadows come in their real order (v0.48)", () => {
+    // Deliberate: solar storage has to ride out a real winter, not one average shadow.
+    const solar = (ridgeLocation: SimParams["ridgeLocation"]) => simulate({ site: "ridge", ridgeLocation }).power;
+    const expected = { "connecting-ridge": 339.5, "shackleton-rim": 294.6, "peak-near-shackleton": 588.4, "de-gerlache-rim": 639.3, "leibnitz-beta": 889.6, "malapert-massif": 690.8 } as const;
+    for (const [ridge, tonnes] of Object.entries(expected) as Array<[MeasuredRidge, number]>) {
+      const power = solar(ridge);
+      expectRel(power.solarMassKg / 1000, tonnes, 0.001);
+      const light = RIDGE_LIGHT[ridge];
+      const spans = ridgeLightSpans(ridge);
+      const hours = spans.reduce((sum, span) => sum + span.hours, 0);
+      expect(hours).toBe(light.hours);
+      // The year kept is one of 18, so its average sits close to the whole trace's.
+      expect(Math.abs(spans.reduce((sum, span) => sum + span.hours * span.light, 0) / hours - power.siteProfile.averageIllumination)).toBeLessThan(0.015);
+      // The store covers its deepest drawdown, and every other array size weighs more.
+      const at = (ratio: number) => {
+        const walk = walkStore(spans, ratio, DEFAULTS.etaRoundTrip);
+        return walk.netHours < 0 ? Infinity : (DEFAULTS.Rarray * ratio) / power.arrayDustTransmittance / DEFAULTS.etaWire + (1000 * walk.depthHours) / (DEFAULTS.DoD * DEFAULTS.etaDischarge * DEFAULTS.SEstorage);
+      };
+      expect(walkStore(spans, power.solarArrayRatio, DEFAULTS.etaRoundTrip).depthHours).toBe(power.solarStorageHours);
+      for (let ratio = 1.1; ratio < 20; ratio += 0.1) expect(at(ratio)).toBeGreaterThanOrEqual(at(power.solarArrayRatio) * (1 - 1e-9));
+    }
+    // One average cycle's array and store would have run dry: Connecting ridge's needs four times the storage.
+    const average = 1 + (101 * (1 - 0.9258)) / (0.9258 * 101 * DEFAULTS.etaRoundTrip);
+    expect(walkStore(ridgeLightSpans("connecting-ridge"), average, DEFAULTS.etaRoundTrip).depthHours).toBeGreaterThan(3.5 * 101);
+    // One light and one dark spell, imported, still give the closed form.
+    const cycle = JSON.stringify({ points: [{ hour: 0, illumination: 1 }, { hour: 600, illumination: 1 }, { hour: 600.001, illumination: 0 }, { hour: 700, illumination: 0 }] });
+    const imported = simulate({ site: "ridge", polarProfileMode: "profile", polarProfileData: cycle }).power;
+    expectRel(imported.solarArrayRatio, 1 + 100 / (600 * DEFAULTS.etaRoundTrip), 1e-5);
+    expectRel(imported.solarStorageHours, 100, 1e-5);
+    // The timeline rides the hardest lunar day without dropping load, and the Sun circles to the left.
+    const day = simulateTimeseries({ site: "ridge", fissionSiting: "surface", MshieldKg: PARAM_META.MshieldKg.max, targetKgPerDay: 5, outpostLoadKw: 0 });
+    expect(day.points.some((point) => point.solarOutputW > 0)).toBe(true);
+    expect(day.points.at(-1)!.tHours).toBeCloseTo(709, 6);
+    expect(day.summary.dutyCycle).toBeGreaterThan(0.99);
+    expect(day.summary.minSoC).toBeLessThan(1 - 0.7 * DEFAULTS.DoD);
+    expect(day.points[1]!.sunFromEarthDeg!).toBeLessThan(day.points[0]!.sunFromEarthDeg!);
+    expect(simulateTimeseries({ site: "polar" }).points[0]!.sunFromEarthDeg).toBeNull();
+  });
+
   test("the ground at each site is as warm as Diviner measured it (v0.47)", () => {
     // New and deliberate: ridge soil starts 110-134 K colder than the equator's, and crater tanks sit in shadow.
     const heat = (input: Partial<SimParams>) => meltHeatJPerKg(normalizeParams(input).params);
@@ -1273,6 +1315,26 @@ describe("regression anchors", () => {
     // The switch belongs to the ice plant.
     expect(simulate({ polarLayout: "ridge" })).toEqual(simulate({}));
     expect(simulate({ site: "ridge", polarLayout: "ridge" })).toEqual(simulate({ site: "ridge" }));
+  });
+
+  test("sizes an imported profile for its long ramps and its dimmest light", () => {
+    const sized = (points: Array<[number, number]>) => simulate({
+      site: "ridge",
+      ridgeLocation: "manual",
+      polarProfileMode: "profile",
+      polarProfileData: JSON.stringify({ name: "ramp", points: points.map(([hour, illumination]) => ({ hour, illumination })) })
+    }).power;
+    // Light climbing over 350 h and falling again leaves 350/ratio load-hours short around the dark end.
+    const ramp = sized([[0, 0], [350, 1], [700, 0]]);
+    expectRel(ramp.solarStorageHours, 350 / ramp.solarArrayRatio, 0.01);
+    // Steady 1% light needs a hundred times the array and no store; none at all can only leave fission.
+    const dim = sized([[0, 0.01], [100, 0.01]]);
+    expectRel(dim.solarArrayRatio, 100, 1e-6);
+    expect(dim.solarStorageHours).toBeLessThan(1e-3);
+    const dark = sized([[0, 0], [100, 0]]);
+    expect(Number.isFinite(dark.solarMassKg)).toBe(true);
+    expect(dark.solarArrayRatio).toBeGreaterThan(1e6);
+    expect(dark.architecture).toBe("nuclear");
   });
 
   test("keeps the v1 aggregate electrolysis path reachable", () => {
