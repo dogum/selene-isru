@@ -164,7 +164,7 @@ camelCase result keys preserved on both sides.
 
 `python/tools/generate_golden.py` Latin-hypercube samples the full parameter
 box (200 points, seed 42, plus named corner scenarios) and writes
-`packages/engine/test/golden_vectors.json` (275 vectors) plus
+`packages/engine/test/golden_vectors.json` (277 vectors) plus
 `dynamics_vectors.json`. `packages/engine/test/parity.test.ts` asserts the TS
 engine reproduces **every numeric leaf to 1e-9 relative / 1e-12 absolute
 tolerance**. CI regenerates from Python and runs `git diff --exit-code` on the
@@ -190,7 +190,7 @@ from parity vectors — parity agreeing does not mean the physics is right.
 `simulateTimeseries`, `evaluateSiteDesign`, `sampleUncertainty`, `campaignTimeline`, `refuelTimeline`, `sizeToDemand`, `DEFAULTS`,
 `PARAM_META`, `PHYSICAL_CONSTANTS`, `normalizeParams`, and the exported pure
 helpers (e.g. `pCritKw`, `solarSlopeAtYear`, `nuclearSlopeAtYear`,
-`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `coverGPerCm2`, `galacticDoseMSvPerDay`, `stormDoseMGyEq`, `DOSE_CURVES`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `reactorFleet`, `nearTermFission`, `landerEngine`, `makesLanderFuel`, `fuelsLander`, `fissionCrossoverKw`, `solarMassAtKwe`, `craterCabled`, `craterBeamed`, `cableLink`, `nightStore`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `depotFlight`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`, `groundTemperatures`, `RIDGE_TEMPERATURES`, `RIDGE_LIGHT`, `measuredRidge`, `MARE_SITES`, `mareSite`). If a UI
+`plantOnRidge`, `beamEfficiency`, `beamCapture`, `beamHardware`, `braytonCycle`, `braytonCycleAt`, `braytonOperating`, `radiatorTemperaturesK`, `radiatorFluxWPerM2`, `fissionEfficiency`, `fissionShieldKg`, `shieldDistanceFactor`, `lineEfficiency`, `cableDesign`, `cableMassKg`, `cableInputKw`, `cableEfficiency`, `converterEfficiencies`, `reactorEarthworkKg`, `landingZoneGeometry`, `landingPadDesign`, `arrayDust`, `landingDustMgCm2`, `habitatCoverKg`, `coverGPerCm2`, `galacticDoseMSvPerDay`, `stormDoseMGyEq`, `DOSE_CURVES`, `wheelDustReachM`, `powerStrings`, `stringFixedKg`, `horizonKm`, `terrainClearKm`, `nuclearSpecificKgPerKw`, `radiatorM2PerKw`, `shieldMassKg`, `shieldRefKwe`, `fissionScaleFactor`, `nuclearMassAtKwe`, `reactorFleet`, `nearTermFission`, `landerEngine`, `makesLanderFuel`, `fuelsLander`, `fissionCrossoverKw`, `solarMassAtKwe`, `craterCabled`, `craterBeamed`, `cableLink`, `nightStore`, `conversionKgPerKwe`, `payloadPerMissionKg`, `sortiePropellantKg`, `haulTerms`, `depotFlight`, `ilmeniteSoilPerKgO2`, `oxideModelYield`, `feedSoil`, `fedSoilType`, `soilOxygenKgPerKg`, `SOILS`, `groundTemperatures`, `RIDGE_TEMPERATURES`, `RIDGE_LIGHT`, `measuredRidge`, `MARE_SITES`, `mareSite`). If a UI
 component needs a number, add it to a `SimResult` field or export a pure helper
 from the engine — do not re-implement an equation in a component.
 
@@ -289,7 +289,7 @@ because the build fails and getting past it requires editing `limitBytes` and
 writing a line explaining why — that line is the artifact the check is really
 for.
 
-The current build sits at ~382 KB of ~393 KB. A ratchet
+The current build sits at ~387 KB of ~393 KB. A ratchet
 normally reads nearly full. Don't treat that as a crisis, and don't
 contort engine code to avoid a raise. Judge the *reason* instead:
 
@@ -532,6 +532,7 @@ in `assets/ASSET_LICENSES.md`.
 | Methane landers: engine by fuel, fuel from Earth, Sabatier plants serving methane landers only, sizing by methane, rail, NASA's Mars ascent masses | v0.55 tests in `refuel.test.ts` / `test_refuel.py`, `polsgrove-2015-methane-ascent` in `external-benchmarks.test.ts`, `methane-lander.test.tsx` |
 | Propellant sold to an orbiting depot: a flight that closes, what a kilogram is worth, tankers and the cargo they haul, timeline against totals, no sale, rail, NASA's two tankers | v0.56 tests in `refuel.test.ts` / `test_refuel.py`, `borowski-2020-depot-tankers` in `external-benchmarks.test.ts`, `depot.test.tsx` |
 | Metal by plant and soil, its credit with sorties, trains, and hauling, the casting shop, tailings as fill, rail, billets, two published metal yields | v0.57 anchors in `regression.test.ts` / `test_regression.py`, `colson-haskin-1993-melt-metals` and `guerrero-zabel-2023-ferrosilicon` in `external-benchmarks.test.ts`, `metal.test.tsx` |
+| Haul energy by distance, speed, and load, haul roads and when they pay, wheel dust, rail, the road in the scene, NASA's wheel tests and dust geometry | v0.59 anchors in `regression.test.ts` / `test_regression.py`, `zhang-2024-rassor-drive-power` and `katzan-edwards-1991-wheel-dust` in `external-benchmarks.test.ts`, `haul-road.test.tsx` |
 | Dose behind the habitat's cover: storms, cosmic rays, time outside, the curve in the rail, four published dose studies | v0.58 anchors in `regression.test.ts` / `test_regression.py`, `matthia-berger-2024-regolith-dose`, `horst-2022-thick-regolith` and `simonsen-1991-regolith-dose` in `external-benchmarks.test.ts`, `cover-dose.test.tsx` |
 | Several reactors and spares, power left after a failure, doses that add, near-term masses against NASA's ten systems and splits, Stirling converter count, rail, extra reactors in the scene | v0.54 anchors in `regression.test.ts` / `test_regression.py`, `mason-2025-system-masses` and `colozza-2020-reactor-distance` in `external-benchmarks.test.ts`, `reactor-fleet.test.tsx` |
 | Night store: fuel cell stacks per kW and tanks per kWh against NASA's pole and equator designs, batteries, the crossover against NASA's 10–18 h, retired `SEstorage` | v0.53 anchors in `regression.test.ts` / `test_regression.py`, `smith-2022-regenerative-fuel-cell` and `jakupca-2024-battery-crossover` in `external-benchmarks.test.ts`, `night-store.test.tsx` |
@@ -662,7 +663,8 @@ script run on a clean checkout at all.
   `model-methane-landers-v055.md` →
   `model-depot-export-v056.md` →
   `model-metal-tailings-v057.md` →
-  `model-cover-dose-v058.md`) is
+  `model-cover-dose-v058.md` →
+  `model-haul-roads-v059.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -843,6 +845,8 @@ script run on a clean checkout at all.
   making oxygen cast into parts, tailings heaped as berms, and why demand limits both.
 - [`docs/model-cover-dose-v058.md`](docs/model-cover-dose-v058.md) — the crew's radiation dose
   behind the habitat's cover, and why a little stops storms but only metres stop cosmic rays.
+- [`docs/model-haul-roads-v059.md`](docs/model-haul-roads-v059.md) — mining energy that grows
+  with the haul, a graded road that rarely pays for its machinery, and how far wheels throw dust.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

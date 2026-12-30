@@ -41,6 +41,7 @@ const ILMENITE_CONFIG: Record<string, AssetConfig> = {
       ...(p.ilmFeed === "basalt" ? [{ label: "Overburden stripped", value: formatQtyText(r.excavation.overburdenKgPerDay, "kg/day") }] : []),
       { label: p.ilmFeed === "basalt" ? "Layer per kg O₂" : "Soil per kg O₂", value: formatQtyText(r.ilmenite?.soilPerKgO2 ?? 0, "kg/kg") },
       { label: "Excavators", value: `${r.excavation.excavatorCount} × ${formatQtyText(r.excavation.excavatorKgPerDay, "kg/day")}` },
+      ...drivingRows(r),
       { label: "Fleet mass", value: formatQtyText(r.excavation.fleetMassKg, "kg") },
       { label: "Mining energy", value: formatQtyText((r.ilmenite?.secMining_JPerKg ?? 0) / 3.6e6, "kWh/kg") }
     ]
@@ -175,6 +176,14 @@ const RIDGE_CONFIG: Record<string, AssetConfig> = {
   }
 };
 
+/** What driving takes of the fleet's energy, and how far its wheels throw dust. */
+function drivingRows(r: SimResult): Array<{ label: string; value: string }> {
+  return [
+    { label: "Driving", value: `${Math.round((100 * r.excavation.driveJPerKg) / r.excavation.miningJPerKg)}% of mining energy` },
+    { label: "Wheel dust lands within", value: formatQtyText(r.excavation.wheelDustReachM, "m") }
+  ];
+}
+
 function landingZoneMetrics(r: SimResult): Array<{ label: string; value: string }> {
   const pads = r.sitePrep.landingPads === 0 ? [] : [
     { label: "Reusable pads", value: `${r.sitePrep.landingPads} × ${formatQtyText(r.sitePrep.padAreaM2, "m²")}` },
@@ -214,6 +223,7 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
       { label: "Cutting force", value: formatQtyText(r.excavation.cuttingForceN, "N") },
       { label: "Mechanical power", value: formatQtyText(r.excavation.mechPowerW, "W") },
       { label: "Excavators", value: `${r.excavation.excavatorCount} × ${formatQtyText(r.excavation.excavatorKgPerDay, "kg/day")}` },
+      ...drivingRows(r),
       { label: "Fleet mass", value: formatQtyText(r.excavation.fleetMassKg, "kg") }
     ]
   },
@@ -232,6 +242,7 @@ const EQUATORIAL_CONFIG: Record<string, AssetConfig> = {
     metrics: (r) => [
       { label: "Regolith moved", value: formatQtyText(r.excavation.soilMovedKgPerDay, "kg/day") },
       { label: "Excavators", value: `${r.excavation.excavatorCount} × ${formatQtyText(r.excavation.excavatorKgPerDay, "kg/day")}` },
+      ...drivingRows(r),
       { label: "Fleet mass", value: formatQtyText(r.excavation.fleetMassKg, "kg") },
       { label: "Grid demand", value: formatQtyText(r.energy.gridPowerW, "W") },
       { label: "Product target", value: formatQtyText(r.production.targetKgPerDay, "kg/day") }
@@ -390,6 +401,7 @@ const POLAR_CONFIG: Record<string, AssetConfig> = {
       { label: "Icy feed", value: formatQtyText(r.production.regolithKgPerDay, "kg/day") },
       { label: "Overburden stripped", value: formatQtyText(r.excavation.overburdenKgPerDay, "kg/day") },
       { label: "Excavators", value: `${r.excavation.excavatorCount} × ${formatQtyText(r.excavation.excavatorKgPerDay, "kg/day")}` },
+      ...drivingRows(r),
       { label: "Fleet mass", value: formatQtyText(r.excavation.fleetMassKg, "kg") },
       { label: "Cutting force", value: formatQtyText(r.excavation.cuttingForceN, "N") }
     ]

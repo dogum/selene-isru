@@ -392,6 +392,7 @@ export class EquatorialDiorama implements Diorama {
       zones: [PAD_POS, ...layout.zones],
       zoneRadius: 8.2, existingPad: 0, padOrder: [1, 2, 0], toward: REACTOR_POS,
       habitat: { center: new THREE.Vector3(HABITAT_POS.x, groundAt(HABITAT_POS), HABITAT_POS.z), halfX: 4.6, halfZ: 3, top: 5.3, door: Math.PI / 2 },
+      haulRoute: [[-40.5, 3.9], [-36, 4.4], [-31, HAUL_LANE], [-26.5, 5.2], [-21, 8.6], [-14.5, 12]],
       sampleHeight: this.sampleTriangles
     });
     this.group.add(this.siteWorks.group);
@@ -470,7 +471,8 @@ export class EquatorialDiorama implements Diorama {
       bermHeight: landingBermHeight(params),
       cover: habitatCoverThickness(params),
       pads: landingPadCount(result),
-      padMethod: params.padMethod
+      padMethod: params.padMethod,
+      road: result.sitePrep.roadKm > 0
     });
     this.architecture = arch;
     const nuclear = this.powerAsset.node("Power_NuclearRoot");

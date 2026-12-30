@@ -291,7 +291,8 @@ describe("regression anchors", () => {
     const far = simulate({ haulDistanceM: 500 });
     expect(far.excavation.excavatorTripsPerDay).toBe(9);
     expect(far.excavation.excavatorCount).toBe(6);
-    expect(far.energy.secTotal_kWhPerKg).toBe(equatorial.energy.secTotal_kWhPerKg);
+    // v0.59: the driving in the mining energy follows the haul.
+    expectRel(far.energy.secTotal_kWhPerKg - equatorial.energy.secTotal_kWhPerKg, (10536.67 * far.excavation.soilMovedKgPerDay) / 1000 / 3.6e6, 1e-5);
     // The ilmenite plant's 327 t/day takes 121 vehicles; its landing count
     // and payback do not move.
     const ilmenite = simulate({ equatorialProcess: "ilmenite" });
@@ -1663,5 +1664,47 @@ describe("warnings", () => {
     const powerParams: SimParams = { ...DEFAULTS, kConversionKgPerKwe: 1000, bFissionScale: 1 };
     const power = simulatePower(powerParams, 1000);
     expect(power.warnings.some((warning) => warning.id === "beta-le-alpha")).toBe(true);
+  });
+});
+
+describe("v0.59 haul energy, roads, and wheel dust", () => {
+  test("driving is a quarter of the mining energy at 100 m and follows haul, speed, and load", () => {
+    const plain = simulate({}).excavation;
+    expect(plain.miningJPerKg).toBe(DEFAULTS.eMining);
+    expectRel(plain.driveJPerKg, 2634.17, 1e-5);
+    const digging = plain.miningJPerKg - plain.driveJPerKg;
+    for (const params of [{ haulDistanceM: 1000 }, { haulDistanceM: 20 }, { excavatorSpeedMps: 1 }, { excavatorPayloadKg: 300 }]) {
+      const moved = simulate(params).excavation;
+      expectRel(moved.miningJPerKg - moved.driveJPerKg, digging, 1e-9);
+    }
+    expectRel(simulate({ haulDistanceM: 1000 }).excavation.driveJPerKg, 10 * plain.driveJPerKg, 1e-9);
+    expect(simulate({ excavatorSpeedMps: 1 }).excavation.driveJPerKg).toBeLessThan(plain.driveJPerKg);
+    // The least mining energy over the shortest haul still costs something.
+    expect(simulate({ eMining: 3000, haulDistanceM: 20, excavatorSpeedMps: 1, excavatorPayloadKg: 500 }).excavation.miningJPerKg).toBeGreaterThan(0);
+  });
+
+  test("a road saves its share of driving, lands its machines, and takes its days", () => {
+    for (const params of [{ haulDistanceM: 1000 }, { site: "polar" as const }, { equatorialProcess: "ilmenite" as const, haulDistanceM: 1000 }]) {
+      const bare = simulate(params);
+      const road = simulate({ ...params, haulRoad: "graded" });
+      expectRel(road.excavation.driveJPerKg, 0.85 * bare.excavation.driveJPerKg, 1e-9);
+      expect(road.excavation.surfaceDriveW).toBe(bare.excavation.surfaceDriveW);
+      expect(road.logistics.manifest).toContainEqual({ subsystem: "haul road machinery", massKg: 3020 });
+      expect(road.campaign.firstProductDay).toBeGreaterThanOrEqual(bare.campaign.firstProductDay);
+      expect(bare.sitePrep.roadKm + bare.sitePrep.roadDays + bare.sitePrep.roadEnergyKWh + bare.sitePrep.roadMassKg).toBe(0);
+    }
+    const road = simulate({ haulDistanceM: 1000, haulRoad: "graded" }).sitePrep;
+    expectRel(road.roadKm, 3, 1e-12);
+    expectRel(road.roadDays, 3.994, 0.001);
+    expectRel(road.roadEnergyKWh, 780, 1e-9);
+  });
+
+  test("a road pays in landed mass only for the largest ilmenite plants on the longest hauls", () => {
+    const extraKg = (params: Partial<SimParams>) =>
+      simulate({ ...params, haulRoad: "graded" }).logistics.totalInfraMassKg - simulate(params).logistics.totalInfraMassKg;
+    expect(extraKg({})).toBeGreaterThan(3000);
+    expect(extraKg({ site: "polar", haulDistanceM: 1000 })).toBeGreaterThan(2900);
+    expect(extraKg({ equatorialProcess: "ilmenite", haulDistanceM: 1000 })).toBeGreaterThan(2500);
+    expect(extraKg({ equatorialProcess: "ilmenite", haulDistanceM: 1000, targetKgPerDay: 10000 })).toBeLessThan(0);
   });
 });

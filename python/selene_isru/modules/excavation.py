@@ -4,7 +4,7 @@ import math
 from typing import Any
 
 from ..constants import c
-from .fleet import excavator_fleet
+from .fleet import excavator_fleet, mining_energy, wheel_dust_reach_m
 from .ilmenite import ilmenite_overburden_per_kg_o2, ilmenite_soil_per_kg_o2, reduces_ilmenite
 
 
@@ -41,12 +41,13 @@ def simulate_excavation(params: dict[str, Any], x_o2_effective: float | None = N
     fleet = excavator_fleet(params, soil_moved_kg_per_day)
     overburden_kg_per_day = params["targetKgPerDay"] * overburden_per_kg
 
+    mining = mining_energy(params)
     groundwork_kg_per_day = (fleet["count"] + math.floor(params["nPrepExcavators"])) * fleet["kgPerDayEach"]
     return {
         "cuttingForceN": cutting_force_n,
         "mechPowerW": mech_power_w,
         "fleetMassKg": fleet["massKg"],
-        "secExcavation_JPerKg": params["eMining"] * soil_moved_per_kg,
+        "secExcavation_JPerKg": mining["totalJPerKg"] * soil_moved_per_kg,
         "regolithPerKgProduct": regolith_per_kg,
         "soilMovedPerKgProduct": soil_moved_per_kg,
         "soilMovedKgPerDay": soil_moved_kg_per_day,
@@ -54,6 +55,10 @@ def simulate_excavation(params: dict[str, Any], x_o2_effective: float | None = N
         "excavatorCount": fleet["count"],
         "excavatorTripsPerDay": fleet["tripsPerDay"],
         "excavatorKgPerDay": fleet["kgPerDayEach"],
+        "miningJPerKg": mining["totalJPerKg"],
+        "driveJPerKg": mining["driveJPerKg"],
+        "surfaceDriveW": (mining["surfaceJPerKg"] * soil_moved_kg_per_day) / 86_400,
+        "wheelDustReachM": wheel_dust_reach_m(params["excavatorSpeedMps"]),
         # Before the first ore, the whole fleet strips the cover over the first
         # stripAheadDays of mining (Kleinhenz & Paz 2020 strip the whole pit).
         "groundworkKgPerDay": groundwork_kg_per_day,

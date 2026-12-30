@@ -4,6 +4,7 @@ import math
 from typing import Any
 
 from ..constants import c
+from .fleet import mining_energy
 
 RAD = math.pi / 180
 
@@ -40,8 +41,20 @@ def habitat_cover_kg(params: dict[str, Any]) -> float:
     return c("rhoBerm") * ((2 * math.pi) / 3) * ((r + params["tHabitatCoverM"]) ** 3 - r**3)
 
 
+def haul_road(params: dict[str, Any]) -> dict[str, float]:
+    """A graded and compacted soil road round the haul loop, and the machines landed for it; mirrors `haulRoad`."""
+    km = (3 * params["haulDistanceM"]) / 1000 if params["haulRoad"] == "graded" else 0
+    return {
+        "km": km,
+        "days": (km * c("tRoadHPerKm")) / params["excavatorHoursPerDay"],
+        "energyKWh": km * c("eRoadKWhPerKm"),
+        "massKg": c("mRoadMachineKg") if km > 0 else 0,
+    }
+
+
 def simulate_site_prep(
     params: dict[str, Any], fleet_kg_per_day: float, mining_kg_per_day: float, n_missions: int, pad: dict[str, float],
+    road: dict[str, float],
     tailings_kg_per_day: float = 0,
 ) -> dict[str, Any]:
     """Landing zones, berms, and habitat cover, moved by the plant's fleet and any excavators landed for the job.
@@ -114,7 +127,7 @@ def simulate_site_prep(
         "tailingsFillKg": tailings_fill_kg,
         "movedKg": moved_kg,
         "days": days,
-        "energyKWh": (params["eMining"] * moved_kg) / 3_600_000,
+        "energyKWh": (mining_energy(params)["totalJPerKg"] * moved_kg) / 3_600_000,
         "extraExcavatorKg": math.floor(params["nPrepExcavators"]) * params["excavatorMassKg"],
         "coverPressurePa": c("rhoBerm") * c("gL") * params["tHabitatCoverM"],
         "landingPads": pad["pads"],
@@ -122,5 +135,9 @@ def simulate_site_prep(
         "padDays": pad["days"],
         "padEnergyKWh": pad["energyKWh"],
         "padMassKg": pad["massKg"],
+        "roadKm": road["km"],
+        "roadDays": road["days"],
+        "roadEnergyKWh": road["energyKWh"],
+        "roadMassKg": road["massKg"],
         "warnings": warnings,
     }

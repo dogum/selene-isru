@@ -151,6 +151,10 @@ export function parseParams(query: string): Partial<SimParams> {
       if (raw === "sintered" || raw === "polymer" || raw === "gravel") {
         patch[key] = raw;
       }
+    } else if (key === "haulRoad") {
+      if (raw === "none" || raw === "graded") {
+        patch[key] = raw;
+      }
     } else if (key === "fillSource") {
       if (raw === "regolith" || raw === "tailings") {
         patch[key] = raw;

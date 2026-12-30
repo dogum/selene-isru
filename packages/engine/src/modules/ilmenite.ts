@@ -1,6 +1,6 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
 import type { IlmeniteResult, SimParams } from "../types";
-import { excavatorFleet } from "./fleet";
+import { excavatorFleet, miningEnergy } from "./fleet";
 import { simulateWaterElectrolysis } from "./sabatier";
 
 /** Oxygen removed per kg of ilmenite reduced, FeTiO3 + H2 → Fe + TiO2 + H2O [kg/kg]. */
@@ -143,7 +143,7 @@ export function simulateIlmenite(params: SimParams, o2KgPerDay: number): Ilmenit
     hydrogenRecycleKgPerDay: water.grossH2KgPerDay,
     spentSolidsKgPerDay: concentrateKgPerDay - o2KgPerDay,
     ironKgPerDay: o2KgPerDay * ironPerKgO2,
-    secMining_JPerKg: params.eMining * movedPerKgO2,
+    secMining_JPerKg: miningEnergy(params).totalJPerKg * movedPerKgO2,
     secBeneficiation_JPerKg: beneficiationJPerKg * beneficiatedPerKgO2,
     secSensible_JPerKg,
     secReaction_JPerKg,

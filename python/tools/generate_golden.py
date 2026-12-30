@@ -181,6 +181,8 @@ def named_scenarios() -> list[tuple[str, dict[str, Any]]]:
     scenarios.append(("equatorial-metal-between-sorties", {"refuelDemand": "lander", "metalUsedKgPerYear": 200000, "fMetalSubstitution": 1}))
     scenarios.append(("ridge-metal-hauled-sorties", {"site": "ridge", "metalUsedKgPerYear": 30000, "refuelDemand": "lander", "deliveryLander": "refuelled", "landerPayloadKg": 12000, "nPlantTrains": 4}))
     scenarios.append(("ilmenite-metal-tailings", {"equatorialProcess": "ilmenite", "metalUsedKgPerYear": 200000, "targetKgPerDay": 100, "sitePrepTiming": "alongside", "fillSource": "tailings", "nLandingZones": 2, "tHabitatCoverM": 2.5}))
+    scenarios.append(("haul-road-long", {"haulRoad": "graded", "haulDistanceM": 1000, "nLandingZones": 1}))
+    scenarios.append(("polar-road-short-fast", {"site": "polar", "haulRoad": "graded", "haulDistanceM": 20, "excavatorSpeedMps": 1, "sitePrepTiming": "alongside", "nPlantTrains": 3}))
     scenarios.append(("polar-tailings-cover", {"site": "polar", "sitePrepTiming": "alongside", "fillSource": "tailings", "tHabitatCoverM": 2.5}))
     # Dose behind a cover inside the measured curve, past its end, and with the crew never outside.
     scenarios.append(("dose-half-metre", {"tHabitatCoverM": 0.5, "hoursOutsidePerWeek": 40}))

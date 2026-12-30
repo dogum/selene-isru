@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-cover-dose-v058.md`](model-cover-dose-v058.md)), plus the
+[`model-haul-roads-v059.md`](model-haul-roads-v059.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -31,9 +31,9 @@ Empty. Pick from the tables below.
 | Several reactors: failure rates and downtime, landing them one at a time, a shared cable or trench, and a near-term thermoelectric | M | v0.54 |
 | Gas cooler and recuperator mass against their effectiveness; a compressor inlet that warms at noon, a reactor that cools with age, and radiators by site and time of day (317 K ground at the equator without a reflective sheet; 210-257 K at a ridge's warmest) | M | v0.42 |
 | The auger dryer's own size: heated length, speed, torque, and number of units, once a source gives its geometry and a tested heat transfer rate | S | v0.4 |
-| Dust and sunlight on radiators, dust thrown by larger landers, incomplete cleaning and its hardware, and dust from driving and digging | M | v0.37 |
+| Dust and sunlight on radiators, dust thrown by larger landers, incomplete cleaning and its hardware, and dust from digging and slipping wheels | M | v0.37, v0.59 |
 | Landing pads: paver pads once a source's time, energy, and power agree, pad size from the lander's plume, and wear and repair | M | v0.36 |
-| Site works: access roads and shared berms, bags or straps holding a habitat's cover, and a free-standing heap | M | v0.35 |
+| Site works: shared berms, bags or straps holding a habitat's cover, and a free-standing heap | M | v0.35 |
 | Cover dose: solar maximum, the habitat's walls and a hydrogen-rich liner, terrain that hides part of the sky, and a deep curve from the Moon's surface | S | v0.58 |
 | Terrain siting: a dose for the plant's own reactor size and ground instead of one 3 m depression, the exclusion zone on the reactor's open side, which ridge pad to use in the 3D scene, and the solar option's control power | M | v0.41 |
 | Dose against berm height and thickness, a lander-mounted reactor with regolith packed around it, and the energy of the reactor's earthworks | S | v0.34 |
@@ -47,7 +47,7 @@ Empty. Pick from the tables below.
 | Depot: its own mass and losses, a tanker dry mass that grows with its load, and surplus oxygen sold alone | S | v0.56 |
 | Ilmenite grain size through a shrinking-core rate | M | v0.10 |
 | Basalt grind size coupling liberation and fines lost | M | v0.11 |
-| Haul energy: mining energy that grows with haul distance (split `eMining` into digging and driving) | S | v0.12 |
+| Haul roads: a faster vehicle that a road lets speed up, wear and repair, and driving energy in lunar gravity | S | v0.59 |
 | Water electrolysis cell voltage from a polarization curve, trading stack mass against power | M | v0.14 |
 | Ilmenite stage count as a design input (Eagle's single-stage case) | S | v0.10 |
 | Reduction of TiO₂ and of FeO in other minerals | M | v0.8, v0.10 |

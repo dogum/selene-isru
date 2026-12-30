@@ -566,7 +566,7 @@ const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
   power: ["polarProfileMode", "fissionConverter", "fissionSiting", "cableForm", "powerStrings", "fissionMassBasis", "storageType"],
   sabatier: ["enableSabatier"],
   campaign: ["deploymentManifest", "deliveryLander"],
-  "site-prep": ["sitePrepTiming", "fillSource", "padMethod"],
+  "site-prep": ["sitePrepTiming", "fillSource", "haulRoad", "padMethod"],
   refuel: ["refuelDemand", "landerFuel"]
 };
 

@@ -24,7 +24,7 @@ from .modules.refuel import fuels_lander, lander_engine, makes_lander_fuel, simu
 from .modules.sabatier import simulate_sabatier, simulate_water_electrolysis
 from .modules.landing_pads import landing_pad_design, landing_pad_warnings
 from .modules.ridge_plant import plant_on_ridge, simulate_ridge_plant, tanker_fleet, tanker_power_w
-from .modules.site_prep import simulate_site_prep
+from .modules.site_prep import haul_road, simulate_site_prep
 from .modules.site_profile import ground_temperatures, measured_ridge, resolve_polar_profile, sample_polar_profile
 from .modules.soil import OXIDE_KEYS, feed_soil
 from .modules.thermal import simulate_thermal
@@ -139,6 +139,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
     metal = simulate_metal(params, made)
     shop_kg_per_day = metal["usedKgPerYear"] / 365 / params["plantAvailability"]
     pad = landing_pad_design(params)
+    road = haul_road(params)
     logistics = simulate_logistics(
         params,
         excavation["fleetMassKg"] + math.floor(params["nPrepExcavators"]) * params["excavatorMassKg"],
@@ -150,6 +151,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         pad["massKg"],
         ridge_plant,
         metal["shopMassKg"],
+        road["massKg"],
     )
     # What the plant delivers: O2 at the equator, water at the pole, propellant
     # usable at the vehicle mixture ratio, or the Sabatier products, whose
@@ -267,6 +269,7 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
         excavation["soilMovedKgPerDay"],
         logistics["nMissions"],
         pad,
+        road,
         tailings * params["plantAvailability"],
     )
     site_prep_warnings = site_prep.pop("warnings")
@@ -281,11 +284,14 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "sortieIntervalDays": None if refuel is None else refuel["sortieIntervalDays"],
             "initialStripDays": excavation["initialStripDays"],
             "reactorEarthworkDays": reactor_earthwork_days,
-            "sitePrepDays": (site_prep["days"] or 0.0) + site_prep["padDays"] if params["sitePrepTiming"] == "before" else 0.0,
+            "sitePrepDays": (site_prep["days"] or 0.0) + site_prep["padDays"] + site_prep["roadDays"]
+            if params["sitePrepTiming"] == "before"
+            else 0.0,
             # One reactor feeds the whole plant, and one fleet digs for it; solar arrays and tanks come with their train.
             "sharedMassKg": excavation["fleetMassKg"]
             + math.floor(params["nPrepExcavators"]) * params["excavatorMassKg"]
             + pad["massKg"]
+            + road["massKg"]
             + (0 if ridge_plant is None else ridge_plant["linkMassKg"])
             + (power["selectedPowerMassKg"] if power["architecture"] == "nuclear" else 0),
             "refuel": refuel,
@@ -340,6 +346,10 @@ def simulate(input_params: dict[str, Any] | None = None) -> dict[str, Any]:
             "excavatorCount": excavation["excavatorCount"],
             "excavatorTripsPerDay": excavation["excavatorTripsPerDay"],
             "excavatorKgPerDay": excavation["excavatorKgPerDay"],
+            "miningJPerKg": excavation["miningJPerKg"],
+            "driveJPerKg": excavation["driveJPerKg"],
+            "surfaceDriveW": excavation["surfaceDriveW"],
+            "wheelDustReachM": excavation["wheelDustReachM"],
             "initialStripDays": excavation["initialStripDays"],
             "leanIceOutputFraction": excavation["leanIceOutputFraction"],
             "reactorEarthworkDays": reactor_earthwork_days,

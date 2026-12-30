@@ -1150,7 +1150,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   // drums cancel the reaction force a blade would need traction to resist.
   eMining: {
     rangeRationale: "From a busy RASSOR fleet on 100 m hauls (10.1 kJ/kg) and Eagle's front-end loaders (11.9 kJ/kg) up to the 120 kJ/kg fleet figure this model used before v0.9. NASA's polar mine implies 5–6 kJ/kg, its excavators idling while the extractor hopper is full.",
-    validity: "Energy per kg of soil moved, haul to the plant and tailings back included, for every plant: MRE, ilmenite, and the polar mine. Calibrated on 100 m hauls: a longer haul needs more excavators, but this energy does not yet grow with it. RASSOR-class drums have dug icy simulant, but performance near ice saturation is unproven (Kleinhenz & Paz 2020).",
+    validity: "Energy per kg of soil moved, haul to the plant and tailings back included, for every plant: MRE, ilmenite, and the polar mine. It is a fleet's figure on 100 m hauls. The driving in it, about a quarter, follows this plant's haul, speed, and load, using RASSOR 2.0's measured wheel power; the digging stays. RASSOR-class drums have dug icy simulant, but performance near ice saturation is unproven (Kleinhenz & Paz 2020).",
     defaultUncertainty: 0.3
   },
   excavatorMassKg: {
@@ -1165,7 +1165,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   excavatorSpeedMps: {
     rangeRationale: "From slow driving over rough or icy ground to about 1 m/s. RASSOR averages 0.27 m/s.",
-    validity: "Average speed over the loop, loaded and empty. Hazard avoidance is not modelled; NASA's polar study multiplies traverses in the crater by 1.5, which this speed can stand in for.",
+    validity: "Average speed over the loop, loaded and empty. Hazard avoidance is not modelled; NASA's polar study multiplies traverses in the crater by 1.5, which this speed can stand in for. Driving power is NASA's test of RASSOR 2.0 at 0.1 to 0.3 m/s, carried on in a straight line above that. The tests were in Earth's gravity with an empty robot, which puts more weight on the wheels than a loaded one on the Moon.",
     defaultUncertainty: 0.2
   },
   excavatorLoadingMin: {
@@ -1180,7 +1180,7 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
   },
   haulDistanceM: {
     rangeRationale: "From a mine beside the plant to a kilometre away. Both Guerrero-Gonzalez & Zabel and NASA's polar study put the mine 100 m from the plant.",
-    validity: "Each leg of the loop: mine to plant, plant to tailings site, tailings site back to the mine, all equal. It sets how many trips each excavator makes and so how many excavators land. Mining energy does not yet grow with it.",
+    validity: "Each leg of the loop: mine to plant, plant to tailings site, tailings site back to the mine, all equal. It sets how many trips each excavator makes, and so how many land, and the driving in the mining energy: at 500 m that energy doubles.",
     applicability: "Every plant: MRE, ilmenite, and the polar mine",
     defaultUncertainty: 0.5
   },
@@ -1330,6 +1330,13 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     maturity: "DESIGN ASSUMPTION",
     validity: "Tailings the excavators already haul from the plant are dumped on the berms and the habitat instead of a heap, so only the zones' cuts and any shortfall are dug. They are taken at the berm's own density and need no extra trip: a berm much farther away than the heap would. Only loose solids count, from ilmenite reduction or a crater ice plant with its mine beside it. Molten regolith leaves cast slag, and a plant on the ridge leaves its tailings down at the mine.",
     applicability: "Ilmenite and crater ice plants · site works alongside production"
+  },
+  haulRoad: {
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://ntrs.nasa.gov/citations/19900015143",
+    sourceSection: "University of Texas/NASA 1990 road study: 3.0 t of drive unit, grader, and compactor; the saving from the Lunar Sourcebook's account of the Apollo rovers",
+    validity: "Round the whole loop, 8 m wide. It saves the 15% of driving energy the Apollo rovers lost to soft soil and roughness; the rest goes to motors and electronics, which a road does not help. A light excavator may lose a different share. Speed stays where it is set: RASSOR's is not limited by the ground, though a faster vehicle's would be. Wear, repair, and dust that settles on the road are left out, and its energy is reported but not charged to the power plant.",
+    applicability: "Every site · site preparation"
   },
   metalUsedKgPerYear: {
     maturity: "DESIGN ASSUMPTION",
