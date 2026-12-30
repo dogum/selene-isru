@@ -253,6 +253,7 @@ export type RailVisibilityParams = Pick<
   | "nDustLandingsPerYear"
   | "padMethod"
   | "ridgeLocation"
+  | "mareLocation"
   | "polarLayout"
   | "minePower"
   | "deliveryLander"
@@ -487,7 +488,7 @@ export function matchesParamQuery(def: NumericParamDef, groupLabel: string, quer
  * and the Sabatier switch). They count toward CHANGED like any slider.
  */
 const GROUP_MODE_PARAMS: Partial<Record<string, Array<keyof SimParams>>> = {
-  mission: ["ridgeLocation"],
+  mission: ["ridgeLocation", "mareLocation"],
   "oxygen-process": ["equatorialProcess", "ilmFeed"],
   "extraction-mre": ["soilType"],
   "extraction-sub": ["polarProduct"],
@@ -510,7 +511,8 @@ export function railModeParamsForGroup(
 ): Array<keyof SimParams> {
   // The illumination profile belongs to polar light; the converter and siting to every site.
   if (group.id === "power" && !hasPolarLight(params.site)) return ["fissionConverter", "fissionSiting", "cableForm", "powerStrings"];
-  if (group.id === "mission" && params.site !== "ridge") return [];
+  // Each site has its own list of places; the crater is one place.
+  if (group.id === "mission") return params.site === "ridge" ? ["ridgeLocation"] : params.site === "equatorial" ? ["mareLocation"] : [];
   // The feed choice belongs to the ilmenite plant.
   if (group.id === "oxygen-process" && params.equatorialProcess !== "ilmenite") return ["equatorialProcess"];
   if (group.id === "extraction-mre" && reducesIlmenite(params)) return [];

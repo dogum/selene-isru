@@ -2069,6 +2069,14 @@
     "description": "Moon Base location: a named south polar ridge with its own sunlight, or sunlight set by hand",
     "source": "model switch; NASA LOLA south pole sites (Barker et al. 2021, doi:10.1016/j.pss.2020.105119)"
   },
+  "mareLocation": {
+    "value": "manual",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "global",
+    "description": "Equatorial location: a typical mare, or ground near an Apollo landing with its own terrain, soil, and night length",
+    "source": "model switch; NASA LROC terrain models (Henriksen et al. 2017, doi:10.1016/j.icarus.2016.05.012)"
+  },
   "polarIlluminationFraction": {
     "value": 0.71,
     "min": 0.3,
@@ -4114,5 +4122,65 @@
     "group": "campaign",
     "description": "How cargo lands once the plant is running",
     "source": "Borowski et al. 2020 (NTRS 20200002038), surface-based landers refuelled with lunar propellant bring cargo down from orbit"
+  },
+  "mareApollo11": {
+    "kind": "mare",
+    "id": "apollo-11",
+    "label": "Apollo 11, Mare Tranquillitatis",
+    "latitudeDeg": 0.524,
+    "longitudeEDeg": 23.419,
+    "fromLanderKm": 4.8,
+    "soil": "highTiMare",
+    "fIlmenite": 0.091,
+    "fIlmBasalt": 0.185,
+    "nightHours": 355,
+    "tiO2MapPct": 7.6,
+    "tiO2SoilPct": 7.8,
+    "source": "python/tools/mare_sites.py: LROC NAC stereo terrain (Henriksen et al. 2017, doi:10.1016/j.icarus.2016.05.012), SLDEM2015 (Barker et al. 2016, doi:10.1016/j.icarus.2015.07.039), and WAC TiO2 (Sato et al. 2017, doi:10.1016/j.icarus.2017.06.013); ilmenite from Chambers 1995, M.S. thesis, University of Tennessee (trace.tennessee.edu/utk_gradthes/11075), Part 3 Table 1: soil 10084; basalt 10058; soil TiO2 from Lunar Sourcebook (1991) Table 7.15"
+  },
+  "mareApollo12": {
+    "kind": "mare",
+    "id": "apollo-12",
+    "label": "Apollo 12, Oceanus Procellarum",
+    "latitudeDeg": -3.038,
+    "longitudeEDeg": -23.498,
+    "fromLanderKm": 2.4,
+    "soil": "lowTiMare",
+    "fIlmenite": 0.021,
+    "fIlmBasalt": null,
+    "nightHours": 355,
+    "tiO2MapPct": 2.5,
+    "tiO2SoilPct": 3.0,
+    "source": "python/tools/mare_sites.py: LROC NAC stereo terrain (Henriksen et al. 2017, doi:10.1016/j.icarus.2016.05.012), SLDEM2015 (Barker et al. 2016, doi:10.1016/j.icarus.2015.07.039), and WAC TiO2 (Sato et al. 2017, doi:10.1016/j.icarus.2017.06.013); ilmenite from Chambers 1995, M.S. thesis, University of Tennessee (trace.tennessee.edu/utk_gradthes/11075), Part 3 Table 1: mean of soils 12001 and 12030; soil TiO2 from Lunar Sourcebook (1991) Table 7.15"
+  },
+  "mareApollo15": {
+    "kind": "mare",
+    "id": "apollo-15",
+    "label": "Apollo 15, Hadley Rille",
+    "latitudeDeg": 26.052,
+    "longitudeEDeg": 3.622,
+    "fromLanderKm": 2.5,
+    "soil": "lowTiMare",
+    "fIlmenite": 0.02,
+    "fIlmBasalt": null,
+    "nightHours": 380,
+    "tiO2MapPct": 1.0,
+    "tiO2SoilPct": 1.7,
+    "source": "python/tools/mare_sites.py: LROC NAC stereo terrain (Henriksen et al. 2017, doi:10.1016/j.icarus.2016.05.012), SLDEM2015 (Barker et al. 2016, doi:10.1016/j.icarus.2015.07.039), and WAC TiO2 (Sato et al. 2017, doi:10.1016/j.icarus.2017.06.013); ilmenite from Chambers 1995, M.S. thesis, University of Tennessee (trace.tennessee.edu/utk_gradthes/11075), Part 3 Table 1: mean of soils 15041 and 15071; soil TiO2 from Lunar Sourcebook (1991) Table 7.15"
+  },
+  "mareApollo17": {
+    "kind": "mare",
+    "id": "apollo-17",
+    "label": "Apollo 17, Taurus-Littrow",
+    "latitudeDeg": 20.193,
+    "longitudeEDeg": 30.915,
+    "fromLanderKm": 4.1,
+    "soil": "highTiMare",
+    "fIlmenite": 0.134,
+    "fIlmBasalt": 0.234,
+    "nightHours": 384,
+    "tiO2MapPct": 7.6,
+    "tiO2SoilPct": 8.4,
+    "source": "python/tools/mare_sites.py: LROC NAC stereo terrain (Henriksen et al. 2017, doi:10.1016/j.icarus.2016.05.012), SLDEM2015 (Barker et al. 2016, doi:10.1016/j.icarus.2015.07.039), and WAC TiO2 (Sato et al. 2017, doi:10.1016/j.icarus.2017.06.013); ilmenite from Chambers 1995, M.S. thesis, University of Tennessee (trace.tennessee.edu/utk_gradthes/11075), Part 3 Table 1: mean of soils 70181, 71061, 71501, and 79221; basalt 71055; soil TiO2 from Lunar Sourcebook (1991) Table 7.15"
   }
 }

@@ -37,6 +37,8 @@ export type StorageStreamSelection = "auto" | "lox" | "water-ice" | "liquid-wate
 export type ResolvedStorageStream = Exclude<StorageStreamSelection, "auto">;
 export type CryoControlMode = "zero-boiloff" | "passive" | "capacity-limited";
 /** A ridge whose ground and light come from NASA's maps. */
+export type MareSiteId = "apollo-11" | "apollo-12" | "apollo-15" | "apollo-17";
+export type MareLocation = "manual" | MareSiteId;
 export type MeasuredRidge = Exclude<RidgeLocation, "manual">;
 
 export type PolarProfileMode = "scalar" | "profile";
@@ -200,6 +202,30 @@ export interface RidgeLight {
   earthFraction: number;
   /** [h] */
   longestNoEarthHours: number;
+  source: string;
+}
+
+/** Ground outside the keep-out around an Apollo lander. */
+export interface MareSite {
+  kind: string;
+  id: string;
+  label: string;
+  latitudeDeg: number;
+  longitudeEDeg: number;
+  /** from the Apollo lander [km] */
+  fromLanderKm: number;
+  /** the named soil nearest the one brought home */
+  soil: "lowTiMare" | "highTiMare";
+  /** ilmenite measured in returned soil [kg/kg] */
+  fIlmenite: number;
+  /** ilmenite measured in returned high-titanium basalt [kg/kg]; null where there is none */
+  fIlmBasalt: number | null;
+  /** longest spell with less than half the Sun in view from a 10 m mast [h] */
+  nightHours: number;
+  /** titanium dioxide read from orbit; 1 stands for less than the 2 it can detect [wt%] */
+  tiO2MapPct: number;
+  /** titanium dioxide in returned soil [wt%] */
+  tiO2SoilPct: number;
   source: string;
 }
 
@@ -438,6 +464,7 @@ export interface SimParams {
   kLiquefierCh4: number;
   /** used at the ridge site only; a named ridge replaces the two inputs below */
   ridgeLocation: RidgeLocation;
+  mareLocation: MareLocation;
   polarIlluminationFraction: number;
   /** [h] */
   polarLongestShadowHours: number;

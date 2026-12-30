@@ -19,7 +19,7 @@ import {
   validateSiteAssetPlacement,
   validateSiteDesign
 } from "@selene-isru/engine";
-import type { TimeseriesPoint } from "@selene-isru/engine";
+import { mareSite, type TimeseriesPoint } from "@selene-isru/engine";
 import {
   connectedAssets,
   processEdges,
@@ -40,7 +40,7 @@ import {
   type CameraPose,
   type QualityProfile
 } from "./bindings";
-import { EquatorialDiorama } from "./dioramas/equatorial";
+import { EQUATORIAL_LAYOUT, EquatorialDiorama, onMeasuredGround } from "./dioramas/equatorial";
 import { PolarDiorama } from "./dioramas/polar";
 import {
   CustomSiteDiorama,
@@ -67,8 +67,8 @@ import { Sky } from "./sky";
 import { TweenManager } from "./tween";
 import { groundToBuild, loadTerrain, terrainFor } from "./dioramas/measuredTerrain";
 import { RidgeDiorama } from "./dioramas/ridge";
-import { measuredRidge, type MeasuredRidge } from "../lib/ridgeSites";
-import { ridgeSunElevationRad, sunAzimuthRad } from "./bindings";
+import { measuredPlace, type MeasuredPlace } from "../lib/mareSites";
+import { earthDirection, towardHills, ridgeSunElevationRad, sunAzimuthRad } from "./bindings";
 import { SITE_NAMES } from "../lib/sites";
 
 const IDLE_ORBIT_DELAY_MS = 30_000;
@@ -307,7 +307,8 @@ export class Viewer {
   private activeSite: SiteMode | null = null;
   /** the measured ridge the current scene was built on */
   /** What `groundToBuild` said the scene stands on. */
-  private activeRidge: MeasuredRidge | null | undefined = null;
+  private earth = earthDirection("equatorial", null);
+  private activePlace: MeasuredPlace | null | undefined = null;
   private customDesign: SiteDesignDocument | null = null;
   private customEvaluation: SiteDesignEvaluation | null = null;
   private customPlacementKind: string | null = null;
@@ -667,10 +668,10 @@ export class Viewer {
       ? this.customEnvironment
       : result.site;
 
-    const ridge = this.workspaceMode === "custom" ? null : measuredRidge(params);
-    if (ridge !== null && terrainFor(ridge) === undefined) {
-      // Keep what is on screen until the ridge's elevation arrives.
-      void loadTerrain(ridge).then(() => {
+    const place = this.workspaceMode === "custom" ? null : measuredPlace(params);
+    if (place !== null && terrainFor(place) === undefined) {
+      // Keep what is on screen until the place's elevation arrives.
+      void loadTerrain(place).then(() => {
         if (!this.disposed && this.lastResult !== null && this.lastParams !== null) {
           this.apply(this.lastResult, this.lastParams);
         }
@@ -679,7 +680,7 @@ export class Viewer {
       this.buildSite(desiredSite);
       this.applyToDiorama(result, params, true);
     } else if (
-      (desiredSite !== this.activeSite || ridge !== this.activeRidge ||
+      (desiredSite !== this.activeSite || place !== this.activePlace ||
         ((this.diorama instanceof PolarDiorama || this.diorama instanceof EquatorialDiorama) &&
           this.diorama.scene !== this.scenePlan())) && !this.transitioning
     ) {
@@ -698,7 +699,8 @@ export class Viewer {
   }
 
   private overview(site: SiteMode): CameraPose {
-    const pose = sitePoses(site, this.scenePlan()).overview!;
+    const plain = sitePoses(site, this.scenePlan()).overview!;
+    const pose = site === "equatorial" && this.activePlace ? towardHills(plain) : plain;
     const aspect = this.container.clientWidth / Math.max(1, this.container.clientHeight);
     if (aspect >= 1.15) return pose;
     // Sight along the plant on tall screens, with the floor above the KPI drawer.
@@ -901,8 +903,9 @@ export class Viewer {
 
   private buildSite(site: SiteMode): void {
     this.activeSite = site;
-    const ground = groundToBuild(site === "ridge" && this.lastParams !== null ? measuredRidge(this.lastParams) : null);
-    this.activeRidge = ground.ridge;
+    this.earth = earthDirection(site, this.workspaceMode === "custom" || this.lastParams === null ? null : mareSite({ ...this.lastParams, site }));
+    const ground = groundToBuild(this.workspaceMode !== "custom" && this.lastParams !== null ? measuredPlace({ ...this.lastParams, site }) : null);
+    this.activePlace = ground.place;
     this.setHoveredAsset(null);
     this.removeOutline("selection");
     if (this.diorama !== null) {
@@ -955,7 +958,7 @@ export class Viewer {
       };
       const soil: EquatorialDiorama = site === "ridge"
         ? new RidgeDiorama(this.quality, onAssetReady, ground.terrain)
-        : new EquatorialDiorama(this.quality, onAssetReady, undefined, this.lastParams === null ? "mre" : soilScene(this.lastParams));
+        : new EquatorialDiorama(this.quality, onAssetReady, onMeasuredGround(EQUATORIAL_LAYOUT, ground.terrain), this.lastParams === null ? "mre" : soilScene(this.lastParams));
       this.diorama = soil;
     } else {
       const polar = new PolarDiorama(this.quality, () => {
@@ -2450,7 +2453,7 @@ export class Viewer {
   }
 
   private renderFrame(dt: number): void {
-    this.sky.frame(this.camera, this.sun, this.stars, this.activeSite !== "equatorial");
+    this.sky.frame(this.camera, this.sun, this.stars, this.earth);
     this.post.render(dt);
   }
 

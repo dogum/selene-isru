@@ -1,7 +1,7 @@
 // @vitest-environment node
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { CAMERA_POSES, type CameraPose } from "../src/viewer/bindings";
+import { CAMERA_POSES, earthDirection, type CameraPose } from "../src/viewer/bindings";
 import { frameEquipment } from "../src/viewer/framing";
 import { Sky } from "../src/viewer/sky";
 
@@ -116,13 +116,14 @@ describe("equipment camera", () => {
 });
 
 it("keeps Earth and stars at infinity, gates stars by illumination and hides the sky in the planner", () => {
+  const low = earthDirection("equatorial", null), polar = earthDirection("polar", null);
   const sky = new Sky(), stars = new THREE.Group();
   const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.18, 1400);
   const sun = new THREE.DirectionalLight(0xffffff, 2);
   const earth = sky.group.getObjectByName("Earth")!;
   const direction = () => earth.getWorldPosition(new THREE.Vector3()).sub(camera.position);
   try {
-    sky.frame(camera, sun, stars, false);
+    sky.frame(camera, sun, stars, low);
     expect(sky.group.visible).toBe(true);
     expect(stars.visible).toBe(false);
     const origin = direction();
@@ -130,18 +131,18 @@ it("keeps Earth and stars at infinity, gates stars by illumination and hides the
     expect(origin.z).toBeLessThan(0);
     camera.position.set(-150, 43, -72);
     sun.intensity = 0.05;
-    sky.frame(camera, sun, stars, false);
+    sky.frame(camera, sun, stars, low);
     expect(direction().distanceTo(origin)).toBeLessThan(1e-8);
     expect(stars.position.equals(camera.position)).toBe(true);
     expect(stars.visible).toBe(true);
-    sky.frame(camera, sun, stars, true);
+    sky.frame(camera, sun, stars, polar);
     expect(direction().angleTo(origin)).toBeGreaterThan(0.05);
     expect(direction().length()).toBeCloseTo(origin.length(), 6);
     expect(earth.getWorldDirection(new THREE.Vector3()).dot(direction().normalize())).toBeCloseTo(-1, 6);
-    sky.frame(new THREE.OrthographicCamera(), sun, stars, true);
+    sky.frame(new THREE.OrthographicCamera(), sun, stars, polar);
     expect(sky.group.visible).toBe(false);
     expect(stars.visible).toBe(false);
-    sky.frame(camera, sun, stars, false);
+    sky.frame(camera, sun, stars, low);
     expect(sky.group.visible && stars.visible).toBe(true);
     expect(direction().distanceTo(origin)).toBeLessThan(1e-8);
   } finally {

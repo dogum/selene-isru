@@ -44,6 +44,7 @@ import { facetHeight } from "./geology";
 import { PlantHardware, haulLoad, landingSector, placeChassis } from "./plantHardware";
 import { CryoVapor, DustBurst } from "./plantParticles";
 import { enableBloom } from "../layers";
+import type { MeasuredTerrain } from "./measuredTerrain";
 import type { Diorama } from "./types";
 import { EquatorialEquipmentAsset } from "../assets/EquatorialEquipmentAsset";
 import { IlmeniteProcess } from "./ilmeniteProcess";
@@ -77,7 +78,17 @@ export interface SoilSiteLayout {
   benches?: ReadonlyArray<{ position: THREE.Vector3; radius: number; level?: THREE.Vector3 }>;
 }
 
-const EQUATORIAL_LAYOUT: SoilSiteLayout = {
+/** Generated detail finer than NASA's 5 m samples: soil texture and small craters [scene m]. */
+const FINE_DETAIL = 0.45;
+
+/** The same layout on real ground, or on its own illustration when there is none. */
+export function onMeasuredGround(layout: SoilSiteLayout, terrain: MeasuredTerrain | null): SoilSiteLayout {
+  if (terrain === null) return layout;
+  const horizon = (x: number, z: number): number => terrain.height(x, z);
+  return { ...layout, relief: (x, z, h) => h + horizon(x, z), noiseAmp: FINE_DETAIL, horizon };
+}
+
+export const EQUATORIAL_LAYOUT: SoilSiteLayout = {
   zones: [new THREE.Vector3(8, 0, -46), new THREE.Vector3(54, 0, -30)]
 };
 

@@ -679,6 +679,13 @@ const KEY_OVERRIDES: Partial<Record<keyof SimParams, Partial<ParamEvidence>>> = 
     validity: "Each named ridge carries its own sunlight: the average share of the Sun's disc seen from a 10 m mast over 18.6 years, and the longest spell with less than half the disc in sight, traced against a skyline from NASA's 5 m and 240 m elevation maps. The 5 m map is laser altimetry sharpened from sunlit photographs (Bertone et al. 2026), except at Shackleton rim. At ground level the same calculation matches NASA's average-visibility map to 3-6 points at 25 random spots per site. Laser and sharpened maps disagree by 0.3-1.2 m around the plant, which moves the average by 0.2 points or less. The spot is chosen for its light, so real ground will tend to do a little worse. Arrays lower than 10 m see far less: 23% rather than 86% at Shackleton rim. Arrays and storage are sized to ride out the hardest of 18 traced years, hour by hour, at full load. Light is kept in steps of a fifth of full sun.",
     applicability: "Moon Base solar architecture, storage sizing, and scene terrain"
   },
+  mareLocation: {
+    maturity: "LITERATURE-DERIVED",
+    sourceUrl: "https://trace.tennessee.edu/utk_gradthes/11075",
+    sourceSection: "Chambers 1995, Part 3 Table 1: ilmenite in Apollo mare soils by X-ray imaging",
+    validity: "Each place has its own terrain from LROC stereo photographs, its returned soil's ilmenite and titanium class, and its longest night, traced for 18.6 years from a 10 m mast. Ilmenite was measured in one to four soils per landing, in 0.09-0.15 mm grains, and varies from 9 to 18% at Apollo 17 alone. The plant stands 2-5 km from where those soils were scooped. The orbital titanium map, which cannot see below 2%, is a check and feeds no number. Ground temperatures stay on the equatorial inputs, though Apollo 15 and 17 are 20-26 degrees north.",
+    applicability: "Equatorial soil, ilmenite grade, night storage, and scene terrain"
+  },
   polarIlluminationFraction: {
     rangeRationale: "Site-profile envelope rather than a lunar-global constant.",
     validity: "Default reflects a Shackleton-rim study case; mission design requires a location and height-specific illumination trace.",

@@ -3,14 +3,16 @@ from __future__ import annotations
 from typing import Any
 
 from ..constants import DEFAULTS, SOILS, c
+from .site_profile import mare_site
 
 OXIDE_KEYS = ("oxideSiO2", "oxideTiO2", "oxideAl2O3", "oxideFeO", "oxideMgO", "oxideCaO")
 
 
 def fed_soil_type(params: dict[str, Any]) -> str:
-    """The soil a case feeds its reactors: "site" is highlands on the polar ridges and low-titanium mare elsewhere."""
+    """The soil a case feeds its reactors: "site" is highlands on a ridge, Apollo's own near a landing, else low-Ti mare."""
     if params["soilType"] == "site":
-        return "highlands" if params["site"] == "ridge" else "lowTiMare"
+        mare = mare_site(params)
+        return "highlands" if params["site"] == "ridge" else "lowTiMare" if mare is None else mare["soil"]
     return params["soilType"]
 
 

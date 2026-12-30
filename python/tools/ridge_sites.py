@@ -367,8 +367,15 @@ def building_spot(near: Grid, far: Grid, light: Grid, sun: np.ndarray) -> tuple[
     return max(spots, key=lambda spot: spot[2]["averageDisc"])
 
 
-def scene_file(near: Grid, far: Grid, x: float, y: float) -> tuple[bytes, float]:
-    """Terrain turned so Earth's true bearing is where the scene draws Earth.
+def earth_bearing(x: float, y: float) -> float:
+    """Earth's mean bearing, clockwise from the map's +Y [deg]."""
+    up, east, north = frame(x, y)
+    earth = np.array([1.0, 0.0, 0.0]) - up * up[0]
+    return float(np.degrees(np.arctan2(earth @ east, earth @ north)))
+
+
+def scene_file(near: Any, far: Any, x: float, y: float, turn_deg: float, step: float = 5.0) -> bytes:
+    """Terrain with the scene's -z axis at this bearing on the map.
 
     Little-endian int16: the near grid, row by row from the scene's -z edge, in HEIGHT_STEP_M
     about the plant's mean level; then for each ring, going outward, the sight angle from
@@ -376,11 +383,8 @@ def scene_file(near: Grid, far: Grid, x: float, y: float) -> tuple[bytes, float]
     keeps the highest angle in its band of distance, so the skyline survives, and ground
     hidden behind a nearer crest is raised to HIDDEN_FILL_DEG under it.
     """
-    up, east, north = frame(x, y)
-    earth = np.array([1.0, 0.0, 0.0]) - up * up[0]
-    earth_azimuth = float(np.degrees(np.arctan2(earth @ east, earth @ north)))
-    turn = np.radians(earth_azimuth - SCENE_EARTH_DEG)
-    axis = np.arange(-NEAR_M, NEAR_M + 1, near.step)
+    turn = np.radians(turn_deg)
+    axis = np.arange(-NEAR_M, NEAR_M + 1, step)
     sx, sz = np.meshgrid(axis, axis)
     # Scene (right, away) to map (+X, +Y); the bearing turns clockwise seen from above.
     right, away = sx, -sz
@@ -412,7 +416,7 @@ def scene_file(near: Grid, far: Grid, x: float, y: float) -> tuple[bytes, float]
     encoded = np.concatenate([grid.ravel(), np.round(rings / ANGLE_STEP_DEG).ravel()])
     if not np.isfinite(encoded).all() or np.abs(encoded).max() > 32_767:
         raise ValueError("terrain does not fit the scene file")
-    return encoded.astype("<i2").tobytes(), earth_azimuth
+    return encoded.astype("<i2").tobytes()
 
 
 def hidden_pads(near: Grid, x: float, y: float) -> dict[str, dict[str, float]]:
@@ -475,8 +479,9 @@ def main() -> None:
         laser = Grid.geotiff(fetch(folder, f"{PGDA}/LOLA_5mpp/Site{number}/Site{number}_final_adj_5mpp_surf.tif"))
         near = Grid.geotiff(fetch_sharp(folder, site, "GLDELEV")) if site in SHARP else laser
         x, y, spot = building_spot(near, far, light, sun)
-        data, earth_bearing = scene_file(near, far, x, y)
-        (OUT / f"{site}.bin").write_bytes(data)
+        # Earth's true bearing goes where the scene draws Earth.
+        bearing = earth_bearing(x, y)
+        (OUT / f"{site}.bin").write_bytes(scene_file(near, far, x, y, bearing - SCENE_EARTH_DEG))
         horizon = skyline(near, far, x, y, MAST_M)
         ground = sunlight(sun, near, x, y, 0.5, skyline(near, far, x, y, 0.5))
         low, _ = in_view(earth, EARTH_KM, near, x, y, CHECK_M, skyline(near, far, x, y, CHECK_M))
@@ -487,7 +492,7 @@ def main() -> None:
             "yM": y,
             "latitudeDeg": round(float(colat) - 90, 3),
             "longitudeEDeg": round(float(np.degrees(np.arctan2(x, y))) % 360, 1),
-            "earthMapBearingDeg": round(earth_bearing, 1),
+            "earthMapBearingDeg": round(bearing, 1),
             **{key: round(value, 4) for key, value in spot.items()},
             "groundAverageDisc": round(ground["averageDisc"], 4),
             "groundLongestBelowHalfH": ground["longestBelowHalfH"],

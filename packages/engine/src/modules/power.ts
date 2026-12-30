@@ -1,7 +1,7 @@
 import { PHYSICAL_CONSTANTS } from "../constants";
 import { arrayDust } from "./dust";
 import { profileSpans, ridgeLightSpans, sizeForLight } from "./light";
-import { polarLight, resolvePolarProfile, measuredRidge } from "./siteProfile";
+import { mareCycle, polarLight, resolvePolarProfile, measuredRidge } from "./siteProfile";
 import type {
   PolarProfileSummary,
   PowerStrategy,
@@ -724,10 +724,7 @@ export function fissionCrossoverKw(params: SimParams, beta: number, tYears = 0):
 
 export function siteCycleHours(params: SimParams, profile?: PolarProfileSummary): { dayHours: number; nightHours: number } {
   if (params.site === "equatorial") {
-    return {
-      dayHours: PHYSICAL_CONSTANTS.tDay.value,
-      nightHours: PHYSICAL_CONSTANTS.tNight.value
-    };
+    return mareCycle(params);
   }
   const light = polarLight(params);
   const nightHours = profile?.longestReceiverOutageHours ?? light.longestShadowHours;

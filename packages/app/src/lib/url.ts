@@ -1,4 +1,4 @@
-import { DEFAULTS, PARAM_META, RIDGE_SUNLIGHT, SOILS } from "@selene-isru/engine";
+import { DEFAULTS, MARE_SITES, PARAM_META, RIDGE_SUNLIGHT, SOILS } from "@selene-isru/engine";
 import type { SimParams } from "@selene-isru/engine";
 import { setsPolarLight, setsSoil, upgradeLegacyParams } from "./legacyParams";
 
@@ -109,6 +109,10 @@ export function parseParams(query: string): Partial<SimParams> {
       }
     } else if (key === "ridgeLocation") {
       if (raw === "manual" || Object.prototype.hasOwnProperty.call(RIDGE_SUNLIGHT, raw)) {
+        patch[key] = raw;
+      }
+    } else if (key === "mareLocation") {
+      if (raw === "manual" || Object.prototype.hasOwnProperty.call(MARE_SITES, raw)) {
         patch[key] = raw;
       }
     } else if (key === "soilType") {

@@ -4,7 +4,7 @@ import json
 import math
 from typing import Any
 
-from ..constants import RIDGE_LIGHT, c
+from ..constants import MARE_SITES, RIDGE_LIGHT, c
 
 
 # Average sunlight [1] and longest shadow [h] a mast sees at each named ridge.
@@ -34,6 +34,18 @@ def measured_ridge(params: dict[str, Any]) -> str | None:
     return params["ridgeLocation"] if params["site"] == "ridge" and params["ridgeLocation"] != "manual" else None
 
 
+def mare_site(params: dict[str, Any]) -> dict[str, Any] | None:
+    """The Apollo ground an equatorial case stands on, or None for a typical mare or another site."""
+    return MARE_SITES[params["mareLocation"]] if params["site"] == "equatorial" and params["mareLocation"] != "manual" else None
+
+
+def mare_cycle(params: dict[str, Any]) -> tuple[float, float]:
+    """Daylight and darkness at the equatorial site [h]; mountains around a named site lengthen its night."""
+    site = mare_site(params)
+    night = c("tNight") if site is None else float(site["nightHours"])
+    return c("tDay") + c("tNight") - night, night
+
+
 def ground_temperatures(params: dict[str, Any]) -> tuple[float, float, float]:
     """Mean, warmest, and coldest ground [K] where a case's reactors dig and its arrays stand."""
     if params["site"] == "ridge" and params["ridgeLocation"] != "manual":
@@ -53,7 +65,11 @@ def polar_light(params: dict[str, Any]) -> tuple[float, float]:
 
 def _scalar_profile(params: dict[str, Any]) -> dict[str, Any]:
     equatorial = params["site"] == "equatorial"
-    fraction, shadow = (0.5, c("tNight")) if equatorial else polar_light(params)
+    if equatorial:
+        light, shadow = mare_cycle(params)
+        fraction = light / (light + shadow)
+    else:
+        fraction, shadow = polar_light(params)
     _, warmest, coldest = ground_temperatures(params)
     ridge = measured_ridge(params)
     day = shadow * fraction / (1 - fraction)

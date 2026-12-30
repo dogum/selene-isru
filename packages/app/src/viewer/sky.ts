@@ -46,7 +46,7 @@ function earthMap(): THREE.DataTexture {
  * Translate the shell with the eye to avoid parallax when crossing the plant. */
 export class Sky {
   readonly group = new THREE.Group();
-  private polar?: boolean;
+  private aim?: readonly [number, number, number];
   private readonly map = earthMap();
   private readonly earth = new THREE.Mesh(new THREE.PlaneGeometry(52, 52), new THREE.ShaderMaterial({
     uniforms: { globe: { value: this.map }, sunlight: { value: new THREE.Vector3() } },
@@ -80,14 +80,14 @@ export class Sky {
     this.group.add(this.earth);
   }
 
-  frame(camera: THREE.Camera, sun: THREE.DirectionalLight, stars: THREE.Object3D, polar: boolean): void {
+  frame(camera: THREE.Camera, sun: THREE.DirectionalLight, stars: THREE.Object3D, earth: readonly [number, number, number]): void {
     this.group.visible = camera instanceof THREE.PerspectiveCamera;
     this.group.position.copy(camera.position);
     stars.position.copy(camera.position);
     stars.visible = this.group.visible && sun.intensity < 0.7;
-    if (polar !== this.polar) {
-      this.polar = polar;
-      const p = this.earth.position.set(polar ? -.74 : -.29, polar ? .155 : .122, -1);
+    if (earth !== this.aim) {
+      this.aim = earth;
+      const p = this.earth.position.set(...earth);
       p.setLength(1120);
       this.earth.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(
         new THREE.Vector3(), p, this.earth.up

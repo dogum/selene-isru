@@ -24,7 +24,7 @@ It runs entirely in your browser, on a desktop or a phone.
 | Equator | Polar crater | Moon Base |
 |---|---|---|
 | [![Equatorial plant with its reactor, excavators, power hub, and habitat](docs/screenshots/lunar-hardware/equatorial-plant.jpg)](https://dogum.github.io/selene-isru/) | [![Polar crater camp with ice excavators, a beam receiver, and cryogenic tanks](docs/screenshots/lunar-hardware/polar-camp.jpg)](https://dogum.github.io/selene-isru/?site=polar) | [![Moon Base on a sunlit ridge with a crew camp, an oxygen plant, and a reactor](docs/screenshots/lunar-hardware/ridge-base.jpg)](https://dogum.github.io/selene-isru/?site=ridge) |
-| Oxygen from molten soil, or from ilmenite, through a 14-day night. | Water, LOX/LH₂, or methane from ice in permanent shadow. | Oxygen and a crew camp on one power system, on a choice of six real ridges near the south pole. |
+| Oxygen from molten soil, or from ilmenite, through a 14-day night, on a typical mare or beside four Apollo landings. | Water, LOX/LH₂, or methane from ice in permanent shadow. | Oxygen and a crew camp on one power system, on a choice of six real ridges near the south pole. |
 
 A fourth workspace, **Custom Site**, lets you lay out your own.
 
@@ -65,6 +65,10 @@ Follow a link and change anything.
   [Ilmenite](https://dogum.github.io/selene-isru/?equatorialProcess=ilmenite)
   needs 853 kW but lands 94.7 t and a second lander, so its payback slips from
   day 241 to day 586.
+- **Ilmenite is worth going to the right place for.** The same plant lands 73.3 t near
+  [Apollo 17](https://dogum.github.io/selene-isru/?mareLocation=apollo-17&equatorialProcess=ilmenite&fIlmenite=0.134&fIlmBasalt=0.234),
+  whose soils hold 13.4% ilmenite, and 227 t near Apollo 15, at 2%.
+  ([how](docs/model-mare-sites-v051.md))
 - **Nobody knows how much ice there is.** NASA's one direct test found 5.6%, give
   or take 2.9%. That [middle value](https://dogum.github.io/selene-isru/?site=polar)
   gives a 22.1 t plant for a tonne of water a day; at 2.7% it takes 30.7 t. A plant
@@ -201,6 +205,7 @@ stays out. Later notes correct earlier ones.
 | v0.48 | Ridge sunlight and shadow in their real order | [read](docs/model-light-order-v048.md) |
 | v0.49 | Crater ice from LCROSS, with its error | [read](docs/model-ice-grade-v049.md) |
 | v0.50 | Sharper ridge ground from NASA photographs | [read](docs/model-sharper-ground-v050.md) |
+| v0.51 | Real ground, soil, and night near four Apollo landings | [read](docs/model-mare-sites-v051.md) |
 
 </details>
 
@@ -218,7 +223,7 @@ stays out. Later notes correct earlier ones.
   study's and its solar option 1.9 times heavier
   ([why](docs/model-moon-base-v038.md)). Tests pin misses like that one so they
   cannot drift unnoticed.
-- **Not every input has a source.** 75 of the 281 are design assumptions.
+- **Not every input has a source.** 75 of the 282 are design assumptions.
   The default plant's reactor now follows a published study, but of a reactor
   nobody has built at that size. Treat its results as comparisons between
   designs, not predictions.
@@ -276,7 +281,7 @@ assets/blender/               generators and sources for the equipment models
 ```
 
 The app never re-derives physics; it draws what the engine returns. The Moon
-Base stands on NASA elevation maps; other terrain, materials, sky, and lighting
+Base and the four Apollo sites stand on NASA elevation maps; other terrain, materials, sky, and lighting
 are generated in code. The equipment is modeled in
 Blender from checked-in scripts, and the
 [hardware gallery](docs/visual-milestone.md#in-simulator-hardware-and-landscape-pass)

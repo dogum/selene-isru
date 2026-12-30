@@ -24,7 +24,7 @@ from selene_isru import (
     simulate_timeseries,
     size_to_demand,
 )
-from selene_isru.constants import DEFAULTS, RIDGE_LIGHT
+from selene_isru.constants import DEFAULTS, MARE_SITES, RIDGE_LIGHT
 from selene_isru.modules.construction import shield_full_balance_m, simulate_construction
 from selene_isru.modules.electrolysis import melt_heat_j_per_kg, oxide_model_yield, sec_elec_j_per_kg
 from selene_isru.modules.light import RIDGE_SPANS, walk_store
@@ -1121,6 +1121,26 @@ def test_icy_soil_warms_on_the_heat_capacity_measured_for_apollo_soil_v047() -> 
     assert_rel(cold_soil_mean_cp(40, 263), 419.86, 1e-4)
     lean = simulate({"site": "polar", "chiIce": 0.01})["thermal"]
     assert_rel((lean["secSub_JPerKg"] + lean["heaterLoss_JPerKg"]) / J_PER_KWH, 15.57, 0.001)
+
+
+def test_the_mare_near_four_apollo_landings_brings_its_own_soil_and_night_v051() -> None:
+    expected = {
+        "apollo-11": (355, "highTiMare", 52.1, 86.2, 896.3),
+        "apollo-12": (355, "lowTiMare", 51.8, 218.7, 885.6),
+        "apollo-15": (380, "lowTiMare", 51.8, 227.3, 951.3),
+        "apollo-17": (384, "highTiMare", 52.1, 73.3, 973.5),
+    }
+    assert set(MARE_SITES) == set(expected)
+    for place, (night, soil, molten_t, ilmenite_t, solar_t) in expected.items():
+        molten = simulate({"mareLocation": place})
+        assert molten["electrolysis"]["soil"] == soil
+        assert molten["power"]["siteNightHours"] == night
+        assert_rel(molten["logistics"]["totalInfraMassKg"] / 1000, molten_t, 0.001)
+        assert_rel(molten["power"]["solarMassKg"] / 1000, solar_t, 0.001)
+        grade = MARE_SITES[place]["fIlmenite"]
+        ilmenite = simulate({"mareLocation": place, "equatorialProcess": "ilmenite", "fIlmenite": grade})
+        assert_rel(ilmenite["logistics"]["totalInfraMassKg"] / 1000, ilmenite_t, 0.001)
+        assert simulate({"site": "ridge", "mareLocation": place}) == simulate({"site": "ridge"})
 
 
 def test_a_named_ridges_shadows_come_in_their_real_order_v048() -> None:

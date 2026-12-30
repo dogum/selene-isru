@@ -1,4 +1,4 @@
-import type { SimParams, SimResult } from "@selene-isru/engine";
+import { mareSite, type SimParams, type SimResult } from "@selene-isru/engine";
 import { formatQtyProse } from "../lib/format";
 import { measuredRidge, RIDGE_NAMES } from "../lib/ridgeSites";
 
@@ -75,6 +75,7 @@ export function perKgBasis(params: SimParams, result: SimResult): string {
  */
 export function caseSummary(params: SimParams, result: SimResult): string {
   const ridge = measuredRidge(params);
+  const mare = mareSite(params);
   const haul = result.ridgePlant;
   const onRidge = haul === null ? "" : ` on a sunlit ridge, fed by ${haul.tankerCount} water tankers,`;
   const plant =
@@ -85,10 +86,10 @@ export function caseSummary(params: SimParams, result: SimResult): string {
           ? `Polar ice-to-propellant plant${onRidge}`
           : `Polar ice plant${onRidge}`
       : result.ilmenite !== null
-        ? `Equatorial ilmenite-reduction plant mining ${formatQtyProse(result.ilmenite.soilKgPerDay, "kg/day")} of ${params.ilmFeed === "basalt" ? "high-Ti basalt layer" : "soil"}`
+        ? `${mare === null ? "Equatorial" : mare.label.split(",")[0]} ilmenite-reduction plant mining ${formatQtyProse(result.ilmenite.soilKgPerDay, "kg/day")} of ${params.ilmFeed === "basalt" ? "high-Ti basalt layer" : "soil"}`
         : params.site === "ridge"
           ? `Moon Base molten-regolith plant${ridge === null ? "" : ` at ${RIDGE_NAMES[ridge]}`}`
-          : "Equatorial molten-regolith plant";
+          : `${mare === null ? "Equatorial" : mare.label.split(",")[0]} molten-regolith plant`;
   const named = [...deliveredInventories(result)]
     .sort((a, b) => b.rateKgPerDay - a.rateKgPerDay)
     .map((inventory) => `${formatQtyProse(inventory.rateKgPerDay, "kg/day")} ${STREAM_NAMES[inventory.stream]}`);
