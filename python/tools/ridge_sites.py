@@ -6,7 +6,7 @@
 
     uv run python/tools/ridge_sites.py <data-directory> [site-id ...]
 
-Missing inputs (about 400 MB) are downloaded into the data directory. For each site the
+Missing inputs (about 700 MB) are downloaded into the data directory. For each site the
 script picks a building spot, traces its skyline, follows the Sun and Earth for 18.6 years,
 prints the sunlight table and the hour-by-hour year that constants/constants.json carries and
 the nearest ground that would hide a reactor from the plant, and writes the scene's terrain file to
@@ -14,6 +14,8 @@ packages/app/src/assets/terrain/. The app and the engine never run this.
 
 Sources
     5 m elevation, near ground   LOLA, Barker et al. 2021, doi:10.1016/j.pss.2020.105119
+    the same, sharpened by       Shape from shading, Bertone et al. 2026, doi:10.3847/PSJ/ae5b70, and its
+    photographs, and its error   height error, doi:10.5281/zenodo.17954508 (CC BY 4.0); not Shackleton rim
     240 m elevation, far ground  LRO LOLA GDR LDEM_75S_240M, NASA PDS
     average sunlight, a check    AVGVISIB_85S_060M_201608, Mazarico et al. 2011,
     and average Earth, a check   AVGVISIB_85S_060M_201608_EARTH, doi:10.1016/j.icarus.2010.10.030
@@ -22,9 +24,11 @@ Sources
 
 from __future__ import annotations
 
+import io
 import json
 import sys
 import urllib.request
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +56,15 @@ SITES = {
     "leibnitz-beta": "20",
     "malapert-massif": "23",
 }
+# Regions of the shape-from-shading maps, on the same grid as the laser maps they sharpen.
+SHARP = {
+    "connecting-ridge": ("6_Connecting_Ridge", "A306"),
+    "peak-near-shackleton": ("8_Peak_Near_Shackleton", "A308"),
+    "de-gerlache-rim": ("9_deGerlache_Rim", "A309"),
+    "leibnitz-beta": ("10_Leibnitz_Beta_Plateau", "A310"),
+    "malapert-massif": ("11_Malapert_Massif", "A311"),
+}
+SHARP_FILES = "https://zenodo.org/api/records/17954508/files"
 OUT = Path(__file__).resolve().parents[2] / "packages" / "app" / "src" / "assets" / "terrain"
 
 MOON_M = 1_737_400.0
@@ -102,6 +115,55 @@ def fetch(folder: Path, url: str) -> Path:
         partial = path.with_suffix(".part")
         urllib.request.urlretrieve(url, partial)  # noqa: S310
         partial.rename(path)
+    return path
+
+
+class Remote(io.RawIOBase):
+    """A file on a server, read by byte range, so one map can come out of a 2 GB archive."""
+
+    def __init__(self, url: str) -> None:
+        self.url, self.place = url, 0
+        with self.ask(0, 0) as reply:
+            self.size = int(reply.headers["Content-Range"].split("/")[1])
+
+    def ask(self, first: int, last: int) -> Any:
+        return urllib.request.urlopen(  # noqa: S310
+            urllib.request.Request(self.url, headers={"Range": f"bytes={first}-{last}"}), timeout=120  # noqa: S310
+        )
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self.place
+
+    def seek(self, offset: int, whence: int = 0) -> int:
+        self.place = offset + (0, self.place, self.size)[whence]
+        return self.place
+
+    def readinto(self, buffer: Any) -> int:
+        last = min(self.place + len(buffer), self.size) - 1
+        if last < self.place:
+            return 0
+        with self.ask(self.place, last) as reply:
+            data = reply.read()
+        buffer[: len(data)] = data
+        self.place += len(data)
+        return len(data)
+
+
+def fetch_sharp(folder: Path, site: str, layer: str) -> Path:
+    region, code = SHARP[site]
+    name = f"{code}_{layer}_005.tif"
+    path = folder / name
+    if not path.exists():
+        print(f"downloading {name}", file=sys.stderr)
+        archive = f"{SHARP_FILES}/A3CLR22_{region}.zip/content"
+        with zipfile.ZipFile(io.BufferedReader(Remote(archive), 4 << 20)) as bundle:
+            path.write_bytes(bundle.read(f"A3CLR22_{region}/{name}"))
     return path
 
 
@@ -382,6 +444,22 @@ def hidden_pads(near: Grid, x: float, y: float) -> dict[str, dict[str, float]]:
     return result
 
 
+def sharpened(
+    folder: Path, site: str, near: Grid, far: Grid, laser: Grid, sun: np.ndarray, x: float, y: float
+) -> dict[str, Any]:
+    """The height error where the plant stands, and what the laser map alone would have said there."""
+    error = Grid.geotiff(fetch_sharp(folder, site, "GLDSIGM"))
+    ox, oy = np.meshgrid(np.arange(-NEAR_M, NEAR_M + 1, 5), np.arange(-NEAR_M, NEAR_M + 1, 5))
+    here = (x + ox, y + oy)
+    before = sunlight(sun, laser, x, y, MAST_M, skyline(laser, far, x, y, MAST_M))
+    return {
+        "heightErrorM": round(float(np.median(error.at(*here))), 2),
+        "changeFromLaserM": round(float(np.sqrt(np.mean((near.at(*here) - laser.at(*here)) ** 2))), 2),
+        "laserAverageDisc": round(before["averageDisc"], 4),
+        "laserLongestBelowHalfH": before["longestBelowHalfH"],
+    }
+
+
 def main() -> None:
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
@@ -394,7 +472,8 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for site in wanted:
         number = SITES[site]
-        near = Grid.geotiff(fetch(folder, f"{PGDA}/LOLA_5mpp/Site{number}/Site{number}_final_adj_5mpp_surf.tif"))
+        laser = Grid.geotiff(fetch(folder, f"{PGDA}/LOLA_5mpp/Site{number}/Site{number}_final_adj_5mpp_surf.tif"))
+        near = Grid.geotiff(fetch_sharp(folder, site, "GLDELEV")) if site in SHARP else laser
         x, y, spot = building_spot(near, far, light, sun)
         data, earth_bearing = scene_file(near, far, x, y)
         (OUT / f"{site}.bin").write_bytes(data)
@@ -412,6 +491,7 @@ def main() -> None:
             **{key: round(value, 4) for key, value in spot.items()},
             "groundAverageDisc": round(ground["averageDisc"], 4),
             "groundLongestBelowHalfH": ground["longestBelowHalfH"],
+            **(sharpened(folder, site, near, far, laser, sun, x, y) if site in SHARP else {}),
             "lightYear": light_year(sun, earth, near, x, y, horizon),
             "earthFraction2m": round(float((low > 0.5).mean()), 3),
             "nasaEarthAverage": round(float(earth_light.at(x, y)), 3),

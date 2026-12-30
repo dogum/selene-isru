@@ -37,17 +37,17 @@ Follow a link and change anything.
   [equator](https://dogum.github.io/selene-isru/) draws 1031 kW, and the power
   plant is 31.9 t of the 51.8 t landed.
 - **Night decides the power source.** For that load, fission weighs 31.9 t.
-  Solar with storage weighs 883 t at the equator and 340 t on the
+  Solar with storage weighs 883 t at the equator and 341 t on the
   [Moon Base ridge](https://dogum.github.io/selene-isru/?site=ridge).
 - **Where on the pole matters.** At 10 m up,
   [Connecting ridge](https://dogum.github.io/selene-isru/?site=ridge) is sunlit
   93% of the time and the
   [Leibnitz beta plateau](https://dogum.github.io/selene-isru/?site=ridge&ridgeLocation=leibnitz-beta)
-  78%, so the same solar plant weighs 340 t on one and 890 t on the other.
+  79%, so the same solar plant weighs 341 t on one and 877 t on the other.
   ([how](docs/model-ridge-sites-v039.md))
 - **Short shadows beat bright days.** [Shackleton rim](https://dogum.github.io/selene-isru/?site=ridge&ridgeLocation=shackleton-rim)
   gets less sun than Connecting ridge, 86% to 93%, but its shadows are shorter, so
-  its solar plant is lighter: 295 t to 340 t.
+  its solar plant is lighter: 295 t to 341 t.
   ([how](docs/model-light-order-v048.md))
 - **Small molten-soil plants waste most of their heat.** One 10 kg/day reactor
   needs 46 kWh per kilogram of oxygen, twice what 55 kg/day reactors need.
@@ -59,7 +59,7 @@ Follow a link and change anything.
 - **A hill is worth more than a hole.** Put the reactor
   [behind natural ground](https://dogum.github.io/selene-isru/?fissionSiting=terrain&dSeparationKm=0.7)
   and the default plant lands 49.4 t; bury it and it lands 51.2 t. All six named
-  ridges have such ground within 300 m.
+  ridges have such ground within 325 m.
   ([how](docs/model-terrain-shield-v041.md))
 - **Less power does not mean less mass.**
   [Ilmenite](https://dogum.github.io/selene-isru/?equatorialProcess=ilmenite)
@@ -98,7 +98,7 @@ Follow a link and change anything.
 
 [![The power panel, plotting solar and fission mass against plant power](docs/screenshots/readme/power.jpg)](https://dogum.github.io/selene-isru/?site=ridge)
 
-*Solar and fission mass against power on the Moon Base ridge. They cross at about 9.5 kW.*
+*Solar and fission mass against power on the Moon Base ridge. They cross at about 9.4 kW.*
 
 ### Build your own site
 
@@ -200,6 +200,7 @@ stays out. Later notes correct earlier ones.
 | v0.47 | Ground temperatures from NASA's Diviner, and crater tanks in shadow | [read](docs/model-measured-temperatures-v047.md) |
 | v0.48 | Ridge sunlight and shadow in their real order | [read](docs/model-light-order-v048.md) |
 | v0.49 | Crater ice from LCROSS, with its error | [read](docs/model-ice-grade-v049.md) |
+| v0.50 | Sharper ridge ground from NASA photographs | [read](docs/model-sharper-ground-v050.md) |
 
 </details>
 
@@ -275,7 +276,7 @@ assets/blender/               generators and sources for the equipment models
 ```
 
 The app never re-derives physics; it draws what the engine returns. The Moon
-Base stands on NASA laser altimetry; other terrain, materials, sky, and lighting
+Base stands on NASA elevation maps; other terrain, materials, sky, and lighting
 are generated in code. The equipment is modeled in
 Blender from checked-in scripts, and the
 [hardware gallery](docs/visual-milestone.md#in-simulator-hardware-and-landscape-pass)

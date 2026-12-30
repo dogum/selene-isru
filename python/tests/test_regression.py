@@ -458,11 +458,11 @@ def test_ridge_sunlight_v039() -> None:
     # Deliberate: the Moon Base default moves from hand-set light to Connecting ridge's.
     base = simulate({"site": "ridge"})
     manual = simulate({"site": "ridge", "ridgeLocation": "manual"})
-    assert base["power"]["siteProfile"]["averageIllumination"] == 0.9258
+    assert base["power"]["siteProfile"]["averageIllumination"] == 0.9252
     assert base["power"]["siteProfile"]["longestShadowHours"] == 101
     assert_rel(manual["power"]["solarMassKg"] / 1000, 322.5, 0.001)
-    assert_rel(base["power"]["solarMassKg"] / 1000, 339.5, 0.001)  # v0.48: the real order of its shadows
-    assert_rel(simulate({"site": "ridge", "ridgeLocation": "leibnitz-beta"})["power"]["solarMassKg"] / 1000, 889.6, 0.001)
+    assert_rel(base["power"]["solarMassKg"] / 1000, 340.8, 0.001)  # v0.48: the real order of its shadows; v0.50: from 339.5, sharper ground
+    assert_rel(simulate({"site": "ridge", "ridgeLocation": "leibnitz-beta"})["power"]["solarMassKg"] / 1000, 876.6, 0.001)
     assert_rel(base["logistics"]["totalInfraMassKg"], manual["logistics"]["totalInfraMassKg"], 0.001)
     assert simulate({"site": "ridge", "polarIlluminationFraction": 0.4, "polarLongestShadowHours": 300})["power"] == base["power"]
     assert simulate({"site": "polar", "ridgeLocation": "malapert-massif"}) == simulate({"site": "polar"})
@@ -1124,7 +1124,7 @@ def test_icy_soil_warms_on_the_heat_capacity_measured_for_apollo_soil_v047() -> 
 
 
 def test_a_named_ridges_shadows_come_in_their_real_order_v048() -> None:
-    expected = {"connecting-ridge": 339.5, "shackleton-rim": 294.6, "peak-near-shackleton": 588.4, "de-gerlache-rim": 639.3, "leibnitz-beta": 889.6, "malapert-massif": 690.8}
+    expected = {"connecting-ridge": 340.8, "shackleton-rim": 294.6, "peak-near-shackleton": 588.3, "de-gerlache-rim": 637.2, "leibnitz-beta": 876.6, "malapert-massif": 690.3}
     for ridge, tonnes in expected.items():
         power = simulate({"site": "ridge", "ridgeLocation": ridge})["power"]
         assert_rel(power["solarMassKg"] / 1000, tonnes, 0.001)

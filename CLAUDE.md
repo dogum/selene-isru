@@ -638,7 +638,8 @@ script run on a clean checkout at all.
   `model-highland-soil-v046.md` →
   `model-measured-temperatures-v047.md` →
   `model-light-order-v048.md` →
-  `model-ice-grade-v049.md`) is
+  `model-ice-grade-v049.md` →
+  `model-sharper-ground-v050.md`) is
   intentionally historical —
   annotate superseded sections rather than rewriting history.
 
@@ -799,6 +800,8 @@ script run on a clean checkout at all.
   traced year of sun and shadow, the array and storage sized to ride it out, and Earth in view.
 - [`docs/model-ice-grade-v049.md`](docs/model-ice-grade-v049.md) — the crater's ice from
   LCROSS with its error, what a plant makes if the ice is lean, and the cover as depths.
+- [`docs/model-sharper-ground-v050.md`](docs/model-sharper-ground-v050.md) — five ridges on
+  shape-from-shading ground, and how little the sunlight moves.
 - [`docs/custom-site-sandbox-spec.md`](docs/custom-site-sandbox-spec.md)
 - [`docs/vertical-slice-mre.md`](docs/vertical-slice-mre.md),
   [`docs/equatorial-asset-overhaul.md`](docs/equatorial-asset-overhaul.md),

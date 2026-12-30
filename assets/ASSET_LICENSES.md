@@ -93,6 +93,6 @@ repository's MIT license.
 | --- | --- |
 | Files | `packages/app/src/assets/terrain/*.bin`, one per named Moon Base ridge |
 | Generator | `python/tools/ridge_sites.py` |
-| Origin | NASA LRO LOLA elevation: 5 m south pole sites (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and the 240 m polar map LDEM_75S_240M (NASA PDS) |
+| Origin | NASA LRO LOLA elevation: 5 m south pole sites (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and the 240 m polar map LDEM_75S_240M (NASA PDS). All but Shackleton rim are sharpened by shape from shading: Bertone et al. 2026, doi:10.3847/PSJ/ae5b70, data doi:10.5281/zenodo.17954508 |
 | Changes | Cropped, turned, re-sampled, and compressed with distance for the scene |
-| Terms | US government work, no copyright in the United States; credit NASA / GSFC / LOLA Science Team |
+| Terms | US government work, no copyright in the United States; credit NASA / GSFC / LOLA Science Team. The sharpened maps are CC BY 4.0, credit S. Bertone et al.; cropped and re-sampled here |

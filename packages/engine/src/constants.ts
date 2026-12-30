@@ -521,18 +521,18 @@ export const PHYSICAL_CONSTANTS = {
     "source": "lunar synodic period"
   },
   "fSunConnectingRidge": {
-    "value": 0.9258,
+    "value": 0.9252,
     "unit": "1",
     "kind": "physical",
     "description": "Connecting ridge, 89.45°S 222.8°E: average share of the Sun's disc seen from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "hDarkConnectingRidge": {
     "value": 101,
     "unit": "h",
     "kind": "physical",
     "description": "Connecting ridge, 89.45°S 222.8°E: longest spell with less than half the Sun's disc in sight from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "fSunShackletonRim": {
     "value": 0.8645,
@@ -553,56 +553,56 @@ export const PHYSICAL_CONSTANTS = {
     "unit": "1",
     "kind": "physical",
     "description": "Peak near Shackleton, 88.81°S 123.8°E: average share of the Sun's disc seen from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "hDarkPeakNearShackleton": {
     "value": 186,
     "unit": "h",
     "kind": "physical",
     "description": "Peak near Shackleton, 88.81°S 123.8°E: longest spell with less than half the Sun's disc in sight from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "fSunDeGerlacheRim": {
-    "value": 0.8408,
+    "value": 0.841,
     "unit": "1",
     "kind": "physical",
     "description": "de Gerlache rim, 88.67°S 291.6°E: average share of the Sun's disc seen from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "hDarkDeGerlacheRim": {
     "value": 148,
     "unit": "h",
     "kind": "physical",
     "description": "de Gerlache rim, 88.67°S 291.6°E: longest spell with less than half the Sun's disc in sight from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "fSunLeibnitzBeta": {
-    "value": 0.7841,
+    "value": 0.786,
     "unit": "1",
     "kind": "physical",
     "description": "Leibnitz beta plateau, 85.41°S 31.7°E: average share of the Sun's disc seen from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "hDarkLeibnitzBeta": {
-    "value": 309,
+    "value": 306,
     "unit": "h",
     "kind": "physical",
     "description": "Leibnitz beta plateau, 85.41°S 31.7°E: longest spell with less than half the Sun's disc in sight from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "fSunMalapertMassif": {
-    "value": 0.8216,
+    "value": 0.8217,
     "unit": "1",
     "kind": "physical",
     "description": "Malapert massif, 85.97°S 357.7°E: average share of the Sun's disc seen from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "hDarkMalapertMassif": {
     "value": 280,
     "unit": "h",
     "kind": "physical",
     "description": "Malapert massif, 85.97°S 357.7°E: longest spell with less than half the Sun's disc in sight from 10 m up",
-    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and JPL DE440s"
+    "source": "Derived by python/tools/ridge_sites.py from LOLA 5 m elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and JPL DE440s"
   },
   "TnightEquator": {
     "value": 95,
@@ -1294,13 +1294,13 @@ export const RIDGE_LIGHT = {
     "kind": "light",
     "ridge": "connecting-ridge",
     "hours": 8304,
-    "spans": "2776 3:84 86 7:80 16:96 1:90 1:59 1:36 7:18 21:0 3:18 1:65 31 1:76 1:42 19:0 1:16 1:41 1:50 1:74 78 1:83 1:57 1:33 1:17 2:9 1:17 2:38 1:74 403 1:74 1:53 1:37 1:29 2:32 3:19 12:1 1:17 2:40 2:57 1:81 10:96 4:88 22:97 2:90 7:98 1:84 1:57 2:38 2:22 3:36 6:58 5:36 6:21 64:0 3:20 3:40 2:58 3:77 16:99 1:57 1:20 27:0 1:22 1:43 2:61 2:82 8:99 2:85 6:59 2:38 1:15 3:6 1:28 1:66 43 1:79 1:56 1:31 14:1 4:21 1:48 1:76 17:99 7:88 368 1:83 1:56 2:20 24:0 1:17 1:35 4:52 13:43 15:59 7:45 2:58 2:79 2:64 1:26 9:2 3:17 82:0 2:18 3:37 1:53 1:77 13:99 1:84 1:57 1:19 29:0 1:19 2:36 2:59 2:80 4:98 2:82 2:61 4:38 4:22 4:0 1:12 1:48 1:80 41 1:83 1:64 1:40 1:17 17:2 1:18 1:37 1:66 15:99 13:84 366 1:85 1:62 1:41 5:20 15:2 1:25 2:40 1:55 2:81 5:94 1:89 3:92 5:85 31:97 2:60 2:36 1:28 3:42 2:61 2:73 3:61 9:40 2:22 63:1 1:28 1:48 2:61 4:80 20 1:79 1:46 1:13 24:0 1:21 1:55 1:80 22:99 1:83 4:63 48 1:74 1:47 1:21 6:2 1:19 1:48 1:69 2:77 414 5:79 110 2:81 4:60 2:71 1:59 1:28 4:2 1:12 3:34 1:14 7:3 1:13 1:33 2:55 2:74 35 1:81 1:53 6:19 9:43 1:60 1:80 2492",
+    "spans": "2776 3:84 86 7:81 5:97 12:85 1:59 1:36 7:18 21:0 3:18 1:65 31 1:76 1:42 19:0 1:17 1:41 1:50 1:74 78 1:84 1:58 1:34 2:14 1:9 1:18 2:39 1:75 403 1:75 1:54 1:37 1:30 2:32 3:19 12:1 1:17 2:40 2:58 1:81 11:96 2:86 23:97 1:90 8:97 1:86 1:59 2:40 2:23 3:38 4:55 2:42 5:20 70:1 3:20 3:40 2:58 3:77 16:99 1:57 1:20 27:0 1:23 1:43 2:61 2:82 8:99 2:85 6:59 2:38 1:15 3:6 1:28 1:66 43 1:79 1:56 1:32 14:1 4:21 1:49 1:76 17:99 1:90 2:90 4:87 368 1:84 1:56 2:20 24:0 1:18 1:36 4:53 13:44 15:60 7:45 2:58 3:77 1:61 1:28 8:2 3:12 83:0 2:18 3:37 1:53 1:77 13:99 1:84 1:57 1:19 29:0 1:20 2:36 2:59 2:80 4:98 2:82 2:61 4:38 4:22 4:0 1:12 1:48 1:81 41 1:84 1:64 1:41 1:18 17:2 1:19 1:38 1:66 15:99 13:84 366 1:85 1:63 1:42 6:19 14:1 1:25 2:40 1:55 2:81 5:94 1:89 3:93 5:86 31:97 1:71 1:53 5:38 6:60 3:42 10:20 63:0 1:28 1:48 2:61 4:80 20 1:79 1:46 1:13 24:0 1:21 1:55 1:80 22:99 1:83 4:63 48 1:75 1:47 1:22 6:2 1:20 1:48 1:69 2:77 414 5:79 110 2:82 4:61 2:71 1:59 1:28 4:2 1:12 3:34 1:14 7:3 1:13 1:33 2:55 2:75 35 1:81 1:53 6:19 9:43 1:60 1:80 2492",
     "startYear": 2037.31,
     "monthStartH": 4130,
     "sunFromEarthDeg": 72.3,
     "earthFraction": 0.537,
     "longestNoEarthHours": 326,
-    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and the Sun and Earth from NAIF DE440s"
+    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and the Sun and Earth from NAIF DE440s"
   },
   "shackleton-rim": {
     "kind": "light",
@@ -1318,49 +1318,49 @@ export const RIDGE_LIGHT = {
     "kind": "light",
     "ridge": "peak-near-shackleton",
     "hours": 8328,
-    "spans": "1437 2:84 6:61 4:75 3:64 1:78 7:99 1:85 1:64 2:38 4:26 2:42 2:65 1:79 627 1:80 2:58 2:39 3:18 7:4 4:18 11:38 3:18 56:0 2:16 1:34 2:57 1:79 478 1:89 2:60 2:38 2:19 23:1 2:15 1:34 2:60 1:83 32 1:57 1:28 18:0 1:22 1:46 1:78 22 2:86 2:59 1:49 1:64 1:71 1:69 2:75 1:91 1:83 1:58 1:38 2:20 107:0 1:22 1:40 2:58 1:78 73 2:79 381 2:83 2:62 2:38 3:18 42:0 1:28 1:48 2:59 1:79 20:99 2:83 1:55 1:14 27:0 2:16 2:40 1:65 3:80 3:61 1:43 3:20 134:0 1:12 2:39 1:65 1:84 4 1:88 1:52 1:33 1:26 3:35 2:25 1:9 3:18 2:43 3:59 6:46 1:61 1:85 31 2:81 1:61 1:43 5:4 1:41 1:82 374 1:75 1:56 2:42 2:17 52:0 1:12 1:34 5:57 8:98 3:83 2:61 3:40 1:26 32:0 2:18 2:39 3:22 140:0 1:15 2:39 1:72 4:96 1:55 2:17 1:10 3:15 5:3 2:17 4:36 1:30 1:31 3:25 2:40 1:78 31 2:62 1:41 1:19 5:2 1:43 1:85 375 3:82 1:59 2:43 2:21 45:0 1:21 1:42 2:55 1:73 20:99 2:87 1:63 1:22 26:0 2:18 2:39 1:63 2:84 1:99 4:81 1:62 2:43 3:19 130:0 1:25 1:44 1:68 1:87 9 2:88 3:93 2:84 2:69 2:83 48 1:77 2:41 1:54 1:84 391 1:86 1:68 1:44 3:17 27:0 1:18 1:38 2:60 32 1:71 1:43 17:0 1:14 1:37 1:61 26 2:84 8:98 1:80 2:61 4:45 1:28 98:0 1:17 1:42 1:68 1:89 613 3:79 3:59 3:45 4:60 4:82 9:96 4:81 2:60 3:41 4:19 20:0 2:17 1:30 3:19 14:0 2:20 1:46 1:60 2:78 1880",
+    "spans": "1437 2:84 6:61 4:75 3:65 1:78 7:99 1:85 1:64 2:38 4:26 2:42 2:65 1:79 627 1:80 2:58 2:39 3:18 7:4 4:18 11:38 3:18 56:0 2:16 1:34 2:57 1:79 478 1:89 2:61 2:38 2:19 23:1 2:15 1:34 2:60 1:83 32 1:57 1:28 18:0 1:22 1:46 1:78 22 2:86 2:59 1:49 1:64 1:71 1:69 2:75 1:91 1:83 1:58 1:39 2:20 107:0 1:23 1:40 2:58 1:78 73 2:79 381 2:83 2:62 2:38 3:18 42:0 1:28 1:48 2:59 1:79 20:99 2:83 1:55 1:14 27:0 2:16 2:40 1:65 3:80 3:61 1:43 3:20 134:0 1:12 2:39 1:65 1:84 4 1:88 1:52 1:33 1:26 3:35 2:25 1:9 3:18 2:43 3:59 6:46 1:61 1:85 31 2:81 1:61 1:43 5:4 1:41 1:82 374 1:75 1:56 2:42 2:17 52:0 1:12 1:34 5:57 8:98 3:83 2:61 3:40 1:26 32:0 2:18 2:39 3:22 140:0 1:15 2:39 1:72 4:96 1:55 2:18 1:10 3:15 5:3 2:17 4:36 1:30 1:31 3:25 2:40 1:78 31 2:62 1:41 1:19 5:2 1:43 1:85 375 3:82 1:59 2:43 2:21 45:0 1:21 1:42 2:55 1:73 20:99 2:87 1:63 1:22 26:0 2:18 2:39 1:63 2:84 1:99 4:81 1:62 2:43 3:19 130:0 1:25 1:44 1:68 1:87 9 2:88 3:93 2:84 2:69 2:83 48 1:77 2:41 1:55 1:84 391 1:86 1:69 1:44 3:17 27:0 1:18 1:38 2:60 32 1:71 1:43 17:0 1:14 1:37 1:61 26 2:84 8:98 1:80 2:61 4:46 1:28 98:0 1:17 1:42 1:68 1:89 613 3:80 3:59 3:45 4:61 4:83 9:96 4:81 2:60 3:41 4:19 20:0 2:17 1:30 3:19 14:0 2:20 1:46 1:61 2:78 1880",
     "startYear": 2032.57,
     "monthStartH": 4031,
     "sunFromEarthDeg": 305.2,
     "earthFraction": 0.561,
     "longestNoEarthHours": 332,
-    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and the Sun and Earth from NAIF DE440s"
+    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and the Sun and Earth from NAIF DE440s"
   },
   "de-gerlache-rim": {
     "kind": "light",
     "ridge": "de-gerlache-rim",
     "hours": 8304,
-    "spans": "1291 8:78 682 1:84 1:64 2:39 3:18 4:5 1:14 20:0 1:14 2:40 1:63 1:71 1:60 1:42 1:26 17:1 4:22 2:41 3:61 3:82 3:95 6:83 2:59 2:49 1:59 2:80 98 6:83 3:99 7:81 41 2:81 3:68 2:76 431 1:75 1:58 1:41 1:23 12:1 1:19 1:33 1:51 2:77 1:70 1:48 1:27 93:0 1:25 1:56 1:89 63 3:80 2:69 2:78 7:95 1:77 1:44 36:0 1:21 1:52 1:81 26 1:78 1:40 24:0 1:19 2:38 1:64 398 3:81 2:57 2:41 2:23 128:0 1:16 1:37 1:68 2:83 1:92 2:87 8:95 3:79 2:68 4:84 8:99 5:79 1:69 2:71 6:63 3:82 2:92 2:80 1:55 1:35 2:25 64:0 3:19 2:37 4:61 1:80 6:99 1:83 2:58 1:17 32:0 1:14 1:32 1:53 3:79 13:97 1:89 1:91 3:81 1:62 2:37 3:24 1:37 1:67 362 1:82 1:63 1:39 2:18 138:0 2:24 4:36 4:60 4:40 6:22 3:37 7:60 3:36 13:19 5:42 1:20 73:0 3:22 1:33 1:51 1:79 1:90 3:85 1:60 1:42 2:18 35:0 1:27 1:42 2:56 2:81 2:91 6:78 1:67 1:70 6:59 1:32 1:17 4:5 1:16 1:46 1:85 363 1:75 1:55 2:40 3:19 133:0 1:26 1:56 6:80 3 6:84 3:65 4:80 8:98 5:79 1:70 3:72 5:64 2:79 4:93 1:82 1:65 2:41 3:20 59:0 3:21 3:42 2:61 4:83 9:99 1:88 1:64 1:33 31:0 1:37 1:66 1:80 23 5:78 377 1:83 4:61 1:47 2:18 18:1 1:29 1:32 1:13 95:0 1:16 1:45 1:78 66 2:89 10:99 1:85 1:49 2:18 5:7 3:14 22:0 3:23 1:48 1:81 30 1:58 1:27 18:2 2:18 1:46 1:72 426 1:90 1:93 1:90 17:99 2:83 1:52 2:22 31:0 1:17 3:41 2:22 19:1 4:20 2:41 3:61 3:83 1:91 6:81 3:58 2:47 1:61 1:74 642 2:78 6:61 2:76 1333",
+    "spans": "1291 8:78 682 1:84 1:65 2:39 3:18 4:5 1:15 20:0 1:14 2:40 1:63 1:71 1:60 1:43 1:27 17:1 3:19 3:38 3:61 3:82 4:94 5:82 2:60 2:49 1:59 2:81 98 6:84 3:99 7:81 41 2:81 3:68 2:76 431 1:76 1:59 1:42 1:24 12:1 1:20 1:34 1:52 3:76 1:49 1:27 93:0 1:26 1:57 1:89 63 3:80 2:70 2:78 7:95 1:77 1:44 36:0 1:21 1:52 1:81 26 1:78 1:40 24:0 1:19 2:38 1:64 398 3:81 2:58 2:41 2:23 128:0 1:16 1:38 1:69 2:83 1:93 2:87 8:95 3:79 2:68 4:84 8:99 5:79 1:69 3:71 5:62 3:82 2:92 2:80 1:55 1:35 2:25 64:0 3:19 2:37 4:61 1:81 6:99 1:84 2:58 1:17 32:0 1:14 1:32 1:53 3:79 13:97 1:89 1:91 3:81 1:63 2:37 3:24 1:37 1:67 362 1:82 1:63 1:40 3:16 137:0 2:24 4:36 4:60 4:40 6:23 3:37 7:60 3:36 13:19 5:42 1:20 73:0 3:22 1:33 1:51 1:79 1:90 3:85 1:60 1:42 2:18 35:0 1:27 1:42 2:56 2:81 2:91 6:78 1:67 1:70 6:60 1:33 1:17 4:5 1:17 1:46 1:85 363 1:75 1:56 2:40 3:19 133:0 1:27 1:56 6:80 3 6:84 3:66 4:80 8:99 9:76 5:65 2:79 4:93 1:82 1:65 3:37 2:14 59:0 3:21 3:42 2:61 4:83 9:99 1:88 1:64 1:33 31:0 1:38 1:67 1:81 23 5:79 377 1:83 4:62 1:48 2:19 17:0 2:20 1:33 1:14 95:0 1:16 1:45 1:79 67 1:89 10:99 1:85 1:49 2:18 5:7 3:14 22:0 3:23 1:48 1:81 30 1:59 1:27 18:2 2:18 1:46 1:73 447 1:77 1:53 1:31 1:14 31:0 1:18 3:42 2:22 19:1 4:20 2:42 3:62 3:83 1:92 6:82 3:59 2:48 1:61 1:75 642 2:78 6:61 2:77 1333",
     "startYear": 2037.31,
     "monthStartH": 4010,
     "sunFromEarthDeg": 72.3,
     "earthFraction": 0.569,
     "longestNoEarthHours": 308,
-    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and the Sun and Earth from NAIF DE440s"
+    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and the Sun and Earth from NAIF DE440s"
   },
   "leibnitz-beta": {
     "kind": "light",
     "ridge": "leibnitz-beta",
     "hours": 8328,
-    "spans": "1693 1:82 4:97 1:78 2:58 1:72 1:66 4:80 192 6:86 380 1:88 1:54 1:23 7:2 1:27 1:53 1:80 30 3:82 3:60 7:36 9:21 91:0 5:25 2:40 5:59 2:82 20:99 4:79 6:59 3:43 4:20 30:1 5:22 5:41 1:52 3:39 2:17 16:1 1:19 2:41 1:67 2:85 37 1:75 1:46 1:20 25:0 4:22 2:43 2:64 1:81 350 3:81 2:59 1:30 18:0 1:29 1:57 1:83 3:98 1:89 1:61 1:26 4:2 4:26 1:31 2:17 243:0 2:18 1:42 5:63 1:77 19:99 1:66 1:37 1:10 44:0 3:19 2:39 1:59 1:76 329 2:81 1:59 2:38 1:16 299:0 2:22 2:43 2:60 2:80 8:97 1:72 1:45 1:19 54:0 1:28 2:62 3:80 321 2:78 2:64 1:43 2:23 300:0 1:22 2:43 2:63 2:81 10:99 1:80 1:54 1:27 52:0 1:19 1:36 1:62 1:88 331 2:82 2:59 3:36 2:24 22:1 1:29 4:62 1:33 253:0 2:18 1:37 2:61 1:84 27:99 1:69 1:40 1:14 37:0 2:23 2:44 1:61 2:81 351 1:73 1:40 11:1 1:16 1:43 1:75 24 3:82 2:62 3:39 3:20 107:0 1:28 4:41 3:60 5:78 26:99 7:84 4:59 5:36 4:21 1:9 7:13 3:8 8:18 2:42 3:60 6:80 5:95 2:82 3:63 4:42 7:21 1:38 2:59 2:84 45 1:71 1:52 1:35 1:20 8:3 2:20 3:38 3:60 3:81 486 1:83 4:97 1:82 2:61 5:78 1666",
+    "spans": "1693 1:82 4:97 1:78 2:58 1:72 1:66 4:80 192 6:86 380 1:88 1:55 1:23 7:2 1:27 1:53 1:80 31 3:77 2:58 8:37 2:29 1:31 5:19 91:0 5:25 2:40 5:59 2:82 22:99 5:79 4:64 3:42 5:19 27:1 4:21 6:40 3:52 2:35 2:18 16:1 1:20 1:33 2:59 2:85 37 1:76 1:47 1:21 25:0 3:20 3:39 1:60 2:76 350 3:83 2:59 1:30 18:0 1:29 1:57 1:83 3:98 1:89 1:61 1:26 4:2 3:25 2:33 2:20 243:0 2:19 1:43 1:64 3:82 21:99 1:67 1:37 1:11 44:0 3:19 2:40 1:59 1:77 329 2:82 1:61 2:40 1:19 296:0 3:18 1:39 2:60 2:80 11:98 1:73 1:46 1:19 54:0 1:29 2:63 3:81 321 3:77 1:60 1:45 2:24 295:0 4:20 2:41 1:61 2:80 13:99 1:81 1:55 1:27 52:0 1:19 1:37 1:63 1:88 332 1:79 2:61 3:39 2:26 22:1 1:29 4:62 1:33 253:0 2:19 1:38 2:62 1:85 27 1:69 1:41 1:14 37:0 2:23 1:40 2:56 2:82 351 1:73 1:40 11:1 1:16 1:43 1:75 25:99 3:79 2:56 2:38 4:18 106:1 1:28 4:41 2:56 6:77 30:99 4:83 4:61 5:40 12:18 2:9 7:18 2:37 3:59 6:81 6:96 3:78 2:59 4:42 7:21 1:38 2:60 2:84 45 1:72 1:53 1:36 1:21 8:4 2:21 3:39 3:61 3:82 486 1:83 4:97 1:82 2:62 5:79 1666",
     "startYear": 2040.16,
     "monthStartH": 3637,
     "sunFromEarthDeg": 355.7,
-    "earthFraction": 0.736,
-    "longestNoEarthHours": 199,
-    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and the Sun and Earth from NAIF DE440s"
+    "earthFraction": 0.737,
+    "longestNoEarthHours": 197,
+    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and the Sun and Earth from NAIF DE440s"
   },
   "malapert-massif": {
     "kind": "light",
     "ridge": "malapert-massif",
     "hours": 8328,
-    "spans": "675 5:79 1:62 5:45 2:52 6:39 2:60 2:81 677 1:87 1:69 2:40 1:16 31:0 1:15 1:35 1:63 1:85 483 2:78 4:55 1:36 3:17 1:8 2:16 1:39 1:61 4:87 1:61 2:23 1:33 3:58 1:45 2:23 5:5 1:18 21:2 1:18 2:33 5:27 4:36 3:21 1:36 1:63 1:84 104 1:76 1:51 1:25 48:0 1:27 1:55 1:81 456 3:80 1:94 1:88 5:98 1:90 2:61 1:35 2:25 82:0 2:23 1:32 1:30 5:37 1:51 4:43 1:52 4:38 5:20 2:57 4:79 41:99 1:65 2:42 1:67 1:86 8:94 1:80 2:59 1:39 2:21 66:0 1:10 1:40 1:75 442 1:77 1:17 162:0 4:16 1:41 1:53 2:38 1:12 93:0 1:20 1:54 1:90 314 5:84 106 1:84 2:63 6:35 1:29 3:34 267:0 1:15 1:51 1:86 314 3:89 109 2:75 9:55 1:33 166:0 2:19 2:37 1:28 94:0 1:20 1:51 1:86 440 1:81 1:42 5:18 3:5 4:21 3:33 1:21 96:0 3:14 2:8 2:14 8:4 1:15 3:38 3:58 1:70 1:69 1:73 1:70 4:81 32:97 1:66 3:38 7:84 2:92 1:80 2:59 1:41 2:22 66:0 1:16 1:46 1:78 469 1:78 1:54 1:24 15:1 4:20 53:0 1:28 1:50 1:75 103 1:79 1:55 1:29 47:0 1:31 1:58 1:84 516 2:87 147 1:81 1:62 1:46 2:22 28:0 2:18 1:40 1:62 1:87 682 4:84 9:59 2:49 3:55 2:77 548",
+    "spans": "675 5:80 1:63 5:43 1:52 7:40 2:61 2:81 677 2:80 1:51 1:34 1:18 31:0 1:15 1:35 1:63 1:86 483 2:78 4:56 1:36 3:17 1:8 2:16 1:39 1:61 4:87 1:61 2:23 1:33 3:59 1:46 2:23 5:5 1:18 21:3 1:18 2:34 5:27 4:36 3:21 1:36 1:63 1:84 104 1:77 1:52 1:25 48:0 1:30 1:58 1:83 456 3:80 1:94 1:89 5:98 1:90 2:61 1:35 2:26 82:0 2:23 1:32 1:30 5:37 2:51 3:40 1:52 4:38 5:20 2:57 4:79 41:99 1:65 2:42 1:67 1:86 8:94 1:80 2:60 1:40 2:21 66:0 1:13 1:42 1:77 442 1:77 1:17 162:0 4:16 1:41 1:53 2:39 1:12 93:0 1:22 1:56 314 6:82 106 1:84 2:63 6:36 1:30 3:34 267:0 1:16 1:54 1:89 313 4:86 109 2:75 9:56 1:34 166:0 2:19 2:38 2:19 93:0 1:21 1:54 1:88 440 1:81 1:42 5:18 3:5 4:21 3:33 1:21 96:0 3:14 2:8 2:14 8:4 1:15 3:38 3:58 1:70 1:69 1:73 1:70 4:81 32:97 1:66 3:38 7:84 2:92 1:80 2:59 1:42 2:22 66:0 1:18 1:49 1:80 469 1:78 1:54 1:24 15:1 4:20 53:0 1:28 1:50 1:75 103 1:80 1:56 1:30 47:0 1:34 1:61 1:87 516 2:87 147 1:82 1:64 2:40 1:16 28:0 2:18 1:41 1:62 1:87 682 4:85 3:58 1:50 4:60 3:49 3:56 2:78 548",
     "startYear": 2041.11,
     "monthStartH": 3933,
     "sunFromEarthDeg": 85.8,
-    "earthFraction": 0.78,
-    "longestNoEarthHours": 171,
-    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119) and the Sun and Earth from NAIF DE440s"
+    "earthFraction": 0.77,
+    "longestNoEarthHours": 174,
+    "source": "python/tools/ridge_sites.py: LOLA elevation (Barker et al. 2021, doi:10.1016/j.pss.2020.105119), sharpened by shape from shading (Bertone et al. 2026, doi:10.3847/PSJ/ae5b70) and the Sun and Earth from NAIF DE440s"
   }
 } as const satisfies Record<MeasuredRidge, RidgeLight>;
 

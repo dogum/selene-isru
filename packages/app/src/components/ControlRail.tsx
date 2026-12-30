@@ -325,8 +325,8 @@ function RidgeLocationControls(): React.JSX.Element {
       ) : (
         <p className="rail-mode-note">
           {ridgePosition(location)}: {imported ? "sunlight from the imported profile" : ridgeLightText(location)}. {ridgeEarthText(location)}. Surface{" "}
-          {ridgeGroundText(location)}, from NASA's Diviner. The shape of the ground and skyline is NASA laser altimetry
-          (LOLA); detail finer than 5 m is generated.
+          {ridgeGroundText(location)}, from NASA's Diviner. The ground and skyline are NASA laser altimetry (LOLA)
+          {location === "shackleton-rim" ? "" : ", sharpened from photographs of the sunlit ground"}; detail finer than 5 m is generated.
         </p>
       )}
     </div>
@@ -465,7 +465,7 @@ function FissionConverterControls({
         <p className="rail-mode-note">
           Natural ground hides the reactor from the outpost, so its shield protects only its own equipment. NASA&apos;s
           2026 dose runs found a 3 m rise or depression enough. The model does not check that the ground is there: all
-          six named ridges have some within 300 m, and flat mare needs a crater. Nobody may walk or land where the
+          six named ridges have some within 325 m, and flat mare needs a crater. Nobody may walk or land where the
           reactor is in sight.
         </p>
       )}
