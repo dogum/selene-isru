@@ -105,9 +105,13 @@ export function sizeForLight(
 ): { arrayRatio: number; storageHours: number } {
   const end = spans.reduce((sum, span) => sum + span.hours, 0);
   let lo = 1;
-  // An array this large always refills the store, so the answer lies below it.
-  // A record with no light at all gets one too vast to choose.
+  // An array this large always refills the store. A record with no light at all
+  // gets one too vast to choose.
   let hi = Math.max(50, 1 / (etaRoundTrip * Math.max(meanLight(spans, 0, end), 1e-9)));
+  // Long dim spells can still favour a larger one, until more array saves no store.
+  for (let i = 0; i < 60 && arrayKgPerKw + storeKgPerKwh * walkStore(spans, hi, etaRoundTrip).slope < 0; i += 1) {
+    hi *= 2;
+  }
   for (let i = 0; i < 40; i += 1) {
     const mid = (lo + hi) / 2;
     const { netHours, slope } = walkStore(spans, mid, etaRoundTrip);

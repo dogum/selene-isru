@@ -79,5 +79,5 @@ Empty. Pick from the tables below.
 | Experimental mixed-environment equipment, user-authored equipment definitions, collaborative and cloud projects | deliberately future-facing | Custom Site spec |
 | Planner haul distance from the drawn route, in place of the rolling-resistance term added on top of the engine's own driving energy | changes saved designs' power and excavator count | v0.60 |
 | Planner benches charged as earthwork, route lengths and haul energy over the real slope, and a warning on ground too steep to build | the benches are drawn but free today | v0.61 |
-| Custom Site films re-recorded | they still show the flat footprints and no INPUTS panel | v0.61 |
+| Demo films re-recorded | they predate the crew, rovers, and landers, and the planner's fitted ground and INPUTS panel | v0.61 |
 | Close-range shadow banding; a real-device GPU and browser matrix | | visual milestone |

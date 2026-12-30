@@ -23,7 +23,7 @@ It runs entirely in your browser, on a desktop or a phone.
 
 | Equator | Polar crater | Moon Base |
 |---|---|---|
-| [![Equatorial plant with its reactor, excavators, power hub, and habitat](docs/screenshots/lunar-hardware/equatorial-plant.jpg)](https://dogum.github.io/selene-isru/) | [![Polar crater camp with ice excavators, a beam receiver, and cryogenic tanks](docs/screenshots/lunar-hardware/polar-camp.jpg)](https://dogum.github.io/selene-isru/?site=polar) | [![Moon Base on a sunlit ridge with a crew camp, an oxygen plant, and a reactor](docs/screenshots/lunar-hardware/ridge-base.jpg)](https://dogum.github.io/selene-isru/?site=ridge) |
+| [![Two crew and their rover by the habitat, with the equatorial oxygen plant behind](docs/screenshots/readme/equatorial-plant.jpg)](https://dogum.github.io/selene-isru/) | [![Polar crater camp with an ice excavator, a habitat, and cryogenic tanks](docs/screenshots/readme/polar-crater.jpg)](https://dogum.github.io/selene-isru/?site=polar) | [![Moon Base on a sunlit ridge with a crew camp, rovers, a lander, and the oxygen plant](docs/screenshots/readme/moon-base.jpg)](https://dogum.github.io/selene-isru/?site=ridge) |
 | Oxygen from molten soil, or from ilmenite, through a 14-day night, on a typical mare or beside four Apollo landings. | Water, LOX/LH₂, or methane from ice in permanent shadow. | Oxygen and a crew camp on one power system, on a choice of six real ridges near the south pole. |
 
 A fourth workspace, **Custom Site**, lets you lay out your own.

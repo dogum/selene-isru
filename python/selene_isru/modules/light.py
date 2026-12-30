@@ -66,6 +66,11 @@ def size_for_light(spans: list[Span], eta_round_trip: float, array_kg_per_kw: fl
     mean = mean_light(spans, 0, sum(hours for hours, _ in spans))
     # An array this large always refills the store; a record with no light gets one too vast to choose.
     lo, hi = 1.0, max(50.0, 1 / (eta_round_trip * max(mean, 1e-9)))
+    # Long dim spells can still favour a larger one, until more array saves no store.
+    for _ in range(60):
+        if array_kg_per_kw + store_kg_per_kwh * walk_store(spans, hi, eta_round_trip)[1] >= 0:
+            break
+        hi *= 2
     for _ in range(40):
         mid = (lo + hi) / 2
         _, slope, net, _ = walk_store(spans, mid, eta_round_trip)

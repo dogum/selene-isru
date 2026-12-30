@@ -89,6 +89,10 @@ numbers. The model charges no mass for a relay.
   chosen.
 - **One light and one dark spell**, fed in as a profile, returns the old formula.
 
+Corrected after this release: an imported profile with long dim spells could get weeks of storage
+where a larger array was lighter, because the search stopped at 50 times the load. At 1% light it
+now finds the array of 100 times the load that needs none. The named ridges are unchanged.
+
 ## Limits
 
 - The load is constant. A plant that throttles down in the dark would need less.
