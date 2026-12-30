@@ -1,4 +1,4 @@
-import { DEFAULTS, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOILS } from "./constants";
+import { DEFAULTS, DOSE_CURVES, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOILS } from "./constants";
 import { normalizeParams } from "./normalize";
 import { simulateConstruction } from "./modules/construction";
 import { simulateCryo, type StorageDemand } from "./modules/cryo";
@@ -9,6 +9,8 @@ import { simulateExcavation } from "./modules/excavation";
 import { reducesIlmenite, simulateIlmenite } from "./modules/ilmenite";
 import { simulateCampaign } from "./modules/campaign";
 import { simulateLogistics } from "./modules/logistics";
+import { simulateDose } from "./modules/dose";
+export { coverGPerCm2, galacticDoseMSvPerDay, stormDoseMGyEq } from "./modules/dose";
 import { simulateMetal } from "./modules/metal";
 import { materialLedger } from "./modules/materials";
 import { nightStore, simulatePower } from "./modules/power";
@@ -55,7 +57,7 @@ import type {
 const J_PER_KWH = 3_600_000;
 const SECONDS_PER_DAY = 86_400;
 
-export { DEFAULTS, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOILS };
+export { DEFAULTS, DOSE_CURVES, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, RIDGE_LIGHT, SOILS };
 export { normalizeParams } from "./normalize";
 export type { NormalizedParams } from "./normalize";
 export { shieldFullBalanceM } from "./modules/construction";
@@ -636,6 +638,7 @@ export function simulate(
     construction,
     ridgePlant: ridge === null ? null : ridge.result,
     sitePrep,
+    dose: simulateDose(params),
     warnings
   };
 }

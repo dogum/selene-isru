@@ -508,10 +508,10 @@ export function railParamsForGroup(
     return converter;
   }
   if (group.id === "site-prep") {
-    // A zone's or the cover's dimensions do nothing until one is asked for.
+    // A zone's or the cover's dimensions, and the time spent outside it, do nothing until one is asked for.
     return all.filter((def) =>
       (params.nLandingZones >= 1 || !LANDING_ZONE_INPUTS.has(def.key)) &&
-      (params.tHabitatCoverM > 0 || def.key !== "dHabitatM") &&
+      (params.tHabitatCoverM > 0 || (def.key !== "dHabitatM" && def.key !== "hoursOutsidePerWeek")) &&
       (params.nLandingPads >= 1 || !LANDING_PAD_INPUTS.has(def.key)) &&
       (params.padMethod === "sintered" || def.key !== "ePadOuterKwhPerM2")
     );

@@ -19,6 +19,7 @@ PARAM_META: dict[str, dict[str, Any]] = {
 SOILS: dict[str, dict[str, Any]] = {key: value for key, value in _RAW.items() if value["kind"] == "soil"}
 RIDGE_LIGHT: dict[str, dict[str, Any]] = {value["ridge"]: value for value in _RAW.values() if value["kind"] == "light"}
 MARE_SITES: dict[str, dict[str, Any]] = {value["id"]: value for value in _RAW.values() if value["kind"] == "mare"}
+DOSE_CURVES: dict[str, dict[str, Any]] = {value["id"]: value for value in _RAW.values() if value["kind"] == "dose"}
 DEFAULTS: dict[str, Any] = {key: value["value"] for key, value in PARAM_META.items()}
 
 

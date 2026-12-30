@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { SimParams } from "../src/types";
-import { depotFlight, beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableLink, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nightStore, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, soilOxygenKgPerKg, sortiePropellantKg, terrainClearKm } from "../src/index";
+import { depotFlight, beamCapture, beamEfficiency, beamHardware, braytonCycleAt, braytonOperating, cableDesign, cableLink, cableMassKg, converterEfficiencies, conversionKgPerKwe, DEFAULTS, feedSoil, fissionEfficiency, cableInputKw, fissionShieldKg, galacticDoseMSvPerDay, horizonKm, landingDustMgCm2, landingPadDesign, landingZoneGeometry, lineEfficiency, fissionScaleFactor, nightStore, nuclearMassAtKwe, PARAM_META, PHYSICAL_CONSTANTS, radiatorFluxWPerM2, radiatorM2PerKw, radiatorTemperaturesK, reactorEarthworkKg, RIDGE_SUNLIGHT, RIDGE_TEMPERATURES, secElecJPerKg, secSubJPerKg, shieldMassKg, simulate, soilOxygenKgPerKg, sortiePropellantKg, terrainClearKm } from "../src/index";
 
 const J_PER_KWH = 3_600_000;
 const suite = JSON.parse(
@@ -1022,6 +1022,32 @@ describe("external analytical benchmarks (separate from implementation parity)",
     expect(Math.abs(metal.madeKgPerDay / production.o2KgPerDay / (metalTonnesPerYear! / oxygenTonnesPerYear!) - 1)).toBeLessThan(0.02);
     // Their whole plant per kg/day of metal bounds the casting shop from above.
     expect(PARAM_META.kMetalShopMass.max).toBeCloseTo(plantKg! / ((metalTonnesPerYear! * 1000) / 365), -1);
+  });
+
+  test("cosmic ray dose behind regolith follows the published curves", () => {
+    const table = benchmark("matthia-berger-2024-regolith-dose");
+    const { mSvPerYear, dobyndeGuoMSvPerYear } = table.expected as Record<string, number[]>;
+    (table.inputs!.coverGPerCm2 as unknown as number[]).forEach((cover, i) => {
+      const model = galacticDoseMSvPerDay(cover) * 365;
+      expectRelative2(model, mSvPerYear![i]!, 0.1);
+      // A second group's model, behind aluminium, runs about 40% higher.
+      expect(model).toBeLessThan(dobyndeGuoMSvPerYear![i]!);
+      expect(model).toBeGreaterThan(dobyndeGuoMSvPerYear![i]! * 0.65);
+    });
+    const thick = benchmark("horst-2022-thick-regolith");
+    const x = thick.inputs!.coverGPerCm2 as unknown as number[];
+    const y = (thick.expected as Record<string, number[]>).relativeDose!;
+    const at180 = y[3]! + ((180 - x[3]!) / (x[4]! - x[3]!)) * (y[4]! - y[3]!);
+    x.forEach((cover, i) => {
+      // Joined at 180 g/cm^2: the same curve beyond it, and within a fifth of the surface study before it.
+      expectRelative2(galacticDoseMSvPerDay(cover) / galacticDoseMSvPerDay(180), y[i]! / at180, cover > 180 ? 0.003 : 0.2);
+    });
+    const early = benchmark("simonsen-1991-regolith-dose");
+    (early.inputs!.coverGPerCm2 as unknown as number[]).forEach((cover, i) => {
+      const ratio = (galacticDoseMSvPerDay(cover) * 365) / (early.expected as Record<string, number[]>).mSvPerYear![i]!;
+      expect(ratio).toBeGreaterThan(1.9);
+      expect(ratio).toBeLessThan(2.4);
+    });
   });
 
   test("depot tankers burn what NASA's two do, within 4%", () => {
