@@ -1,3 +1,5 @@
+import {groundUtilities} from './elevation.js'
+import {validateSpace} from './spaceport.js'
 import {checkFactory} from './factory.js'
 import {initGeology,checkGeology} from './geology.js'
 import {initFlow,validateFlow} from './flow.js'
@@ -9,7 +11,7 @@ import {checkCivil} from './civil.js'
 import {migrate} from './circuits.js'
 // Keep the v2 simulation codec. Camera-era shifts have their own storage
 // namespace so neither autosave nor a manual save can mutate an original.
-const original='selene.occupation.v2.',surface='selene.occupation.v3.',prior='selene.occupation.v4.',layout='selene.occupation.v5.',flow='selene.occupation.v6.',prefix='selene.occupation.v7.'
+const original='selene.occupation.v2.',surface='selene.occupation.v3.',prior='selene.occupation.v4.',layout='selene.occupation.v5.',flow='selene.occupation.v6.',factory='selene.occupation.v7.',prefix='selene.occupation.v8.'
 export function snapshot(sim,cam,goal){
  return JSON.stringify({version:2,saved:Date.now(),sim,rover:cam.rover,mode:cam.mode,pos:cam.getPosition(),camera:cam.snapshot?.(),goal})
 }
@@ -25,6 +27,7 @@ export function validate(raw){
  if(o&&(!Array.isArray(o.buildings)||o.version!==2||o.sites?.length!==3||!Number.isFinite(o.landing)))throw Error('Invalid colony')
  if(o){
   checkCivil(o.civil);checkMotors(o);checkSupply(o);checkRegion(o);migrate(o);if(o.layout)validateLayout(o);validateFlow(o);checkFactory(o);if(o.geology)checkGeology(o)
+  validateSpace(o);if(o.flow)groundUtilities(o)
   // Never replay physical input after a reload. An automatic truck keeps its leg.
   if(o.motors)for(const v of Object.values(o.motors.units))if(v.mode==='manual'){
    v.mode='hold';v.hold='Driver change';v.speed=0
@@ -33,7 +36,7 @@ export function validate(raw){
  return data
 }
 function legacy(slot,key){
- if(!key)return legacy(slot,flow)||legacy(slot,layout)||legacy(slot,prior)||legacy(slot,surface)||legacy(slot,original)
+ if(!key)return legacy(slot,factory)||legacy(slot,flow)||legacy(slot,layout)||legacy(slot,prior)||legacy(slot,surface)||legacy(slot,original)
  try{
   const data=validate(localStorage.getItem(key+slot))
   data.legacy=slot
@@ -44,6 +47,7 @@ function legacy(slot,key){
 }
 export function read(slot){
  try{
+  if(slot.startsWith('factory-'))return legacy(slot.slice(8),factory)
   if(slot.startsWith('flow-'))return legacy(slot.slice(5),flow)
   if(slot.startsWith('layout-'))return legacy(slot.slice(7),layout)
   if(slot.startsWith('prior-'))return legacy(slot.slice(6),prior)

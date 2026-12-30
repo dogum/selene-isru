@@ -274,7 +274,7 @@ key('[')
 bar.tap(pointer(680,420))
 bar.tap(pointer(770,240))
 assert.equal(lines[1].mode,'power')
-assert.deepEqual(lines[1].points,[[60,38,1.595],[68,42]],'height applies per bend')
+assert.deepEqual(lines[1].points,[[60,38,1.561],[68,42]],'height applies per bend')
 bar.close()
 assert.equal(world.routeAim,null)
 s.story={chapter:2}

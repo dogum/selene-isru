@@ -45,10 +45,10 @@ function details(scene){
  }
  const steel=0x7b7f86,dark=0x23252b,amber=0xf48a22
  for(let i of [0,.165]){
-  cable([[-11,-12],[-11.1+i,-8],[-12+i,-6],[-11.6+i,-4],[-11.5+i,-1]],.058,i?dark:amber)
-  cable([[2,-12],[2.1+i,-9],[.8+i,-7],[1+i,-5],[.44+i,-1.1]],.058,i?dark:amber)
+  cable([[-11,-12],[-11.1+i,-8],[-12+i,-6],[-11.6+i,-4],[-11.5+i,-1]],.046,i?dark:0x35332f)
+  cable([[2,-12],[2.1+i,-9],[.8+i,-7],[1+i,-5],[.44+i,-1.1]],.046,i?dark:0x35332f)
   cable([[-11,-12],[-8,-10+i],[-5,-9+i],[-2,-9.3+i],[2,-12]],.059,dark)
-  cable([[1,-1],[5,-4+i],[8,-4+i],[12,-1]],.055,i?dark:amber)
+  cable([[1,-1],[5,-4+i],[8,-4+i],[12,-1]],.046,i?dark:0x35332f)
  }
  for(const [color,parts] of mats){
   const mesh=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({color,metalness:.26,roughness:.6}))

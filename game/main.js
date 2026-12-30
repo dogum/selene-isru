@@ -1,3 +1,4 @@
+import {launchRig} from './launch-rig.js'
 import {edgeKeys} from './edge-keys.js'
 import {buildBar} from './build-bar.js'
 import {campaign,paceGuard} from './campaign.js'
@@ -266,6 +267,7 @@ function bind(){
  $('jump').onclick=()=>cam.jump()
  $('clean').onclick=()=>setClean(true);$('show').onclick=()=>setClean(false)
  window.addEventListener('keydown',e=>{
+  if(!check&&colony.flightUI.key(e)){e.preventDefault();return}
   if(e.repeat||e.ctrlKey||e.metaKey||e.target?.matches?.('input,textarea,select,[contenteditable]'))return
   if(e.key.toLowerCase()==='p'&&!colony.atTitle){setPause(!paused);return}
   if(modal.open){
@@ -290,6 +292,7 @@ function bind(){
 }
 async function start(){
  world=await setup($('stage'));cam=controls(world,$,audio,notify)
+ const liftoff=launchRig(world)
  const labels=overviewLabels(world,$)
  colony=shift(world,cam,audio,{
   state:()=>sim,replace:data=>{sim=data;wonAt=null;shown=false;lag=0;lastKey='';time=sim.t;speed=1;txt('speed','1×');setPause(false)},
@@ -361,7 +364,7 @@ async function start(){
   const relayHum=Math.min(1,((sim.o?.authority?.homeKW||0)+(sim.o?.authority?.yardKW||0))/12)*local(93,65)
   const gr=sim.o?.civil?.pose
   const grader=gr&&gr.action!=='idle'?local(gr.x,gr.z)*(gr.action==='drive'?.35:1):0
-  audio.update({...sim,grader,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:colony.motorSpeed,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:freeze,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
+  audio.update({...sim,rocket:colony.flightUI.heat,grader,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:colony.motorSpeed,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:freeze,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
   if(!colony.atTitle){
    if(now-lastUi>90){
     refresh();lastUi=now
@@ -391,7 +394,8 @@ async function start(){
   const presentationDue=presenting&&now-lastRender>=1000/24&&(pose!==lastPose||now-lastRender>1500)
   const gameDue=!presenting&&(!quiet||pose!==lastPose||now-lastRender>(paused?1500:135))
   if(age===1||!document.hidden&&(presentationDue||gameDue)){
-    colony.paint(time);world.draw(time,sim,now/1000);lastRender=now;lastPose=pose
+    colony.paint(time);liftoff.update(sim.o,time,colony.flightUI.id,colony.flightUI.mode)
+    world.draw(time,sim,now/1000);liftoff.restore();lastRender=now;lastPose=pose
   }
   if(age===1){$('loading').style.opacity=0;setTimeout(()=>$('loading').hidden=true,450)}
   requestAnimationFrame(frame)

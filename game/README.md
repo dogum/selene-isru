@@ -1,10 +1,21 @@
 # Selene • From Ice to Orbit
 
-A single-player lunar colony game. Release 2.6.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 2.7.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
-From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css, dist/interact.css, dist/story.css, dist/mouse.css, dist/edge-keys.css and dist/build-bar.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css, dist/interact.css, dist/story.css, dist/mouse.css, dist/edge-keys.css and dist/build-bar.css or dist/flight.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Rockets · 2.7
+
+**Try a flight in a minute.** In Open colony, place a **Kite pad** from **Build → Logistics**. Select the pad and open **Ship designer**. Chapter 8 opens the same designer on a campaign pad. Try **9 kg test → Rehearse**. Watch the fuel run out before the ship has enough sideways speed. Now choose **Crew** and move the engine mount left. Centre it, add tanks and compare the forecast under **Flight numbers**.
+
+- **Fly.** Rehearsals run the flight model without risking stock or earning a blueprint. A/D pitch and W/S throttle take manual control. Space follows the guidance cue. C cycles chase, cab, pad and habitat. **Base** keeps telemetry while you look around. Esc leaves flight view. You can follow the flight again from its pad.
+- **Build.** Wire the pad. Feed its manifest by belt and pipe, or choose **Order with tender**. The truck collects stock, delivers research samples and uses working machinery. Keep supplying alloy and district water. If the West mill sends every ingot away, pause that belt for pickup. The stand uses a separate five-second charge from the apron.
+- **Prove it.** Fly a guided cabin uncrewed with equal ballast. On the first assisted departure, press **Space** at 25 m to turn east. Going straight up wastes fuel. Transfer the ship to orbital service or land it and recover the hardware. Build that exact design again and **Launch with crew**. Making a stable orbit wins Chapter 8. Keep building afterward.
+- **Return or trade.** Try **Round trip**, choose a signed distance from the pad in orbit, then **Brake & land**. For trade, prove a cargo design and arm repeat on one or more supplied pads. Each ingot transferred in orbit earns a controller and a seal after 90 seconds.
+
+[Flight notes](FLIGHT.md) cover the masses, solver, landing limits and gameplay shortcuts. The separate v8 save slots preserve older settlements as free-play copies. Automatic utilities are laid back on the ground where possible. Hand-raised points stay put. Look for black twin cables with a gold stripe and silver pipes with blue collars.
 
 ## Recipes and research · 2.6
 
@@ -59,7 +70,7 @@ Mouse capture lives in mouse.js. The HUD shortcuts in edge-keys.js invoke the li
 
 **Earn radio control.** Meet the energy reserve and connect a purifier, hand-latch its hose, admit the first crew, put ORBIT-01 on freight and survive a shadow. Drive your first field load home, then put a crawler on the route. Teach West cut a repeating cycle, press lunar frames and launch Kite. Build a second watch, name the settlement and use two districts to carry hot water reserves through three shadows. Call Tern while your fleet builds the road and trades at North. **Keep building** continues this settlement in its own campaign slot. Open colony remains a separate unrestricted start.
 
-**What the flight means.** Kite is a cargo hop. Orbit is the next goal and the ship designer and orbital flight are still ahead. Campaign survey requires a tuned signal. Commissioning uses the build bar. Worker travel, power, stock, production, transfers and flights still run on the simulation. The starter power trunks stay fixed. The sections below record earlier releases and the full free-play controls. Campaign menus reveal their sections as you progress.
+**What the flight means.** Kite is a cargo hop. Chapter 8 requires a crewed insertion into low lunar orbit. Campaign survey requires a tuned signal. Commissioning uses the build bar. Worker travel, power, stock, production, transfers and flights still run on the simulation. The sections below record earlier releases and the full free-play controls. Campaign menus reveal their sections as you progress.
 
 **Development.** campaign.js, mid-story.js and late-story.js define the chapter queries. unlocks.js controls availability and story-play.js presents the same current order as the station. Add a goal by returning a named station, action, reason and crew hint. Return null when the physical result already exists. Run node campaign.test.mjs for a full shift and CAMPAIGN_DECISION=6 node campaign.test.mjs for a slower run.
 

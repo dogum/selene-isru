@@ -86,7 +86,7 @@ export function factoryAction(s,str){
   const bill=deliveries[t]
   if(t==='expedition'&&f.installed.expedition)return 'Crawler 02 already upgraded'
   if(shortage(b.storage,bill))return 'Deliver '+billText(bill)+' here'
-  if(b.proof>0||b.kind==='pad'&&o.flight?.origin?.id===id)return 'Pad occupied'
+  if(b.ship?.progress||b.ship?.building||b.proof>0||b.kind==='pad'&&o.flight?.origin?.id===id)return 'Pad occupied'
   if(t==='flightTest')b.proof=5
   spend(b.storage,bill);meter(o,bill,{})
   if(t==='flightTest')return 'Ignition · five-second ground test'
@@ -123,7 +123,7 @@ export function factoryCards(s,list){
   }
   if(b.kind==='pad'&&(b.proof>0||b.storage.rocket)){
    p.status=b.proof>0?'Static fire · '+Math.ceil(b.proof)+' s':'Rocket on the stand'
-   p.reason=b.proof>0?'Pad closed for hot fire.':'Ground test consumes one fueled rocket. Orbital flight is still ahead.'
+   p.reason=b.proof>0?'Pad closed for hot fire.':'Fire on the stand or separate the article in Ship designer.'
   }
   if(b.kind==='pad'&&!(b.proof>0))for(const [key,bill] of Object.entries(deliveries))if(key!=='expedition'&&!shortage(b.storage,bill))add('Test '+billText(bill),'qualify.'+id+'.'+key)
   if(!s.story||s.story.chapter>=4){
@@ -131,6 +131,15 @@ export function factoryCards(s,list){
    const first=p.actions.findIndex(v=>!v.cmd.startsWith('carry:')&&!/^edit\.|^route\.power/.test(v.cmd)&&!(p.alert&&v.cmd.startsWith('route.')))
    if(!p.alert&&!o.handCargo&&!o.porterOrder&&(!b.study||!a.length))p.actions.unshift(...a)
    else p.actions.splice(first<0?p.actions.length:first,0,...a)
+   if(b.kind==='pad'&&(!s.story||s.story.chapter>=8)){
+    const ship=b.ship
+    p.actions.unshift(action(ship?.flight?'Flight deck':'Ship designer','ship.'+b.id))
+    if(ship&&!p.alert){
+     p.status=ship.flight?.phase||ship.stand>0&&'Static fire'||ship.countdown!=null&&'Counting down'||ship.building&&'Building · '+Math.round(ship.progress*100)+'%'||ship.progress===1&&'Stack ready'||'Launch pad'
+     p.reason=ship.flight?.why||ship.note||'Design a ship or practice a flight without risking hardware.'
+     if(ship.building&&/^(Supply|Smelt|Blocked|Bring|Build|Check)/.test(ship.note)){p.alert=true;p.incidentKey='supply'}
+    }
+   }
   }
  }
  calmFeeders(o,by)

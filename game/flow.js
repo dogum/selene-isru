@@ -15,7 +15,7 @@ const io={
  hub:[['ice','water','oxygen','propellant'],['ice','water','oxygen','propellant','electronics','seals']],
  cut:[[],['metal','slag','oxygen']],miner:[[],['ice']],belt:[solids,solids],
  pipe:[ [...liquid],[...liquid] ],bench:[shop,shop],
- warehouse:[solids,solids],rack:[solids,solids],pad:[['propellant','rocket','stage','engine'],[]],
+ warehouse:[solids,solids],rack:[solids,solids],pad:[['propellant',...solids],[...solids,'propellant','water']],
  assembly:recipePorts('assembly'),thermal:[['ice'],['water']],lab:[researchInputs,[]],
  plant:recipePorts('plant'),smelter:recipePorts('smelter'),refinery:recipePorts('refinery'),
  fuelTank:[fluids,fluids]
@@ -82,7 +82,7 @@ export function roomFor(o,id,k){
  const max=n.kind==='hub'?(k==='ice'?16.2-[o,o.second].reduce((t,v)=>t+(v?.freight?v.pending||2.7:0),0):k==='water'?o.waterCap:k==='oxygen'?.2:18):
  n.kind==='fuelTank'?(k==='propellant'?72:k==='hydrogen'?24:192):
  n.kind==='warehouse'?k==='ice'?16.2:k==='soil'||k==='slag'?3200:80:
- n.kind==='lab'?48:n.kind==='smelter'&&k==='oxygen'?480:n.kind==='pipe'?256:
+ n.kind==='pad'?(k==='propellant'?900:48):n.kind==='lab'?48:n.kind==='smelter'&&k==='oxygen'?480:n.kind==='pipe'?256:
  n.kind==='refinery'&&k==='oxygen'?18:n.kind==='belt'&&k==='slag'?320:
  n.kind==='rack'&&whole.has(k)?32:
  n.kind==='miner'?.225:n.kind==='plant'&&k==='ice'?.45:n.kind==='refinery'&&k==='ice'?3.6:cap[k]||0
@@ -334,6 +334,7 @@ export function removeLinks(o,b){
 export function removalHold(o,b){
  if(!o.flow)return ''
  if(attached(o,b.id).some(e=>e.from===b.id&&e.packets.length))return 'Drain the outgoing line first'
+ if(b.ship&&(b.ship.order||b.ship.truck||b.ship.progress||b.ship.building||b.ship.repeat))return 'Clear the flight deck first'
  if(b.proof>0)return 'Wait for the static fire to finish'
  if(Object.values(b.storage).some(v=>v>1e-8))return 'Empty the machine before recycling'
  return ''
@@ -371,7 +372,7 @@ export function stepFlow(o,dt,take=()=>1){
   if(b.kind==='lab'&&!q.length&&stock(o,to,item)>=(studies[b.b.study]?.need[item]||0)){e.why='Project supplied';continue}
   if(a.kind==='tank'&&o.line?.mode==='fill'){e.why='Filling tank';continue}
   if(a.b?.off&&['belt','pipe'].includes(a.kind)||b.b?.off&&['belt','pipe'].includes(b.kind)){e.why='Switched off';continue}
-  if(item==='propellant'&&from==='hub'&&(b.kind==='pad'||b.kind==='cell')){e.why='Connected';continue}
+  if(item==='propellant'&&from==='hub'&&!q.length&&(b.kind==='cell'||b.kind==='pad'&&(!b.b.ship?.order||b.b.ship.dispatch||o.fuel<=9))){e.why='Connected';continue}
   const idle='Waiting for '+item
   const count=slots(e)
   if(!q.length&&stock(o,from,item)<1e-10){e.why=idle;continue}
@@ -418,7 +419,14 @@ export function stepFlow(o,dt,take=()=>1){
    if(stock(o,from,item)<1e-10)break
    const dest=g.by.get(l.to)
    if(dest.kind==='lab'&&stock(o,l.to,item)+l.packets.length>=(studies[dest.b.study]?.need[item]||0))continue
-   const qty=-transfer(o,from,item,-batchSize(item))
+   let size=batchSize(item)
+   if(dest.kind==='pad'&&from==='hub'&&item==='propellant'){
+    const pad=dest.b.ship
+    if(!pad?.order||pad.dispatch)continue
+    size=Math.min(size,o.fuel-9,pad.order.propellant-stock(o,l.to,item)-l.packets.reduce((a,p)=>a+p.qty,0))
+    if(size<=1e-8)continue
+   }
+   const qty=-transfer(o,from,item,-size)
    if(qty){l.sent+=qty;l.packets.push({u:0,qty});l.why='Moving';(f.cursor??={})[key]=l.id}
    break
   }

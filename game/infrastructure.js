@@ -1,3 +1,4 @@
+import {waterCourse} from './elevation.js'
 import {revealed} from './scenery.js'
 import {channels,connected,online,mast,socket} from './circuits.js'
 import {available} from './industry.js'
@@ -658,7 +659,8 @@ function cable(f,from,to,height,liquid=false){
   f.rod(liquid?titanium:orange,p,p.map((v,j)=>v*.771+.229*q[j]),liquid?.081:.045)
  }
 }
-function link(f,b,height,routed){
+function link(f,b,height,o){
+ const routed=!!o?.flow
  for(const k of channels(b)){
   if(routed&&k==='dc')continue
   const pipe=k==='pipe',live=connected(b,k),color=pipe?0x42c5e8:orange
@@ -690,6 +692,26 @@ function link(f,b,height,routed){
   const to=pipe?[
     [8.073,.65,-.47],[7.82,.65,-.47],[7.52,.568,-.47],[7.26,.199,-.58],[7.11,.083,-.784],[7,.082,-1.11]
   ]:plug(mast,height,true)
+  // Survey the landed water umbilical too. Keep the existing connector
+  // geometry, including the loose end while the player is latching it.
+  if(pipe&&routed){
+   const course=waterCourse(o,b),guide=[]
+   for(let i=1;i<course.length;i++){
+    const [x,z,h]=course[i-1],[u,v,end]=course[i]
+    const n=Math.ceil(Math.hypot(u-x,v-z)*2)
+    for(let j=1;j<=n;j++){
+     if(i===course.length-1&&j===n)break
+     const a=x+(u-x)*j/n,c=z+(v-z)*j/n
+     guide.push([a,height(a,c)+h+(end-h)*j/n,c])
+    }
+   }
+   f.hose(blue,.077,...from,...guide,...to.reverse())
+   for(let i=1;i<guide.length-1;i+=4){
+    const p=guide[i],q=guide[i+1]
+    f.rod(titanium,p,p.map((v,j)=>v*.771+.229*q[j]),.081)
+   }
+   continue
+  }
   let prev=from
   for(const [px,pz] of b[k]||[]){
    const h=height(px,pz),point=[px,h+(pipe?.084:.044),pz]
@@ -803,7 +825,7 @@ export function makeInfrastructure(scene,height){
    removeWhere(r=>r.lamp);survey=surveyId
    sites.forEach((s,id)=>put({kind:'prospect',x:s.x,z:s.z},id))
   }
-  const keys=buildings.map(b=>[b.kind,b.x,b.z,b.yaw||0].join(',')),digest=(o?.flow?'routed':'radial')+keys.join(';')+buildings.map(b=>[b.dc===null?'empty':b.dc,b.dcOpen,b.fed,b.pipe===null?'empty':b.pipe,b.pipeOpen].join('/')).join(';')
+  const keys=buildings.map(b=>[b.kind,b.x,b.z,b.yaw||0].join(',')),digest=(o?.flow?'routed'+o.layout?.rev:'radial')+keys.join(';')+buildings.map(b=>[b.dc===null?'empty':b.dc,b.dcOpen,b.fed,b.pipe===null?'empty':b.pipe,b.pipeOpen].join('/')).join(';')
   if(plan!==digest){
    removeWhere(r=>!r.lamp&&!keys.includes(r.key));removeCables();plan=digest
    const bridge=fabricator(mats)
@@ -813,7 +835,7 @@ export function makeInfrastructure(scene,height){
     const ref=refs.find(r=>r.key===keys[i])
     ref.powered=online(b)
     if(b.kind==='well')ref.site=b.site
-    if(b.kind!=='well')link(bridge,b,height,!!o?.flow)
+    if(b.kind!=='well')link(bridge,b,height,o)
    }
    if(buildings.some(b=>b.kind!=="well")){cables=bridge.finish();layer.add(cables)}
   }

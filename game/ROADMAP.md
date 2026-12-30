@@ -53,7 +53,7 @@ Follow [the design rules](DESIGN.md). Work in this order. Each step changes what
 | 4 | Build anything anywhere · 2.4 | Place two of the same machine from the ground or overhead, move one and reload. Each keeps its own stock and connections. Explain any rejected footprint. |
 | 5 | Belts, pipes and power · 2.5 | Lay a route between chosen ports. Walk beside a load, spot a blockage and see flow resume after a repair. |
 | 6 | Recipes and research · 2.6 | Trace a ship component back to its ore. Choose a process improvement to relieve a bottleneck, then see where the next one forms. |
-| 7 | Rockets | Design a ship, have the factory build it and fly it. Learn from a failed attempt, retry quickly and use the return from orbit to dig deeper. |
+| 7 | Rockets · 2.7 | Design a ship, have the factory build it and fly it. Learn from a failed attempt, retry quickly and use the return from orbit to dig deeper. |
 | 8 | The long night | See darkness coming, choose what keeps running and recover at dawn. Make that choice from the actual state of the base. |
 | 9 | Feel and performance | Walk, drive and change scale in a busy colony without losing control or losing sight of the job. Measure frame times on named hardware and protect the quiet. |
 | 10 | Newcomer playthrough | Watch someone play without coaching. Can they state the goal, automate a job, recover a stalled line, fly and explain their next attempt? Record where they needed help. |
@@ -95,7 +95,17 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 2.6 Recipes and research
+## Current release • 2.7 Rockets
+
+**Phase III · 7 of 10.** Chapter 8 ends with a factory-built cabin in lunar orbit. More engines improve lift but cost hardware and dry mass. Extra propellant might get the pilot home or pin the ship to the pad. [Flight notes](FLIGHT.md) give the worked examples.
+
+- **Utilities first.** Cables and pipes seek a surface route around machines, under belts and across roads. Raised waypoints are explicit. Older automatic spans are recalculated when loading a copy. Twin flex and clips distinguish power from the larger silver pipes and blue couplings.
+- **At each pad.** Design and rehearse, load from lines or order a tender, assemble, test on clamps, launch and recover. Forecast and flight use the same integrator. The first assisted proof needs a pitch-over command. The exact configuration earns a reusable blueprint across pads. Only a proven guided cabin can take crew. Repeating freighters exchange alloy for controls and seals.
+- **In flight.** Countdown, manual pitch and throttle, flight director, automatic staging, chase, cab, pad, habitat and base views. Target a powered return along the ground track. Crash scars and salvage persist. Save a tender with its pallet or a ship in flight. The colony runs throughout.
+- **Checks.** Two fresh campaign layouts reach the pad. The first continues through paid assembly, ballast orbit, a second stack, piloted insertion and continued play. Regression tests cover independent repeats, return, trade, rehearsal isolation, three failures, migration, line heights and the 3D rig. The cloud preview lacks WebGL, so visual quality, sound and frame timing still need a device pass.
+- **Limits.** The short Kite depot service still uses its own shared ferry. Flight is planar. Touchdown uses a spherical datum and skips obstacles. Booster debris, excavation from impacts, relief crew travel and the exchange vehicle are abstracted. See the flight notes for the tender and energy shortcuts.
+
+## 2.6 Recipes and research
 
 **Phase III · 6 of 10.** Keep the player one component short of the next machine. See [PROCESS.md](PROCESS.md) for the engineering, balance choices, and production plan.
 

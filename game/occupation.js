@@ -182,6 +182,7 @@ export function rescue(s){
 }
 import {bindCircuit} from './circuits.js'
 import {starterFlow} from './starter-flow.js'
+import {spaceStep} from './spaceport.js'
 import {starterOn,stepFlow,powered} from './flow.js'
 import {carryStep} from './carry.js'
 export function operate(s,h=()=>0,controls){
@@ -305,6 +306,7 @@ export function operate(s,h=()=>0,controls){
  workshops(s,dt,take,!graderHold&&!o.refuge)
  starterFlow(s,dt,take)
  stepFlow(o,dt,take)
+ spaceStep(o,dt,take)
  if(o.oxygen){const gas=Math.min(Math.max(0,s.target-s.oxygen),o.oxygen);s.oxygen+=gas;o.produced+=gas;o.oxygen-=gas}
  s.gen=gen;s.draw=used;s.throttle=support
  s.battery=Math.max(0,Math.min(s.cap,s.battery+(gen-used)*dt/60))

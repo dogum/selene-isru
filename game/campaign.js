@@ -92,6 +92,7 @@ export function highlighted(s,g,act,locate,p,cam){
 // Gate every way of advancing time, including fast-forward carried in from
 // an earlier job. Use the event itself so loading mid-flight can't skip it.
 export function paceGuard(s){
+ if(s.o?.space&&s.o.layout.items.some(b=>b.ship&&!b.ship.repeat&&(b.ship.countdown!=null||['ascent','descent'].includes(b.ship.flight?.phase))))return 'Flying · 1× colony clock'
  if(!s?.story)return ''
  const o=s.o
  if(!o)return s.started&&s.t>=43&&s.t<64?'First eclipse · 1×':''
@@ -110,15 +111,25 @@ export function paceGuard(s){
 }
 const actionLabel=(s,g)=>g.cmd==='pace'?
  (g.id==='touchdown'?'Watch Tern':paceGuard(s)||'Track at 4×'):
- g.id==='airTrade'?'Fly pallet on Kite':g.cmd?.startsWith('bore.')?'Position a bore':
+ g.cmd?.startsWith('ship.')?'Ship designer':g.id==='airTrade'?'Fly pallet on Kite':g.cmd?.startsWith('bore.')?'Position a bore':
  g.cmd?.startsWith('add.')?'Plan '+({battery:'storage',water:'water station',relay:'relay',solar:'solar wings',assembly:'assembly cell',lab:'research lab',refinery:'refinery',pad:'Kite pad',annex:'crew bunks',cell:'fuel cell',tower:'substation',farm:'ridge solar'}[g.cmd.slice(4)]||g.cmd.slice(4)):
  g.cmd?.startsWith('manual.')?'Take the wheel':g.cmd==='freePlay'?'Keep building':g.label
 
+function orbitGoal(s){
+ const o=s.o,p=o.space,pads=o.layout.items.filter(b=>b.kind==='pad')
+ const b=pads.find(v=>v.ship?.crew)||pads.find(v=>v.ship?.building||v.ship?.progress)||pads.find(v=>v.id===o.layout.launch)||pads[0]
+ const target=!b?'hab':b.id===o.layout.launch||!o.layout.launch?'port':'unit'+b.id
+ if(p?.crewOrbit)return task('orbit',target,'We made orbit',(o.cell?.name||'Flight')+' · crew reached lunar orbit.','Every light down there is one of ours.','freePlay',0,1)
+ if(!b)return task('orbit','hab','Put a crew in orbit','Build a launch pad anywhere with a clear apron.','We need a pad and a power line.','add.pad',0,0)
+ const a=b.ship,qualified=p?.proofs.some(v=>v.cabin&&v.guidance)
+ return task('orbit',target,'Put a crew in orbit',a?.flight?.phase==='failed'?a.flight.why:a?.building?a.note:qualified?'Fly a proven cabin with a pilot aboard.':'Prove a guided cabin with ballast. Then fly it with crew.',
+ 'Feed the pad by belt or send a tender. It can take samples to the lab and book time on the factory floor.','ship.'+b.id,0,qualified?.68:a?.progress*.45||.04)
+}
 export const chapters=[
  {no:1,title:'First Light',goal:firstLight},
  {no:2,title:'Boots Down',goal:arrival},
  ...midChapters,...lateChapters,
- {no:8,title:'Orbit',goal:s=>task('orbit',s.o.pad?'port':'hab','Build a ship from the Moon','Orbital flight is coming next. Your colony is open for free play.','The pad is yours. Keep building until the shipyard arrives.','freePlay',0,1)}
+ {no:8,title:'Orbit',goal:orbitGoal}
 ]
 export const finales=[
  'First breath. That air came from the Moon.',

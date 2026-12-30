@@ -4,7 +4,7 @@
 import {nodes,ports,links} from './flow.js'
 import {catalogue} from './layout.js'
 
-export const level={belt:.71,pipe:.36,power:.095}
+export const level={belt:.71,pipe:.237,power:.061}
 const half={belt:.52,pipe:.25,power:.10}
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 const mix=(a,b,t)=>a+(b-a)*t
@@ -105,6 +105,7 @@ function span(a,b,ctx,out){
    const back=across(p,q,a,b,gap)
    if(!back)continue
    const y0=mix(p[2],q[2],back[0]),y1=mix(p[2],q[2],back[1])
+   if(mode==='belt'&&line.mode!=='belt'&&Math.max(y0,y1)<.25)continue
    if(Math.min(y0,y1)>=high(a,b)+clearance)continue
    bridge(cut,Math.max(y0,y1)+clearance)
   }
@@ -152,30 +153,180 @@ function buildDeck(raw,ctx){
  }
  return deck
 }
-// A rack of power taps with south-facing sockets shares a service lane
-// behind the row. Try short right-angle runs before stringing a cable
-// over a roof. Explicit stakes are never replaced with this shortcut.
-function serviceLane(all,a,b,p,q){
- const h=level.power
- const u=[p[0],p[1]+.6,h],v=[q[0],q[1]+.6,h]
- const left=Math.min(a.x-a.w/2,b.x-b.w/2)-1,right=Math.max(a.x+a.w/2,b.x+b.w/2)+1
- const test=(p,q)=>all.every(n=>{
-  const [w,d]=corners(n,.29),yaw=n.yaw||0
-  return !clip(p,q,n.x,n.z,Math.cos(yaw),-Math.sin(yaw),w,d)
- })
- for(const x of [u[1]>v[1]?v[0]:u[0],u[0],v[0],(u[0]+v[0])/2,left,right]){
-  const f=[x,u[1],h],g=[x,v[1],h]
-  if(test(u,f)&&test(f,g)&&test(g,v))return [p,u,f,g,v,q]
+// Power and fluids run in surface service lanes. The sleeves cross below
+// traffic. Belts retain the grade solver above, as do raised user stakes.
+// Socket offsets stay local even when a machine is turned on its foundation.
+const surveys=new WeakMap()
+function surveyCases(all,mode){
+ let pair=surveys.get(all)
+ if(!pair){pair={};surveys.set(all,pair)}
+ if(pair[mode])return pair[mode]
+ const boxes=[],margin=half[mode]+.037
+ for(const n of all){
+  // The landed pipe and belt have an open undercroft.
+  if(n.kind==='pipe'||n.kind==='belt')continue
+  const [w,d]=corners(n,margin),c=Math.cos(n.yaw||0),s=-Math.sin(n.yaw||0)
+  const dx=Math.abs(c)*w+Math.abs(s)*d,dz=Math.abs(c)*d+Math.abs(s)*w
+  boxes.push({id:n.id,x:n.x,z:n.z,c,s,w,d,x0:n.x-dx,x1:n.x+dx,z0:n.z-dz,z1:n.z+dz})
  }
+ // Find the first case, not the first machine placed. The broad phase is
+ // important when laying long lines across several hundred buildings.
+ function block(p,q,except){
+  const loX=Math.min(p[0],q[0]),hiX=Math.max(p[0],q[0])
+  const loZ=Math.min(p[1],q[1]),hiZ=Math.max(p[1],q[1])
+  let hit,near=Infinity
+  for(const b of boxes){
+   if(b.x0>hiX||b.x1<loX||b.z0>hiZ||b.z1<loZ||b.id===except)continue
+   const cut=clip(p,q,b.x,b.z,b.c,b.s,b.w,b.d)
+   if(cut&&cut[0]<near){near=cut[0];hit=b}
+  }
+  return hit
+ }
+ return pair[mode]={boxes,block}
+}
+// First try the two right-angle runs and a continuous lane along the
+// blocked side. If the easy lanes fail, walk visible corners of rotated
+// cases in increasing distance + remaining distance order.
+function dogleg(a,b,{block},h){
+ const options=[],checked=new Set()
+ function tryRun(...via){
+  const path=[a,...via,b]
+  let len=0
+  for(let i=1;i<path.length;i++){
+   const hit=block(path[i-1],path[i])
+   if(hit){checked.add(hit);return}
+   len+=dist(path[i-1],path[i])
+  }
+  options.push({via,len})
+ }
+ if(dist(a,b)<1.8||a[0]===b[0]||a[1]===b[1]){
+  if(!block(a,b))return []
+ }
+ tryRun([a[0],b[1],h])
+ tryRun([b[0],a[1],h])
+ if(options.length)return options[0].via
+ for(const k of [...checked]){
+  for(const x of [k.x0-.15,k.x1+.15])tryRun([x,a[1],h],[x,b[1],h])
+  for(const z of [k.z0-.15,k.z1+.15])tryRun([a[0],z,h],[b[0],z,h])
+ }
+ if(options.length)return options.sort((u,v)=>u.len-v.len)[0].via
+ if(!block(a,b))return []
+ // Expand only corners of cases that actually get in the way. Test new
+ // corners against every reachable predecessor, including closed ones.
+ const start={p:a,cost:0},open=[start],closed=[],corners=[],seen=new Set()
+ const goal={p:b,cost:Infinity}
+ function join(u,v){
+  const cost=u.cost+dist(u.p,v.p)
+  if(cost>=v.cost)return
+  const hit=block(u.p,v.p)
+  if(hit){checked.add(hit);return}
+  if(!open.includes(v))open.push(v)
+  v.prev=u;v.cost=cost
+ }
+ while(open.length){
+  const score=k=>k.cost+dist(k.p,b)
+  let best=0
+  for(let i=1;i<open.length;i++)if(score(open[i])<score(open[best]))best=i
+  const u=open.splice(best,1)[0]
+  if(u===goal){
+   const via=[]
+   for(let k=u.prev;k!==start;k=k.prev)via.unshift(k.p)
+   return via
+  }
+  join(u,goal)
+  for(const v of corners)join(u,v)
+  closed.push(u)
+  for(const k of checked){
+   if(seen.has(k))continue
+   seen.add(k)
+   for(const x of [k.w+.014,-k.w-.014])for(const z of [k.d+.014,-k.d-.014]){
+    const p=[k.x+x*k.c-z*k.s,k.z+x*k.s+z*k.c,h]
+    if(block(p,p))continue
+    const v={p,cost:Infinity}
+    for(const node of closed)join(node,v)
+    corners.push(v)
+   }
+  }
+ }
+}
+// Sink a short sleeve below a road or an older pipe, returning to grade
+// immediately after the crossing. Keep the socket shoulders above ground.
+function sleeve(a,b,o,mode,older,path){
+ const span=dist(a,b)
+ if(span<.005)return
+ const cuts=[]
+ function dip(p,q,r){
+  const interval=across(a,b,p,q,r)
+  if(interval)cuts.push(interval)
+ }
+ for(const road of o.civil?.roads||[])for(let i=1;i<road.track.length;i++){
+  const p=road.track[i-1],q=road.track[i]
+  dip([p.x,p.z],[q.x,q.z],(road.radius??2)+half[mode]+.11)
+ }
+ for(const line of older){
+  if(line.mode!=='pipe'||!line.deck)continue
+  for(let i=1;i<line.deck.length;i++){
+   const p=line.deck[i-1],q=line.deck[i]
+   if(Math.min(p[2],q[2])>.6||Math.max(p[2],q[2])<0)continue
+   if(dist(a,p)<.01||dist(a,q)<.01||dist(b,p)<.01||dist(b,q)<.01)continue
+   dip(p,q,half[mode]+.29)
+  }
+ }
+ if(!cuts.length)return
+ cuts.sort((u,v)=>u[0]-v[0])
+ const slope=Math.min(.42,.6/span),low=mode==='power'?-.135:-.32
+ const add=(t,y)=>path.push([mix(a[0],b[0],t),mix(a[1],b[1],t),y])
+ for(let i=0;i<cuts.length;i++){
+  let [lo,hi]=cuts[i]
+  while(i+1<cuts.length&&cuts[i+1][0]<hi+slope*2)hi=Math.max(hi,cuts[++i][1])
+  if(lo>slope)add(lo-slope,level[mode])
+  add(clamp(lo,.01,.98),low)
+  add(clamp(hi,.02,.99),low)
+  if(hi<1-slope)add(hi+slope,level[mode])
+ }
+}
+function serviceLane(o,mode,all,from,to,p,older){
+ const ctx=surveyCases(all,mode),h=level[mode]
+ function foot(id,port,outlet){
+  const n=all.find(k=>k.id===id)
+  if(!n)return port
+  const yaw=n.yaw||0,dx=mode==='power'?Math.sin(yaw):Math.cos(yaw)*(outlet?1:-1)
+  const dz=mode==='power'?Math.cos(yaw):-Math.sin(yaw)*(outlet?1:-1)
+  for(const offset of mode==='power'?[.6,.26,.145]:[.74,.44,.29]){
+   const base=[port[0]+dx*offset,port[1]+dz*offset,h]
+   if(!ctx.block(port,base,id))return base
+  }
+ }
+ const a=foot(from,p[0],true),b=foot(to,p.at(-1),false)
+ if(!a||!b)return
+ const route=a===p[0]?[a]:[p[0],a]
+ // A foundation placed over a former ground stake retires just that bend.
+ // Keep the original points so removing the foundation restores its route.
+ for(const q of [...p.slice(1,-1).filter(t=>!ctx.block(t,t)),b]){
+  const via=dogleg(route.at(-1),q,ctx,h)
+  if(!via)return
+  for(const v of [...via,q]){
+   const last=route.at(-1)
+   if(dist(last,v)<.005)continue
+   sleeve(last,v,o,mode,older,route)
+   route.push(v)
+  }
+ }
+ if(dist(b,p.at(-1))>.005)route.push(p.at(-1))
+ return route.length>1?route:[p[0],p.at(-1)]
 }
 export function survey(o,mode,from,to,raw,older=links(o)){
  const all=nodes(o),p=raw.map(q=>raise(q,level[mode]))
  const a=all.find(n=>n.id===from),b=all.find(n=>n.id===to),r=half[mode]+.45
  const head=elbow(a,p[0],p[1],r)
  const tail=elbow(b,p.at(-1),p.at(-2),r).reverse()
- const direct=mode==='power'&&p.length===2&&a&&b&&!a.yaw&&!b.yaw&&serviceLane(all,a,b,p[0],p[1])
- const route=direct||[p[0],...head,...p.slice(1,-1),...tail,p.at(-1)]
- const deck=buildDeck(route,{o,mode,from,to,all,older,length:0,lifts:[],run:[0]})
+ const hand=mode==='belt'||p.some((v,i)=>{
+  const atPort=i===0||i===p.length-1
+  return v[2]<0||v[2]>(atPort?.75:level[mode])+.001
+ })
+ const direct=!hand&&serviceLane(o,mode,all,from,to,p,older)
+ const route=[p[0],...head,...p.slice(1,-1),...tail,p.at(-1)]
+ const deck=direct||buildDeck(route,{o,mode,from,to,all,older,length:0,lifts:[],run:[0]})
  let length=0,peak=0
  for(let i=0;i<deck.length;i++){
   const q=deck[i],prev=deck[i-1]
@@ -195,6 +346,7 @@ export function fitLine(o,e,older=links(o)){
  const a=end(e.from,'in'),b=end(e.to,'out')
  if(!a||!b)return
  const profile=survey(o,e.mode,e.from,e.to,[a,...e.points,b],older)
+ if(e.mode!=='belt')e.service=true
  e.deck=profile.deck
  e.length=profile.length
 }
@@ -203,4 +355,32 @@ export function fitNetwork(o){
  const earlier=[]
  for(const e of links(o)){fitLine(o,e,earlier);earlier.push(e)}
  o.flow.rev++
+}
+
+// Only height stakes are player instructions. Old automatic arches were
+// stored on deck, not in points. Preserve all cargo and manual spans.
+export function groundUtilities(o){
+ const earlier=[]
+ let changed=false
+ for(const e of links(o)){
+  if(e.mode!=='belt'&&!e.service){
+   if(!e.deck||!e.points.some(p=>p.length===3)){
+    fitLine(o,e,earlier);changed=true
+   }
+   e.service=true
+  }
+  earlier.push(e)
+ }
+ if(changed)o.flow.rev++
+ return changed
+}
+
+// The chapter-two EVA hose predates directed transport and still has a
+// latch and its own sockets. Share the survey between both water models.
+export function waterCourse(o,b){
+ const yaw=b.yaw||0
+ const first=[b.x-2.129*Math.sin(yaw),b.z-2.129*Math.cos(yaw)]
+ const raw=[first,...(b.pipe||[]),[7,-1.11]].map(([x,z])=>[x,z,level.pipe])
+ const lane=serviceLane(o,'pipe',nodes(o),null,null,raw,[])||raw
+ return lane.map(([x,z,h])=>[x,z,h<0?h:.084])
 }

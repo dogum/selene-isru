@@ -1,0 +1,57 @@
+# Flight • from the Moon to orbit and home
+
+A ship that lifts can still fall back. **Climb to clear the ground, then build sideways speed.** Keep burning straight up and the landing site will have a fine view of you coming back down.
+
+## Three designs to compare
+
+The same cabin, ballast or pilot, guidance and feet fly on all three. One stage, centred mounting, full tanks and no freight. Predictions use the standard pitch-over at 25 m. Holding vertical longer costs propellant.
+
+| Engines | Sections | Propellant | Launch mass | Thrust ÷ weight | Ideal Δv | After insertion | After landing |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 3 | 216 kg | 489.75 kg | 2.64 | 2.43 km/s | 46.3 kg | Runs dry |
+| 1 | 7 | 504 kg | 802.75 kg | 1.61 | 4.13 km/s | 212.7 kg | 35.5 kg |
+| 2 | 8 | 576 kg | 934.33 kg | 2.77 | 4.00 km/s | 252.8 kg | 42.6 kg |
+
+Why does the heavier two-engine ship get back with more fuel despite having less ideal Δv? It accelerates faster, spending fewer seconds fighting gravity. The seven-section design spends 1.88 km/s reaching orbit. The eight-section twin spends 1.77 km/s.
+
+## What the factory pays for
+
+The original stand article weighs 185 kg dry on the local fabrication basis. Its 9 kg charge buys **198 m/s** with both stages attached. Keep that scale. A flight stack needs litres of water by the hundred. A full section carries 72 kg of combined propellant in separate oxygen and hydrogen compartments. The factory's 8-to-1 mass split is preserved. See [the production notes](PROCESS.md).
+
+| Installed hardware | Factory inputs | Dry mass |
+|---|---|---:|
+| Stage | 1 engine, 2 tank sections, 1 frame | 85.83 kg |
+| Extra engine | 2 servos, 3 wire, 2 ceramic, 2 seals | 53.33 kg |
+| Extra section | Half a batch of 3 plates and 1 seal | 6.25 kg |
+| Landing gear | 1 frame, 1 servo | 40 kg |
+| Cabin | 1 frame, 2 glass, 2 seals, 3 plates | 45 kg |
+| Guidance per stage | 1 controls module | 6.67 kg |
+| Cargo | 1 ingot per unit | 20 kg |
+| Cabin occupant | Suited pilot or proof ballast | 90 kg |
+
+These are rounded installed masses derived from local recipe inputs. A Tern seal or controller travels as a compact insert. We assume the same final mounted mass for imported and locally made parts and abstract the additional fittings. The cabin is a short-duration seat for a suited pilot. Tanks, engine performance and pilot mass are gameplay assumptions. A proof flight carries equivalent ballast so boarding leaves the flight numbers unchanged.
+
+## What the flight computer actually solves
+
+- The Moon is a non-rotating sphere of radius 1,737,400 m and gravitational parameter 4.9028 × 10¹² m³/s². Gravity varies with altitude. The orbit is planar and airless. Surface distance is a signed arc downrange from the pad. Steering left or right changes motion along that plane.
+- Each engine supplies up to 2,100 N. Vacuum specific impulse is an assumed 426 s. Effective exhaust speed is 426 × 9.80665 m/s. Full thrust consumes about 0.503 kg per second per engine. For each burn the available speed change is exhaust speed times the natural logarithm of starting mass divided by final mass. Lunar gravity enters the **weight** calculation. Standard Earth gravity converts specific impulse into exhaust speed.
+- Two stages fill in proportion to tank count. The upper stage keeps one engine and two sections. Extra engines and sections fly on the booster. Empty booster hardware separates automatically. Its dry mass leaves the vehicle before the upper stage burns. We omit booster recovery and debris tracking.
+- Powered flight advances in 0.1 s increments. Midpoint integration resolves radial and transverse velocity, gravity and the changing local horizon. The director estimates burn time left and steers toward a circular orbit 18 km up. The low point must clear 10 km and the high point must remain below 200 km for this mission. Merely passing 18 km earns nothing.
+- The planner runs a reference flight through the same equations. The pilot can depart from it. The offset mount applies thrust 21 cm off centre with a 2 m radius of gyration. Aligned stacks have ideal attitude control. The pad shuts down a stalled lift after four seconds. There are no random failures.
+- The return planner flies trial braking burns to choose a departure time. The long coast follows Kepler's equation. Powered braking sheds sideways speed, trims the miss and flares over the chosen point. Contact needs feet, at most 3 m/s vertically, 2 m/s laterally and 12° from upright. The surface datum is spherical throughout. Slopes, individual rocks, terrain clearance, plume erosion, boil-off and lunar mass concentrations are outside this model.
+- Flight time can run faster than the colony clock, especially during the coast. Propellant, acceleration and travel use elapsed flight seconds throughout. This keeps an orbital period of about 110 minutes playable without advancing the colony by an entire shift.
+
+Run `node flight.test.mjs` in the game directory. It checks the installed masses independently against the recipes, a vertical burn against the rocket equation, three different launch failures, delayed pitch-over, manual steering, save and resume, stage separation, a full orbital period, missed braking and selected landings.
+
+## The pad ledger and the shortcuts
+
+**Two ways to pay.** Feed a pad by belt and pipe or send its tender for the missing goods. The pad reserves the complete bill once, then draws 6 kW for 18 seconds to assemble. A five-second static test burns a separate charge from pad stores at the full thrust of the active engines. The 9 kg article still has its old test, or you can separate it at the pad. Rehearsals never debit stock, certify a ship, leave salvage or earn freight.
+
+**Tender.** One pallet per order can carry the entire job. There is no payload ceiling or truck purchase. This lets a small factory order a complicated stack before it has every line. The truck follows surface routes, draws grid power, moves real stock and pays for samples at the lab. A visiting job uses a second fixture on existing hardware so the operator's recipe keeps running. It uses recipe inputs, processing time and power. An unfinished pass returns its pallet on recall.
+
+**Cryogens.** The tender can take district water at Hab 01 above a protected 10 L and book a bulk run at a wired refinery. One litre becomes 1 kg of combined propellant. The game compresses the refining cycle to 2 seconds at a 12 kW load per kilogram. The resulting charge for 216 kg works out to just 1.44 kWh on the game clock. It represents competition for grid capacity during play, not the energy needed for physical electrolysis and liquefaction. An ordinary propellant pipe also works.
+
+**Proof and service.** The flight record includes the mount, payload, fuel and every part. A matched empty cabin carries proof ballast. A single pilot can fly at a time. Transferring a ship to orbital service frees the pad and assumes relief staffing. The colony roster does not simulate individual astronaut transfers or casualties. Transfer trades each 20 kg alloy ingot for a controller and a seal at the pad after 90 colony seconds. That return shipment is abstracted. Guided freight repeats reuse the design, paying each new bill. The short Kite depot route retains its original shared ferry and scripted arc.
+
+**Recovery.** The beacon covers 180 m either side of the pad along the flight path. Recovery crews return surviving hardware and fuel or scrap from an impact to pad stock. Distant impacts are represented at the edge of the local scene. The last 40 scars are visual marks, with no change to terrain or adjacent machines. Recovery skips the trip so a failed launch gets you back to designing quickly.
+

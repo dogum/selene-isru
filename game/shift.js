@@ -20,6 +20,7 @@ import {initGeology,prospect} from './geology.js'
 import {geologyRig} from './geology-rig.js'
 import {stations} from './stations.js'
 import {production} from './production.js'
+import {flightConsole} from './flight-console.js'
 import {factoryAction} from './factory.js'
 import {routeRig} from './route-rig.js'
 import {editLink,initFlow,links} from './flow.js'
@@ -109,6 +110,7 @@ export function shift(world,cam,audio,api){
   motors.keysOff();scan=null;cam.locked=true
   panels.show(section,title,body,s,page)
  }
+ const flightUI=flightConsole({modal,panel,show,close,cam,state:api.state,audio,notify:api.notify,write})
  const regional=districtRig(world),ui={index:0,message:'',at:0,next:0}
  let seen=0,seenDrop=0,freezeMap=false
  const fieldTarget=()=>fieldFocus(o.region.districts[ui.index])
@@ -217,6 +219,7 @@ export function shift(world,cam,audio,api){
  const motors=motorDesk({world,cam,modal,api:{...api,civil:()=>action('civil')},show,close,write,audio})
  const desk=commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,world,write,api,audio})
  function clear(){
+  flightUI.exit()
   $('inHand').hidden=true
   world.buildInput?.clear();units.clear();routes.clear();geology(null)
   regional(null,0);ui.index=0;ui.next=0;ui.message='';seen=seenDrop=0
@@ -294,9 +297,9 @@ export function shift(world,cam,audio,api){
    const d=read(slot),label=d?time(d.sim.t)+' · '+new Date(d.saved).toLocaleString():'Empty'
    return tile(slot==='auto'?'Campaign · Auto':slot==='free'?'Open colony · Auto':slot==='freeManual'?'Open colony · Manual':slot==='air'?'First breath checkpoint':'Manual save',label,d?btn('load.'+slot,'Load'):'')
   }
-  const originals=['flow-','layout-','prior-','surface-','archive-'].map(source=>['auto','manual','air','free','freeManual'].map((slot,i)=>{
+  const originals=['factory-','flow-','layout-','prior-','surface-','archive-'].map(source=>['auto','manual','air','free','freeManual'].map((slot,i)=>{
    const d=read(source+slot)
-   return d?tile(['Campaign','Campaign manual','First breath','Open colony','Open colony manual'][i],time(d.sim.t)+' · '+new Date(d.saved).toLocaleString(),btn('load.'+source+slot,source==='flow-'?'Load 2.5 copy':source==='layout-'?'Load 2.4 copy':source==='prior-'?'Load 2.3 copy':source==='surface-'?'Load 2.2 copy':'Load earlier copy')):''
+   return d?tile(['Campaign','Campaign manual','First breath','Open colony','Open colony manual'][i],time(d.sim.t)+' · '+new Date(d.saved).toLocaleString(),btn('load.'+source+slot,source==='factory-'?'Load 2.6 copy':source==='flow-'?'Load 2.5 copy':source==='layout-'?'Load 2.4 copy':source==='prior-'?'Load 2.3 copy':source==='surface-'?'Load 2.2 copy':'Load earlier copy')):''
   }).join('')).join('')
   show('Local storage','Shift records','<p>The game saves every 10 seconds and after key actions. Saves stay in this browser on this device. Keep a manual save to try a different strategy.</p>'+buttons('auto')+buttons('air')+buttons('manual')+buttons('free')+buttons('freeManual')+(originals?'<h3>Protected originals</h3><p>Load a copy into the active autosave. Established bases open in free play. Shifts before First Breath continue the introduction.</p>'+originals:'')+row(btn('save','Save now',true,!s?.started),btn('new','New campaign'),btn('newFree','New open colony'),s.started?btn('title','Save & exit to title'):btn('guide','Field guide')))
  }
@@ -895,6 +898,7 @@ export function shift(world,cam,audio,api){
  function action(str){
   let [name,arg,port]=str.split('.'),i=Number(arg)
   if(film()&&name!=='skip'||plan&&!['install','cancel','unpin','direct'].includes(name))return
+  if(o&&name==='ship'&&(!s.story||s.story.chapter>=8))return flightUI.deck(arg)
   if(o&&name==='prospect'){close();api.notify(prospect(s,arg,cam));write();return}
   if(o&&['recipe','study','project','selectRecipe','qualify','partsOnly'].includes(name)){api.notify(factoryAction(s,str));write();return}
   if(o&&str.startsWith('carry:')&&!(s.story?.chapter<3)){
@@ -1449,7 +1453,7 @@ export function shift(world,cam,audio,api){
   motors.hud(o,wall,txt)
  }
  // Call renderers, never replay the order which originally opened a panel.
- const refreshers={rates,build:builds,manage,lines,grid,log,jobs,quarry,factory,expedition:fieldBrief,
+ const refreshers={ship:flightUI.deck,rates,build:builds,manage,lines,grid,log,jobs,quarry,factory,expedition:fieldBrief,
   motor:motorPool,roverdesk:()=>roverDesk(),saves:openSave,night:()=>night(),
   economy:()=>economy(tab,true),arrival:()=>resupply('refresh'),civil:()=>civil.redraw(),
   motors:()=>motors.redraw(),desk:section=>desk.redraw(section),inspect:i=>inspect(i),land:clearance}
@@ -1458,6 +1462,7 @@ export function shift(world,cam,audio,api){
   wall=now;models.paint(now)
   if(!s)s=api.state()
   if(s.o!==o)o=s.o
+  flightUI.tick(now)
   freezeMap=paused
   panels.tick(now,s,paused,s.story?.chapter<7?campaignViews:refreshers)
   if(!o)return
@@ -1613,15 +1618,15 @@ export function shift(world,cam,audio,api){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)write()})
  modal.addEventListener('close',()=>{
   if(modal.open)return
-  scan=null;modal.className='';cam.locked=motors.active||!!plan||!!film()
+  scan=null;modal.className='';cam.locked=flightUI.locked||motors.active||!!plan||!!film()
   modal.removeAttribute('aria-label')
   if(ceremony){ceremony=0;leaveMenu();cam.home();return}
   if(startModal&&!s.started){launch();return}
   leaveMenu()
  })
- return {pose,close,order:buildOrder,endBatch,preview:blueprint,get finishedShot(){
+ return {flightUI,pose,close,order:buildOrder,endBatch,preview:blueprint,get finishedShot(){
   return !!s?.story&&cam.mode==='orbit'&&(
    desk.watchingPad()&&!s.o?.flight||
    cam.tracking(trackTern)&&(!s.o?.supply?.flight||s.o.supply.flight.unloaded))
- },guideDock:label=>panels.guide(label),get motorSpeed(){return motors.speed},get motorActive(){return motors.active},get followingGrader(){return civil.following||motors.active},get atTitle(){return startModal},step,update,hud,paint,clear,launch,keydown,write,sync,action,film,get scanning(){return !!scan},get placing(){return !!plan},get locked(){return motors.active||!!plan||!!film()}}
+ },guideDock:label=>panels.guide(label),get motorSpeed(){return motors.speed},get motorActive(){return motors.active},get followingGrader(){return civil.following||motors.active},get atTitle(){return startModal},step,update,hud,paint,clear,launch,keydown,write,sync,action,film,get scanning(){return !!scan},get placing(){return !!plan},get locked(){return flightUI.locked||motors.active||!!plan||!!film()}}
 }

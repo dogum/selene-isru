@@ -107,7 +107,7 @@ export function storyteller({state,world,cam,colony,notify,audio,pace,close,sele
   const pct=Number.isFinite(g.progress)?Math.max(0,Math.min(1,g.progress)):null
   $('level').parentElement.hidden=pct===null
   $('level').style.width=((pct||0)*100)+'%'
-  txt($('progress'),ch.no===1?'Moon to orbit':ch.no===8?'Free play':ch.no<3?'Surface crew':ch.no===3?'Field operations':'Radio control')
+  txt($('progress'),ch.no===1?'Moon to orbit':ch.no===8?'Flight programme':ch.no<3?'Surface crew':ch.no===3?'Field operations':'Radio control')
  }
  function paint(s,items){
   if(!s.story||!g||colony.atTitle)return

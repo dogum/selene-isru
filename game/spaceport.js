@@ -1,0 +1,231 @@
+// The pad, not the global mission screen, owns its stack, receipts and flight.
+// Commands re-check live stock, interlocks and proof at the point of use.
+import {defaultDesign,normalize,bill,spec,startFlight,stepFlight,flightRate,beginLanding,checkReturn} from './flight.js'
+import {tenderStep,deficit,addStock} from './tender.js'
+import {powered} from './flow.js'
+import {meter} from './factory.js'
+import {names,billText} from './recipes.js'
+
+export const signature=d=>JSON.stringify(normalize(d))
+export const padById=(o,id)=>o?.layout?.items.find(b=>b.kind==='pad'&&b.id===id)
+export function yard(o,b){
+ o.space??={proofs:[],craters:[],orbits:0,crewOrbit:0,landings:0,freight:0,exchange:[],reports:0}
+ return b.ship??={design:defaultDesign(),progress:0,countdown:null,stand:0,building:false,crew:false,assist:true,practice:false,note:'',target:0}
+}
+export const proof=(o,d)=>o.space?.proofs.findIndex(v=>signature(v)===signature(d))??-1
+const ready=a=>!a.building&&!a.order&&!a.truck&&!a.flight&&a.countdown==null&&!a.stand
+export const editable=a=>ready(a)&&!a.progress
+const allowed=(o,b)=>powered(o,b.id)&&!b.off&&!(b.proof>0)&&o.flight?.origin?.id!==b.id
+const report=(o,title,body)=>{
+ const p=o.space
+ p.reports++;p.last={title,body}
+ o.records.unshift({t:o.t,title,body});o.records.length=Math.min(30,o.records.length)
+}
+function reset(a){
+ Object.assign(a,{progress:0,flight:null,crew:false,practice:false,stand:0,countdown:null,building:false,repeat:false,returning:false,note:''})
+ delete a.wreck;delete a.order;delete a.truck
+}
+function queue(a,truck){
+ a.order=bill(a.design);a.building=true;a.dispatch=truck;a.note='Checking the manifest'
+ return truck?'Tender dispatched · stock and powered machines':'Receiving on pad inlets'
+}
+const held='Check pad power and clearance'
+export function shipOrder(o,id,op,k,v){
+ const b=padById(o,id)
+ if(!b)return 'Pad removed'
+ const a=yard(o,b),p=o.space,d=a.design,f=a.flight,qualified=proof(o,d)>=0,n=Number(v)
+ if(op==='change'&&editable(a)&&Object.hasOwn(d,k)&&Number.isFinite(n)){
+  const next={...d,[k]:typeof d[k]==='boolean'?!!n:n}
+  if(k==='tanks'&&d.fuel===72*d.tanks)next.fuel=72*n
+  if(k==='stages'&&d.fuel===72*d.tanks&&2*n>d.tanks)next.fuel=144*n
+  a.repeat=false;a.design=normalize(next);a.note=''
+  return ''
+ }
+ if(op==='plan'&&editable(a)){
+  const preset=({scout:{cabin:false,legs:false,tanks:2,fuel:110},lark:{},return:{tanks:7,fuel:504},trial:{stages:2,engines:2,tanks:4,cabin:false,legs:false,fuel:9}})[k]
+  const ref=preset||p.proofs[Number(k)]
+  if(ref){a.repeat=false;a.design=normalize(ref);a.note='';return ''}
+ }
+ if(op==='clear'&&a.practice){reset(a);return 'Rehearsal ended · no stock used'}
+ if(op==='abort'&&a.countdown!=null){
+  if(a.practice)reset(a)
+  a.countdown=null;a.crew=false;a.repeat=false
+  return 'Count held'
+ }
+ if(op==='cancel'&&a.order){
+  a.repeat=false
+  if(a.truck){a.returning=true;a.truck.op=null;return 'Recalling tender'}
+  delete a.order;a.building=false;a.note=''
+  return 'Order stopped · parts stay here'
+ }
+ if(op==='recall'&&a.truck){a.truck.op=null;a.returning=true;a.repeat=false;return 'Recalling tender'}
+ if(op==='return'&&a.progress===1&&ready(a)){
+  addStock(b.storage,bill(d));reset(a)
+  return 'Stack returned to pad stores'
+ }
+ if(op==='strip'&&editable(a)&&b.storage.rocket>=1){
+  b.storage.rocket--;addStock(b.storage,{stage:2,electronics:2,propellant:9})
+  return 'Stand article separated · both stages, controls and fuel returned'
+ }
+ if(op==='stack'&&editable(a))return queue(a,k==='truck')
+ if(op==='dispatch'&&a.order&&!a.truck){a.dispatch=true;return 'Tender dispatched'}
+ if(op==='repeat'&&qualified&&d.guidance&&!a.practice&&!a.crew){
+  a.repeat=!a.repeat;a.autoTruck=k==='truck'
+  return a.repeat?'Repeat departures armed · uncrewed':'Repeat off'
+ }
+ if(op==='target'&&Number.isFinite(n)){a.target=Math.max(-180,Math.min(180,Math.round(n)));return ''}
+ if(op==='fire'&&ready(a)&&a.progress===1){
+  if(!allowed(o,b))return held
+  const q=spec(d),burn=5*q.thrust/(q.isp*9.80665)
+  if((b.storage.propellant||0)<burn-1e-8)return 'Deliver '+burn.toFixed(2)+' kg extra propellant for the stand'
+  b.storage.propellant-=burn;meter(o,{propellant:burn},{});a.stand=5
+  return 'Clamps locked · five seconds at full thrust'
+ }
+ if(op==='practice'&&editable(a)){
+  if(o.flight?.origin?.id===id||b.proof>0)return 'Pad occupied'
+  a.repeat=false;a.practice=true;a.progress=1;a.countdown=3;a.crew=false;a.assist=k!=='manual'
+  return 'Flight simulator · no hardware at risk'
+ }
+ if(op==='launch'&&ready(a)&&a.progress===1){
+  if(!allowed(o,b))return held
+  const crew=k==='crew'
+  if(crew&&(!d.cabin||!qualified||!d.guidance||!o.crew||o.layout.items.some(x=>x.ship?.crew)))return 'Prove this exact guided stack with ballast first. One flight crew available.'
+  if(k==='auto'&&(!qualified||!d.guidance))return 'Prove this stack before handing it over'
+  if(crew)a.repeat=false
+  a.crew=crew;a.assist=k!=='manual'&&d.guidance
+  a.countdown=8;a.note='Range clear'
+  return crew?'Crew aboard · hatch secure':'Uncrewed · range clear'
+ }
+ if(op==='reclaim'&&f&&!a.practice&&['failed','landed'].includes(f.phase)){
+  const parts=bill(d)
+  delete parts.propellant
+  if(a.wreck){
+   addStock(b.storage,{metal:a.wreck.salvage})
+   reset(a);return 'Crash site cleared · scrap alloy returned to pad'
+  }
+  if(f.phase==='landed'||f.reason==='heavy'){
+   if(f.jettisoned){parts.stage--;if(parts.electronics)parts.electronics--;delete parts.engine;delete parts.section}
+   addStock(b.storage,parts);addStock(b.storage,{propellant:f.fuel})
+  }
+  reset(a);return 'Pad clear · recoverable hardware returned'
+ }
+ if(op==='release'&&f?.phase==='orbit'&&!a.practice){
+  if(a.crew)report(o,'Crew handover','Orbital station has the ship. A relief crew takes the next watch.')
+  deliver(o,b);return 'Ship transferred to orbital service'
+ }
+ if(!f)return 'Check the live manifest'
+ if(op==='land'&&f.phase==='orbit'){
+  if(a.crew&&!checkReturn(f,a.target))return 'Insufficient return reserve · crew stays in orbit'
+  f.auto=k!=='manual'&&(d.guidance||a.practice)
+  return beginLanding(f,a.target)?'Tracking landing zone':'Orbit outside approach corridor'
+ }
+ if(!['ascent','descent'].includes(f.phase))return 'Flight complete'
+ if(op==='fly'){
+  if(k==='auto'&&(d.guidance||a.practice)){f.slew=false;f.auto=true;return 'Director tracking'}
+  if(k==='manual'){f.slew=false;f.auto=false;return 'You have control'}
+  if(Number.isFinite(n)&&['pitch','throttle'].includes(k)){
+   f.slew=false;f.auto=false;f[k]=k==='pitch'?Math.min(270,Math.max(-90,n)):Math.min(1,Math.max(0,n/100))
+   return ''
+  }
+ }
+ return 'Check flight controls'
+}
+function deliver(o,b){
+ const a=b.ship,p=o.space,d=a.design
+ if(d.cargo)p.exchange.push({id:b.id,left:90,cargo:d.cargo})
+ p.freight+=d.cargo*20
+ const repeat=a.repeat
+ reset(a);a.repeat=repeat
+}
+function arrived(o,b,f){
+ const a=b.ship,p=o.space,d=a.design
+ if(a.practice)return
+ if(f.phase==='orbit'){
+  p.orbits++
+  if(proof(o,d)<0)p.proofs.push({...d})
+  if(a.crew)p.crewOrbit++
+  report(o,a.crew?'Crew in orbit':'Blueprint proven',a.crew?'Look down. We built every light we can see.':'The same stack can now fly on any pad.')
+  if(a.repeat)deliver(o,b)
+ }else if(f.phase==='landed'){
+  p.landings++;report(o,'Contact confirmed',Math.abs(f.vy).toFixed(2)+' m/s · '+Math.round(f.x)+' m from pad')
+ }else{
+  a.repeat=false
+  if(f.alt<=.1&&f.reason!=='heavy'){
+   const x=b.x+Math.max(-160-b.x,Math.min(160-b.x,f.x)),z=b.z
+   a.wreck={x,z,salvage:Math.max(1,Math.floor((f.mass-f.fuel-(d.cabin?90:0))/60))}
+   p.craters.push({x,z});if(p.craters.length>40)p.craters.shift()
+  }
+  report(o,'Flight recorder',f.why)
+ }
+}
+export function spaceStep(o,dt,take){
+ const p=o.space
+ if(!p)return
+ for(let i=p.exchange.length-1;i>=0;i--){
+  const drop=p.exchange[i]
+  if((drop.left-=dt)>0)continue
+  const b=padById(o,drop.id)||o.layout.items.find(x=>x.kind==='bench')
+  if(!b)continue
+  const goods={electronics:drop.cargo,seals:drop.cargo}
+  addStock(b.storage,goods);p.exchange.splice(i,1)
+  report(o,'Orbital exchange',billText(goods)+' received for '+drop.cargo*20+' kg of alloy')
+ }
+ for(const b of o.layout.items){
+  if(!b.ship)continue
+  const a=b.ship,f=a.flight
+  if(f){
+   if(['landed','failed'].includes(f.phase))continue
+   const was=f.phase
+   stepFlight(f,dt*(was==='orbit'?1:flightRate(f)))
+   if(was==='descent'&&f.phase==='orbit'){a.note=f.why;continue}
+   if(was!==f.phase)arrived(o,b,f)
+   else if(!a.practice&&a.repeat&&f.phase==='orbit')deliver(o,b)
+   continue
+  }
+  if(a.repeat&&editable(a))queue(a,a.autoTruck)
+  if(!a.practice&&!allowed(o,b)){a.note=held;continue}
+  if(a.stand){
+   a.stand=Math.max(0,a.stand-dt)
+   if(!a.stand){
+    const q=spec(a.design)
+    a.note='Measured '+q.thrust+' N · '+q.twr.toFixed(2)+'× weight · '+(a.design.offset?'off-axis torque. Centre the engine.':q.twr<1?'add thrust.':'clamps unloaded. Lift confirmed.')
+    report(o,'Test stand',a.note)
+   }
+  }else if(a.order){
+   if(!a.truck&&!Object.keys(deficit(b.storage,a.order)).length){
+    addStock(b.storage,a.order,-1);meter(o,a.order,{});delete a.order;a.note='Stacking'
+   }else if(a.dispatch)tenderStep(o,b,dt,take)
+   else a.note='Deliver '+billText(deficit(b.storage,a.order))
+  }else if(a.building){
+   a.progress=Math.min(1,a.progress+take(6)*dt/18)
+   if(a.progress===1){a.building=false;a.note='Stack ready';report(o,'Stack ready','Pad '+b.id+' · '+spec(a.design).wet.toFixed(1)+' kg at ignition')}
+  }else if(a.countdown!=null){
+   a.countdown-=dt
+   if(a.countdown<=0){
+    a.countdown=null;a.flight=startFlight(a.design);a.flight.auto=a.assist
+    a.flight.slew=a.assist&&!a.practice&&proof(o,a.design)<0
+   }
+  }else if(a.repeat&&a.progress===1)shipOrder(o,b.id,'launch','auto')
+ }
+}
+export function validateSpace(o){
+ const p=o.space
+ if(!p)return
+ const fail=()=>{throw Error('Invalid flight record')}
+ const design=d=>{if(!d||Object.entries(normalize(d)).some(([k,v])=>d[k]!==v))fail()}
+ if(!Array.isArray(p.proofs)||!Array.isArray(p.craters)||!Array.isArray(p.exchange)||![p.orbits,p.crewOrbit,p.landings,p.freight,p.reports].every(n=>Number.isSafeInteger(n)&&n>=0))fail()
+ for(const d of p.proofs)design(d)
+ for(const c of p.craters)if(!Number.isFinite(c.x)||!Number.isFinite(c.z))fail()
+ for(const q of p.exchange)if(!Number.isFinite(q.left)||!Number.isInteger(q.cargo)||q.cargo<1||q.cargo>10)fail()
+ for(const b of o.layout.items){
+  const a=b.ship
+  if(!a)continue
+  design(a.design)
+  if(b.kind!=='pad'||!Number.isFinite(a.progress)||a.progress<0||a.progress>1||a.crew&&proof(o,a.design)<0)fail()
+  if(a.truck&&!Object.entries(a.truck.load).every(([k,q])=>Object.hasOwn(names,k)&&Number.isFinite(q)&&q>=0))fail()
+  if(a.order&&JSON.stringify(a.order)!==JSON.stringify(bill(a.design)))fail()
+  const f=a.flight
+  if(!f)continue
+  if(!['ascent','descent','orbit','landed','failed'].includes(f.phase)||![f.x,f.alt,f.vx,f.vy,f.pitch,f.mass,f.fuel,f.t].every(Number.isFinite)||f.mass<=0||f.fuel<0||signature(f.design)!==signature(a.design))fail()
+ }
+}

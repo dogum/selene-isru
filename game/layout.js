@@ -27,7 +27,7 @@ export const catalogue={
  smelter:spec('Smelter','grade',5,4.6,5,3,0,4,'Refines drilled soil into metal ingots.',['soil','power'],['metal']),
  press:spec('Frame press','build',4.4,3.8,3.3,2,0,4,'Presses one ingot into a frame.',['metal','power'],['frames']),
  refinery:spec('Propellant refinery','drop',7,3.8,6,2,1,5,'12 kW · 9 kg of ice per 50 kWh.',['ice','power'],['propellant']),
- pad:spec('Kite pad','dispatch',11.8,11.8,6.6,2,1,5,'Choose a departure site for Kite.',['propellant','cargo'],['flight']),
+ pad:spec('Kite pad','dispatch',11.8,11.8,6.6,2,1,5,'Launch Kite or design an orbital ship.',['propellant','cargo'],['flight']),
  annex:spec('Crew annex','home',12.4,14,6,3,0,6,'Two berths and an extra water reserve.',['water','oxygen'],['berths']),
  cell:spec('Fuel cell','bolt',4,3.4,3,2,1,6,'6 kW backup from stored propellant.',['propellant'],['power','water']),
  tower:spec('Substation','bolt',8,4,5,2,0,6,'8 kWh buffer for generation.', ['power'],['power']),

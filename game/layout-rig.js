@@ -16,6 +16,7 @@ import {makeSubstation,makeSolarFarm,makeFission} from './authority-rig.js'
 import {cutRig} from './cut-rig.js'
 import {weld} from './frontier.js'
 import {makeLab,makeFuelTank,makeProofArticle,makeProofJet} from './factory-rig.js'
+import {waterCourse} from './elevation.js'
 import {channels,path} from './circuits.js'
 
 const hardware={
@@ -240,7 +241,7 @@ export function layoutRig(world){
  const wires=batch(layer,'Supply lines',new T.CylinderGeometry(1,1,1,6),new T.MeshStandardMaterial({roughness:.86}),false)
  const scanner=batch(layer,'Assembly',unit,new T.MeshBasicMaterial({color:0x8effec,transparent:true,opacity:.42,depthWrite:false}),false)
  const matrix=new T.Matrix4(),color=new T.Color(),obj=new T.Object3D()
- let preview,dirty=true,routed=false
+ let preview,dirty=true,routed=false,serviceRev
  // Separate batches let one pad ignite while its neighbours stay cold.
  // Stock and the saved proof timer are the only inputs, including in pause.
  let stands,jet,poseKey=''
@@ -315,17 +316,18 @@ export function layoutRig(world){
   if(b&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)assembling.set(b.id,now())
   dirty=true
  }
- function conduit(b,k){
+ function conduit(b,k,o){
   if(b[k]===null)return
   const r=k==='dc'?.044:.081
   color.setHex(b[k+'Open']?0xc36626:k==='dc'?0x282a2e:0x347f9e)
   const points=path(b,k)
-  let [x,z]=points[0],y=height(x,z)+r
+  if(o?.flow&&k==='pipe')points.splice(1,points.length-2,...waterCourse(o,b))
+  let [x,z]=points[0],rise=r,y=height(x,z)+r
   for(let i=1;i<points.length;i++){
-   const [u,v]=points[i],steps=Math.ceil(Math.hypot(x-u,z-v)/1.85)
+   const [u,v,end=r]=points[i],steps=Math.ceil(Math.hypot(x-u,z-v)/1.85)
    const dx=(u-x)/steps,dz=(v-z)/steps
    for(let j=0;j<steps;j++){
-    const h=height(x+dx,z+dz)+r
+    const h=height(x+dx,z+dz)+rise+(end-rise)*(j+1)/steps
     vector.set(dx,h-y,dz)
     obj.scale.set(r,vector.length()+.02,r)
     obj.quaternion.setFromUnitVectors(up,vector.normalize())
@@ -334,6 +336,7 @@ export function layoutRig(world){
     wires.push(obj.matrix,color)
     x+=dx;z+=dz;y=h
    }
+   rise=end
   }
  }
  function recycle(item){
@@ -384,7 +387,8 @@ export function layoutRig(world){
     obj.updateMatrix();scanner.push(obj.matrix)
    }
   }
-  let relink=routed!==!!o?.flow
+  let relink=routed!==!!o?.flow||serviceRev!==o?.layout?.rev
+  serviceRev=o?.layout?.rev
   routed=!!o?.flow
   for(const item of instances.values())item.used=false
   for(const b of items){
@@ -469,7 +473,7 @@ export function layoutRig(world){
   }
   scanner.finish()
   if(relink){
-   for(const {b} of instances.values())if(leads.has(b.kind))for(const k of channels(b))if(!routed||k!=='dc')conduit(b,k)
+   for(const {b} of instances.values())if(leads.has(b.kind))for(const k of channels(b))if(!routed||k!=='dc')conduit(b,k,o)
    wires.finish()
   }
   if(!dirty&&!motion&&!relink)return

@@ -46,6 +46,7 @@ export function launchHold(o){
  if(padBusy(o))return 'Grader on apron'
  if(!o.pad||!o.refinery)return 'Build the pad and skid'
  if(o.flight)return 'Kite in flight'
+ if(padOf(o).ship?.progress||padOf(o).ship?.building)return 'Flight deck occupied'
  if(padOf(o).proof>0)return 'Static fire in progress'
  if(o.noLink||!running(o,'relay'))return 'Connect the relay'
  const pad=padOf(o),fuel=o.flow?pad.storage?.propellant||0:0

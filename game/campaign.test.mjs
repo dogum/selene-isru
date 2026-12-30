@@ -12,6 +12,10 @@ import {terrainWorks} from './groundworks.js'
 import {initial,tick,STEP} from './sim.js'
 import {ingotsDelivered} from './mid-story.js'
 import {atMarker,campaign,progressStory,storyTick,issue,fieldItems,nearTarget,token,highlighted,paceGuard} from './campaign.js'
+import {links,editLink} from './flow.js'
+import {stationAction} from './stations.js'
+import {predict} from './flight.js'
+import {shipOrder,yard} from './spaceport.js'
 import {factoryAction} from './factory.js'
 import {allowed,visible,permitted} from './unlocks.js'
 import {plans,begin,operate,land,touchdown,load,unload,distance,camp} from './occupation.js'
@@ -114,6 +118,7 @@ const adapter={
    case 'drop':assert(distance(cam.rover,camp)<=19&&unload(o));break
    case 'land':assert(land(s));break
    case 'flight':assert(launch(o,arg));break
+   case 'ship':return yard(o,o.layout.items.find(b=>b.id===arg&&b.kind==='pad'))
    default:assert.fail('Unsupported native command '+cmd)
   }
  }
@@ -250,12 +255,90 @@ assert(o.region.districts.filter(d=>d.produced>0).length>=2)
 assert(o.civil.roads.length&&o.motors.tipped>0&&o.supply.delivered>0&&o.depot.received>=2)
 checkMotors(o);checkRegion(o);checkSupply(o)
 assert.equal(o.blackouts,0)
-// Continue here without touching the other slot's Open colony settlement.
-const end=goal()
-assert.equal(end.id,'orbit')
-assert.equal(fieldItems(s,cam,world,end).find(p=>p.objective).actions[0].label,'Keep building')
-assert.match(issue(s,cam,world,token(end),adapter),/Free play/)
-assert(o.free&&!s.story&&!s.sandbox&&s.o===o)
+// Chapter 8 is a result, not an auto-complete button. Both pilots must
+// see the designer on their actual pad. Fly the first layout through the
+// full supply chain, ballast flight, second build and crewed ascent.
+const open=goal()
+assert.equal(open.id,'orbit')
+const padId=open.cmd.split('.')[1]
+const port=o.layout.items.find(b=>b.kind==='pad'&&b.id===padId)
+assert(port&&open.cmd==='ship.'+port.id)
+assert.equal(fieldItems(s,cam,world,open).find(p=>p.objective).actions[0].label,'Ship designer')
+assert.equal(issue(s,cam,world,token(open),adapter),port.ship)
+if(!variant){
+ const ship=(...args)=>shipOrder(o,padId,...args)
+ const card=cmd=>{
+  const shown=fieldItems(s,cam,world,goal()).some(p=>p.actions.some(a=>a.cmd===cmd))
+  assert(shown,cmd+' unavailable')
+  return stationAction(s,cmd,cam)
+ }
+ // Save the new face's alloy for launch hardware instead of feeding
+ // every ingot into the chapter-four servo line.
+ const belt=links(o).find(e=>e.from==='cut'&&e.item==='metal')
+ assert(belt&&!belt.paused)
+ assert.equal(editLink(o,belt.id,'toggle'),'')
+ if(!o.quarry.bank&&!o.quarry.job&&!o.quarry.atMill)assert.match(card('site:recut'),/extended/)
+ if(!o.quarry.auto)assert.match(card('site:mill:repeat'),/enabled/)
+ let cargoSeen=false,poweredClimb=false
+ for(const crew of [false,true]){
+  const before=o.factory.made.stage||0
+  ship('stack','truck')
+  const a=port.ship
+  assert(a.order&&a.dispatch)
+  const start=s.t
+  while(a.progress<1&&s.t-start<3000){
+   advance(1,4)
+   if(a.truck?.load.stage&&!cargoSeen){
+    const loaded=validate(snapshot(s,cam,-1)).sim
+    const pallet=loaded.o.layout.items.find(b=>b.id===padId).ship.truck
+    assert.deepEqual(pallet.load,a.truck.load)
+    cargoSeen=true
+   }
+  }
+  assert.equal(a.progress,1,'Pad stalled · '+a.note)
+  assert(o.factory.made.stage>before&&o.factory.research.flight)
+  assert.equal(goal().cmd,open.cmd,'An assembled rocket is not orbit')
+  if(!crew){
+   ship('launch','crew')
+   assert(!a.crew&&a.countdown==null,'A new design cannot take crew')
+  }
+  ship('launch',crew?'crew':'proof')
+  assert(a.countdown>0&&a.crew===crew)
+  const liftoff=s.t
+  while(s.t-liftoff<450&&(!a.flight||a.flight.phase==='ascent')){
+   advance(.25)
+   if(!crew&&!poweredClimb&&a.flight?.alt>=25){
+    assert(a.flight.slew,'A first flight needs a pitch-over order')
+    ship('fly','auto')
+    assert(a.flight.auto&&!a.flight.slew)
+    poweredClimb=true
+   }
+  }
+  const f=a.flight
+  assert.equal(f.phase,'orbit',f.why)
+  assert(f.peri>=10000&&f.apo<200000&&f.vx>1400)
+  assert(Math.abs(f.fuel-predict(a.design).reserve)<.5,'Guidance did not deliver the forecast reserve')
+  assert.equal(o.space.crewOrbit,Number(crew))
+  assert.equal(o.space.orbits,crew?2:1)
+  assert.equal(o.space.proofs.length,1)
+  assert.equal(validate(snapshot(s,cam,-1)).sim.o.space.crewOrbit,Number(crew))
+  console.log(crew?'Crew':'Ballast','· factory',Math.round(liftoff-start),'s · launch',Math.round(s.t-liftoff),'s · periapsis',Math.round(f.peri),'m · reserve',f.fuel.toFixed(2),'kg')
+  if(!crew){
+   assert.equal(goal().cmd,open.cmd,'Ballast does not win the campaign')
+   ship('release')
+   assert(!a.flight)
+  }
+ }
+ assert(cargoSeen&&poweredClimb)
+ assert(o.factory.made.engine>=2&&o.factory.made.section>=6&&o.factory.made.electronics>=2)
+ assert.equal(o.blackouts,0)
+ // Continue without touching the other slot's Open colony settlement.
+ const end=goal()
+ assert.equal(end.id,'orbit')
+ assert.equal(fieldItems(s,cam,world,end).find(p=>p.objective).actions[0].label,'Keep building')
+ assert.match(issue(s,cam,world,token(end),adapter),/Free play/)
+ assert(o.free&&!s.story&&!s.sandbox&&s.o===o)
+}
 console.log(variant?'West solar':'Storage skid','· Chapter, simulated s, elapsed s (4× tracking), actions',times)
 console.log('Longest intervals between objectives',drags.sort((a,b)=>b[2]-a[2]).slice(0,6))
 

@@ -58,6 +58,11 @@ export function makeAudio(){
     const knock=(dt,amp,hz=118)=>voice('sine',hz,0,amp,t+dt,.2,.006,43);
     const radio=dt=>{puff(dt,2350,.4,.052,760);puff(dt+.019,1140,.23,.07,630)};
     switch(name){
+      case 'count':knock(0,.16,380);break
+      case 'ignite':
+        knock(0,.48,95);puff(.04,105,1.1,2.4,55,.12,.65);radio(.3);break
+      case 'impact':
+        knock(0,.5,89);puff(0,240,.74,1,45);radio(.65);break
       case 'dock':
         knock(0,.31,159);puff(.05,1411,.34,.28,356);knock(.21,.28,227);radio(.42);break
       case 'stamp':
@@ -106,7 +111,7 @@ export function makeAudio(){
       case 'land':puff(0,475,.64,.31,185);knock(0,.27);stepTime=t+.3;break;
     }
   }
-  function update({walk,moving,grader=0,spindle=0,relayHum=0,carrierLoad=0,stackLoad=0,waterPump=0,dig=0,split=0,belt=0,distMine=12,distPlant=12,paused,landing=-1,drive=0,scanning=false}){
+  function update({rocket=0,walk,moving,grader=0,spindle=0,relayHum=0,carrierLoad=0,stackLoad=0,waterPump=0,dig=0,split=0,belt=0,distMine=12,distPlant=12,paused,landing=-1,drive=0,scanning=false}){
     if(!active)return;
     const t=ctx.currentTime;
     const mix=(key,v,hz,q=0)=>{
@@ -121,6 +126,7 @@ export function makeAudio(){
     const cabin=landingCam?.075:Math.abs(drive)>.1?.23:1;
     const m=cabin*dig/(1+.035*distMine**2),p=cabin*split/(1+.03*distPlant**2);
     const breath=Math.sin(t*1.49);
+    mix('mount',.16*rocket,65+rocket*13,.85);mix('feed',.08*rocket,280,1.1);
     mix('air',walk?.056:.016);
     mix('breath',walk?.011+.076*breath*breath:0,920+breath*285);
     mix('mine',m*(.26+.052*Math.sin(t*25)),142+61*dig);

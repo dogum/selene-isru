@@ -56,7 +56,7 @@ export function profile(path,mode,height){
  let length=0
  let a=path[0],y=height(a.x,a.z)+(a.rise??level[mode])
  for(const b of path.slice(1)){
-  const n=Math.min(640,Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/2.4)))
+  const n=Math.min(640,Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/(mode==='power'?1.25:2.4))))
   const dx=(b.x-a.x)/n,dz=(b.z-a.z)/n,step=Math.hypot(dx,dz)
   const first=a.rise??level[mode],last=b.rise??level[mode],travel=Math.hypot(step,(last-first)/n)
   let x=a.x,z=a.z
@@ -141,15 +141,27 @@ export function routeRig(world){
      }
     }
     arrows(marks,0xc5e7e9,xx,yy+.045,zz,yaw,.86)
-   }else{
-    const wire=mode==='power',r=wire?.077:.128+.018*tier
-    round(wire?0xe1811a:trim,xx,yy,zz,r,r,span+.055,yaw,pitch)
-    round(wire?rubber:0x20507b,x,y,z,r*1.27,r*1.27,.24,yaw,pitch)
-    if(!wire){
-     if(!raised&&rise>.15)solid(iron,x,y-rise*.5,z,.29,rise,.19,yaw)
-     arrows(marks,0x19648e,xx,yy+r+.02,zz,yaw,.59)
+   }else if(mode==='power'){
+    // Flat twin flex with a gold tracer and saddle clips. Different
+    // section, hardware and cadence from a silver jacketed process pipe.
+    const clip=!light||a.at===0||step<1.23
+    if(light){
+     solid(0x21232a,xx,yy,zz,.197,.084,span+.06,yaw,pitch)
+    }else{
+     for(const d of [-.051,.051])round(d>0?0x14161a:0x302f31,xx+d*nx,yy,zz+d*nz,.046,.046,span+.075,yaw,pitch)
     }
-    if(!light)for(const d of [-.088,.088])round(wire?safety:0x65c8f0,x+d*dx/step,y+d*dy/step,z+d*dz/step,r*1.3,r*1.3,.036,yaw,pitch)
+    solid(0xf1be39,xx+.051*nx,yy+.042,zz+.051*nz,.025,.009,span+.02,yaw,pitch)
+    if(clip&&rise>.012){
+     solid(0x25282c,x,y,z,.249,.115,.193,yaw,pitch)
+     solid(0xc2b69b,x,y+.054,z,.237,.035,.063,yaw,pitch)
+    }
+   }else{
+    const r=.128+.018*tier
+    round(0xd2d6d4,xx,yy,zz,r,r,span+.055,yaw,pitch)
+    round(0x145075,x,y,z,r*1.27,r*1.27,.24,yaw,pitch)
+    if(!raised&&rise>.15)solid(iron,x,y-rise*.5,z,.29,rise,.19,yaw)
+    arrows(marks,0x19648e,xx,yy+r+.02,zz,yaw,.59)
+    if(!light)for(const d of [-.088,.088])round(0x65c8f0,x+d*dx/step,y+d*dy/step,z+d*dz/step,r*1.3,r*1.3,.036,yaw,pitch)
    }
   }
  }

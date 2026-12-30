@@ -265,7 +265,10 @@ const lessons={
   <h3>Finish the delivery</h3>
   <p>Tern lands at North. The order counts when a vehicle unloads the pod at home. Check the truck card if another job is keeping it busy.</p>`],
  8:['frame',()=>`
-  <p>Your colony can keep growing in free play. The next goal is a ship built from lunar materials. Orbital flight is still in development.</p>`]
+  <p>Open a Kite pad and choose Ship designer. Rehearse an ascent, then order a stack. Belts and pipes can supply it directly. The tender can also collect parts, deliver lab samples and book time at your working machines.</p>
+  <p>Short of ingots? Extend West cut and repeat alloy. Pause the outgoing belt if another line takes all the metal. Keep a district delivering water to Hab 01.</p>
+  <p>Launch with ballast. Turn east at 25 m to build sideways speed. Prove the exact stack in orbit before boarding. Hand the first ship to orbital service, build another and launch with crew. Choose Round trip if you want to come home.</p>
+  <p>While flying use A and D to pitch, W and S to throttle, Space to follow the cue, C for cameras and Esc to leave the feed. Transfer alloy in orbit for seals and controls. Keep playing after orbit.</p>`]
 }
 
 function topicsFor(s,title){

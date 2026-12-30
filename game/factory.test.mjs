@@ -148,7 +148,7 @@ assert.throws(()=>audit({...recipes,strip:{...recipes.strip,outputs:{stage:3,ele
  assert.equal(u.storage.drives,2)
  assert(put('manual',loaded.sim,cam,2))
  assert.equal(store.get(key),data)
- const broken=JSON.parse(store.get('selene.occupation.v7.manual'))
+ const broken=JSON.parse(store.get('selene.occupation.v8.manual'))
  broken.sim.o.factory.reels=-1
  assert.throws(()=>validate(JSON.stringify(broken)))
 }
