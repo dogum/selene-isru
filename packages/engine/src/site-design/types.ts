@@ -17,6 +17,8 @@ export type SiteAssetModelMaturity =
   | "LITERATURE-DERIVED"
   | "SIMPLIFIED CORRELATION"
   | "DESIGN ASSUMPTION";
+/** What an equatorial design makes its oxygen from, decided by the equipment placed. */
+export type SiteSoilProcess = "mre" | "ilmenite";
 export type SiteDesignFindingSeverity = "error" | "caution" | "info";
 export type SiteConfigurationValue = number | string | boolean;
 
@@ -65,6 +67,8 @@ export interface SiteAssetDefinition {
   multiplicity: SiteAssetMultiplicity;
   ports: readonly SitePortDefinition[];
   capacityModel?: SiteAssetCapacityModel;
+  /** set on equipment that belongs to one oxygen process; the rest serves either */
+  process?: SiteSoilProcess;
 }
 
 export interface SiteAssetInstance {
@@ -244,4 +248,6 @@ export interface SiteDesignFixtureOptions {
   id?: string;
   name?: string;
   timestamp?: string;
+  /** equatorial reference layouts only; molten regolith when left out */
+  process?: SiteSoilProcess;
 }

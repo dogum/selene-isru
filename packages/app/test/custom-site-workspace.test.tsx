@@ -21,6 +21,7 @@ import {
   vi
 } from "vitest";
 import { linkedCustomCase } from "../src/analysis/caseDiff";
+import { ControlGroups } from "../src/components/ControlRail";
 import { CustomSiteWorkspace } from "../src/components/site-design/CustomSiteWorkspace";
 import { useStore } from "../src/state/store";
 
@@ -43,11 +44,11 @@ describe("custom site workspace", () => {
     expect(screen.getByRole("heading", {
       name: "Build the site from first principles."
     })).toBeTruthy();
-    expect(screen.getByText("8 available types")).toBeTruthy();
+    expect(screen.getByText("10 available types")).toBeTruthy();
     expect(screen.getByLabelText("Current site counts").textContent).toContain(
       "4 OPEN PROCESS STEPS"
     );
-    expect(screen.getAllByRole("button", { name: "PLACE" })).toHaveLength(8);
+    expect(screen.getAllByRole("button", { name: "PLACE" })).toHaveLength(10);
     expect(screen.getByText(
       "CLICK PLACE, THEN CHOOSE A VALID FOOTPRINT · ESC CANCELS"
     )).toBeTruthy();
@@ -57,6 +58,27 @@ describe("custom site workspace", () => {
     const evaluation = screen.getByLabelText("Custom site evaluation");
     expect(evaluation.textContent).toContain("ACHIEVABLE OUTPUT");
     expect(evaluation.textContent).toContain("BOTTLENECKTOPOLOGY");
+  });
+
+  it("seeds an ilmenite plant and gives its rail the ilmenite inputs", () => {
+    render(<CustomSiteWorkspace />);
+    fireEvent.click(screen.getByRole("button", { name: "START FROM ILMENITE REFERENCE" }));
+    const { customSite, params, result } = useStore.getState();
+    expect(customSite.design.name).toBe("Ilmenite reference copy");
+    expect(customSite.evaluation.topologyValid).toBe(true);
+    expect(params.equatorialProcess).toBe("ilmenite");
+    expect(result.ilmenite).not.toBeNull();
+    expect(screen.getByRole("button", { name: "SEED ILMENITE REFERENCE" })).toBeTruthy();
+    cleanup();
+
+    // The feedstock is still a choice; the process is what was placed.
+    render(<ControlGroups />);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "feedstock" } });
+    fireEvent.change(screen.getByLabelText("FEEDSTOCK"), { target: { value: "basalt" } });
+    expect(useStore.getState().params.ilmFeed).toBe("basalt");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "reactors" } });
+    expect(screen.queryByLabelText("OXYGEN PROCESS")).toBeNull();
+    expect(document.body.textContent).not.toContain("nReactorsSpare");
   });
 
   it("edits the persisted name and switches the registry environment", () => {
@@ -304,7 +326,7 @@ describe("custom site workspace", () => {
 
     expect(useStore.getState().customSite.editor.tool).toBe("select");
     expect(screen.getAllByRole("button", { name: "PLANNER ONLY" }))
-      .toHaveLength(8);
+      .toHaveLength(10);
   });
 });
 

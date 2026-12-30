@@ -19,6 +19,7 @@ import type {
   SiteDesignEvaluation,
   SiteDesignFinding,
   SiteEnvironment,
+  SiteSoilProcess,
   SiteConfigurationValue,
   SitePortRef,
   SiteViewMode,
@@ -224,7 +225,7 @@ interface Store {
   setCustomViewMode: (viewMode: SiteViewMode) => void;
   setCustomDesignName: (name: string) => void;
   resetCustomDesign: () => void;
-  seedCustomDesign: (environment: SiteEnvironment) => void;
+  seedCustomDesign: (environment: SiteEnvironment, process?: SiteSoilProcess) => void;
   beginCustomPlacement: (kind: string) => void;
   cancelCustomPlacement: () => void;
   beginCustomConnection: (source: SitePortRef) => void;
@@ -906,12 +907,13 @@ export const useStore = create<Store>((set, get) => {
       }
     },
 
-    seedCustomDesign: (environment) => {
+    seedCustomDesign: (environment, process = "mre") => {
       const identity = createWorkingSiteDesign(environment);
       const design = createSeededSiteDesign(environment, {
         id: identity.id,
-        name: `${environment === "polar" ? "Polar" : "Equatorial"} reference copy`,
-        timestamp: identity.createdAt
+        name: `${process === "ilmenite" ? "Ilmenite" : environment === "polar" ? "Polar" : "Equatorial"} reference copy`,
+        timestamp: identity.createdAt,
+        process
       });
       commitCustomDesign(design, null);
       set({

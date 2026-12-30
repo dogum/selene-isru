@@ -5,7 +5,8 @@ import type {
 } from "../types";
 import {
   siteAssetDefinition,
-  siteAssetsForEnvironment
+  siteAssetsForEnvironment,
+  siteSoilProcess
 } from "./catalog";
 import {
   resolveSitePort,
@@ -28,6 +29,8 @@ import type {
   SiteSpatialEvaluation
 } from "./types";
 import { validateSiteDesign } from "./validate";
+
+const EXCAVATOR_KINDS = new Set(["equatorial.excavator", "polar.ice-excavator"]);
 
 const SEVERITY_ORDER = {
   error: 0,
@@ -82,6 +85,12 @@ interface PowerRoute {
   deliveredCapacityW: number;
   resistanceOhm: number;
   cableMassKg: number;
+}
+
+/** A part of the plant with its own power routes, and its share of the plant's load. */
+interface PowerStage {
+  share: number;
+  routeIds: string[];
 }
 
 function powerArchitectureForKind(
@@ -194,7 +203,10 @@ function granularHaulRoute(
     to.port.streams.includes(stream)
   );
   return (
-    to.asset.kind === "equatorial.mre-reactor" &&
+    (
+      to.asset.kind === "equatorial.mre-reactor" ||
+      to.asset.kind === "equatorial.ilmenite-separator"
+    ) &&
     sharedStreams.includes("regolith")
   ) || (
     to.asset.kind === "polar.sublimation-camp" &&
@@ -246,31 +258,70 @@ function connectionEquation(
   return null;
 }
 
+function stageCapacityW(stage: PowerStage, routes: PowerRoute[]): number {
+  return routes.reduce(
+    (total, route) => stage.routeIds.includes(route.connectionId)
+      ? total + route.deliveredCapacityW
+      : total,
+    0
+  );
+}
+
+/** Each stage draws its share of the demand over its own routes, in proportion to their capacity. */
 function actualPowerRouteState(
+  stages: PowerStage[],
   routes: PowerRoute[],
   deliveredDemandW: number
 ): Map<string, { lossW: number; utilization: number }> {
-  const totalCapacityW = routes.reduce(
-    (total, route) => total + route.deliveredCapacityW,
-    0
-  );
-  const servedW = Math.min(deliveredDemandW, totalCapacityW);
-  return new Map(routes.map((route) => {
-    const loadW = totalCapacityW > 0
-      ? servedW * route.deliveredCapacityW / totalCapacityW
-      : 0;
-    const currentA = loadW / POWER_CABLE.voltageV;
-    const lossW = currentA ** 2 * route.resistanceOhm;
-    return [
-      route.connectionId,
-      {
-        lossW,
-        utilization: route.ratingShareW > 0
-          ? (loadW + lossW) / route.ratingShareW
-          : 0
-      }
-    ];
+  return new Map(stages.flatMap((stage) => {
+    const capacityW = stageCapacityW(stage, routes);
+    const servedW = Math.min(deliveredDemandW * stage.share, capacityW);
+    return routes
+      .filter((route) => stage.routeIds.includes(route.connectionId))
+      .map((route) => {
+        const loadW = capacityW > 0
+          ? servedW * route.deliveredCapacityW / capacityW
+          : 0;
+        const currentA = loadW / POWER_CABLE.voltageV;
+        const lossW = currentA ** 2 * route.resistanceOhm;
+        return [
+          route.connectionId,
+          {
+            lossW,
+            utilization: route.ratingShareW > 0
+              ? (loadW + lossW) / route.ratingShareW
+              : 0
+          }
+        ] as const;
+      });
   }));
+}
+
+/**
+ * How the plant's load divides over its power routes. Any route can carry any of
+ * it, except in an ilmenite plant, whose separation and reduction plants each
+ * draw their own part, which the engine finds for this design, over their own cables.
+ */
+function powerStages(
+  compiled: CompiledSiteDesign,
+  requiredResult: SimResult
+): PowerStage[] {
+  const { normalizedDesign } = compiled;
+  const kindOf = new Map(normalizedDesign.assets.map((asset) => [asset.id, asset.kind]));
+  const routes = normalizedDesign.connections.filter((connection) =>
+    connection.kind === "power" && compiled.activeConnectionIds.has(connection.id)
+  );
+  const toSeparator = (route: SiteConnection): boolean =>
+    kindOf.get(route.to.assetId) === "equatorial.ilmenite-separator";
+  const separation = routes.filter(toSeparator).map((route) => route.id);
+  const rest = routes.filter((route) => !toSeparator(route)).map((route) => route.id);
+  const share = requiredResult.ilmenite === null
+    ? 0
+    : requiredResult.ilmenite.secBeneficiation_JPerKg /
+      (requiredResult.energy.secTotal_kWhPerKg * 3_600_000);
+  return separation.length === 0 || rest.length === 0 || share === 0
+    ? [{ share: 1, routeIds: routes.map((route) => route.id) }]
+    : [{ share, routeIds: separation }, { share: 1 - share, routeIds: rest }];
 }
 
 export function compileSiteDesign(
@@ -278,11 +329,11 @@ export function compileSiteDesign(
 ): CompiledSiteDesign {
   const normalizedDesign = canonicalSiteDesign(design);
   const findings = validateSiteDesign(normalizedDesign);
-  if (design.environment === "equatorial" && design.params.equatorialProcess !== "mre") {
+  if (design.environment === "equatorial" && design.params.equatorialProcess === "ilmenite" && siteSoilProcess(design) === "mre") {
     findings.push({
       id: "params.equatorial-process",
       severity: "info",
-      message: "Custom Site plans the MRE plant; ilmenite reduction has no planner equipment, so this design is evaluated as MRE.",
+      message: "The inputs ask for ilmenite reduction, but the equipment placed decides the process, and none of it is ilmenite equipment. This design is evaluated as a molten regolith plant.",
       entityIds: []
     });
   }
@@ -425,15 +476,17 @@ export function evaluateSiteInstallation(
     topologyValid
   } = compiled;
   const findings = [...compiled.findings];
-  const powerConnectionsBySource = new Map<string, number>();
+  const stages = powerStages(compiled, requiredResult);
+  const routeWeight = new Map(stages.flatMap((stage) =>
+    stage.routeIds.map((id) => [id, stage.share / stage.routeIds.length] as const)
+  ));
+  const weightBySource = new Map<string, number>();
   for (const connection of normalizedDesign.connections) {
-    if (
-      compiled.activeConnectionIds.has(connection.id) &&
-      connection.kind === "power"
-    ) {
-      powerConnectionsBySource.set(
+    const weight = routeWeight.get(connection.id);
+    if (weight !== undefined) {
+      weightBySource.set(
         connection.from.assetId,
-        (powerConnectionsBySource.get(connection.from.assetId) ?? 0) + 1
+        (weightBySource.get(connection.from.assetId) ?? 0) + weight
       );
     }
   }
@@ -459,9 +512,10 @@ export function evaluateSiteInstallation(
     ) {
       continue;
     }
-    const routeCount = powerConnectionsBySource.get(source.id) ?? 1;
+    const share = (routeWeight.get(connection.id) ?? 1) /
+      (weightBySource.get(source.id) ?? 1);
     const ratingShareW =
-      model.rating * capacityQuantity(source, model) / routeCount;
+      model.rating * capacityQuantity(source, model) * share;
     const lengthM = siteConnectionLengthM(normalizedDesign, connection);
     const resistanceOhm = cableResistanceOhm(lengthM);
     powerRoutes.push({
@@ -519,15 +573,18 @@ export function evaluateSiteInstallation(
     },
     0
   );
-  const deliveredPowerCapacityW = powerRoutes.reduce(
-    (total, route) => total + route.deliveredCapacityW,
-    0
+  // The most load every stage can be fed at once: spare capacity on one stage's
+  // cable cannot reach another.
+  const deliveredPowerCapacityW = Math.min(
+    ...stages.map((stage) => stageCapacityW(stage, powerRoutes) / stage.share)
   );
 
+  const process = siteSoilProcess(normalizedDesign);
   const groupModels = new Map(
     siteAssetsForEnvironment(normalizedDesign.environment)
       .flatMap((definition) =>
-        definition.capacityModel === undefined
+        definition.capacityModel === undefined ||
+        (definition.process !== undefined && definition.process !== process)
           ? []
           : [[definition.capacityModel.groupId, definition.capacityModel] as const]
       )
@@ -673,6 +730,24 @@ export function evaluateSiteInstallation(
       evidence: GRANULAR_HAUL_EVIDENCE
     });
   }
+  const placedExcavators = normalizedDesign.assets.filter((asset) =>
+    asset.enabled && EXCAVATOR_KINDS.has(asset.kind)
+  );
+  const { excavatorCount } = requiredResult.excavation;
+  if (topologyValid && excavatorCount > placedExcavators.length) {
+    findings.push({
+      id: "capacity.excavator-fleet",
+      severity: "info",
+      message:
+        `Each placed excavator and hauler stands for its train's whole fleet. The planned target needs ${excavatorCount} excavators, ` +
+        `moving ${Math.round(requiredResult.excavation.soilMovedKgPerDay).toLocaleString("en-US")} kg of soil a day.`,
+      entityIds: placedExcavators.map((asset) => asset.id),
+      suggestedAction:
+        "Leave room around the mine for the fleet; its queues and traffic are not modeled.",
+      modelMaturity: "SIMPLIFIED CORRELATION",
+      evidence: "Whole RASSOR-class excavators sized by the engine (Guerrero-Gonzalez & Zabel 2023)."
+    });
+  }
   const measuredOnlyConnectionIds = normalizedDesign.connections
     .filter((connection) =>
       compiled.activeConnectionIds.has(connection.id) &&
@@ -733,6 +808,7 @@ export function evaluateSiteInstallation(
   const achievedProcessLoadW =
     requiredResult.energy.gridPowerW * achievedRatio;
   const powerRouteState = actualPowerRouteState(
+    stages,
     powerRoutes,
     achievedProcessLoadW + achievedTransportPowerW
   );

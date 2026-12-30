@@ -235,6 +235,8 @@ What the table shows:
 - **Custom Site** plans the MRE plant only, since its catalog has no ilmenite
   equipment. Its rail has no process switch, and a design that asks for
   ilmenite is evaluated as MRE, with an info finding that says so.
+  *Superseded in v0.60: Custom Site has ilmenite equipment. See
+  [`model-planner-ilmenite-v060.md`](model-planner-ilmenite-v060.md).*
 
 ## Verification
 

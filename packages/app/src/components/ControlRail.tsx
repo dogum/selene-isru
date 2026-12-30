@@ -3,7 +3,7 @@ import { fedSoilType, MARE_SITES, PARAM_META, PHYSICAL_CONSTANTS, fuelsLander, m
 import type { DemandSizing, RefuelResult, SimParams, Warning } from "@selene-isru/engine";
 import {
   heapsTailings,
-  METAL_INPUTS,
+  PLANNER_FIXED_INPUTS,
   groupsForSite,
   isChangedFromDefault,
   isModeChanged,
@@ -61,7 +61,7 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [changedOnly, setChangedOnly] = useState(false);
 
   const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, landerFuel, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType, metalUsedKgPerYear } = params;
-  // Custom Site plans the MRE plant and the crater plant only, so its rail has no process or layout switch, nor a casting shop.
+  // In Custom Site the equipment placed decides the process and layout, so the rail offers neither.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
@@ -69,18 +69,20 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
     const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, landerFuel, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType, metalUsedKgPerYear };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
-      .filter((group) => !(customWorkspace && (group.id === "oxygen-process" || group.id === "layout")))
-      .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams).filter((def) => !(customWorkspace && METAL_INPUTS.has(def.key))) }));
+      .filter((group) => !(customWorkspace && ((group.id === "oxygen-process" && equatorialProcess !== "ilmenite") || group.id === "layout")))
+      .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams).filter((def) => !(customWorkspace && PLANNER_FIXED_INPUTS.has(def.key))) }));
   }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, landerFuel, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, mareLocation, polarLayout, minePower, craterSupply, storageType, fissionMassBasis, deliveryLander, soilType, metalUsedKgPerYear, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.
   const gatedOff = (group: GroupDef): boolean => group.gatedBy !== undefined && !params[group.gatedBy];
+  const modesFor = (group: GroupDef): Array<keyof SimParams> =>
+    railModeParamsForGroup(group, params).filter((key) => !(customWorkspace && PLANNER_FIXED_INPUTS.has(key)));
   const changedCount = groups.reduce(
     (count, { group, defs }) =>
       count +
       (gatedOff(group) ? [] : defs).filter((def) => isChangedFromDefault(params[def.key] as number, def.defaultValue)).length +
-      railModeParamsForGroup(group, params).filter((key) => isModeChanged(params, key)).length,
+      modesFor(group).filter((key) => isModeChanged(params, key)).length,
     0
   );
   const filtering = query.trim().length > 0 || changedOnly;
@@ -96,7 +98,7 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
       : defs,
     // Selects and switches stay reachable through search and CHANGED too.
     modes: filtering
-      ? railModeParamsForGroup(group, params).filter((key) =>
+      ? modesFor(group).filter((key) =>
           matchesModeQuery(key, group.label, query) && (!changedOnly || isModeChanged(params, key))
         )
       : []
@@ -213,7 +215,9 @@ interface RailGroupProps {
 
 function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProps): React.JSX.Element {
   // A filter shows only the controls it counted.
-  const showMode = (key: keyof SimParams): boolean => modes === null || modes.includes(key);
+  const customWorkspace = useStore((s) => s.workspaceMode === "custom");
+  const showMode = (key: keyof SimParams): boolean =>
+    !(customWorkspace && PLANNER_FIXED_INPUTS.has(key)) && (modes === null || modes.includes(key));
   const site = useStore((s) => s.params.site);
   const result = useStore((s) => s.result);
   const enableSabatier = useStore((s) => s.params.enableSabatier);

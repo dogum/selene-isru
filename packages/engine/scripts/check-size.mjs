@@ -63,7 +63,11 @@ const dist = fileURLToPath(new URL("../dist", import.meta.url));
 // 368 -> 384 KiB (v0.55-v0.57 landers and coproducts): methane landers, tankers to
 // an orbiting depot, and the plant's metal and tailings put to use, with their
 // sourced inputs carried through the ledger. Still zero runtime dependencies.
-const limitBytes = 384 * 1024;
+// 384 -> 400 KiB (v0.58-v0.60 site works and planner): the crew's dose behind
+// the habitat's cover, haul roads with energy that follows the distance, and
+// ilmenite equipment in Custom Site with its own process steps. Still zero
+// runtime dependencies.
+const limitBytes = 400 * 1024;
 
 function jsSize(dir) {
   let total = 0;
