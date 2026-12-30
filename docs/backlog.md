@@ -2,7 +2,7 @@
 
 Open items gathered from every "left for later" and "remaining" section in the
 audit trail ([`model-audit-v02.md`](model-audit-v02.md) through
-[`model-refuelled-delivery-v045.md`](model-refuelled-delivery-v045.md)), plus the
+[`model-highland-soil-v046.md`](model-highland-soil-v046.md)), plus the
 visual and Custom Site notes. Each item names the doc it came from. When an item
 ships, delete it here and annotate the source doc, as the audit trail already
 does.
@@ -34,7 +34,7 @@ Empty. Pick from the tables below.
 | Site works: access roads and shared berms, bags or straps holding a habitat's cover, a free-standing heap, and radiation dose behind it | M | v0.35 |
 | Terrain siting: a dose for the plant's own reactor size and ground instead of one 3 m depression, the exclusion zone on the reactor's open side, which ridge pad to use in the 3D scene, and the solar option's control power | M | v0.41 |
 | Dose against berm height and thickness, a lander-mounted reactor with regolith packed around it, and the energy of the reactor's earthworks | S | v0.34 |
-| Molten regolith reactor: yield, current efficiency, and shell loss that follow the melt temperature; highland soil at the Moon Base; electrodes at the study's current density with sourced transport limits; reactors cooling between batches | M | v0.40 |
+| Molten regolith reactor: shell loss that follows the melt temperature; electrodes at the study's current density with sourced transport limits; reactors cooling between batches | S | v0.40, v0.46 |
 | Named ridges: the real order of light and shadow instead of one average cycle, arrays lower or taller than 10 m, and the dark-period load each ridge's winter needs; the crater plant's own rim site | M | v0.39 |
 | Moon Base: the camp's landed mass and its share of the power bill, ridge surface temperature, making oxygen only in sunlight, and a Custom Site ridge environment | M | v0.38 |
 | Ridge plant: thawing by sunlight, a mine that rests in the dark, driving energy with slope and slip in cold soil, tanker spares, and planner kinds for Custom Site | M | v0.43 |

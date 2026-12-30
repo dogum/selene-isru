@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { PARAM_META, sizeToDemand } from "@selene-isru/engine";
+import { fedSoilType, PARAM_META, sizeToDemand } from "@selene-isru/engine";
 import type { DemandSizing, RefuelResult, SimParams, Warning } from "@selene-isru/engine";
 import {
   groupsForSite,
@@ -17,6 +17,7 @@ import {
 import { GROUP_CAMERA } from "../viewer/bindings";
 import { formatQtyProse, formatQtyText } from "../lib/format";
 import { canonicalProfileJson, parseSiteProfileText, SAMPLE_POLAR_PROFILE } from "../lib/siteProfile";
+import { NAMED_SOILS, soilName } from "../lib/soil";
 import { useStore } from "../state/store";
 import { ParamRow } from "./ParamRow";
 import { MEASURED_RIDGES, RIDGE_NAMES, ridgeLightText, ridgePosition } from "../lib/ridgeSites";
@@ -54,18 +55,18 @@ export function ControlGroups({ exclusive = false }: ControlGroupsProps): React.
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
 
-  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, deliveryLander } = params;
+  const { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, deliveryLander, soilType } = params;
   // Custom Site plans the MRE plant and the crater plant only, so its rail has no process or layout switch.
   const customWorkspace = useStore((s) => s.workspaceMode === "custom");
   // Engine-reported streams, joined so the memo only reruns when the set changes.
   const streamKey = result.cryo.inventories.map((inventory) => inventory.stream).sort().join(",");
   const groups = useMemo(() => {
-    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, deliveryLander };
+    const visibility = { site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, deliveryLander, soilType };
     const activeStreams = new Set(streamKey.split(",").filter(Boolean));
     return groupsForSite(site)
       .filter((group) => !(customWorkspace && (group.id === "oxygen-process" || group.id === "layout")))
       .map((group) => ({ group, defs: railParamsForGroup(group, visibility, activeStreams) }));
-  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, deliveryLander, customWorkspace, streamKey]);
+  }, [site, oxideModel, storageStream, cryoControlMode, polarProfileMode, polarProduct, enableSabatier, refuelDemand, equatorialProcess, ilmFeed, fissionConverter, fissionSiting, cableForm, nLandingZones, tHabitatCoverM, nLandingPads, padMethod, nDustLandingsPerYear, ridgeLocation, polarLayout, minePower, deliveryLander, soilType, customWorkspace, streamKey]);
   const warned = useMemo(() => warnedParams(result.warnings), [result.warnings]);
 
   // A gated-off group's sliders cannot be shown, so they do not count either.
@@ -257,6 +258,7 @@ function RailGroup({ group, defs, modes, open, onToggle, warned }: RailGroupProp
           {group.id === "oxygen-process" && (showMode("equatorialProcess") || showMode("ilmFeed")) && (
             <OxygenProcessControls process={showMode("equatorialProcess")} feed={showMode("ilmFeed")} />
           )}
+          {group.id === "extraction-mre" && showMode("soilType") && <SoilControls />}
           {group.id === "extraction-sub" && showMode("polarProduct") && <PolarProductControls />}
           {group.id === "layout" && (showMode("polarLayout") || showMode("minePower")) && (
             <PlantLayoutControls layout={showMode("polarLayout")} mine={showMode("minePower")} />
@@ -324,6 +326,33 @@ function RidgeLocationControls(): React.JSX.Element {
           ground and skyline are NASA laser altimetry (LOLA). Detail finer than 5 m is generated.
         </p>
       )}
+    </div>
+  );
+}
+
+function SoilControls(): React.JSX.Element {
+  const type = useStore((s) => s.params.soilType);
+  const site = useStore((s) => s.params.site);
+  const fed = useStore((s) => s.result.electrolysis.soil);
+  const setParam = useStore((s) => s.setParam);
+
+  return (
+    <div className="rail-mode-grid">
+      <label>
+        <span>SOIL</span>
+        <select value={type} onChange={(event) => setParam("soilType", event.target.value as typeof type)}>
+          <option value="site">SITE'S OWN: {soilName(fedSoilType({ site, soilType: "site" })).toUpperCase()}</option>
+          {NAMED_SOILS.map((soil) => (
+            <option key={soil} value={soil}>{soilName(soil).toUpperCase()}</option>
+          ))}
+          <option value="custom">SET BY HAND</option>
+        </select>
+      </label>
+      <p className="rail-mode-note">
+        {fed === "custom"
+          ? "The oxides, melting heat, viscosity, yield, and efficiency below are used as they stand."
+          : "Its oxides, heat, viscosity, yield, and efficiency come with it, and follow the melt temperature. Current efficiency and yield below are quoted for low-titanium mare at 2,200 K; moving one moves this soil in proportion."}
+      </p>
     </div>
   );
 }

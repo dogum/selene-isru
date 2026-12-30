@@ -116,7 +116,7 @@ describe("campaign panel", () => {
     act(() => useStore.getState().applyPatch({ ...DEFAULTS, site: "ridge", landerPayloadKg: 12_000, nPlantTrains: 8 }));
     render(<CampaignPanel />);
     expect(screen.getByText(/8 production trains start in 3 steps as they land, the first on day 395 and the last on day 638/)).toBeTruthy();
-    expect(screen.getByText(/The 62% of the plant that every train needs lands first: the digging fleet, the reactor and its radiator/)).toBeTruthy();
+    expect(screen.getByText(/The 63% of the plant that every train needs lands first: the digging fleet, the reactor and its radiator/)).toBeTruthy();
     expect(screen.getByText(/full output day 638/)).toBeTruthy();
     cleanup();
     // A two-year strip holds the last trains back past a one-year campaign: the chart stops at its end.

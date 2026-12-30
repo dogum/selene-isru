@@ -28,7 +28,8 @@ import type {
   WorkspaceMode
 } from "@selene-isru/engine";
 import { create } from "zustand";
-import { upgradeLegacyParams } from "../lib/legacyParams";
+import { soilPatch } from "../lib/soil";
+import { upgradeLegacyDesign, upgradeLegacyParams } from "../lib/legacyParams";
 import { scenarioNotes } from "../lib/scenarioNotes";
 import { parseParams, serializeParams } from "../lib/url";
 import {
@@ -465,7 +466,7 @@ function normalizeScenario(value: unknown): StudyScenario | null {
     return null;
   }
   const parsedDesign = candidateKind === "custom"
-    ? parseSiteDesign(candidate.design).document
+    ? parseSiteDesign(upgradeLegacyDesign(candidate.design)).document
     : null;
   if (candidateKind === "custom" && parsedDesign === null) {
     return null;
@@ -1405,7 +1406,11 @@ export const useStore = create<Store>((set, get) => {
         get().setCustomEnvironment(value as SiteEnvironment);
         return;
       }
-      const nextInput = { ...get().params, [key]: value };
+      const nextInput = {
+        ...get().params,
+        [key]: value,
+        ...(key === "soilType" ? soilPatch(get().params, value as SimParams["soilType"]) : {})
+      };
       const { params: nextParams, warnings: inputWarnings } = normalizeParams(nextInput);
       if (get().workspaceMode === "custom") {
         const nextCustomDesign = {

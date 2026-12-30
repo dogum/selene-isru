@@ -82,6 +82,8 @@ def latin_hypercube_samples() -> list[dict[str, Any]]:
         params["fissionConverter"] = "stirling" if i % 6 == 4 else "thermoelectric" if i % 11 == 7 else "brayton"
         ridges = ["manual", *RIDGE_SUNLIGHT]
         params["ridgeLocation"] = ridges[(i // 7) % len(ridges)]
+        # Every soil at a site that melts it: the ridge samples step by seven, the equatorial ones by two.
+        params["soilType"] = ("site", "custom", "highTiMare", "highlands", "lowTiMare")[(i // 3) % 5]
         params["fissionSiting"] = "buried" if i % 7 == 3 else "berm" if i % 7 == 5 else "terrain" if i % 7 == 1 else "surface"
         params["cableForm"] = "dc" if i % 5 == 2 else "ac"
         params["sitePrepTiming"] = "alongside" if i % 3 == 1 else "before"

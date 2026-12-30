@@ -34,6 +34,334 @@
     "description": "Hottest Stirling converter hot end in NASA's lunar fission designs (superalloy heater heads)",
     "source": "Mason 2006, NASA/TM-2006-214120, Table 1: refractory-reactor lithium Stirling, 1050 K converter hot end"
   },
+  "cpSoilCold0": {
+    "value": -23.173,
+    "unit": "J/(kg*K)",
+    "kind": "physical",
+    "description": "Lunar soil heat capacity below 350 K, coefficient of T^0",
+    "source": "Hemingway et al. 1973, Proc. Lunar Sci. Conf. 4, 2481-2487: fit to Apollo soils, 90-350 K"
+  },
+  "cpSoilCold1": {
+    "value": 2.127,
+    "unit": "J/(kg*K^2)",
+    "kind": "physical",
+    "description": "Lunar soil heat capacity below 350 K, coefficient of T^1",
+    "source": "Hemingway et al. 1973, Proc. Lunar Sci. Conf. 4, 2481-2487: fit to Apollo soils, 90-350 K"
+  },
+  "cpSoilCold2": {
+    "value": 0.015009,
+    "unit": "J/(kg*K^3)",
+    "kind": "physical",
+    "description": "Lunar soil heat capacity below 350 K, coefficient of T^2",
+    "source": "Hemingway et al. 1973, Proc. Lunar Sci. Conf. 4, 2481-2487: fit to Apollo soils, 90-350 K"
+  },
+  "cpSoilCold3": {
+    "value": -7.3699e-05,
+    "unit": "J/(kg*K^4)",
+    "kind": "physical",
+    "description": "Lunar soil heat capacity below 350 K, coefficient of T^3",
+    "source": "Hemingway et al. 1973, Proc. Lunar Sci. Conf. 4, 2481-2487: fit to Apollo soils, 90-350 K"
+  },
+  "cpSoilCold4": {
+    "value": 9.6552e-08,
+    "unit": "J/(kg*K^5)",
+    "kind": "physical",
+    "description": "Lunar soil heat capacity below 350 K, coefficient of T^4",
+    "source": "Hemingway et al. 1973, Proc. Lunar Sci. Conf. 4, 2481-2487: fit to Apollo soils, 90-350 K"
+  },
+  "TcpSoilColdMax": {
+    "value": 350,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Temperature where the soil heat capacity changes from the Apollo fit to the silicate model",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Sec. 2.2.3"
+  },
+  "TsoilMelt": {
+    "value": 1500,
+    "unit": "K",
+    "kind": "physical",
+    "description": "Melting temperature separating the solid and molten soil heat capacities",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Sec. 2.2.4 and Fig. 2-4"
+  },
+  "lowTiMare": {
+    "kind": "soil",
+    "label": "Low-titanium mare",
+    "oxideSiO2": 0.451,
+    "oxideTiO2": 0.029,
+    "oxideAl2O3": 0.131,
+    "oxideFeO": 0.17,
+    "oxideMgO": 0.099,
+    "oxideCaO": 0.107,
+    "cpSolidA": 909.3,
+    "cpSolidB": 0.287,
+    "cpSolidC": -24690000.0,
+    "cpMolten": 1539,
+    "dHfus": 457700,
+    "Amu": 3.53e-06,
+    "Bmu": 8134.6,
+    "T0vft": 676.7,
+    "shellLossRatio": 1,
+    "yieldKgPerKg": [
+      [
+        1850,
+        0.1376
+      ],
+      [
+        2000,
+        0.1912
+      ],
+      [
+        2200,
+        0.2624
+      ],
+      [
+        2225,
+        0.3108
+      ],
+      [
+        2250,
+        0.32
+      ],
+      [
+        2275,
+        0.376
+      ],
+      [
+        2300,
+        0.377
+      ]
+    ],
+    "currentEfficiency": [
+      [
+        1850,
+        0.5876
+      ],
+      [
+        1900,
+        0.6144
+      ],
+      [
+        1950,
+        0.6376
+      ],
+      [
+        2000,
+        0.658
+      ],
+      [
+        2100,
+        0.6916
+      ],
+      [
+        2200,
+        0.718
+      ],
+      [
+        2225,
+        0.6848
+      ],
+      [
+        2250,
+        0.6904
+      ],
+      [
+        2275,
+        0.7044
+      ],
+      [
+        2300,
+        0.7048
+      ]
+    ],
+    "unit": "kg/kg; J/(kg*K); J/kg; Pa*s/K; K; [K, 1] curve points",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2 (composition), Table 2.2 (heat capacity), Table 2.5 (fusion), Fig. 2-21 (yield and current efficiency by temperature), Fig. 3-11 (shell loss); Morrison et al. 2016 (GSA Abstracts 48(7), doi:10.1130/abs/2016AM-279673): JSC-1A (viscosity)"
+  },
+  "highTiMare": {
+    "kind": "soil",
+    "label": "High-titanium mare",
+    "oxideSiO2": 0.41,
+    "oxideTiO2": 0.085,
+    "oxideAl2O3": 0.124,
+    "oxideFeO": 0.166,
+    "oxideMgO": 0.089,
+    "oxideCaO": 0.114,
+    "cpSolidA": 882.0,
+    "cpSolidB": 0.3083,
+    "cpSolidC": -22780000.0,
+    "cpMolten": 1531,
+    "dHfus": 449200,
+    "Amu": 3.53e-06,
+    "Bmu": 8134.6,
+    "T0vft": 676.7,
+    "shellLossRatio": 1,
+    "yieldKgPerKg": [
+      [
+        1850,
+        0.1237
+      ],
+      [
+        2000,
+        0.1744
+      ],
+      [
+        2200,
+        0.2416
+      ],
+      [
+        2225,
+        0.2856
+      ],
+      [
+        2250,
+        0.2936
+      ],
+      [
+        2275,
+        0.364
+      ],
+      [
+        2325,
+        0.366
+      ]
+    ],
+    "currentEfficiency": [
+      [
+        1850,
+        0.5725
+      ],
+      [
+        1900,
+        0.6008
+      ],
+      [
+        1950,
+        0.6252
+      ],
+      [
+        2000,
+        0.6468
+      ],
+      [
+        2100,
+        0.682
+      ],
+      [
+        2200,
+        0.709
+      ],
+      [
+        2225,
+        0.679
+      ],
+      [
+        2250,
+        0.685
+      ],
+      [
+        2275,
+        0.6804
+      ],
+      [
+        2325,
+        0.6816
+      ]
+    ],
+    "unit": "kg/kg; J/(kg*K); J/kg; Pa*s/K; K; [K, 1] curve points",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2 (composition), Table 2.2 (heat capacity), Table 2.5 (fusion), Fig. 2-21 (yield and current efficiency by temperature), Fig. 3-11 (shell loss); Morrison et al. 2016 (GSA Abstracts 48(7), doi:10.1130/abs/2016AM-279673): JSC-1A (viscosity)"
+  },
+  "highlands": {
+    "kind": "soil",
+    "label": "Highlands",
+    "oxideSiO2": 0.449,
+    "oxideTiO2": 0.005,
+    "oxideAl2O3": 0.251,
+    "oxideFeO": 0.062,
+    "oxideMgO": 0.075,
+    "oxideCaO": 0.149,
+    "cpSolidA": 953.0,
+    "cpSolidB": 0.2524,
+    "cpSolidC": -26450000.0,
+    "cpMolten": 1565,
+    "dHfus": 478600,
+    "Amu": 4.05e-07,
+    "Bmu": 11869.1,
+    "T0vft": 739.8,
+    "shellLossRatio": 1.163,
+    "yieldKgPerKg": [
+      [
+        1850,
+        0.1081
+      ],
+      [
+        1900,
+        0.1392
+      ],
+      [
+        1975,
+        0.1848
+      ],
+      [
+        2000,
+        0.3572
+      ],
+      [
+        2100,
+        0.3628
+      ],
+      [
+        2200,
+        0.3684
+      ],
+      [
+        2300,
+        0.374
+      ]
+    ],
+    "currentEfficiency": [
+      [
+        1850,
+        0.734
+      ],
+      [
+        1875,
+        0.7556
+      ],
+      [
+        1900,
+        0.7732
+      ],
+      [
+        1925,
+        0.788
+      ],
+      [
+        1950,
+        0.8004
+      ],
+      [
+        1975,
+        0.8108
+      ],
+      [
+        2000,
+        0.8124
+      ],
+      [
+        2100,
+        0.8144
+      ],
+      [
+        2200,
+        0.8156
+      ],
+      [
+        2300,
+        0.8176
+      ]
+    ],
+    "unit": "kg/kg; J/(kg*K); J/kg; Pa*s/K; K; [K, 1] curve points",
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2 (composition), Table 2.2 (heat capacity), Table 2.5 (fusion), Fig. 2-21 (yield and current efficiency by temperature), Fig. 3-11 (shell loss); Morrison et al. 2016 (GSA Abstracts 48(7), doi:10.1130/abs/2016AM-279673): Stillwater anorthosite (viscosity)"
+  },
   "gL": {
     "value": 1.62,
     "unit": "m/s^2",
@@ -236,27 +564,6 @@
     "kind": "physical",
     "description": "CaO Ellingham slope",
     "source": "JANAF fit; V2 cal"
-  },
-  "cpRegMaierA": {
-    "value": 700,
-    "unit": "J/(kg*K)",
-    "kind": "physical",
-    "description": "Maier-Kelley constant term",
-    "source": "Hemingway-Hayne fit"
-  },
-  "cpRegMaierB": {
-    "value": 0.31559114460668863,
-    "unit": "J/(kg*K^2)",
-    "kind": "physical",
-    "description": "Maier-Kelley linear term",
-    "source": "Hemingway-Hayne fit"
-  },
-  "cpRegMaierC": {
-    "value": 0,
-    "unit": "J*K/kg",
-    "kind": "physical",
-    "description": "Maier-Kelley inverse-square term",
-    "source": "Hemingway-Hayne fit"
   },
   "dHsub_ice": {
     "value": 2830000,
@@ -866,7 +1173,7 @@
     "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) p. 123: about 5 V at 10,000 kg/yr per reactor"
   },
   "etaCurrent": {
-    "value": 0.72,
+    "value": 0.718,
     "min": 0.3,
     "max": 0.99,
     "unit": "1",
@@ -903,75 +1210,73 @@
     "description": "Use V2 oxide yield model",
     "source": "V2 spec A.1"
   },
+  "soilType": {
+    "value": "site",
+    "unit": "mode",
+    "kind": "parameter",
+    "group": "electrolysis",
+    "description": "Soil the molten regolith plant is fed: the site's own (low-titanium mare at the equator, highlands at the Moon Base), a named soil, or hand-set oxides",
+    "source": "model switch; Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2"
+  },
   "oxideSiO2": {
-    "value": 0.45,
+    "value": 0.451,
     "min": 0,
     "max": 0.8,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "SiO2 mass fraction",
-    "source": "Taylor mare vector"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2: low-titanium mare"
   },
   "oxideTiO2": {
-    "value": 0.04,
+    "value": 0.029,
     "min": 0,
     "max": 0.2,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "TiO2 mass fraction",
-    "source": "Taylor mare vector"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2: low-titanium mare"
   },
   "oxideAl2O3": {
-    "value": 0.13,
+    "value": 0.131,
     "min": 0,
     "max": 0.4,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "Al2O3 mass fraction",
-    "source": "Taylor mare vector"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2: low-titanium mare"
   },
   "oxideFeO": {
-    "value": 0.18,
+    "value": 0.17,
     "min": 0,
     "max": 0.4,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "FeO mass fraction",
-    "source": "Taylor mare vector"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2: low-titanium mare"
   },
   "oxideMgO": {
-    "value": 0.09,
+    "value": 0.099,
     "min": 0,
     "max": 0.3,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "MgO mass fraction",
-    "source": "Taylor mare vector"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2: low-titanium mare"
   },
   "oxideCaO": {
-    "value": 0.11,
+    "value": 0.107,
     "min": 0,
     "max": 0.3,
     "unit": "kg/kg",
     "kind": "parameter",
     "group": "electrolysis",
     "description": "CaO mass fraction",
-    "source": "Taylor mare vector"
-  },
-  "cpRegMelt": {
-    "value": 1035,
-    "min": 800,
-    "max": 1600,
-    "unit": "J/(kg*K)",
-    "kind": "parameter",
-    "group": "electrolysis",
-    "description": "Cp(T) melt scale factor",
-    "source": "spec; V2 Cp anchor"
+    "source": "Schreiner 2015, MIT S.M. thesis (hdl:1721.1/98589) Fig. 2-2: low-titanium mare"
   },
   "Tmelt": {
     "value": 2200,
@@ -1005,7 +1310,7 @@
   },
   "Amu": {
     "value": 3.53e-06,
-    "min": 1e-06,
+    "min": 1e-07,
     "max": 0.001,
     "unit": "Pa*s/K",
     "kind": "parameter",
