@@ -15,7 +15,9 @@ function open(o,b,x,z){
  if(Math.max(Math.abs(x),Math.abs(z))>63.5)return false
  const [X,Z]=berth(b.id)
  if(Math.abs(x-X)<.46&&z>=Z-.01&&z<Z+1.61)return true
- for(const [u,v,r,d=r] of walls)if(Math.abs(x-u)<=r-.19&&Math.abs(z-v)<=d-.19)return false
+ if(o.moon){
+  if(o.layout.items.some(p=>Math.hypot(x-p.x,z-p.z)<(p.r||2)+.1))return false
+ }else for(const [u,v,r,d=r] of walls)if(Math.abs(x-u)<=r-.19&&Math.abs(z-v)<=d-.19)return false
  return !o.buildings.some(p=>{
   const r=p.kind==='solar'?1.7:p.kind==='water'?2.35:2
   return Math.abs(x-p.x)<=r-.19&&Math.abs(z-p.z)<=r-.19

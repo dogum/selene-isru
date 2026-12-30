@@ -1,3 +1,4 @@
+import {tradeIce} from './community.js'
 import {kiteLoad} from './recipes.js'
 import {meter} from './factory.js'
 import {refine} from './layout-flow.js'
@@ -42,7 +43,32 @@ export function buildUnit(o,id,west=false){
  o[id]=true
  return true
 }
+// A local Kite round trip is paid at the selected pad. The exchange and
+// delivered ingots can disappear only by a real pickup, never a timer.
+export function localHold(o,b){
+ if(!o?.moon||!b||b.kind!=='pad')return 'Choose a cargo pad'
+ if(o.flight)return 'Kite in flight'
+ if(!o.layout.items.some(x=>x.kind==='exchange'))return 'Build a trading post'
+ const a=b.ship
+ if(a&&(a.flight||a.stand||a.progress||a.building||a.order||a.countdown!=null)||b.proof>0)return 'Pad occupied'
+ if(!powered(o,b.id)||b.off)return 'Wire this pad'
+ if(!(b.storage.propellant>=9))return 'Needs 9 kg of propellant'
+ if(!(b.storage.ice>=1.2-1e-8))return 'Needs 1.2 kg ice'
+ if(b.storage.metal>46)return 'Make room for two ingots'
+ return ''
+}
+export function sendKite(o,b){
+ const hold=localHold(o,b)
+ if(hold)return hold
+ const e=o.layout.items.filter(n=>n.kind==='exchange').sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z))[0]
+ b.storage.ice=Math.max(0,b.storage.ice-1.2);b.storage.propellant-=9
+ o.layout.launch=b.id
+ meter(o,kiteLoad,{});o.spent+=9
+ o.flight={local:true,id:'feed',t:0,ice:1.2,origin:{id:b.id,x:b.x,z:b.z,stop:{id:e.id,x:e.x,z:e.z}}}
+ return ''
+}
 export function launchHold(o){
+ if(o.moon)return 'Send from the placed cargo pad'
  if(padBusy(o))return 'Grader on apron'
  if(!o.pad||!o.refinery)return 'Build the pad and skid'
  if(o.flight)return 'Kite in flight'
@@ -89,8 +115,9 @@ export function trajectory(t){
 const defaultPad=port
 export function flightPose(t,height,trim,port=defaultPad){
  const p=trajectory(t),u=p.x/span
- const a=height(port.x,port.z)+1.562,b=height(receiver.x,receiver.z)+1.56
- return {...p,x:port.x+u*(receiver.x-port.x)+(trim?.x||0),z:port.z+u*(receiver.z-port.z)+(trim?.z||0),y:a+(b-a)*u+p.y}
+ const stop=port.stop||receiver
+ const a=height(port.x,port.z)+1.562,b=height(stop.x,stop.z)+1.56
+ return {...p,x:port.x+u*(stop.x-port.x)+(trim?.x||0),z:port.z+u*(stop.z-port.z)+(trim?.z||0),y:a+(b-a)*u+p.y}
 }
 export function industryStep(s,dt,take,enabled,record){
  const o=stocks(s.o)
@@ -102,7 +129,24 @@ export function industryStep(s,dt,take,enabled,record){
    else{o.crew=4;record(o,'Second watch','Imani and Costa moved into Annex 02. Crew oxygen and water demand doubled.')}
   }
  }
- if(o.flight){
+ if(o.flight?.local){
+  const f=o.flight
+  f.t+=dt
+  if(f.t>=34&&f.ice){
+   const shop=o.layout.items.find(n=>n.id===f.origin.stop.id)
+   if(shop&&(f.metal=tradeIce(o,shop,f.ice))){f.ice=0;o.exported++}
+  }
+  if(f.t>=68-1e-7){
+   const pad=o.layout.items.find(n=>n.id===f.origin.id)
+   if(pad){
+    const item=f.ice?'ice':'metal',q=f.ice||f.metal
+    if((pad.storage[item]||0)+q>48){f.t=68;f.hold='Clear the pad store';return}
+    pad.storage[item]=(pad.storage[item]||0)+q
+    record(o,'Kite returned',f.ice?'Trading post removed. Cargo returned.':'Two ingots at pad '+pad.id)
+    o.flights++;o.flight=null
+   }
+  }
+ }else if(o.flight){
   if(!o.flight.pod&&o.flight.t<34&&o.flight.t+dt>=34)o.depot.received++
   o.flight.t+=dt
   if(o.flight.t>=68-1e-7){

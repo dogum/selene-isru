@@ -416,6 +416,7 @@ export function controls(w,$,audio,notify=()=>{}){
  ]
  let roverInput=false
  function update(dt,tourTime=null,paused=false){
+  if(c.userData)c.userData.suit=mode==='suit'
   let x=panX+Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),z=panY+Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'))
   roverInput=mode==='drive'&&(Math.abs(x)>.035||Math.abs(z)>.035||keys.has(' '))
   let mult=dt/Math.max(1,Math.hypot(x,z)),dx=(x*Math.cos(az)+z*Math.sin(az))*mult,dz=(z*Math.cos(az)-x*Math.sin(az))*mult

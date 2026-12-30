@@ -119,7 +119,10 @@ export const crawlerSpeed=(o,second)=>second&&o.factory?.installed?.expedition?3
 // bins first. Anything left is accessible to the Cruiser at camp.
 function unloadIce(o,n,kg){
  if(!o.moon){o.raw+=kg;return}
- const dock=depot(n)
+ const dock=depot(n),trade=o.motors?.units.utility?.dropoff?.id
+ // Give the local exchange truck the first pallet at the freight berth.
+ const outlet=o.layout.items.find(b=>b.id===trade&&b.kind==='warehouse'&&Math.hypot(b.x-dock.x,b.z-dock.z)<28)
+ if(outlet){kg-=deliver(o,outlet.id,'ice',kg);if(kg<=0)return}
  for(const b of o.layout.items){
   if(b.kind!=='warehouse'&&b.kind!=='rack')continue
   if(Math.min(Math.hypot(b.x-dock.x,b.z-dock.z),Math.hypot(b.x,b.z))>=14)continue

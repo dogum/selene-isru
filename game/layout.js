@@ -13,6 +13,9 @@ function spec(name,icon,w,d,h,cost,frames,chapter,hint,inputs=[],outputs=[]){
  return {name,icon,w,d,h,cost,frames,chapter,hint,inputs,outputs}
 }
 export const catalogue={
+ home:spec('Habitat','home',12,9,6.8,4,2,2,'Two bunks. Feed water and oxygen by pipe.',['water','oxygen','power'],['berths']),
+ port:spec('Earth landing site','dispatch',16,16,2.8,4,2,5,'Tern brings Earth freight here. Belt imports into the works.', ['power'],['metal','kits','electronics','seals']),
+ exchange:spec('Trade depot','ice',12,10,5,3,1,5,'Trade 1.2 kg of ice for two ingots. Trucks use the front berth.', ['ice','power'],['metal']),
  battery:spec('Storage skid','battery',3.4,2.6,2.1,2,0,2,'Stores 6 kWh. Arrives empty.',['power'],['power']),
  solar:spec('Solar wings','sun',9.4,2.7,5,2,0,2,'9 kW in sunlight. West holds light longer.',[],['power']),
  water:spec('Water station','drop',4,2.9,3.7,2,0,2,'Turns ice into drinking water.',['ice','power'],['water']),
@@ -21,7 +24,7 @@ export const catalogue={
  miner:spec('Harvester','ice',9,4.2,4.8,3,0,4,'Cuts local ice into its hopper. Add a conveyor.',['power'],['ice loads']),
  belt:spec('Conveyor','lines',5.7,1.7,1.48,1,0,4,'Carries loads from harvesters to cold storage.',['ice loads','power'],['ice']),
  plant:spec('O₂ plant','drop',5.9,4.7,6.4,3,0,4,'Splits ice. Connect a return pipe.',['ice','power'],['oxygen']),
- pipe:spec('Return pipe','lines',5,.88,1.1,1,0,4,'Feeds oxygen from plants to Hab 01.',['oxygen'],['hab air']),
+ pipe:spec('Return pipe','lines',5,.88,1.1,1,0,4,'Feeds oxygen from plants to homes.',['oxygen'],['hab air']),
  bench:spec('Workshop','build',5,4,3.7,2,0,4,'Prints construction kits.',['power'],['kits']),
  drill:spec('Regolith drill','grade',4.2,4,5.7,2,0,4,'Supplies local soil to smelters.',['power'],['soil']),
  smelter:spec('Smelter','grade',5,4.6,5,3,0,4,'Refines drilled soil into metal ingots.',['soil','power'],['metal']),
@@ -74,7 +77,7 @@ export function initLayout(o){
 export const allBuildings=o=>o?[...(o.layout?.items||[]),...o.buildings]:[]
 export const primary=(o,k)=>(utility.has(k)?o?.buildings:o?.layout?.items)?.find(b=>b.kind===k)
 export const byId=(o,id)=>o?.layout?.items?.find(b=>b.id===id)||o?.buildings?.find(b=>b.id===id)
-export const available=(s,k)=>!!s?.o&&Object.hasOwn(catalogue,k)&&(!s.story||s.story.chapter>=catalogue[k].chapter)
+export const available=(s,k)=>!!s?.o&&Object.hasOwn(catalogue,k)&&(!!s.o.moon||!['home','port','exchange'].includes(k))&&(!s.story||s.story.chapter>=catalogue[k].chapter)
 const free=s=>!!(!s.story&&(s.sandbox||s.o.free)&&s.o.layout?.freeBuild)
 const field=(o,p)=>o.sites.findIndex(f=>f.scanned&&Math.hypot(p.x-f.x,p.z-f.z)<=16)
 const outside=(x,z)=>Math.max(Math.abs(x),Math.abs(z))>202
@@ -148,7 +151,7 @@ function link(s,b,sign){
  }
  if(k==='warehouse'||k==='rack')o.layout.extraStorage=16.2*Math.max(0,o.layout.items.filter(b=>b.kind==='warehouse').length-1)+5.4*o.layout.items.filter(b=>b.kind==='rack').length
  if(!o.moon&&k==='battery'&&online(b))s.cap+=6*sign
- if((k==='annex'||k==='tank')&&b.mobile)o.waterCap=+(o.waterCap+1.8*sign).toFixed(3)
+ if(!o.moon&&(k==='annex'||k==='tank')&&b.mobile)o.waterCap=+(o.waterCap+1.8*sign).toFixed(3)
  if(k==='refinery'&&!o.refinery&&any)o.crack=true
  if(['refinery','pad','annex'].includes(k))o[k]=any
  if(k==='cell')o.cell=any?o.cell||b.controller||newCell():null
@@ -164,7 +167,7 @@ function link(s,b,sign){
  if(line[k])network(o)[line[k]]=any
  if(k==='pad'&&!byId(o,o.layout.launch))o.layout.launch=first?.id
  s.battery=Math.min(s.battery,s.cap)
- o.water=Math.min(o.water,o.waterCap)
+ if(!o.moon)o.water=Math.min(o.water,o.waterCap)
  o.layout.rev++
 }
 const history=new WeakMap()
@@ -191,6 +194,7 @@ export function placeBuilding(s,p,cam,height,batch=false){
  const {kind,x,z,yaw=0}=p,c=catalogue[kind]
  const bill=buildingBill(s,kind)
  const b=enrich(o,{kind,x,z,yaw,r:Math.max(c.w,c.d)/2,bill,paid:[bill.kits||0,bill.frames||0]},true)
+ if(o.moon&&(kind==='home'||kind==='annex'))b.residents=2
  if(kind==='assembly'){b.off=true;b.recipe='split'}
  if(kind==='annex')b.y=(height?.(x,z)||0)+1
  if(kind==='well')b.site=field(o,p)
@@ -208,10 +212,11 @@ function hold(o,b,removing=[b]){
  if(k==='pad'&&o.flight&&(o.flight.origin?.id===b.id||!o.flight.origin))return 'Kite is still flying'
  const last=!allBuildings(o).some(a=>a.kind===k&&!removing.includes(a))
  if(k==='well'&&[o,o.second].some(v=>v?.freight&&v.route===b.site))return 'Recall the crawler first'
- if(last&&k==='annex'&&(o.crew>2||o.rotation))return 'Crew aboard'
- if(last&&k==='refinery'&&(o.cell||o.flight))return 'Refinery reserved by fuel cell or Kite'
- if(last&&k==='tower'&&(o.authority.solar||o.authority.fission))return 'Remove generators first'
- if(last&&k==='warehouse'&&(o.line.tank||!o.flow&&o.line.cell||o.line.belt))return 'Disconnect South Works first'
+ if(o.moon&&k==='port'&&(o.supply?.flight?.port===b.id||o.supply?.rack.some(a=>a.port===b.id)))return 'Finish receiving the inbound cargo first'
+ if(!o.moon&&last&&k==='annex'&&(o.crew>2||o.rotation))return 'Crew aboard'
+ if(!o.moon&&last&&k==='refinery'&&(o.cell||o.flight))return 'Refinery reserved by fuel cell or Kite'
+ if(!o.moon&&last&&k==='tower'&&(o.authority.solar||o.authority.fission))return 'Remove generators first'
+ if(!o.moon&&last&&k==='warehouse'&&(o.line.tank||!o.flow&&o.line.cell||o.line.belt))return 'Disconnect South Works first'
  if(last&&k==='assembly'&&o.line?.batch)return 'Finish the batch first'
  if(k==='cell'&&last&&o.cell?.trial)return 'Finish Night Watch first'
  if((k==='warehouse'||k==='rack')&&o.raw+(o.pending||0)+(o.second?.pending||0)>16.2+o.layout.items.reduce((n,a)=>n+(removing.includes(a)?0:a.kind==='warehouse'?16.2:a.kind==='rack'?5.4:0),0)+1e-6)return 'Use the stored ice first'

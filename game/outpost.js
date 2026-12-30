@@ -337,7 +337,7 @@ export function spaceRig(world){
   pad.visible=ship.visible&&!moved(o,'pad')
   if(!o?.pad)return
   const f=o.flight,t=f?.t||0,origin=padOf(o),p=flightPose(t,height,f?.trim,origin)
-  const yaw=Math.atan2(origin.z-receiver.z,receiver.x-origin.x)
+  const dock=origin.stop||receiver,yaw=Math.atan2(origin.z-dock.z,dock.x-origin.x)
   ship.position.set(p.x,p.y,p.z)
   ship.rotation.set(0,yaw,-p.tilt)
   // The gantry releases the pod at t=40. Match its exact position and

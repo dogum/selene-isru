@@ -1,3 +1,4 @@
+import {receiving} from './supply.js'
 import {revealed} from './scenery.js'
 // Tern LF-01. Metres, Y up, local +Z toward the cargo apron.
 // Every pose is a pure function of shift time. The manifest owns custody.
@@ -29,7 +30,7 @@ function craft(root){
 }
 // One shared stencil atlas per assembly. No network or font dependencies.
 function print(root){
- const rows=['TERN   /   LF-01','EARTH     FREIGHT','03     /     NORTH','CAUTION    •    AUTOMATIC','01','02','03','CLEAR   ZONE']
+ const rows=['TERN   /   LF-01','EARTH     FREIGHT','03     /     EARTH','CAUTION    •    AUTOMATIC','01','02','03','CLEAR   ZONE']
  const marks=[]
  return {
   put(i,x,y,z,w,h,angle=0){
@@ -65,6 +66,16 @@ function footprint(h){
   if(i*i+j*j<=39||j>=5&&Math.abs(i)<=3)top=max(top,base(X+i,Z+j))
  }
  return top+.65
+}
+export const makeLandingPort=()=>platform(()=>0,.65,true)
+// Keep the flying rig, its cargo table and the camera on the same deck.
+// The 4% fit to the construction tile is also used on its placement ghost.
+function touchdown(b,h){
+ const c=cos(b.yaw),s=sin(b.yaw)
+ let y=h(b.x,b.z)
+ for(const u of [-6.64,6.64])for(const v of [-6.64,6.64])
+  y=max(y,h(b.x+c*u+s*v,b.z-s*u+c*v))
+ return {x:b.x-2.09*s,y:y+.65,z:b.z-2.09*c,c,s}
 }
 function platform(h,y,detail){
  const g=group(detail?'North • Earth receiving apron':'North • Earth skyline')
@@ -505,7 +516,23 @@ function grains(root,h,y){
 }
 const inView=t=>t>=-22&&t<=27
 export function supplyRig({scene,height:h,camera,renderer}){
- let fixed,far,near,last=-Infinity,lastFlag,loaded=-1
+ let fixed,far,near,last=-Infinity,lastFlag,loaded=-1,landing
+ function visit(o,pad,supply,t){
+  // Static receiving aprons are ordinary player buildings, including
+  // ghosts, placement, demolition, LOD and feet on sloping ground.
+  if(!landing){
+   const root=group('Tern • local approach',scene)
+   const ship=lander(true)
+   root.add(ship.root);root.scale.setScalar(.96)
+   landing={root,ship,cargo:apron(root,ship.root)}
+  }
+  const {root,ship,cargo}=landing,p=touchdown(pad,h)
+  root.position.set(p.x,p.y,p.z);root.rotation.y=pad.yaw||0;root.visible=true
+  ship.root.visible=inView(t)
+  if(ship.root.visible)ship.pose(t,trajectory(t))
+  cargo(supply,t)
+  if(renderer?.shadowMap&&abs(t-last)>.083){renderer.shadowMap.needsUpdate=true;last=t}
+ }
  function create(detail){
   const pad=platform(h,fixed,detail),ship=lander(detail)
   pad.add(ship.root);scene.add(pad)
@@ -514,6 +541,16 @@ export function supplyRig({scene,height:h,camera,renderer}){
   return {pad,ship,cargo,dust}
  }
  return (o,now)=>{
+  if(landing)landing.root.visible=false
+  if(o?.moon){
+   if(far)far.pad.visible=false
+   if(near)near.pad.visible=false
+   const p=o.supply,t=p?.flight?o.t-p.flight.arrival:Infinity
+   if(!inView(t))return
+   const pad=receiving(o)
+   if(pad)visit(o,pad,p,t)
+   return
+  }
   if(!o?.crew||!revealed(scene,'tern')){
    if(far)far.pad.visible=false
    if(near)near.pad.visible=false
@@ -548,11 +585,15 @@ export function shotSupply(camera,height,o){
  const t=o.t-flight.arrival
  if(!inView(t))return false
  const p=trajectory(t),transit=ease(t,2,9.2)-ease(t,10.2,16.2)
- const y=footprint(height),high=ease(p.y,2,67),track=ease(t,-22,26)
+ const pad=receiving(o)
+ const origin=pad?touchdown(pad,height):{x:X,y:footprint(height),z:Z,c:1,s:0}
+ const y=origin.y,high=ease(p.y,2,67),track=ease(t,-22,26)
  const yaw=-1.12+track*.89,scale=max(1,1.34/max(.4,camera.aspect))
  const d=(16.9+high*6.3-transit*2.4+ease(p.y,.1,6)*1.3)*scale
- const x=X+p.x,z=Z+p.z+.38+transit*6.33
- const a=x+d*sin(yaw),b=z+d*cos(yaw)
+ const dx=p.x*(pad?.96:1),dz=(p.z+.38+transit*6.33)*(pad?.96:1)
+ const x=origin.x+dx*origin.c+dz*origin.s,z=origin.z-dx*origin.s+dz*origin.c
+ if(pad)p.y*=.96
+ const a=x+d*sin(yaw+(pad?.yaw||0)),b=z+d*cos(yaw+(pad?.yaw||0))
  const lift=p.y+y+2.3+(.31-.29*high)*d
  camera.position.set(a,max(height(a,b)+1.85,lift),b)
  camera.lookAt(x,p.y+y+2.24-transit*.43-ease(p.y,.12,6)*1.48,z)

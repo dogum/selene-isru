@@ -55,6 +55,8 @@ Follow [the design rules](DESIGN.md). Work in this order. Each step changes what
 | 6 | Recipes and research · 2.6 | Trace a ship component back to its ore. Choose a process improvement to relieve a bottleneck, then see where the next one forms. |
 | 7 | Rockets · 2.7 | Design a ship, have the factory build it and fly it. Learn from a failed attempt, retry quickly and use the return from orbit to dig deeper. |
 | 7a | The real Moon · 2.8 | Two independent survey starts on NASA terrain. Drive into darkness for ice, or base a metalworks on mare soil. |
+| 7b | Visit Meridian · 2.9 | Drop into a working Connecting ridge colony. Learn in any order and take over its routes. |
+| 7c | Start my colony | Rebuild the campaign around the player's landing and decisions. Preserve the teaching colony alongside it. |
 | 8 | The long night | See darkness coming, choose what keeps running and recover at dawn. Make that choice from the actual state of the base. |
 | 9 | Feel and performance | Walk, drive and change scale in a busy colony without losing control or losing sight of the job. Measure frame times on named hardware and protect the quiet. |
 | 10 | Newcomer playthrough | Watch someone play without coaching. Can they state the goal, automate a job, recover a stalled line, fly and explain their next attempt? Record where they needed help. |
@@ -96,7 +98,17 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 2.8 The real Moon
+## Current release • 2.9 Visit Meridian
+
+**Two ways to play.** The original campaign stays in place until its replacement. The second title choice opens a separate live save with eleven outposts. Bare ridge and valley starts, original Open colony and protected saves remain accessible. Reset on the map restores only the visit. Every new feature needs a working example here in the same release.
+
+**Life on real terrain.** Both survey maps accept homes, local crew consumption, Earth landing pads, supply orders, a trade depot and freight destinations. Meridian has 90 installations across 34 build types. The Frost Hollow road, feeder and ice belt serve the ridge. Select a machine for Show me or ride an actual parcel through the network. The flight pad and Kite apron operate independently. [The roster](WORKS.md) and [vehicle log](TRANSIT.md) include exceptions.
+
+**Evidence.** A 1,400 s unattended reload covers 17 shadow passages, fresh output from all 30 recipes, 93 freight lines, 88 powered connections, working crews and cargo vehicles, and three recovered flights. Player prospecting vehicles do separate round trips. The graphics test now flies six passes over Meridian and prints peak draw calls and triangles.
+
+**Still open.** The expedition and historical crew landing stay on old ground. Some service berths are fixed relative to camp. Flight repetition eventually stalls on fuel. The visit has a working exterior household and the annex interior. It has no separate walkable habitat shell. The next campaign and off-pad landings are separate work.
+
+## 2.8 The real Moon
 
 Two free builds now sit alongside the original campaign. Choose a landscape at the title and drive immediately. Each has an independent save, a bare construction grid, a local survey layer, a field map and a six-pass graphics test.
 

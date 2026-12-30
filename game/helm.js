@@ -2,6 +2,8 @@
 // vehicle itself, so loading a shift without a driver resumes the route.
 export const drivers=new WeakMap(),harvesters=new WeakMap()
 export const helm=(o,id)=>drivers.get(o)?.id===id?drivers.get(o):null
+export const localMiner=o=>o.layout.items.find(b=>b.kind==='miner'&&b.id===o.motors?.minerId)||
+ o.layout.items.find(b=>b.kind==='miner')
 export const clamp=(a,lo,hi)=>Math.max(lo,Math.min(hi,a))
 export function turn(p,angle,rate){
  const d=angle-p.yaw

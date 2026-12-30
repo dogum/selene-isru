@@ -39,13 +39,8 @@ function siteChoice(site,loaded){
  return '<button type="button" data-do="moon.'+site+'">'+scene+'<small>'+(loaded?'Resume · ':'')+(site===RIDGE?'South pole':'Apollo 17')+'</small><b>'+sites[site].name+'</b><span>'+(site===RIDGE?'Ice in shadow':'Iron-rich soil')+'</span></button>'
 }
 export function welcomeMarkup(campaign,free,saves={}){
- const sandbox=welcomeSlot(campaign,free)==='free'
- const last=sandbox?free:campaign
- const main=last?route('continue',sandbox?'Sandbox':'Campaign','Resume',true):
-  route('firstLight','Campaign','First Light',true)
- const other=sandbox?
-  route(campaign?'load.auto':'firstLight','Campaign',campaign?'Load shift':'First Light',false):
-  route('free','Sandbox',free?'Load colony':'Open colony',false)
+ const main=route(campaign?'load.auto':'firstLight','Campaign',campaign?'Resume my colony':'Start my colony',true)
+ const other=route('visit',saves.visit?'Resume visit':'Connecting ridge','Visit the finished colony',false)
  return `<div class="intro">
   <div class="intro-identity">
    <h2 id="welcomeTitle"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
@@ -55,11 +50,12 @@ export function welcomeMarkup(campaign,free,saves={}){
    <div class="intro-sub">From ice to orbit</div>
   </div>
   <div class="intro-options">
-   ${last?summary(last,sandbox):'<p>Build a ship from the Moon and fly it to orbit. First, make enough air for two people.</p>'}
+   ${campaign?summary(campaign,false):'<p>Build a ship from the Moon and fly it to orbit.</p>'}
    <div class="intro-routes">${main}${other}</div>
    <div class="ls-title">Free build &nbsp; / &nbsp; NASA terrain</div>
    <div class="ls-sites">${Object.keys(sites).map(id=>siteChoice(id,saves[id])).join('')}</div>
    <div class="intro-links">
+    ${free?'<button type="button" data-do="load.free">Open colony</button>':''}
     <button type="button" data-do="saves">${icon('log')}Saves</button>
     <button type="button" data-do="guide">${icon('nav')}Field guide</button>
    </div>

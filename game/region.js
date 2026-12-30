@@ -13,7 +13,7 @@ export function region(o){
  const districts=o.sites.map((_,i)=>createDistrict(o,i))
  const cistern=fieldItem('apron-0','tank',...apronPosition(o,[]))
  cistern.capacity.water=480;cistern.state='online'
- const hub={id:'hab',name:'Hab 01',x:32,z:18,items:[cistern]}
+ const hub={id:'hab',name:o.moon?'Freight berth':'Hab 01',x:32,z:18,items:[cistern]}
  return o.region={hub,districts,lanes:Object.fromEntries(districts.map(d=>[d.id,
    {auto:false,litres:0,kits:0,waterTime:0,kitTime:0}])),queue:[],next:1,received:0,sent:0,
    drained:0,drinking:0,feed:0,review:0,mode:'crew',preference:'earth',events:0}

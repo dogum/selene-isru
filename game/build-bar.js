@@ -10,10 +10,10 @@ import {icon} from './icons.js'
 const groups={
  Power:['battery','solar','tower','farm','reactor','cell'],
  Lines:Object.keys(lines),
- Life:['water','plant','annex','thermal'],
+ Life:['home','water','plant','annex','thermal'],
  Mining:['miner','well','drill','relay'],
  Works:['bench','smelter','press','refinery','assembly','lab'],
- Logistics:['belt','pipe','warehouse','rack','tank','fuelTank','pad'],
+ Logistics:['port','exchange','belt','pipe','warehouse','rack','tank','fuelTank','pad'],
  Field:['fieldSolar','fieldDrill','fieldPlant','fieldTank']
 }
 const grouped=new Set(Object.values(groups).flat())

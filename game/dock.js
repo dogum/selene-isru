@@ -11,7 +11,7 @@ const groups={
 }
 const names={build:'Build',map:'Map',grid:'Colony',log:'Missions'}
 export function dockTabs(group,crewed,s){
- return groups[group].filter(([id, ,afterLanding])=>(!afterLanding||crewed)&&allowed(s,id)).map(([id,label])=>({id,label}))
+ return groups[group].filter(([id, ,afterLanding])=>!(s?.o?.moon&&['quarry','expedition','jobs','night','desk','manage','factory'].includes(id))&&(!afterLanding||crewed)&&allowed(s,id)).map(([id,label])=>({id,label:s?.o?.moon?({map:'Outposts',economy:'Exchange',lines:'Routes'}[id]||label):label}))
 }
 
 // Single-purpose pages have stable headings. Multipage tools pass a route

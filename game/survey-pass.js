@@ -9,6 +9,15 @@ const ridge=[
  [[1056,87,-125],[795,5,-10],[1094,80,8],[790,16,30]],
  [[175,127,176],[8,4,14],[33,52,92],[3,5,6]]
 ]
+// Keep the frames repeatable even after the player takes a rover away.
+const meridian=[
+ [[38,22,39],[-15,4,-17],[17,12,35],[-8,4,-9]],
+ [[-99,11,17],[-76,3,-16],[-57,10,12],[-48,3,-18]],
+ [[-50,21,-88],[-8,3,-42],[14,15,-90],[0,4,-38]],
+ [[891,12,22],[932,3,-9],[955,10,17],[966,4,-9]],
+ [[93,15,-24],[51,3,-50],[82,11,14],[20,3,19]],
+ [[19,12,104],[-12,5,82],[-43,24,98],[-9,4,57]]
+]
 const mare=[
  [[-98,21,37],[74,14,-403],[-55,11,25],[39,7,-247]],
  null,
@@ -18,7 +27,7 @@ const mare=[
  [[122,128,130],[6,15,-15],[30,58,91],[8,6,8]]
 ]
 export function surveyPass(height,rover,t){
- const path=height.moon.site==='apollo-17'?mare:ridge
+ const path=height.moon.settlement==='meridian'?meridian:height.moon.site==='apollo-17'?mare:ridge
  const seg=path[Math.floor(t/6)%path.length],u=t/6%1
  function sample(a,b){
   const x=a[0]+(b[0]-a[0])*u,z=a[2]+(b[2]-a[2])*u

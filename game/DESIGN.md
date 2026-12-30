@@ -2,6 +2,14 @@
 
 **Build a ship out of the Moon and fly it to orbit.** I know that in minute one, even if my first job is digging up a handful of ice.
 
+## Two ways in
+
+**Start my colony.** I land on an empty ridge. Terrain and my own decisions shape the settlement, from the first crates to orbit. The campaign tells my story. The original chapters remain playable while we build that opening.
+
+**Visit the finished colony.** I walk out of an airlock into one possible future. Every line runs on the same rules as my own base. I learn at the machines, in any order, as often as I like. I can ride with a load, take over a vehicle, cut power or crash a ship. No score or loss. One action restores the working colony. Keep bare terrain available for experiments.
+
+**Release rule.** Give every new machine, recipe, vehicle, ship and system a working home in the finished colony in the same release. Show how to use it there. Test the unattended colony through several nights and record anything still without a job.
+
 ## Dig → refine → build → launch
 
 I place a machine in front of my boots, run a belt and walk beside my ore as it rides past. I teach a robot the job. From above I can see the line back up, find the bottleneck and expand while the factory runs.

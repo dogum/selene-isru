@@ -22,8 +22,8 @@ const report=(o,title,body)=>{
  o.records.unshift({t:o.t,title,body});o.records.length=Math.min(30,o.records.length)
 }
 function reset(a){
- Object.assign(a,{progress:0,flight:null,crew:false,practice:false,stand:0,countdown:null,building:false,repeat:false,returning:false,note:''})
- delete a.wreck;delete a.order;delete a.truck
+ Object.assign(a,{progress:0,flight:null,crew:false,practice:false,stand:0,countdown:null,building:false,repeat:false,shuttle:false,returning:false,note:''})
+ delete a.wreck;delete a.order;delete a.truck;delete a.turnaround
 }
 function queue(a,truck){
  a.order=bill(a.design);a.building=true;a.dispatch=truck;a.note='Checking the manifest'
@@ -70,7 +70,10 @@ export function shipOrder(o,id,op,k,v){
  if(op==='stack'&&editable(a))return queue(a,k==='truck')
  if(op==='dispatch'&&a.order&&!a.truck){a.dispatch=true;return 'Tender dispatched'}
  if(op==='repeat'&&qualified&&d.guidance&&!a.practice&&!a.crew){
+  if(!a.repeat&&k==='return'&&!d.legs)return 'Fit landing legs first'
   a.repeat=!a.repeat;a.autoTruck=k==='truck'
+  a.shuttle=a.repeat&&k==='return'
+  if(a.shuttle)return 'Return service · reusing this stack after touchdown'
   return a.repeat?'Repeat departures armed · uncrewed':'Repeat off'
  }
  if(op==='target'&&Number.isFinite(n)){a.target=Math.max(-180,Math.min(180,Math.round(n)));return ''}
@@ -117,14 +120,15 @@ export function shipOrder(o,id,op,k,v){
  if(op==='land'&&f.phase==='orbit'){
   if(a.crew&&!checkReturn(f,a.target))return 'Insufficient return reserve · crew stays in orbit'
   f.auto=k!=='manual'&&(d.guidance||a.practice)
+  if(!f.auto)a.repeat=false
   return beginLanding(f,a.target)?'Tracking landing zone':'Orbit outside approach corridor'
  }
  if(!['ascent','descent'].includes(f.phase))return 'Flight complete'
  if(op==='fly'){
   if(k==='auto'&&(d.guidance||a.practice)){f.slew=false;f.auto=true;return 'Director tracking'}
-  if(k==='manual'){f.slew=false;f.auto=false;return 'You have control'}
+  if(k==='manual'){f.slew=false;f.auto=false;a.repeat=false;return 'You have control'}
   if(Number.isFinite(n)&&['pitch','throttle'].includes(k)){
-   f.slew=false;f.auto=false;f[k]=k==='pitch'?Math.min(270,Math.max(-90,n)):Math.min(1,Math.max(0,n/100))
+   a.repeat=false;f.slew=false;f.auto=false;f[k]=k==='pitch'?Math.min(270,Math.max(-90,n)):Math.min(1,Math.max(0,n/100))
    return ''
   }
  }
@@ -145,7 +149,7 @@ function arrived(o,b,f){
   if(proof(o,d)<0)p.proofs.push({...d})
   if(a.crew)p.crewOrbit++
   report(o,a.crew?'Crew in orbit':'Blueprint proven',a.crew?'Look down. We built every light we can see.':'The same stack can now fly on any pad.')
-  if(a.repeat)deliver(o,b)
+  if(a.repeat&&!a.shuttle)deliver(o,b)
  }else if(f.phase==='landed'){
   p.landings++;report(o,'Contact confirmed',Math.abs(f.vy).toFixed(2)+' m/s · '+Math.round(f.x)+' m from pad')
  }else{
@@ -174,12 +178,25 @@ export function spaceStep(o,dt,take){
   if(!b.ship)continue
   const a=b.ship,f=a.flight
   if(f){
+   // A repeat landing must use the same approach and the same reclaim
+   // transaction as a human pilot. Give spectators time to see contact.
+   if(a.repeat&&a.shuttle&&f.phase==='landed'){
+    a.turnaround=(a.turnaround||0)+dt
+    if(a.turnaround>=14){
+     delete a.turnaround
+     shipOrder(o,b.id,'reclaim')
+     a.repeat=a.shuttle=true;a.autoTruck=false
+    }
+   }
    if(['landed','failed'].includes(f.phase))continue
    const was=f.phase
    stepFlight(f,dt*(was==='orbit'?1:flightRate(f)))
    if(was==='descent'&&f.phase==='orbit'){a.note=f.why;continue}
    if(was!==f.phase)arrived(o,b,f)
-   else if(!a.practice&&a.repeat&&f.phase==='orbit')deliver(o,b)
+   else if(!a.practice&&a.repeat&&f.phase==='orbit'){
+    if(!a.shuttle)deliver(o,b)
+    else if(!beginLanding(f,0)){a.repeat=false;a.note='Hold in orbit · check braking reserve'}
+   }
    continue
   }
   if(a.repeat&&editable(a))queue(a,a.autoTruck)
@@ -221,6 +238,7 @@ export function validateSpace(o){
   const a=b.ship
   if(!a)continue
   design(a.design)
+  if(a.shuttle!=null&&typeof a.shuttle!=='boolean'||a.turnaround!=null&&(!Number.isFinite(a.turnaround)||a.turnaround<0||a.turnaround>14))fail()
   if(b.kind!=='pad'||!Number.isFinite(a.progress)||a.progress<0||a.progress>1||a.crew&&proof(o,a.design)<0)fail()
   if(a.truck&&!Object.entries(a.truck.load).every(([k,q])=>Object.hasOwn(names,k)&&Number.isFinite(q)&&q>=0))fail()
   if(a.order&&JSON.stringify(a.order)!==JSON.stringify(bill(a.design)))fail()

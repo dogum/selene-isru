@@ -65,16 +65,27 @@ export function service(o,i){
 export function claimed(o,i){
  return !!o.bots?.some(b=>b.job==='eva'+i||b.ticket==='eva'+i)
 }
+// Pick from the actual plant and store, retaining these IDs until dropoff.
+// The ordinary porter code handles physical withdrawal and delivery.
+function duty(o,item){
+ const found=kind=>o.layout.items.filter(b=>b.kind===kind&&Math.max(Math.abs(b.x),Math.abs(b.z))<=64)
+ const pair=(kind,resource,limit)=>found(kind).find(b=>limit?(b.storage[resource]||0)<limit:
+  b.storage[resource]>=1+o.bots.filter(t=>t.parcel?.src===b.id&&t.mode==='pick'&&t.parcel.item===resource).length)
+ const depot=o.motors?.units.utility?.dropoff?.id
+ const store=amount=>!amount&&found('warehouse').find(b=>b.id===depot&&b.storage[item]>=1)||pair('warehouse',item,amount)
+ const [src,dst]=item==='kits'?[pair('bench',item),store(80)]:[store(),pair('press',item,8)]
+ return src&&dst?{src,dst,item}:null
+}
 export function orders(o,i){
  const b=bots(o)[i],e=progress(o)
  return [
-  ...trips.map((t,j)=>{
+  ...(o.moon?[]:trips).map((t,j)=>{
    const reason=e.done.includes(j)?'Complete':e.id===j?'Crew assigned':claimed(o,j)?'Worker assigned':''
    return {id:'eva'+j,label:t.name,detail:reason||t.reward,disabled:!!reason}
   }),
   {id:'patrol',label:'Line patrol',detail:'Reseat released cables and pipes on call',disabled:b.job==='patrol'},
-  {id:'kits',label:'Unload Argo',detail:o.kitsLeft+' kits left · repeat to workshop',disabled:!o.kitsLeft||b.job==='kits'},
-  {id:'metal',label:'Haul ingots',detail:'West cut → workshop · 20 kg per run',disabled:b.job==='metal'},
+  o.moon?{id:'kits',label:'Move kits',detail:'Workshop → warehouse',disabled:b.job==='kits'}:{id:'kits',label:'Unload Argo',detail:o.kitsLeft+' kits left · repeat to workshop',disabled:!o.kitsLeft||b.job==='kits'},
+  {id:'metal',label:'Haul ingots',detail:o.moon?'Warehouse → frame press':'West cut → workshop · 20 kg per run',disabled:b.job==='metal'},
   {id:'auto',label:'Auto shift',detail:'Follow the work plan',disabled:b.job==='auto'},
   {id:'recall',label:'Recall',detail:b.carry?'Finish delivery, then dock':'Cancel order and dock',disabled:!b.job}
  ]
@@ -82,7 +93,7 @@ export function orders(o,i){
 export function assign(o,i,id){
  if(!o.crew||!bots(o)[i]||!orders(o,i).some(t=>t.id===id&&!t.disabled))return false
  const b=o.bots[i]
- if(b.parcel)return false
+ if(b.parcel){if(id!=='recall')return false;b.job='';b.status='Finishing delivery';return true}
  b.job=id==='recall'?'':id
  b.wait=0
  // Never abandon reserved inventory. Finish any handoff before reassignment.
@@ -105,8 +116,8 @@ const walls=[[-13,0,5.1,2.6],[0,0,3.6,3],[12,0,4.6,3.5],[10,4,1.5,1.2],
 function navigation(o,porter=false){
  const width=129,size=width*width,at=(x,z)=>(z+64)*width+x+64
  const wall=new Uint8Array(size)
- const extra=porter?(o.layout?.items||[]).filter(b=>!b.starter).map(b=>[b.x,b.z,(b.r||2)+.2]):[]
- for(const [x,z,r,d=r] of [...walls,...extra,...o.buildings.map(b=>[b.x,b.z,b.kind==='solar'?1.7:b.kind==='water'?2.35:2])]){
+ const extra=porter||o.moon?(o.layout?.items||[]).filter(b=>!b.starter).map(b=>[b.x,b.z,(b.r||2)+.2]):[]
+ for(const [x,z,r,d=r] of [...(o.moon?[]:walls),...extra,...o.buildings.map(b=>[b.x,b.z,b.kind==='solar'?1.7:b.kind==='water'?2.35:2])]){
   for(let u=Math.max(-64,Math.ceil(x-r));u<=Math.min(64,x+r);u++)
    for(let v=Math.max(-64,Math.ceil(z-d));v<=Math.min(64,z+d);v++)wall[at(u,v)]=1
  }
@@ -171,8 +182,8 @@ export function jobsFor(b){
 // A single card-to-card run uses the ordinary ORBIT locomotion, service,
 // power and manual takeover. Reserve the pack, never the goods. A delivery
 // refused at the other end rides back to the rack on the same worker.
-export function dispatchPorter(o,from,to,item,loaded){
- const b=loaded||bots(o).find(u=>!u.job&&!u.ticket&&!u.carry&&u.mode==='dock'&&!u.service&&u.dust<1&&!helm(o,'orbit'+(u.id+1)))
+export function dispatchPorter(o,from,to,item,loaded,scheduled){
+ const b=scheduled||loaded||bots(o).find(u=>!u.job&&!u.ticket&&!u.carry&&u.mode==='dock'&&!u.service&&u.dust<1&&!helm(o,'orbit'+(u.id+1)))
  if(!b)return 'No free ORBIT at the rack'
  if(b.mode!=='dock'||b.service||b.dust>=1)return b.name+' needs service or a free berth'
  if(o.noLink||o.refuge)return o.noLink?'Relay offline':'Crew sheltering'
@@ -218,13 +229,24 @@ function launch(o,b,job=b.job){
   b.status='On call'
   let reason
   for(const candidate of jobsFor(b)){
-   if(candidate!=='patrol'&&freeItems(o,candidate)<1)continue
+   if(candidate!=='patrol'&&(o.moon?!duty(o,candidate):freeItems(o,candidate)<1))continue
    if(candidate==='patrol'&&!repairTarget(o,b.district))continue
    launch(o,b,candidate)
    if(b.mode!=='dock')return
    reason??=b.status
   }
   b.status=reason||'On call'
+  return
+ }
+ if(o.moon&&job!=='patrol'){
+  if(b.parcel||!['metal','kits'].includes(job))return
+  const move=duty(o,job)
+  if(!move){b.status='Check '+job+' stock and space';return}
+  const {src,dst,item}=move
+  const marker=n=>[n.x,n.z,n.kind==='warehouse'?'Warehouse':n.kind==='press'?'Frame press':'Workshop',(n.r||3)+2]
+  const result=dispatchPorter(o,marker(src),marker(dst),item,null,b)
+  if(typeof result==='string'){b.status=result;return}
+  b.parcel={src:src.id,dst:dst.id,item}
   return
  }
  if(job==='metal'&&o.flow?.links.some(l=>l.from==='cut'&&l.item==='metal'&&!l.paused)){

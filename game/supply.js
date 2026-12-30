@@ -1,6 +1,7 @@
 // Tern is advance provisioning. The shift clock is authoritative. One second
 // represents one scheduled hour on the long-haul leg only. Ground vehicles,
 // plant work and the landing sequence keep their existing time scales.
+import {transfer,roomFor} from './flow.js'
 import {receive,depotState} from './depot.js'
 export const goods={
  feed:{name:'Alloy ingots',unit:'ingots',kg:40,n:2,key:'metal',color:'#7cd5eb'},
@@ -25,10 +26,19 @@ function report(o,title,body,tone='dock'){
  o.records.unshift({t:o.t,title,body})
  o.records.length=Math.min(o.records.length,30)
 }
+// On survey maps a pod and its flight remember their own pad ID.
+// Separate ports share an Earth window but never a local inventory.
+const ports=o=>o.layout?.items.filter(b=>b.kind==='port')||[]
+const material=id=>id==='spares'?'kits':goods[id].key
+export function receiving(o,id=o?.supply?.flight?.port??o?.supply?.queue?.[0]?.port){
+ if(!o?.moon)return null
+ const list=ports(o)
+ return list.find(b=>b.id===id)??list[0]??null
+}
 function enable(o){
  const p=supplyState(o)
  if(!p.active){
-  p.active=true;p.origin=depotState(o).received
+  p.active=true;p.origin=o.moon?(o.depot?.received||0):depotState(o).received
   p.gate=o.t+initialWindow
  }
  return p
@@ -38,15 +48,20 @@ function enable(o){
 export function importHold(o,id){
  const g=goods[id]
  if(!g?.earth)return ''
+ if(o.moon)return !receiving(o)?'Build an Earth landing site':''
  const committed=o.supply?stockReady(o,id):(o[id]||0)
  return committed+g.n>18?'Hab 01 rack full · belt '+g.unit+' to a store':''
 }
-export function request(o,id,via='rover',needIn=300,rule=false){
+export function request(o,id,via='rover',needIn=300,rule=false,portID){
  if(!o?.crew||!Object.hasOwn(goods,id)||!Object.hasOwn(modes,via)||!Number.isFinite(needIn)||needIn<=0||needIn>1800)return false
  if(importHold(o,id))return false
  const p=enable(o)
  if(p.queue.length>=6)return false
+ const pad=receiving(o,portID)
+ if(o.moon&&!pad)return false
+ if(pad)via='hold'
  const pod={uid:p.next++,id,via,due:o.t+needIn,placed:o.t,ready:o.noLink?null:o.t+prep,rule}
+ if(pad)pod.port=pad.id
  p.queue.push(pod)
  return pod
 }
@@ -79,8 +94,9 @@ export function planWindow(o,queue=o.supply.queue,gate=o.supply.gate,spaces=capa
  let kg=0
  for(const a of queue){
   const ready=a.ready??(o.noLink?Infinity:o.t+prep)
-  if(ready>gate+1e-6)delay[a.uid]=a.ready==null&&o.noLink?'Relay offline':'Packing misses cutoff'
-  else if(items.length>=spaces)delay[a.uid]='Clear space at North'
+  if(o.moon&&items.length&&a.port!==items[0].port)delay[a.uid]='Reserved for another pad'
+  else if(ready>gate+1e-6)delay[a.uid]=a.ready==null&&o.noLink?'Relay offline':'Packing misses cutoff'
+  else if(items.length>=spaces)delay[a.uid]=o.moon?'Clear the landing site':'Clear space at North'
   else if(items.length>=slots)delay[a.uid]='All bays assigned'
   else if(kg+goods[a.id].kg>limit)delay[a.uid]='Over mass limit'
   else{items.push(a);kg+=goods[a.id].kg}
@@ -113,15 +129,16 @@ export function setFloor(o,id,bundles,via='rover'){
 }
 export function stockReady(o,id){
  const g=goods[id]
- return (o[g.key]||0)+planning(o).filter(a=>a.id===id).length*g.n
+ const ready=o.moon?ports(o).reduce((v,b)=>v+(b.storage[material(id)]||0),0):o[g.key]||0
+ return ready+planning(o).filter(a=>a.id===id).length*g.n
 }
 export function restock(o){
  const p=o.supply
  for(const [id,{bundles,via}] of Object.entries(p.rules)){
   const g=goods[id]
   for(let n=stockReady(o,id);n<bundles*g.n;n+=g.n){
-   if(!request(o,id,via,300,true))break
-   report(o,'Standing order',g.name+' requested for Hab 01.','select')
+   if(!request(o,id,via,300,true,p.rules[id].port))break
+   report(o,'Standing order',g.name+(o.moon?' requested for the landing site.':' requested for Hab 01.'),'select')
   }
  }
 }
@@ -132,13 +149,23 @@ function closePod(o,a,share){
  const late=o.t>a.due+1e-5
  if(share)p.shared++
  else{
-  receive(o,a.id);p.delivered++
+  if(!o.moon)receive(o,a.id)
+  else{
+   const g=goods[a.id],k=material(a.id),b=receiving(o,a.port)
+   if(k==='emergency')o.emergency+=g.n
+   else{
+    transfer(o,b.id,k,g.n)
+    const imported=o.factory.imported??={}
+    imported[k]=(imported[k]||0)+g.n
+   }
+  }
+  p.delivered++
   if(late)p.late++
  }
  const g=goods[a.id],label=g.n+' '+g.unit
  p.history.unshift({gate:a.gate??null,pickup:a.pickup??null,uid:a.uid,id:a.id,due:a.due,t:o.t,placed:a.placed,via:a.via,share})
  p.history.length=Math.min(p.history.length,12)
- report(o,share?'North Depot restocked':late?'Late delivery':'Hab 01 received',label+(share?' available for exchange.':late?' arrived '+Math.ceil(o.t-a.due)+' s late.':' unloaded on time.'),share?'dock':late?'latch':'stamp')
+ report(o,share?'North Depot restocked':late?'Late delivery':o.moon?'Earth cargo unloaded':'Hab 01 received',label+(share?' available for exchange.':late?' arrived '+Math.ceil(o.t-a.due)+' s late.':' unloaded on time.'),share?'dock':late?'latch':'stamp')
  return true
 }
 export function deliverPod(o,a){return closePod(o,a,false)}
@@ -163,6 +190,12 @@ export function standDown(o){
 export function supplyStep(o){
  const p=o.supply
  if(!p?.active)return
+ if(o.moon&&p.rack.length){
+  for(let i=p.rack.length-1;i>=0;i--){
+   const a=p.rack[i],g=goods[a.id],b=receiving(o,a.port),k=material(a.id)
+   if(b&&(k==='emergency'||roomFor(o,b.id,k)>=g.n)&&closePod(o,a,false))p.rack.splice(i,1)
+  }
+ }
  const now=o.t,f=p.flight
  if(!p.review||p.review<=now){
   if(Object.keys(p.rules).length)restock(o)
@@ -173,18 +206,19 @@ export function supplyStep(o){
  if(f){
   const t=now-f.arrival
   if(t>=-22&&!f.approach){
-   f.approach=true;report(o,'Tern on approach','Open Resupply to watch the landing.','linkbot')
+   f.approach=true;report(o,'Tern on approach',o.moon?'Watch at the landing site.':'Open Resupply to watch the landing.','linkbot')
   }
   if(t>=0&&!f.down){
-   f.down=true;report(o,'Tern landed','Unloading at North Depot.','touchdown')
+   f.down=true;report(o,'Tern landed',o.moon?'Docked at the landing site.':'Unloading at North Depot.','touchdown')
   }
   if(t+1e-6>=unload&&!f.unloaded){
    f.unloaded=true;p.rack.push(...f.items)
-   report(o,'Cargo at North',f.items.length+' '+(f.items.length===1?'pod':'pods')+' ready for collection.','dock')
+   report(o,o.moon?'Arrived from Earth':'Cargo at North',f.items.length+' '+(f.items.length===1?'pod':'pods')+' ready for collection.','dock')
   }
   if(t>=28)p.flight=null
  }
  if(now+1e-6<p.gate)return
+ if(o.moon&&!receiving(o)){p.gate=now+cadence;return}
  const {items,delay,kg}=planWindow(o)
  const number=p.sequence++,gate=p.gate
  p.gate+=cadence
@@ -199,7 +233,12 @@ export function supplyStep(o){
  if(items.length===3)p.used++
  p.flown++;p.launched+=items.length;p.open.push(...items.map(a=>a.uid))
  p.flight={number,arrival:gate+passage,items,kg,unloaded:false}
- report(o,'Tern dispatched',kg+' kg for North Depot.'+(p.queue.length?' '+p.queue.length+' deferred.':''),'build')
+ if(o.moon){
+  const b=receiving(o,items[0].port)
+  p.flight.port=b.id
+  for(const a of items)a.port=b.id
+ }
+ report(o,'Tern dispatched',kg+(o.moon?' kg for the landing site.':' kg for North Depot.')+(p.queue.length?' '+p.queue.length+' deferred.':''),'build')
 }
 // Validate older v2 shifts unchanged. Each active cargo serial has exactly one
 // custodian after a reload. The departed lander's record is display-only.

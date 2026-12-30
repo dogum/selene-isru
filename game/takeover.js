@@ -1,6 +1,6 @@
 // Live handoff for the original production machines. The cab writes a pilot's
 // intent. Only the existing plant clock can debit energy, soil, ice or parts.
-import {drivers,helm,clamp,harvesters} from './helm.js'
+import {drivers,helm,clamp,harvesters,localMiner} from './helm.js'
 import {bank,capacity,walk,obstructions} from './civil.js'
 import {fleet,direct,vehicle,crawlerDock,transit,crawlerSpeed} from './fleet.js'
 import {fresh,location,next,stages} from './quarry.js'
@@ -11,7 +11,8 @@ const isQuarry=id=>id==='tipper'||id==='excavator'
 const flat=()=>0
 function stage(o,id){
  if(!o?.crew)return false
- if(id==='miner')return true
+ if(o.moon&&isQuarry(id))return false
+ if(id==='miner')return !o.moon||o.layout.items.some(b=>b.kind==='miner')
  if(isHauler(id)){
   const n=Number(id==='crawler2'),v=fleet(o)[n]
   if(v.route<0){
@@ -87,7 +88,7 @@ function crawler(o,id){
  if(!((n?o.second:o)?.route>=0))return null
  const v=vehicle(o,n),p=transit(v),drop=v.leg==='back'
  const target=crawlerDock(o,v),close=walk(p,target)<=5
- const site=drop?'Hab 01':v.sites[v.route].name,cmd=drop?'unload ice':'load ice'
+ const site=drop?(o.moon?'Freight berth':'Hab 01'):v.sites[v.route].name,cmd=drop?'unload ice':'load ice'
  const yaw=p.yaw-Math.PI/2,a=Math.atan2(p.z-target.z,target.x-p.x)-yaw
  const angle=Math.round(Math.atan2(Math.sin(a),Math.cos(a))*180/Math.PI)
  const towards=Math.abs(angle)<7?'Straight':Math.abs(angle)+'° '+(angle>0?'left':'right')
@@ -118,6 +119,13 @@ function quarry(o,id){
 export function legacyPose(o,id,h){
  if(!o?.crew)return null
  if(id==='miner'){
+  if(o.moon){
+   const b=localMiner(o)
+   if(!b)return null
+   const kg=b.storage.ice||0
+   return {id,x:b.x,z:b.z,yaw:Math.PI+b.yaw,speed:0,load:kg/5.4,tool:b.rate||0,action:b.why||b.state,
+    hint:'Hold E to cut · Release to stop',payload:kg.toFixed(2)+' kg ice',progress:b.progress||0,charge:null,target:b}
+  }
   const s=harvesters.get(o),bin=s?.bin||0
   const k=helm(o,id),action=k&&o.noLink?'Restore relay':k&&o.refuge?'Crew in shelter':bin>=5?'Bin full':
    s?.dig?'Cutting ice':k?.brake?'Cutter brake':k?.work?'Grid hold':k?'Cutter idle':'On demand'

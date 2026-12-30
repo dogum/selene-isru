@@ -2,7 +2,7 @@ import {deliverPod} from './supply.js'
 // One reserved bundle moves between the rack, vehicle and receiver. Local
 // pallet production stays cumulative for campaign certification.
 export const north={x:135,z:-133,name:'North Depot',scanned:true}
-export const receiver={x:151,z:-145}
+export {receiver} from './receiving-dock.js'
 export const overlook={x:144,z:-144,aim:4}
 export const manifests={
  spares:['Maintenance','Four construction kits',4],

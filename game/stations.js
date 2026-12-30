@@ -10,17 +10,19 @@ import {annexSite} from './annex.js'
 import {stackSite} from './stack.js'
 import {ridge,near} from './ridge.js'
 import {catalogue,available as unlocked} from './layout.js'
-import {padOf,flightPose,launchHold,clearance,port,yard} from './industry.js'
+import {communityCard} from './community.js'
+import {localHold,padOf,flightPose,launchHold,clearance,port,yard} from './industry.js'
 import {available,receiver,parked,north} from './depot.js'
 import {stock} from './districts.js'
 import {capacityKg,vehicle,transit,direct} from './fleet.js'
-import {motorOrder,loadText,targetName,types,bays} from './motor-line.js'
+import {motorOrder,loadText,targetName,types,serviceBays} from './motor-line.js'
 import {assign,service,capacity} from './robots.js'
 import {next,stages,order,location,trained} from './quarry.js'
 import {configure} from './night.js'
 import {powerSites,authorityAction} from './authority.js'
 import {transferPath} from './layout-site.js'
 import {works,reason,lineAction,cutBelt} from './works.js'
+import {addRidgeActions} from './visit-ui.js'
 import {trips,markSortie} from './sorties.js'
 import {goods,modes} from './supply.js'
 import {sendPod,transferHold} from './supply-transfer.js'
@@ -341,7 +343,7 @@ export function stations(s,cam,world){
   if(v.route<0||!o.sites[v.route])continue
   const p=transit(v),block=v.wait||''
   add('crawler'+n,'Crawler 0'+(n+1),'fleet',p,[4.2,4.2,2.8],block?hold:run,block||'Hauling',
-   block||'Running between '+o.sites[v.route].name+' and Hab 01.',
+   block||'Running between '+o.sites[v.route].name+(o.moon?' and the freight berth.':' and Hab 01.'),
    f(v.pending,2)+' kg aboard · '+(v.loads||0)+' delivered',
    [block.includes('Store full')&&!o.order&&press,block.includes('offline')&&(relay||powerFix),act(v.hold?'Resume':'Hold','crawler:'+n+':'+(v.hold?'run':'hold')),watch(id),enter(id)],
    /offline|Store full/.test(block))
@@ -367,16 +369,25 @@ export function stations(s,cam,world){
   c.hold||'Survey and grade foundations or move loose soil.',f(c.charge)+' kWh · '+f(c.stock/1000)+' m³ banked',
   [enter('grader'),c.jobs.length&&act(c.held?'Resume grading':'Hold grader','grader:'+(c.held?'run':'hold')),action('Survey','civil'),watch('grader')])
  if(m){
-  const dispatch=motor('Send WT-01','tanker')
+  const bays=serviceBays(o),dispatch=motor('Send WT-01','tanker')
   const dig=motor('Start excavator','digger')
   const transport=motor('Send AH-01','hauler')
   add('pit','Borrow pit','grade',bays.pit,[7,6,.65],m.soil>=8000?full:idle,m.soil>=8000?'Hopper full':'Ready to dig','Load the hopper with EX-01. AH-01 carries soil to the base.',f(m.dug/1000)+' m³ extracted',[m.soil>=8000?transport:dig,enter('digger'),watch('digger')])
   add('hopper','Soil hopper','grade',bays.bin,[4,4,2.3],m.soil>=8000?full:m.soil<400?hold:idle,m.soil>=8000?'Full':m.soil<400?'Needs soil':'Ready to load','Send AH-01 when 400 L are ready.',m.soil+' / 8000 L',[m.soil<400?dig:transport,focus('Borrow pit','pit')])
-  for(const [k,p] of [['north',bays.north],['home',bays.home]]){
+  if(o.moon){
+   for(const [key,p,title] of [['store',bays.store,'Cold store bay'],['exchange',bays.north,'Exchange bay']]){
+    if(!p)continue
+    add(key+'Bay',title,'trade',p,[6,4,2],m.loader?idle:broken,m.loader?'Ready':'Loaders off',
+     'UT-01 trades 1.2 kg ice for two ingots. ORBIT can carry them to a press.',(m.traded||0)+' ingots returned',
+     [m.loader?motor('Send UT-01','utility'):motor('Start loaders','utility','loader'),enter('utility'),watch('utility')])
+   }
+  }
+  for(const [k,p] of [['north',o.moon?bays.ballast:bays.north],['home',bays.home]]){
+   if(!p)continue
    const home=k==='home'
-   add(k+'Pump',home?'Hab 01 bay':'North bay','drop',p,[6,4,3],!m.loader?broken:idle,!m.loader?'Loaders off':home?'Receiving':'Loading',
-    home?'Water from North stores heat for the long night.':'The tanker can haul 400 L per trip.',
-    m.water+' L left at North · '+m.ballast+' L at home',
+   add(k+'Pump',o.moon?p.name:home?'Hab 01 bay':'North bay','drop',p,[6,4,3],!m.loader?broken:idle,!m.loader?'Loaders off':home?'Receiving':'Loading',
+    home?'Water from the reservoir stores heat for the long night.':'The tanker can haul 400 L per trip.',
+    m.water+' L left at '+(o.moon?'exchange':'North')+' · '+m.ballast+' L at home',
     [!m.loader&&motor('Start loaders','tanker','loader'),dispatch,watch('tanker')],!m.loader&&!home)
   }
  }
@@ -459,7 +470,7 @@ export function stations(s,cam,world){
     (!why||o.flight)&&enter('kite'),o.refinery&&focus('Refinery','yard'),action('Spaceport','desk.port')])
   if(o.flight){
    const p=flightPose(o.flight.t,world?.height||(()=>0),o.flight.trim,padOf(o))
-   add('kite','Kite','supply',p,[4,4,5.5],run,o.flight.t<28?'Outbound':o.flight.t<40?'At North':'Returning','Take the controls to trim the flight.',f(p.y)+' m elevation',[watch('kite'),enter('kite')],false,{y:p.y})
+   add('kite','Kite','supply',p,[4,4,5.5],run,o.flight.t<28?'Outbound':o.flight.t<40?(o.moon?'At exchange':'At North'):'Returning','Take the controls to trim the flight.',f(p.y)+' m elevation',[watch('kite'),enter('kite')],false,{y:p.y})
   }
  }
  const line=o.line
@@ -549,11 +560,11 @@ export function stations(s,cam,world){
  if(region&&(region.watch||region.districts.some(d=>['building','running','paused','depleted'].includes(d.status)))){
   const i=0,w=region.watch
   for(const a of region.hub.items)equipment(region.hub,a,[
-   w?.active?field(i,'Bank heat','bank'):region.received>=40&&field(i,'Begin night run','begin'),
+   o.moon?false:w?.active?field(i,'Bank heat','bank'):region.received>=40&&field(i,'Begin night run','begin'),
    field(i,'Supply crew','crew'),field(i,'Feed plant','plant'),field(i,'Keep reserve','reserve')],true)
  }
  if(o.moon){
-  const absent=new Set(['miner','plant','hab','crew','socket','west','east','bench','argo','person0','person1','Faraday Array','Sun Gate','depot','works','powerhub','powerfarm','powerplant','stack','yard','port','assembly'])
+  const absent=new Set(['miner','plant','hab','crew','socket','west','east','bench','argo','person0','person1','annex','person2','person3','Faraday Array','Sun Gate','depot','works','powerhub','powersolar','powerfission','powerfarm','powerplant','stack','yard','port','assembly'])
   for(let i=list.length-1;i>=0;i--)if(absent.has(list[i].id))list.splice(i,1)
   const car=list.find(v=>v.id==='rover')
   if(car){
@@ -563,7 +574,8 @@ export function stations(s,cam,world){
   }
  }
  instanceCards(s,list,cam)
- markSortie(s,cam,list)
+ if(o.moon)addRidgeActions(o,list)
+ else markSortie(s,cam,list)
  // A held control is a discrete order. Avoid duplicate actions when two
  // remedies point to the same backup pack or charge controller.
  return list.map(p=>{
@@ -764,6 +776,8 @@ function instanceCards(s,list,cam){
    }
    if(k!=='refinery'||o.crack)p.actions.unshift(action(b.off?'Start unit':'Stop unit','powerunit.'+b.id))
   }
+  if(o.moon&&k==='miner')p.actions.unshift(enter('miner:'+b.id))
+  if(o.moon)communityCard(o,b,p)
   tools(p,b)
  }
  if(o.flow){networkCards(s,list,cam);factoryCards(s,list,cam);geologyCards(s,list)}
@@ -786,7 +800,7 @@ function networkCards(s,list,cam){
   const pin=ports(n),cables=lines.filter(e=>e.mode==='power')
   const down=lines.find(e=>e.paused&&e.mode!=='power')||(!powered(o,id)&&cables.find(e=>e.paused))
   const district=o.moon&&b?.field!=null&&o.region?.districts[b.field]
-  const outage=district?district.issue==='power':id!=='cut'&&(!powered(o,id)||o.moon&&b?.why==='No power')
+  const outage=district?district.issue==='power':o.moon&&['home','port','exchange','annex'].includes(n.kind)?false:id!=='cut'&&(!powered(o,id)||o.moon&&b?.why==='No power')
   const missing=(plant||o.moon&&n.kind==='water')&&b.state===hold&&/^Needs /.test(b.why)
   let tips=[]
   if(plant||n.kind==='water'&&(o.moon||lines.some(l=>l.mode!=='power'))){

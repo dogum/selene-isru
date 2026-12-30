@@ -1,4 +1,6 @@
 export {moonPower} from './island-power.js'
+import {converted} from './tracer.js'
+import {helm as operator,localMiner} from './helm.js'
 import {queueRecipe,study,meter,tickMeter} from './factory.js'
 import {ore,extract} from './geology.js'
 import {powered,attached,roomFor} from './flow.js'
@@ -38,6 +40,7 @@ export function refine(o,dt,take,enabled){
  const share=take.share?0:fed?Math.min(1,o.authority.yardKW/want):take(want)
  for(const b of units)if(b.want){
   const kw=(take.fraction?take.fraction(b):share)*b.want,ice=Math.min(b.storage.ice,dt*rate*kw)
+  if(o.moon)converted(o,b,{ice},{propellant:ice})
   b.storage.ice-=ice;b.storage.propellant=(b.storage.propellant||0)+ice
   b.made=(b.made||0)+ice;o.refined+=ice;meter(o,{ice},{propellant:ice})
   if(!fed)o.refineryKW+=kw
@@ -83,7 +86,7 @@ export function workshops(s,dt,take,enabled){
    if(b.kind==='water'){
     const a=b.storage
     run(b,3,3,!powered(o,b.id)?'No power':!(a.ice>=.045)?'Needs ice':roomFor(o,b.id,'water')<.045?'Full':'',()=>{
-     a.ice-=.045;a.water=(a.water||0)+.045;meter(o,{ice:.045},{water:.045})
+     if(o.moon)converted(o,b,{ice:.045},{water:.045});a.ice-=.045;a.water=(a.water||0)+.045;meter(o,{ice:.045},{water:.045})
     })
    }
    continue
@@ -96,7 +99,7 @@ export function workshops(s,dt,take,enabled){
  for(const b of l.items){
   if(b.starter||b.field!=null)continue
   const a=b.storage
-  if(o.moon&&['reactor','farm','tower','cell'].includes(b.kind))continue
+  if(o.moon&&['reactor','farm','tower','cell','annex'].includes(b.kind))continue
   if(b.proof>0){
    b.proof=Math.max(0,b.proof-dt)
    if(!b.proof){
@@ -109,6 +112,8 @@ export function workshops(s,dt,take,enabled){
   if(!powered(o,b.id)){status(b,0,0,'No power');continue}
   switch(b.kind){
    case 'miner':case 'drill':{
+    const pilot=o.moon&&operator(o,'miner')
+    if(pilot&&b===localMiner(o)&&(!pilot.work||pilot.brake)){status(b,0,0,'Hold E to cut');break}
     const deposit=ore(o,b),ice=b.kind==='miner',item=ice?'ice':'soil',kg=ice?.045:40
     run(b,ice?5.5:6,(ice?4:6)/deposit.speed,block||deposit.why||roomFor(o,b.id,item)<kg-1e-8&&'Full',()=>{
      if(!extract(o,b,kg))return false
@@ -128,7 +133,7 @@ export function workshops(s,dt,take,enabled){
    case 'fuelTank':status(b,0,0,roomFor(o,b.id,'propellant')?'Storage':'Full');break
    case 'bench':run(b,7,83,block||a.kits>=20&&'Full',()=>{a.kits=(a.kits||0)+1;o.fabricated++;meter(o,{},{kits:1})});break
    case 'tank':case 'thermal':
-    run(b,b.kind==='tank'?1.5:0,4,block||b.kind==='tank'&&line.mode==='off'&&'Off'||b.kind==='thermal'&&!(o.refineryKW||o.fabricatorKW)&&'Needs waste heat'||!(a.ice>=.045)&&'Needs ice'||a.water>5.955&&'Full',()=>{a.ice-=.045;a.water=(a.water||0)+.045;meter(o,{ice:.045},{water:.045})})
+    run(b,b.kind==='tank'?1.5:0,4,block||b.kind==='tank'&&line.mode==='off'&&'Off'||b.kind==='thermal'&&!(o.refineryKW||o.fabricatorKW)&&'Needs waste heat'||!(a.ice>=.045)&&'Needs ice'||a.water>5.955&&'Full',()=>{if(o.moon)converted(o,b,{ice:.045},{water:.045});a.ice-=.045;a.water=(a.water||0)+.045;meter(o,{ice:.045},{water:.045})})
     break
    case 'pad':status(b,Number(o.flight?.origin?.id===b.id),0,l.launch===b.id?'Departure pad':'Standby');break
    case 'warehouse':case 'rack':status(b,Number(roomFor(o,b.id,'ice')>0),0,'Full');break

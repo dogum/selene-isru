@@ -1,3 +1,4 @@
+import {watchCrew} from './residents.js'
 import {skyAt} from './site-clock.js'
 import {trapDepth} from './relief.js'
 import {loadCLV} from './clv.js'
@@ -133,6 +134,7 @@ export async function setup(canvas){
  ground.updateMatrixWorld(true)
  ground.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
  crew.suit.traverse(m=>{if(m.isMesh)m.userData.heroDetail=true})
+ const updateWatch=watchCrew(scene,camera,height,crew.suit)
  const objects=[miner,plant,hab,belt,pipe,a1,a2]
  const pickRoots={miner:miner.root,plant:plant.root,hab:hab.root,west:a1.root,east:a2.root}
  a1.update(1)
@@ -180,8 +182,14 @@ export async function setup(canvas){
   }
   renderer.shadowMap.needsUpdate=true
  }
+ // A narrow suit lamp keeps the airless mine readable on foot. Only
+ // enable this shader variant on the floor, well below the ridge.
+ const lamp=new T.SpotLight(0xe5f4ff,0,28,.61,.68,1.65)
+ lamp.visible=false;scene.add(lamp,lamp.target)
  function draw(t,s,now){
+  lamp.visible=false
   const o=s.o
+  updateWatch(o)
   const film=o&&o.landing>=0&&o.landing<26
   let car=(clv.visible?clv:crew.car).position,far=car.x*car.x+car.z*car.z>1550&&camera.position.distanceTo(car)<36
   if(o){
@@ -251,6 +259,11 @@ export async function setup(canvas){
    height.focus=[car,...o.layout.items,...o.buildings,...Object.values(o.motors?.units||{})]
    const darkness=trapDepth(site,p.x,p.z)*(1-smooth((p.y-height(p.x,p.z)-8)/90))
    const visibility=1-darkness
+   if(darkness>.08&&(camera.userData.suit||camera.userData.cargoLamp)){
+    lamp.visible=true;lamp.intensity=90*darkness
+    lamp.position.set(.6,.14,-.45).applyQuaternion(camera.quaternion).add(p)
+    lamp.target.position.set(0,-.14,-1).applyQuaternion(camera.quaternion).multiplyScalar(9).add(p)
+   }
    const h=Math.min(1.25,sun.altitude*1.7)
    const r=72*Math.cos(h),q=light.target.position
    light.position.set(q.x+r*Math.cos(sun.azimuth),q.y+72*Math.sin(h),q.z+r*Math.sin(sun.azimuth))

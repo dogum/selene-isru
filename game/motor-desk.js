@@ -1,4 +1,4 @@
-import {motorState,motorOrder,types,destination,bays,pathFor,loadText,targetName,heatCap} from './motor-line.js'
+import {motorState,motorOrder,types,destination,serviceBays,pathFor,loadText,targetName,heatCap} from './motor-line.js'
 import {motorSpecs} from './motor-drive.js'
 import * as machine from './takeover.js'
 import {linkAuto,linkTake,linkRelease,linkPilot,linkPose} from './crew-link.js'
@@ -38,7 +38,16 @@ const tip={
  digger:'Cut 400 L from the borrow pit per pass. Carry it to the hopper for AH-01. Watch the pit deepen as each bucket comes out.',
  utility:'Collect a sealed ice pallet at Hab 01, exchange it for four construction kits at North and bring them home. A rover or Kite can claim the same stock.'
 }
+const localTip={
+ tanker:'Load 400 L at the exchange reservoir. Unload at the freight berth. Solar surplus heats the jacket to carry homes through the night.',
+ utility:'Pick up 1.2 kg ice at the warehouse, swap it for two ingots at the exchange and bring them back.',
+ hauler:'Collect up to 2 m³ at the hopper and tip it into the grading bank at the freight berth. Run EX-01 to keep the hopper supplied.',
+ miner:'Hold E to cut at a placed harvester. Release to stop. Hand back to automation to resume feeding the belt.'
+}
+const inPool=(o,id)=>!o.moon||(!['tipper','excavator','kite'].includes(id)&&
+ (id!=='miner'||o.layout.items.some(b=>b.kind==='miner'))&&(!id.startsWith('crawler')||o.sites.some(s=>s.well)))
 function chart(el,o,id,h,mini=false){
+ const bays=serviceBays(o)
  const g=el.getContext('2d'),m=o.motors,w=el.width,H=el.height,focus=m.units[id]||legacyPose(o,id,h)
  if(!focus&&mini)return
  const fields=(o.region?.districts||[]).filter(d=>['building','running','paused','depleted'].includes(d.status))
@@ -49,7 +58,7 @@ function chart(el,o,id,h,mini=false){
  let cx=mini?focus.x:near?125:corridor?61:8,cz=mini?focus.z:near?-135:corridor?-58:0
  if(o.moon&&!mini&&!near){
   // Keep both ends of a long freight trip and every active vehicle in view.
-  const pins=[bays.home,bays.north,...fields.map(d=>d.bay),...Object.values(m.units),...(o.civil?.route||[])]
+  const pins=[bays.home,bays.north,...fields.map(d=>d.bay),...Object.values(m.units),...(o.civil?.route||[])].filter(Boolean)
   if(focus)pins.push(focus)
   const X=pins.map(p=>p.x),Z=pins.map(p=>p.z)
   cx=(Math.min(...X)+Math.max(...X))/2;cz=(Math.min(...Z)+Math.max(...Z))/2
@@ -86,9 +95,10 @@ function chart(el,o,id,h,mini=false){
   line([focus,...path.slice(focus.legIndex||0)],'#ffc56c',mini?3:5,[11,8])
  }
  for(const [k,p] of Object.entries(bays)){
+  if(!p)continue
   dot(p,mini?7:10,'#7dd8e8');dot(p,mini?3:5,'#162333')
   if(!mini&&(near||['home','north'].includes(k))){
-   const title={home:o.moon?'BASE CAMP':'HAB 01',north:'NORTH DEPOT',pit:'BORROW',bin:'HOPPER'}[k]
+   const title={home:o.moon?'BASE CAMP':'HAB 01',north:o.moon?'EXCHANGE':'NORTH DEPOT',store:'WAREHOUSE',ballast:'HEAT',pit:'BORROW',bin:'HOPPER'}[k]
    g.font='bold 21px SeleneLabel, Space, sans-serif'
    const tx=x(p.x)+(k==='north'||k==='pit'?-g.measureText(title).width-18:16),ty=z(p.z)+(k==='north'?25:k==='pit'?-22:0)
    g.fillStyle='#06101bda';g.fillRect(tx-5,ty-22,g.measureText(title).width+10,30)
@@ -154,6 +164,7 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
  let redraw
  function showBoard(msg=''){
   redraw=()=>showBoard(msg)
+  if(!inPool(o,selected))selected='tanker'
   const m=motorState(o),k=selected,head=all[k],v=m.units[k],p=v||legacyPose(o,k,h)
   const manual=id===k&&hand
   const row=(key)=>{
@@ -164,11 +175,11 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   const moving=Object.values(m.units).filter(a=>a.mode==='auto'||a.mode==='park').length
   const links=button('enter',manual?'Return to cab':k==='kite'&&!p?'Launch & pilot':'Take controls',true)+button('auto',k==='grader'&&!o.civil?.jobs.length?'Survey work':k==='kite'&&!p?'Launch auto':k==='kite'?'Hand off':'Dispatch')+
     (p?button('watch','Follow'):'')
-  const extra=k==='utility'&&!v.trip&&!available(o)&&!v.goods&&!v.pod?button('pallet',o.sealOnce?'Packing pallet':'Seal one pallet',false,!!o.sealOnce):
+  const extra=!o.moon&&k==='utility'&&!v.trip&&!available(o)&&!v.goods&&!v.pod?button('pallet',o.sealOnce?'Packing pallet':'Seal one pallet',false,!!o.sealOnce):
     k==='hauler'&&m.soil<400?button('dig','Start excavator'):''
-  const side='<div class="mu-roster"><small>Transport</small>'+Object.keys(types).map(row).join('')+'<small>Site machines</small>'+Object.keys(legacy).filter(i=>!i.startsWith('orbit')||Number(i.at(-1))<=o.bots?.length).map(row).join('')+'</div>'
+  const side='<div class="mu-roster"><small>Transport</small>'+Object.keys(types).map(row).join('')+'<small>Site machines</small>'+Object.keys(legacy).filter(i=>inPool(o,i)).filter(i=>!i.startsWith('orbit')||Number(i.at(-1))<=o.bots?.length).map(row).join('')+'</div>'
   const address=v?targetName(v):head[2]
-  const instructions=v?.trip?(k==='utility'?'Load kits at Hab 01, deliver to '+v.trip.name+' and return empty.':'Pump water at '+v.trip.name+' and deliver to Hab 01.')+' Stop at each bay and tap E, or hand off with R.':tip[k]||head[3]
+  const instructions=o.moon&&v?.trip?(k==='utility'?'Take supplies from the freight berth to ':'Collect water from ')+v.trip.name+' and return to the berth.':o.moon&&localTip[k]?localTip[k]:v?.trip?(k==='utility'?'Load kits at Hab 01, deliver to '+v.trip.name+' and return empty.':'Pump water at '+v.trip.name+' and deliver to Hab 01.')+' Stop at each bay and tap E, or hand off with R.':tip[k]||head[3]
   const r=v?motorSpecs[k]:null
   const overview='<div class="mu-tele"><div class="mu-code">'+head[0]+' &nbsp; / &nbsp; '+escape(choices(m,k))+'</div><h3>'+head[1]+'</h3>'+
     '<p>'+escape(instructions)+'</p>'+
@@ -184,8 +195,8 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
    cells(['Soil bin',num(m.soil/1000)+' m³'],['Water jacket',m.ballast+' L'],['Heat',num(m.heat)+' kWh'])+'</div>'
   show('Surface logistics &nbsp; / &nbsp; 1.7','Fleet operations','<div class="mu-panes">'+side+map+overview+'</div>'+
    '<div class="mu-strip">'+button('convoy','Dispatch convoy',true)+button('group',Object.values(m.units).some(u=>u.savedMode)?'Resume convoy':'Hold convoy')+
-   button('service','Service bay')+'<button data-do="motor">Rovers</button><button data-do="roverdesk">Auto freight</button><button data-do="desk">ORBIT</button><button data-do="desk.port">Kite</button></div>'+
-   '<div class="mu-meta">Dispatch available trucks to North with EX-01 on repeat. UT-01 joins with a sealed pallet. District runs keep their assignments.</div>','motors')
+   button('service','Service bay')+'<button data-do="motor">Rovers</button><button data-do="desk">ORBIT</button>'+(o.moon?'':'<button data-do="roverdesk">Auto freight</button><button data-do="desk.port">Kite</button>')+'</div>'+
+   '<div class="mu-meta">'+(o.moon?'Dispatch available trucks. EX-01 repeats. Build an exchange to receive ingots and heat storage.':'Dispatch available trucks to North with EX-01 on repeat. UT-01 joins with a sealed pallet.')+' District runs keep their assignments.</div>','motors')
   modal.classList.add('motors')
   const a=$('muMap');if(a)chart(a,o,k,h)
   const b=modal.querySelector('.mu-unit[aria-pressed=true]')
@@ -198,8 +209,8 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   redraw=()=>workshop(msg)
   const m=o.motors,v=m.units[selected]
   show('Motor pool &nbsp; / &nbsp; Field service','Service bay',
-    cells(['North water',m.water+' L'],['Heat bank',num(m.heat)+' / '+num(heatCap(m))+' kWh'],['Heater offset',num(m.benefit)+' kW'])+
-    cells(['Soil at North',num(m.soil/1000)+' m³'],['Delivered',num(m.tipped/1000)+' m³'],['Kits received',m.spares])+
+    cells([o.moon?'Ballast reserve':'North water',m.water+' L'],['Heat bank',num(m.heat)+' / '+num(heatCap(m))+' kWh'],['Heater offset',num(m.benefit)+' kW'])+
+    cells([o.moon?'Soil in hopper':'Soil at North',num(m.soil/1000)+' m³'],['Delivered',num(m.tipped/1000)+' m³'],[o.moon?'Ingots received':'Kits received',o.moon?m.traded||0:m.spares])+
     '<p>The 8 kW charger serves one pack at a time. Charge delivery pauses below the colony reserve or in a protected shadow. The 3 kW heater stores surplus solar energy in water for the next crossing.</p>'+
     '<div class="mu-buttons">'+button('charger',m.charger?'Isolate charger':'Restore charger')+button('loader',m.loader?'Stop loading':'Restart loading')+'<button data-do="grid">Grid</button></div>'+
     (v?'<p>'+types[selected][0]+' · '+escape(status(v))+' · '+num(v.spent)+' kWh used. A recovery costs one kit. Stop first. Cargo stays on the truck.</p><div class="mu-buttons">'+button('tow','Recover '+types[selected][0],false,o.parts<1||Math.abs(v.speed)>.4)+'</div>':'')+
@@ -207,6 +218,7 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   modal.classList.add('motors','service')
  }
  function board(k,manual,mode=0){
+  if(!inPool(o,k))return showBoard('Choose a machine in this settlement.')
   if(id&&k!==id)releaseSeat()
   if(types[k]){
    const v=o.motors.units[k]
@@ -225,6 +237,11 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   if(!next?.crew)return
   o=next
   const m=motorState(o)
+  if(o.moon&&cmd==='enter'&&arg?.startsWith('miner:')){
+   const unit=o.layout.items.find(b=>b.id===arg.slice(6)&&b.kind==='miner')
+   if(!unit)return showBoard('That harvester has been removed.')
+   m.minerId=unit.id;arg='miner'
+  }
   if(cmd==='select'&&all[arg]){selected=arg;return showBoard()}
   if((cmd==='enter'||cmd==='watch')&&Object.hasOwn(all,arg))selected=arg
   const k=selected,v=m.units[k]
@@ -261,7 +278,7 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   if(cmd==='auto'){
    if(k==='grader'&&!o.civil?.jobs.length){if(id)releaseSeat();close();api.civil();return}
    const ok=v?motorOrder(o,k,'dispatch'):automate(o,k)
-   if(!ok)return showBoard(k==='kite'?'Check Kite fuel, pallet, pad and refinery in Spaceport.':'Check the relay, route or West cut training cycle.')
+   if(!ok)return showBoard(k==='kite'?'Check Kite fuel, pallet, pad and refinery in Spaceport.':o.moon?'Check the relay and assign a working bore.':'Check the relay, route or West cut training cycle.')
    if(id===k)hand=false
    audio.event('select');return board(k,false,id===k?lens:0)
   }
@@ -270,7 +287,7 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
  function nearSeat(next){
   if(!next?.motors||cam.mode!=='suit'||cam.inAnnex)return
   const [x,z]=cam.getPosition()
-  return Object.keys(all).filter(k=>k!=='kite'&&!k.startsWith('orbit')).map(k=>[k,next.motors.units[k]||legacyPose(next,k,h)]).filter(([,v])=>v&&Math.abs(v.speed)<.5&&dist(v,{x,z})<5.8).sort((a,b)=>dist(a[1],{x,z})-dist(b[1],{x,z}))[0]?.[0]
+  return Object.keys(all).filter(k=>inPool(next,k)&&k!=='kite'&&!k.startsWith('orbit')).map(k=>[k,next.motors.units[k]||legacyPose(next,k,h)]).filter(([,v])=>v&&Math.abs(v.speed)<.5&&dist(v,{x,z})<5.8).sort((a,b)=>dist(a[1],{x,z})-dist(b[1],{x,z}))[0]?.[0]
  }
  function keydown(next,k){
   if(k==='o'){if(id)selected=id;action(next);return true}

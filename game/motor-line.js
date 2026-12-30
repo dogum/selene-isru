@@ -1,5 +1,7 @@
 // Surface fleet. One custody record per machine. Control changes never move
 // inventory. Plant time is compressed, wheel speed and steering use SI seconds.
+import {stock,roomFor,transfer as moveStock} from './flow.js'
+import {tradeIce} from './community.js'
 import {transferTrip} from './regional-events.js'
 import {motorSpecs,driveMotor,autoMotor,machineDisks,blockedBy} from './motor-drive.js'
 import {routes,bank,extractSoil} from './civil.js'
@@ -26,9 +28,51 @@ const make=k=>{
  return {kind:k,x,z,yaw:k==='digger'?-2:1.57,travel:0,dist:0,steer:0,speed:0,kw:0,slope:0,stop:0,load:0,tool:0,lights:false,
   charge:size,size,spent:0,leg:k==='digger'?'pit':'north',legIndex:0,path:[],route:'',mode:'idle',hold:'',repeat:false,cycles:0,service:0,queue:0,delay:0}
 }
+// A berth is copied into the trip so maps, hands-on driving and the service
+// planner see one destination. Recompute only on construction or reassignment.
+const localCache=new WeakMap()
+export function serviceBays(o){
+ if(!o?.moon)return bays
+ const m=o.motors,items=o.layout.items,rev=o.layout.rev
+ let data=localCache.get(o)
+ if(data&&data.rev===rev&&data.m===m)return data.pins
+ const obstacles=machineDisks(o)
+ const nearest=(kind,p)=>items.filter(b=>kind.includes(b.kind)).sort((a,b)=>dist(a,p)-dist(b,p))[0]
+ const exchange=nearest(['exchange'],bays.home)
+ const store=nearest(['warehouse','rack'],{x:22,z:12})
+ const pin=(b,label,dist,angle)=>{
+  if(!b)return null
+  const a=angle+(b.yaw||0)
+  for(const t of [0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,Math.PI]){
+   const x=b.x+Math.round(dist*Math.sin(a+t)),z=b.z+Math.round(dist*Math.cos(a+t))
+   if(Math.max(Math.abs(x),Math.abs(z))>o.moon.limit)continue
+   if(obstacles.some(([u,v,r])=>Math.hypot(x-u,z-v)<r+3.1))continue
+   return {x,z,name:label,id:b.id}
+  }
+  return null
+ }
+ const pins={...bays,home:{...bays.home,name:'Freight berth'},north:pin(exchange,'Exchange',10,0),
+  ballast:pin(exchange,'Heat reservoir',11,Math.PI/2),store:pin(store,'Warehouse',10,0)}
+ if(m)for(const v of Object.values(m.units)){
+  const north=v.kind==='utility'?pins.north:v.kind==='tanker'?pins.ballast:{...pins.bin,z:pins.bin.z+9}
+  const home=v.kind==='utility'?pins.store:pins.home
+  const changed=(a,b)=>a?.id!==b?.id||a?.x!==b?.x||a?.z!==b?.z
+  if(!v.trip&&(changed(v.pickup,north)||changed(v.dropoff,home)))v.path=[]
+  v.pickup=north
+  v.dropoff=home
+  v.local=true
+ }
+ localCache.set(o,{m,rev,pins})
+ return pins
+}
+function bindPool(o){
+ if(o.moon)serviceBays(o)
+ return o.motors
+}
 export function motorState(o){
- return o.motors??={units:Object.fromEntries(Object.keys(types).map(k=>[k,make(k)])),water:1200,ballast:0,heat:0,benefit:0,draw:0,
+ o.motors??={units:Object.fromEntries(Object.keys(types).map(k=>[k,make(k)])),water:1200,ballast:0,heat:0,benefit:0,draw:0,
   soil:0,spares:0,pumped:0,dug:0,tipped:0,priority:0,charged:0,heater:0,charger:true,loader:true,convoy:false,running:0,clock:0,stamp:0}
+ return bindPool(o)
 }
 // Regional jobs reserve the real truck from dispatch until it returns.
 // The assignment lives on the vehicle through a tow, a handoff or a reload.
@@ -72,12 +116,16 @@ export function loadText(v){
   return v.load?label:v.trip.stage==='return'?'Empty':'Collect '+label
  }
  if(v.pod)return (v.goods==='pod'?goods[v.pod.id].kg+' kg':'Collect')+' · '+manifests[v.pod.id][0]
+ if(v.local&&v.kind==='utility')return v.goods==='pallet'?'1.2 kg ice':v.goods==='kits'?'2 ingots':'Empty'
  if(v.kind==='utility')return v.goods==='pallet'?'Ice pallet':v.goods==='kits'?'4 kits':'Empty'
  return v.kind==='tanker'?Math.round(400*v.load)+' L':Math.round(cap(v.kind)*1.6*v.load)+' kg'
 }
-export const targetName=v=>v.trip?(atDistrict(v)?v.trip.name:'Hab 01')+' • '+
+export const targetName=v=>v.local?destination(v).name+(v.mode==='park'?'':v.trip?' · '+v.trip.stage:v.load?' · Deliver':' · Load'):v.trip?(atDistrict(v)?v.trip.name:'Hab 01')+' • '+
  ({load:'Collect',unload:'Unload',return:'Return'}[v.trip.stage]):v.kind==='utility'&&v.leg==='home'&&!v.goods?'Hab 01 • Collect':v.kind==='digger'&&v.leg==='pit'?'Borrow pit':v.mode==='park'?'Motor pool':bays[v.leg].name
-export const destination=v=>v.mode==='park'?{x:types[v.kind][5][0],z:types[v.kind][5][1]}:atDistrict(v)?v.trip:bays[v.leg]
+export const destination=v=>v.mode==='park'?{x:types[v.kind][5][0],z:types[v.kind][5][1],name:'Motor pool'}:atDistrict(v)?v.trip:
+ v.local&&v.leg==='north'?v.pickup||{...bays.home,name:'Build an exchange'}:
+ v.local&&v.leg==='home'&&!v.trip?v.dropoff||{...bays.home,name:'Build a warehouse'}:
+ v.local&&v.leg==='home'?{...bays.home,name:'Freight berth'}:bays[v.leg]
 export function motorOrder(o,k,cmd){
  const m=motorState(o),v=m.units[k]
  if(cmd==='convoy'){
@@ -85,7 +133,7 @@ export function motorOrder(o,k,cmd){
   for(const [i,key] of ['tanker','hauler','utility','digger'].entries()){
    const unit=m.units[key]
    if(unit.trip)continue
-   if(key==='utility'&&!unit.goods&&!unit.pod&&!available(o))continue
+   if(key==='utility'&&!unit.goods&&!unit.pod&&!o.moon&&!available(o))continue
    if(unit.mode==='idle'||unit.mode==='park'||unit.mode==='hold'){unit.delay=key==='digger'||unit.mode==='hold'?0:i*12;motorOrder(o,key,'dispatch')}
    if(key==='digger')unit.repeat=true
   }
@@ -201,6 +249,15 @@ export function loadingHold(o,v){
  if(v.trip?.stage==='return')return ''
  if(!m.loader)return 'Loading arms on hold'
  if(v.trip)return ''
+ if(o.moon&&v.kind==='utility'&&!v.pod){
+  const store=v.dropoff
+  if(!v.pickup)return 'Build an exchange with space for a bay'
+  if(!store)return 'Build a warehouse with a clear loading bay'
+  if(v.leg==='home'&&!v.goods&&stock(o,store.id,'ice')<1.2-1e-8)return 'Need 1.2 kg ice at the warehouse'
+  if(v.leg==='home'&&v.goods==='kits'&&roomFor(o,store.id,'metal')<2)return 'Make room for 2 ingots'
+  return ''
+ }
+ if(o.moon&&v.kind==='tanker'&&!v.pickup&&v.leg==='north')return 'Build an exchange with space for a reservoir'
  if(v.leg==='pit'&&m.soil>=8000)return 'Hopper full · send AH-01'
  if(v.leg==='north'){
   if(v.kind==='tanker'&&m.water<400)return 'Reservoir transferred'
@@ -227,7 +284,7 @@ function transfer(o,v,record){
   }else if(a.stage==='unload'&&k==='utility'){
    v.load=0;a.stage='return';v.leg='home'
   }else{
-   label=a.name+' • '+(k==='utility'?'Service truck returned':loadText(v)+' to Hab 01')
+   label=a.name+' • '+(k==='utility'?'Service truck returned':loadText(v)+(o.moon?' to the freight berth':' to Hab 01'))
    v.load=0;v.leg=k==='utility'?'home':'north'
    delete v.trip;finish=true
   }
@@ -237,7 +294,7 @@ function transfer(o,v,record){
    if(!n){v.hold='Pit exhausted or reserved';v.mode='hold';return false}
    m.dug+=n;v.load=n/400;v.leg='bin'
   }else{
-   m.soil+=Math.round(v.load*400);v.load=0;v.leg='pit';finish=true;label='Bucket delivered to North'
+   m.soil+=Math.round(v.load*400);v.load=0;v.leg='pit';finish=true;label='Bucket delivered to hopper'
   }
  }else if(end==='north'){
   if(k==='tanker'){m.water-=400;v.load=1}
@@ -250,14 +307,22 @@ function transfer(o,v,record){
     v.goods='pod';v.load=goods[v.pod.id].kg/motorSpecs.utility.payload
    }else{
     if(v.goods!=='pallet')return false
-    const d=depotState(o)
-    d.stock.spares--;d.received++;v.goods='kits';v.load=1
+    if(o.moon){
+     const exchange=o.layout.items.find(b=>b.id===v.pickup.id)
+     if(!exchange||!tradeIce(o,exchange,1.2)){v.hold='Exchange unavailable';return false}
+    }else{
+     const d=depotState(o)
+     d.stock.spares--;d.received++
+    }
+    v.goods='kits';v.load=1
    }
   }
   v.leg='home'
  }else{
   if(k==='utility'&&!v.goods){
-   o.exported++;v.goods='pallet';v.load=.015;v.leg='north'
+   if(o.moon)moveStock(o,v.dropoff.id,'ice',-1.2)
+   else o.exported++
+   v.goods='pallet';v.load=.015;v.leg='north'
   }else{
    if(k==='tanker'){m.ballast+=400;m.pumped+=400;label='400 L added to thermal storage'}
    if(k==='hauler'){
@@ -269,6 +334,9 @@ function transfer(o,v,record){
      label=manifests[v.pod.id][1]+' from Earth'
      if(v.pod.id==='spares')m.spares+=4
      deliverPod(o,v.pod);delete v.pod
+    }else if(o.moon){
+     moveStock(o,v.dropoff.id,'metal',2);label='Two ingots delivered'
+     m.traded=(m.traded||0)+2
     }else{
      receive(o,'spares');m.spares+=4;label='Four kits delivered'
     }
@@ -307,6 +375,7 @@ function traffic(v,all){
 export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
  const m=o.motors
  if(!m)return
+ if(o.moon)serviceBays(o)
  m.clock+=dt;m.draw=m.running=0
  if(!o.shadow&&enabled&&m.heat<heatCap(m)){
   const ask=Math.min(3,surplus,(heatCap(m)-m.heat)*60/(dt*.96))
@@ -329,6 +398,7 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
   // must never be directed to park on top of the one already at the pump.
   v.queue=v.ticket?1+all.filter(w=>{
    if(!w.ticket||w===v||w.leg!==v.leg||atDistrict(v)&&w.trip.site!==v.trip.site)return false
+   if(o.moon&&dist(destination(w),dest)>7)return false
    const here=d<10,occupied=dist(w,dest)<10
    return here===occupied?w.ticket<v.ticket:occupied
   }).length:0
@@ -340,6 +410,9 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
   }
   m.running++
   if(v.delay>0){v.delay=Math.max(0,v.delay-dt);v.hold='Convoy spacing';v.speed=0;continue}
+  if(auto&&!park&&v.local&&!v.trip&&((v.leg==='north'&&!v.pickup)||(v.leg==='home'&&!v.dropoff))){
+   v.hold=loadingHold(o,v);v.speed=0;continue
+  }
   if(auto&&(o.noLink||o.refuge)){v.hold=o.noLink?'Relay offline':'Crew sheltering';v.speed=0;continue}
   if(v.charge<.002||auto&&v.charge/v.size<.15)v.recharge=true
   if(v.recharge){

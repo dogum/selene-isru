@@ -1,6 +1,7 @@
 // Stores have exactly one address. Quantities are kg or litres, except
 // discrete shop goods. The original ledger fields are the contents of
 // three named stores so existing orders cannot spend goods in transit.
+import {sent,intake} from './tracer.js'
 import {blendSoil} from './ore.js'
 import {catalogue,allBuildings,initLayout} from './layout.js'
 import {online,refreshCircuit} from './circuits.js'
@@ -12,6 +13,8 @@ const whole=new Set(discrete)
 const liquid=new Set(fluids)
 const solids=solidItems
 const shop=['metal','frames','kits','drives','blanks',...solids.filter(k=>!['ice','soil','metal','frames','kits','drives','blanks','slag','iron','concentrate'].includes(k))]
+const assayPorts=[[...researchInputs,'soil'],[]]
+const labNeed=(b,item)=>b.assaying&&item==='soil'?1:studies[b.study]?.need[item]||0
 const io={
  hub:[['ice','water','oxygen','propellant'],['ice','water','oxygen','propellant','electronics','seals']],
  cut:[[],['metal','slag','oxygen']],miner:[[],['ice']],belt:[solids,solids],
@@ -35,7 +38,7 @@ function graph(o){
   if(b.kind==='well'||!o.moon&&(b.field!=null||b.kind.startsWith('field')))continue
   const {name,w,d}=catalogue[b.kind]
   if(b.starter)starter[b.kind]??=b
-  list.push({id:b.id,kind:b.kind,name,x:b.x,z:b.z,yaw:b.yaw,w,d,b})
+  list.push({id:b.id,kind:b.kind,name,x:b.x,z:b.z,yaw:b.yaw,w,d,b,assay:b.kind==='lab'&&!!o.moon})
  }
  // Shipped district skids expose the same power tap as placed ones.
  // Their private material bins stay entirely in the district ledger.
@@ -82,7 +85,7 @@ export const starterOn=(o,kind)=>!o.flow||powered(o,graph(o).starter[kind]?.id)
 export function ports(n){
  const c=catalogue[n.kind]||n,ang=n.yaw||0,out=[]
  const add=(mode,side,items,u,v,rise)=>out.push({mode,side,items,node:n.id,x:n.x+u*Math.cos(ang)+v*Math.sin(ang),z:n.z-u*Math.sin(ang)+v*Math.cos(ang),rise})
- const spec=n.field!=null||n.b?.field!=null?[[],[]]:io[n.kind]||[c.inputs||[],c.outputs||[]]
+ const spec=n.field!=null||n.b?.field!=null?[[],[]]:n.assay?assayPorts:io[n.kind]||[c.inputs||[],c.outputs||[]]
  for(let i=0;i<2;i++)for(const mode of ['belt','pipe']){
   const items=spec[i].filter(v=>mode==='pipe'?liquid.has(v):solids.includes(v))
   if(items.length)add(mode,i?'out':'in',items,(i?1:-1)*c.w*.5,mode==='pipe'?-.2*c.d:0,mode==='pipe'?.75:1.02)
@@ -111,6 +114,8 @@ export function roomFor(o,id,k){
  const n=graph(o).by.get(id)
  if(!n||n.kind==='cut'&&!io.cut[1].includes(k)||n.kind==='hub'&&!io.hub[1].includes(k))return 0
  const max=n.kind==='hub'?(k==='ice'?16.2-[o,o.second].reduce((t,v)=>t+(v?.freight?v.pending||2.7:0),0):k==='water'?o.waterCap:k==='oxygen'?.2:18):
+ n.kind==='home'||n.kind==='annex'&&o.moon?k==='water'?12:3.6:
+ n.kind==='port'?48:
  n.kind==='fuelTank'?(k==='propellant'?72:k==='hydrogen'?24:192):
  n.kind==='warehouse'?k==='ice'?16.2:k==='soil'||k==='slag'?3200:80:
  n.kind==='pad'?(k==='propellant'?900:48):n.kind==='lab'?48:n.kind==='smelter'&&k==='oxygen'?480:n.kind==='pipe'?256:
@@ -415,7 +420,7 @@ export function stepFlow(o,dt,take=()=>1){
   if(!g.live.has(from)&&from!=='cut'||!g.live.has(to)&&to!=='cut'){e.why='No power';continue}
   // Stop feeding a lab as soon as its project is paid. In-flight parcels
   // still land, so switching studies can never make a parcel disappear.
-  if(b.kind==='lab'&&!q.length&&stock(o,to,item)>=(studies[b.b.study]?.need[item]||0)){e.why='Project supplied';continue}
+  if(b.kind==='lab'&&!q.length&&stock(o,to,item)>=labNeed(b.b,item)){e.why='Project supplied';continue}
   if(a.kind==='tank'&&o.line?.mode==='fill'){e.why='Filling tank';continue}
   if(a.b?.off&&['belt','pipe'].includes(a.kind)||b.b?.off&&['belt','pipe'].includes(b.kind)){e.why='Switched off';continue}
   if(item==='propellant'&&from==='hub'&&!q.length&&(b.kind==='cell'||b.kind==='pad'&&(!b.b.ship?.order||b.b.ship.dispatch||o.fuel<=9))){e.why='Connected';continue}
@@ -448,6 +453,7 @@ export function stepFlow(o,dt,take=()=>1){
    const qty=transfer(o,to,item,q[0].qty,q[0].grade)
    if(!qty){e.why='Full';continue}
    ;(f.receipts??={})[key]=e.id
+   if(o.moon)intake(o,e,q[0],stock(o,to,item)-qty)
    e.delivered+=qty;q[0].qty-=qty
    if(q[0].qty<=0)q.shift()
    break
@@ -466,8 +472,8 @@ export function stepFlow(o,dt,take=()=>1){
    if(l.from!==from||l.item!==item||!l.rate||l.why==='Full'||l.packets.length>=slots(l)||l.packets.length&&l.packets.at(-1).u<1/slots(l)-1e-9)continue
    if(stock(o,from,item)<1e-10)break
    const dest=g.by.get(l.to)
-   if(dest.kind==='lab'&&stock(o,l.to,item)+l.packets.length>=(studies[dest.b.study]?.need[item]||0))continue
-   let size=batchSize(item)
+   if(dest.kind==='lab'&&stock(o,l.to,item)+l.packets.length>=labNeed(dest.b,item))continue
+   let size=dest.kind==='lab'&&item==='soil'?Math.min(1,1-stock(o,l.to,item)):batchSize(item)
    if(dest.kind==='pad'&&from==='hub'&&item==='propellant'){
     const pad=dest.b.ship
     if(!pad?.order||pad.dispatch)continue
@@ -475,7 +481,7 @@ export function stepFlow(o,dt,take=()=>1){
     if(size<=1e-8)continue
    }
    const qty=-transfer(o,from,item,-size)
-   if(qty){l.sent+=qty;l.packets.push(o.moon&&item==='soil'?{u:0,qty,grade:g.by.get(from).b.soilGrade}:{u:0,qty});l.why='Moving';(f.cursor??={})[key]=l.id}
+   if(qty){l.sent+=qty;l.packets.push(o.moon&&item==='soil'?{u:0,qty,grade:g.by.get(from).b.soilGrade}:{u:0,qty});if(o.moon)sent(o,l,l.packets.at(-1));l.why='Moving';(f.cursor??={})[key]=l.id}
    break
   }
   seen.add('>'+key)

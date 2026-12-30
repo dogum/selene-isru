@@ -42,8 +42,51 @@ function pool(parent,name,geom,mat,shadow=false){
   if(!mesh)return
   mesh.count=n
   mesh.visible=n>0
-  if(n){mesh.instanceColor.needsUpdate=mesh.instanceMatrix.needsUpdate=true}
+  if(n){
+   mesh.instanceMatrix.clearUpdateRanges();mesh.instanceColor.clearUpdateRanges()
+   mesh.instanceColor.needsUpdate=mesh.instanceMatrix.needsUpdate=true
+  }
   n=0
+ }
+ // Keep the full survey on the CPU. Pack the visible spans into the
+ // existing draw, retaining a margin around the camera for cast shadows.
+ // This costs no extra draws or draping work as the camera moves.
+ let baked=null
+ put.freeze=visit=>{
+  if(!mesh||!visit){baked=null;return}
+  const size=mesh.count
+  const matrix=mesh.instanceMatrix.array.slice(0,size*16)
+  const colors=mesh.instanceColor.array.slice(0,size*3)
+  const spans=[]
+  let group
+  for(let i=0;i<size;i++){
+   const a=i*16,x=matrix[a+12],y=matrix[a+13],z=matrix[a+14]
+   if(!group||(x-group.center.x)**2+(y-group.center.y)**2+(z-group.center.z)**2>16**2){
+    group=new T.Sphere(new T.Vector3(x,y,z),0);group.start=i;spans.push(group)
+   }
+   const half=.5*Math.hypot(matrix[a+8],matrix[a+9],matrix[a+10])
+   group.radius=Math.max(group.radius,Math.hypot(x-group.center.x,y-group.center.y,z-group.center.z)+half+2)
+   group.end=i+1
+  }
+  baked={matrix,colors,spans}
+ }
+ put.show=(frustum,eye,maxRange)=>{
+  if(!baked)return
+  const {matrix,colors,spans}=baked
+  let used=0
+  for(const g of spans){
+   const d=eye.distanceTo(g.center)-g.radius
+   if(d>maxRange||d>36&&!frustum.intersectsSphere(g))continue
+   mesh.instanceMatrix.array.set(matrix.subarray(g.start*16,g.end*16),used*16)
+   mesh.instanceColor.array.set(colors.subarray(g.start*3,g.end*3),used*3)
+   used+=g.end-g.start
+  }
+  mesh.count=used;mesh.visible=used>0
+  if(!used)return
+  for(const a of [mesh.instanceMatrix,mesh.instanceColor]){
+   a.clearUpdateRanges();a.addUpdateRange(0,used*a.itemSize)
+   a.needsUpdate=true
+  }
  }
  return put
 }
@@ -155,6 +198,20 @@ export function routeRig(world){
  const guide=pool(root,'Route preview',box,new T.MeshBasicMaterial({toneMapped:false,transparent:true,opacity:.82,depthTest:false,depthWrite:false}))
  let cached=null,pose=null
  const spot={}
+ const look=new T.Frustum(),view=new T.Matrix4(),eye=new T.Vector3(),rotation=new T.Quaternion()
+ const projection=new T.Matrix4()
+ function visibility(){
+  if(!cached.o.visit||!camera.isPerspectiveCamera)return
+  if(cached.lens&&eye.distanceToSquared(camera.position)<3**2&&Math.abs(rotation.dot(camera.quaternion))>.99975&&projection.equals(camera.projectionMatrix))return
+  camera.updateMatrixWorld()
+  cached.lens=true
+  rotation.copy(camera.quaternion);eye.copy(camera.position);projection.copy(camera.projectionMatrix)
+  // Overscan protects the visible edges while panning between updates.
+  view.copy(projection);view.elements[0]*=.84;view.elements[5]*=.8
+  look.setFromProjectionMatrix(view.multiply(camera.matrixWorldInverse))
+  solid.show(look,eye,Infinity);round.show(look,eye,Infinity)
+  marks.show(look,eye,110)
+ }
  function arrows(draw,c,x,y,z,yaw,r=1){
   const sx=Math.cos(yaw),sz=-Math.sin(yaw)
   for(const i of [-1,1])draw(c,x+sx*i*r*.092,y,z+sz*i*r*.092,r*.065,r*.035,r*.29,yaw-i*.76)
@@ -257,6 +314,7 @@ export function routeRig(world){
   }
   cached={o,rev:o.flow.rev,build:o.layout?.rev,grade:o.civil?.rev,tracks,machines,count:list.length}
   solid.end();round.end();marks.end()
+  for(const pool of [solid,round,marks])pool.freeze(o.visit)
   if(world.renderer?.shadowMap)world.renderer.shadowMap.needsUpdate=true
  }
  function freight(l,p){
@@ -312,6 +370,7 @@ export function routeRig(world){
   if(!o?.flow){if(cached)clear();return}
   const list=links(o)
   if(cached?.o!==o||cached.rev!==o.flow.rev||cached.build!==o.layout?.rev||cached.grade!==o.civil?.rev||cached.count!==list.length)bake(o,list)
+  visibility()
   let n=0
   for(const l of list){
    const track=cached.tracks.get(l.id)
@@ -336,7 +395,21 @@ export function routeRig(world){
  }
  function clear(){
   cached=pose=null
-  for(const pool of [solid,round,marks,signal,cargo,reels,ore,guide])pool.end()
+  for(const pool of [solid,round,marks,signal,cargo,reels,ore,guide]){
+   pool.end();pool.freeze(false)
+  }
  }
- return {update,clear,ghost:p=>{pose=p}}
+ // Reuse the same draped path and exact packet spacing as the freight mesh.
+ function locate(line,parcel){
+  const path=cached?.tracks.get(line.id)
+  if(!path||!parcel)return null
+  const advance=line.paused?0:(line.rate||0)*(cached.o.flow.tick||0)*lanespeed(line)/line.length
+  let at=1
+  for(const p of line.packets){
+   const u=Math.min(at,p.u+advance)
+   if(p===parcel)return sample(path,u)
+   at=Math.max(0,u-1/slots(line))
+  }
+ }
+ return {update,clear,locate,ghost:p=>{pose=p}}
 }

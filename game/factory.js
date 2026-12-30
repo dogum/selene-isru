@@ -1,4 +1,5 @@
-import {siteRecipe} from './ore.js'
+import {converted} from './tracer.js'
+import {siteRecipe,meanIlmenite} from './ore.js'
 import {recipes,studies,product,eligible,itemName,billText,qty,names,deliveries} from './recipes.js'
 import {roomFor,powered,nodes,attached} from './flow.js'
 
@@ -43,6 +44,7 @@ export function queueRecipe(o,b,run,block){
    const body=k==='rocket'?'Belt it to a pad for a ground test.':f.imported[k]?'That part came down on Tern last time. We’re making our own now.':'One less item on the Earth manifest.'
    f.notice=title+' · '+body;o.records?.unshift({t:o.t,title,body})
   }
+  if(o.moon)converted(o,b,r.inputs,r.outputs)
   spend(a,r.inputs);plus(a,r.outputs);meter(o,r.inputs,r.outputs)
   if(r.outputs.frames)o.built++
   if(r.outputs.propellant)o.refined+=r.outputs.propellant
@@ -56,6 +58,18 @@ const canStudy=(o,t)=>Object.hasOwn(studies,t)&&!o.factory.research[t]&&studies[
 export function study(o,b){
  const f=o.factory,t=b.study,r=studies[t]
  b.rate=b.kw=0;b.state='idle';b.why='Choose a project'
+ // Keep a repeatable one-kilogram destructive test available after research.
+ // Use the actual blended grade received with the parcels, not the lab site.
+ if(o.moon&&b.assaying){
+  if(b.off){b.why='Off';return ''}
+  if((b.nextTest||0)>f.time){b.why='Sampling every two minutes';return ''}
+  if(!(b.storage.soil>=1)){b.state='waiting';b.why='Needs a kilogram of soil';return ''}
+  if(!powered(o,b.id)){b.state='waiting';b.why='No power';return ''}
+  b.storage.soil--;meter(o,{soil:1},{})
+  b.result=b.soilGrade??meanIlmenite(o.moon.site)
+  b.assays=(b.assays||0)+1;b.nextTest=f.time+120
+  return 'Sample '+b.assays+' · '+b.result.toFixed(2)+'% ilmenite'
+ }
  if(!r)return ''
  if(!canStudy(o,t)){delete b.study;return ''}
  const missing=shortage(b.storage,r.need)
@@ -79,11 +93,18 @@ export function factoryAction(s,str){
   if(b.kind==='refinery')o.crack=true
   return r.title+' · '+billText(r.inputs)
  }
+ if(cmd==='study'&&b.kind==='lab'&&o.moon&&t==='assay'){
+  b.assaying=!b.assaying
+  if(!b.assaying)return 'Sampling stopped'
+  delete b.study
+  return study(o,b)||b.why
+ }
  if(cmd==='study'&&b.kind==='lab'&&canStudy(o,t)){
+  delete b.assaying
   b.study=t
   return study(o,b)||studies[t].name+' · deliver '+billText(studies[t].need)
  }
- if(cmd==='qualify'&&Object.hasOwn(deliveries,t)&&(t==='expedition'?b.kind==='assembly':b.kind==='pad')&&powered(o,id)){
+ if(cmd==='qualify'&&Object.hasOwn(deliveries,t)&&(t==='expedition'?['bench','assembly'].includes(b.kind):b.kind==='pad')&&powered(o,id)){
   const bill=deliveries[t]
   if(t==='expedition'&&f.installed.expedition)return 'Crawler 02 already upgraded'
   if(shortage(b.storage,bill))return 'Deliver '+billText(bill)+' here'
@@ -112,6 +133,19 @@ export function factoryCards(s,list){
    }else if(!p.alert)p.status=project?project.name+' · '+b.why:Object.keys(f.research).length===Object.keys(studies).length?'Research complete':'Choose research'
    if(!p.alert)p.reason=project?project.why+' Deliver '+billText(project.need)+'.':Object.keys(f.research).length===Object.keys(studies).length?'All projects complete.':f.research.salvage?'Choose a process and supply this lab.':'Recover slag for glass and ceramics, or use hydrogen to extract iron.'
    p.details='Here · '+(billText(b.storage)||'Empty')+' · '+(Object.keys(f.research).map(k=>studies[k].name).join(', ')||'No processes unlocked')
+   if(o.moon){
+    if(b.assaying&&!p.alert){
+     p.status=b.why
+     p.reason='Feed 1 kg of soil for each assay by hand or belt.'
+    }
+    if(Number.isFinite(b.result)){
+     const yieldKg=siteRecipe(o,recipes.sort,b.result).outputs.concentrate
+     const report='Sample '+b.assays+' · '+b.result.toFixed(2)+'% ilmenite · '+yieldKg.toFixed(2)+' kg concentrate per 100 kg'
+     p.details=report+' · '+p.details
+     if(b.assaying&&!p.alert)p.reason=report
+    }
+    add(b.assaying?'Stop assays':'Assay soil · 1 kg','study.'+id+'.assay')
+   }
    for(const [key,r] of Object.entries(studies))if(canStudy(o,key)&&key!==b.study)add(r.name+' · '+billText(r.need),'study.'+id+'.'+key)
   }
   if(b.kind==='fuelTank')p.details=(billText(b.storage)||'Empty')+' · 72 kg fuel capacity'
@@ -121,8 +155,8 @@ export function factoryCards(s,list){
    if(o.moon&&r.inputs.soil&&b.storage.soil)p.details='Blend · '+(b.soilGrade??0).toFixed(2)+'% ilmenite · '+p.details
    p.reason=r.title+' · '+(b.why==='Full'?itemName(b.limiting)+' full. Add an outlet.':p.reason)
    for(const [key,v] of Object.entries(recipes))if(v.kind===b.kind&&eligible(o,v)&&(b.off||key!==product(b)))add(v.title,'recipe.'+id+'.'+key)
-   if(b.storage.chassis&&!f.installed.expedition)add('Refit Crawler 02','qualify.'+id+'.expedition')
   }
+  if(['bench','assembly'].includes(b.kind)&&b.storage.chassis&&!f.installed.expedition)add('Refit Crawler 02','qualify.'+id+'.expedition')
   if(b.kind==='pad'&&(b.proof>0||b.storage.rocket)){
    p.status=b.proof>0?'Static fire · '+Math.ceil(b.proof)+' s':'Rocket on the stand'
    p.reason=b.proof>0?'Pad closed for hot fire.':'Fire on the stand or separate the article in Ship designer.'
@@ -202,6 +236,8 @@ export function checkFactory(o){
   Object.entries(f.research).some(([k,v])=>!Object.hasOwn(studies,k)||v!==true))throw Error('Invalid production ledger')
  for(const b of o.layout.items){
   if(b.proof!=null&&(!Number.isFinite(b.proof)||b.proof<0||b.proof>5||b.kind!=='pad'))throw Error('Invalid stand')
+  if(b.assaying!=null&&(typeof b.assaying!=='boolean'||b.kind!=='lab'||!o.moon)||
+   b.result!=null&&(!Number.isFinite(b.result)||b.result<0||b.result>100||!Number.isSafeInteger(b.assays)||!Number.isFinite(b.nextTest)))throw Error('Invalid assay')
   if(b.study&&(!Object.hasOwn(studies,b.study)||b.kind!=='lab'))throw Error('Invalid project')
   if(b.recipe&&!(b.kind==='assembly'&&['autoDrive','autoKits'].includes(b.recipe))&&recipes[b.recipe]?.kind!==b.kind)throw Error('Invalid recipe')
  }

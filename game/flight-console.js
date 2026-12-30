@@ -70,7 +70,7 @@ export function designer(o,b){
   else html+='<p>Build a smelting line or open West cut.</p>'
  }
  if(a.truck)html+='<p>On truck · '+(billText(a.truck.load)||'empty')+'</p>'
- if(!a.practice&&!a.crew&&d.guidance&&stamp>=0)html+=row(btn('repeat.lines',a.repeat?'Stop repeat':'Repeat · lines',a.repeat),a.repeat?'':btn('repeat.truck','Repeat · tender'))
+ if(!a.practice&&!a.crew&&d.guidance&&stamp>=0)html+=row(btn('repeat.lines',a.repeat?'Stop repeat':'Repeat · lines',a.repeat),a.repeat?'':btn('repeat.truck','Repeat · tender'),!a.repeat&&r.canLand?btn('repeat.return','Fly & return'):a.shuttle&&a.repeat?tag('Returns here'):'')
  if(stamp>=0)html+=tag('✓ Flight proven · blueprint '+(stamp+1))
  html+='<details><summary>Flight numbers</summary><p>'+small(s.dry)+' kg dry · '+s.thrust+' N · '+s.isp+' s Isp · '+small(s.thrust/(9.80665*s.isp))+' kg/s. '+(orbit?'Low point '+km(r.peri)+' · high point '+km(r.apo)+' · '+small(r.reserve)+' kg left.':'')+' Forecast assumes the director flies from tower clearance. Manual inputs and delayed turns cost fuel.</p></details>'
  if(editable(a)){

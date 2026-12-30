@@ -4,7 +4,7 @@ import {bots,orders,capacity,assign,commission,expansionHold,extension,maxUnits,
  districts,thresholds,jobsFor,tune,service,serviceTime,serviceDistance} from './robots.js'
 import {record} from './occupation.js'
 const pct=v=>Math.floor(v*100)+'%'
-const jobs={patrol:'Line repair',metal:'Ingots',kits:'Argo kits'}
+const jobs={patrol:'Line repair',metal:'Ingots',kits:'Carry kits'}
 export const jobLabel=(o,i)=>orders(o,i).find(t=>t.id===o.bots[i].job)?.label||'Standby'
 const meter=(v,color)=>'<div class="meter"><div style="height:100%;background:var(--'+color+');width:'+pct(v)+'"></div></div>'
 function telemetry(b){
@@ -22,13 +22,13 @@ export function workforce({show,btn,tile,row,hint,metrics,cam,world,write,api,au
  const work=Array.from({length:maxUnits},(_,i)=>()=>o.bots[i])
  function roster(){
   const group=bots(o),total=key=>group.reduce((n,b)=>n+b[key],0)
-  return metrics(['Dock draw',total('kw').toFixed(1)+' kW'],['Tasks done',total('done')],['Argo kits',o.kitsLeft])+
+  return metrics(['Dock draw',total('kw').toFixed(1)+' kW'],['Tasks done',total('done')],o.moon?['Carrying',o.bots.filter(b=>b.carry).length]:['Argo kits',o.kitsLeft])+
    group.map((b,i)=>tile(b.name+' · '+pct(b.wh/capacity),jobLabel(o,i)+' / '+telemetry(b)+
     meter(b.wh/capacity,b.service||b.dust>=1?'amber':b.kw?'ice':'mint'),
     btn('detail.'+i,b.dust>=1?'Service':b.job?'Manage':'Assign',!b.job||b.dust>=1)+btn('robot.'+i,'Follow'))).join('')+
    (group.length<maxUnits?tile('Add ORBIT-0'+(group.length+1),'Use a servo kit or a frame and two kits.',btn('extendRack','Expand')):'')+
    '<p>Assign one job or set up an auto shift. Each worker returns to the rack for charging and seal care.</p>'+
-   row(btn('jobs','Crew sorties'),btn('grid','Grid'),btn('inventory','3D inventory'))
+   row(o.moon?'':btn('jobs','Crew sorties'),btn('grid','Grid'),btn('inventory','3D inventory'))
  }
  function direct(b){
   return orders(o,b.id).filter(t=>t.id!=='auto'&&t.id!=='recall').map(t=>
@@ -43,8 +43,8 @@ export function workforce({show,btn,tile,row,hint,metrics,cam,world,write,api,au
  function plan(b){
   const jobsInZone=jobsFor(b)
   const firsts=Object.fromEntries(Object.entries(jobs).filter(([key])=>jobsInZone.includes(key)))
-  const desc=b.district==='all'?'Both sides of the base.':b.district==='west'?'West-side lines and mill pickups.':'East-side lines and Argo pickups.'
-  return choices(b,'district','Work area',districts)+choices(b,'first','First priority',firsts)+
+  const desc=o.moon?'Deliver kits to storage and ingots to the press.':b.district==='all'?'Both sides of the base.':b.district==='west'?'West-side lines and mill pickups.':'East-side lines and Argo pickups.'
+  return choices(b,'district','Work area',o.moon?{all:'All areas',west:'Press',east:'Warehouse'}:districts)+choices(b,'first','First priority',firsts)+
    tile('Departure order',jobsInZone.map((id,i)=>(i+1)+'. '+jobs[id]).join(' · '))+
    '<p>'+desc+' Before each departure the worker takes the first available task. Other workers can claim the next load. Crew sorties stay manual.</p>'+
    (b.job==='auto'?'<p class="good">Active · Changes apply at the next departure.</p>':row(btn('send.'+b.id+'.auto','Start auto shift',true)))

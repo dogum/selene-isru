@@ -4,7 +4,7 @@ import {revealed} from './scenery.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {weld} from './frontier.js'
-import {receiver} from './depot.js'
+import {receiver} from './receiving-dock.js'
 
 export const depotObstacles=[
  [151,-145,3.52],[146,-145,2.1],[143,-145,2.1],[140,-145,2.1],
@@ -28,7 +28,7 @@ function group(name,parent){
 }
 
 // Single stencil sheet, shared by the wayfinding pylon, bins and bridge.
-function labels(parent){
+function labels(parent,local){
  const list=[]
  return {
   print(id,x,y,z,w,h,yaw=0){
@@ -44,7 +44,7 @@ function labels(parent){
    const ctx=canvas.getContext('2d')
    ctx.fillStyle='white';ctx.font='900 54px Arial, sans-serif'
    ctx.textAlign='center';ctx.textBaseline='middle'
-   ;['NORTH     DEPOT','ND    /    01','SPARES','STORES','FOUNDRY','IN','OUT']
+   ;(local?['ICE    EXCHANGE','TRADE  /  01','RAW ICE','PALLETS','INGOTS','IN','OUT']:['NORTH     DEPOT','ND    /    01','SPARES','STORES','FOUNDRY','IN','OUT'])
     .forEach((s,i)=>ctx.fillText(s,256,34+i*64,493))
    const map=new T.CanvasTexture(canvas)
    map.colorSpace=T.SRGBColorSpace
@@ -55,9 +55,9 @@ function labels(parent){
  }
 }
 
-function build(ground,near){
+function build(ground,near,local=false){
  const root=group(near?'North Depot':'North Depot • skyline')
- const {box:B,strut:S,add,finish}=weld(root),sign=labels(root)
+ const {box:B,strut:S,add,finish}=weld(root),sign=labels(root,local)
  const tube=(c,x,y,z,r,h,n=12,top=r)=>add(new T.CylinderGeometry(top,r,h,n),c,[x,y,z])
  const foot=(x,z,upper,r)=>{
   const y=ground(x,z)
@@ -373,6 +373,19 @@ function sorter(root){
 }
 
 // An isolated flat-ground exhibit with the full kit and no simulation state.
+export function makeExchange(){
+ const {root,update}=build(()=>0,true,true)
+ root.name='Ice exchange'
+ const stock={spares:0,stores:0,feed:0},state={depot:{stock}}
+ update(state)
+ return {root,update(t,rate,b){
+  stock.spares=Math.min(3,Math.floor((b.storage?.ice||0)/.4))
+  stock.stores=0
+  stock.feed=Math.min(3,Math.floor((b.storage?.metal||0)/2))
+  update(state)
+ }}
+}
+
 export function makeDepot(){
  const {root,update}=build(()=>0,true)
  update({})

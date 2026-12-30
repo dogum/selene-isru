@@ -2,7 +2,7 @@ import {revealed} from './scenery.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {makeMotorRig} from './motor-rigs.js'
-import {types,bays} from './motor-line.js'
+import {types,bays,serviceBays} from './motor-line.js'
 const {sin,cos,atan2,PI}=Math
 const V=T.Vector3
 const point=(p,h)=>new V(p.x,h(p.x,p.z),p.z)
@@ -34,13 +34,14 @@ function panel(parent,width,height,w,h,x,y,z){
  mesh.position.set(x,y,z);parent.add(mesh)
  return {g:el.getContext('2d'),map,mesh}
 }
-function stations(scene,h,soil){
+function stations(scene,h,soil,o){
+ const bays=serviceBays(o)
  const group=new T.Group()
  scene.add(group)
  const [box,finish]=hardware(group)
  let contents
  for(const [key,p] of Object.entries(bays)){
-  if(soil!==(key==='bin'||key==='pit'))continue
+  if(!p||soil!==(key==='bin'||key==='pit'))continue
   const x=p.x,z=p.z
   for(const i of [-1,1])for(const j of [-1,1]){
    const X=x+4*i,Z=z+3.8*j,y=h(X,Z)
@@ -56,9 +57,20 @@ function stations(scene,h,soil){
   sign.g.fillStyle='#13232e';sign.g.fillRect(0,0,512,130)
   sign.g.fillStyle='#ffb136';sign.g.fillRect(0,0,17,130)
   sign.g.font='bold 53px monospace';sign.g.fillStyle='#f1f8fe'
-  sign.g.fillText(({north:'NORTH  /  02',home:'FREIGHT 01',bin:'SOIL BIN',pit:'BORROW 01'})[key],33,85)
+  sign.g.fillText(({north:o.moon?'EXCHANGE':'NORTH  /  02',home:'FREIGHT 01',bin:'SOIL BIN',pit:'BORROW 01',store:'COLD STORE',ballast:'WT    /    01'})[key],33,85)
   for(const a of [-1,1])for(const b of [-1,1])
    box(sx+a*1.23,sy+2.13+b*.29,z+.12,.06,.06,.045,metal)
+  if(key==='ballast'){
+   // Three insulated water cassettes ready for WT-01.
+   for(let i=-1;i<=1;i++){
+    const X=x+5.8,Z=z+2*i,Y=h(X,Z)
+    box(X,Y+.22,Z,1.68,.42,1.68,ink)
+    box(X,Y+1.37,Z,1.45,1.94,1.45,grey)
+    for(const dy of [.55,1.43,2.15])box(X,Y+dy,Z,1.51,.135,1.51,0x157f9d)
+    box(X,Y+2.38,Z,.76,.2,.76,metal)
+    box(X,Y+2.52,Z,.33,.18,.33,safety)
+   }
+  }
   if(key==='bin'){
    const X=x-3.5,Z=z+4.8,Y=h(X,Z)
    box(X,Y+.4,Z,4.2,.5,2.9,ink)
@@ -72,9 +84,18 @@ function stations(scene,h,soil){
   }
  }
  finish()
- return (m,active)=>{group.visible=active;if(m&&contents){
+ const update=(m,active)=>{group.visible=active;if(m&&contents){
    contents.scale.y=Math.max(.001,m.soil/8000*1.64);contents.position.y=contents.userData.base+contents.scale.y/2
  }}
+ update.dispose=()=>{
+  group.removeFromParent()
+  group.traverse(t=>{
+   if(!t.isMesh)return
+   t.geometry.dispose()
+   for(const m of [].concat(t.material)){m.map?.dispose();m.dispose()}
+  })
+ }
+ return update
 }
 function consoleRig(scene){
  const root=new T.Group(),frame=new T.Group()
@@ -120,7 +141,7 @@ function consoleRig(scene){
 }
 export function motorVision(world){
  const {scene,height:h,camera}=world,rigs={},up=new V(0,1,0),piv=new V()
- let board,station,hopper,beam,from=null,angle=0,last=0,lift=0
+ let stationKey,board,station,hopper,beam,from=null,angle=0,last=0,lift=0
  function hide(){
   if(board)board.root.visible=false
   if(beam)beam.visible=false
@@ -129,8 +150,12 @@ export function motorVision(world){
  function paint(o,id,p,lens,now,readout){
   const m=o?.motors
   const freight=!!m&&revealed(scene,'WT-01'),soil=!!m&&revealed(scene,'pit')
-  if(freight&&!station)station=stations(scene,h,false)
-  if(soil&&!hopper)hopper=stations(scene,h,true)
+  const anchor=m&&serviceBays(o)
+  if(anchor&&anchor!==stationKey){
+   stationKey=anchor;station?.dispose();hopper?.dispose();station=hopper=null
+  }
+  if(freight&&!station)station=stations(scene,h,false,o)
+  if(soil&&!hopper)hopper=stations(scene,h,true,o)
   station?.(m,freight);hopper?.(m,soil)
   for(const k of Object.keys(types)){
    if(!m||!revealed(scene,types[k][0])){if(rigs[k])rigs[k].root.visible=false;continue}

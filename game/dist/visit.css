@@ -1,0 +1,14 @@
+.outpost-heading,.outposts button{display:flex;align-items:center;justify-content:space-between}
+.outpost-heading{margin:0 0 .7rem;gap:12px}
+.outposts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:1rem}
+.outposts button{flex-direction:column;align-items:flex-start;text-align:left;justify-content:center;min-width:0;padding:.6rem .7rem;gap:.18rem;background:#10202dd9;border:1px solid #b2d6ff2e;white-space:normal}
+.outposts button:hover,.outposts button:focus-visible,.outposts button[aria-pressed=true]{border-color:#ffb444;background:#342613}
+.outposts button small{font:500 12px/1.3 var(--label-face,monospace);color:#91dcef}
+.outposts button b{font-size:14px}
+.outpost-heading button{color:#ffbf68}
+.intro-routes button{white-space:normal;line-height:1.14}
+.intro-routes button[data-do=visit]{border-color:#89cff9a3}
+@media(max-width:520px){.intro-routes button[data-do=visit]{font-size:14px}.outposts button{padding:.5rem}}
+.ride-strip{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 0 .7rem}
+.ride-strip strong{margin-right:5px;font-size:14px}
+.ride-strip button{font-size:14px;padding:.4rem .52rem;color:#9ee7f7}

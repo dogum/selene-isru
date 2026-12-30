@@ -4,6 +4,9 @@ import * as T from 'three'
 import {catalogue,allBuildings} from './layout.js'
 import {moved} from './layout-site.js'
 import {makeMiner} from './miner.js'
+import {makeHab} from './hab.js'
+import {makeLandingPort} from './supply-rig.js'
+import {makeExchange} from './depot-rig.js'
 import {makePlant} from './plant.js'
 import {makeBelt,makePipe} from './belt.js'
 import {utilityModel} from './infrastructure.js'
@@ -20,6 +23,11 @@ import {waterCourse} from './elevation.js'
 import {channels,path} from './circuits.js'
 
 const hardware={
+ home:()=>{
+  const {root,update}=makeHab()
+  return {root,update:(t,rate)=>update(t,rate,rate>0)}
+ },
+ port:makeLandingPort,exchange:makeExchange,
  lab:makeLab,fuelTank:makeFuelTank,
  fieldSolar:()=>fieldModule('solar'),fieldDrill:()=>fieldModule('drill'),fieldTank:()=>fieldModule('tank'),fieldPlant:()=>fieldModule('plant'),
  miner:makeMiner,plant:makePlant,belt:w=>makeBelt(w),pipe:w=>makePipe(w),
@@ -71,7 +79,8 @@ function template(kind){
  root.add(model)
  // The footprint is the centre of the deck. The boarding ramp projects
  // ahead of an annex. A launch platform uses the flight deck datum.
- if(kind==='annex')model.position.y=1
+ if(kind==='port'){model.position.set(0,.65,-2.09);model.scale.setScalar(.96)}
+ else if(kind==='annex')model.position.y=1
  else if(kind==='pad')model.position.y=1.2
  else{
   const bounds=new T.Box3().setFromObject(model,true)
@@ -220,8 +229,16 @@ function duplicate(base){
    b.quaternion.copy(a.quaternion)
    if(b.isInstancedMesh){
     b.count=a.count
-    b.instanceMatrix=a.instanceMatrix
-    b.instanceColor=a.instanceColor
+    if(a.name==='North • cargo'){
+     b.instanceMatrix.copy(a.instanceMatrix);b.instanceMatrix.needsUpdate=true
+     if(a.instanceColor){
+      b.instanceColor??=a.instanceColor.clone()
+      b.instanceColor.copy(a.instanceColor);b.instanceColor.needsUpdate=true
+     }
+    }else{
+     b.instanceMatrix=a.instanceMatrix
+     b.instanceColor=a.instanceColor
+    }
    }
   }
  }}
@@ -371,10 +388,19 @@ export function layoutRig(world){
    piers.push(obj.matrix)
   }
  }
+ // Reserve detailed slots for what the visitor can see. Always keep
+ // anything within arm's reach, even before a quick turn.
+ const view=new T.Frustum(),lens=new T.Matrix4(),bounds=new T.Sphere()
  function update(o,t=o?.t||0){
   const items=o?allBuildings(o):[]
   proofStands(items)
   const current=now(),close=[]
+  let lightChanged=false
+  const visit=o?.visit&&camera.isPerspectiveCamera
+  if(visit){
+   camera.updateMatrixWorld()
+   view.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  }
   const cabin=moved(o,'annex')
   if(cabin&&assembling.has(cabin.id)){
    const t=(current-assembling.get(cabin.id))/1.14
@@ -413,11 +439,21 @@ export function layoutRig(world){
    }
    const p=camera.position
    item.distance=(p.x-b.x)**2+(p.y-item.y)**2+(p.z-b.z)**2
-   if(item.distance<(item.full?44:39)**2)close.push(item)
+   const radius=visit?(item.full?30:26):(item.full?44:39)
+   if(item.distance<radius**2){
+    if(!visit||item.distance<10**2)close.push(item)
+    else{
+     const {w,d,h}=catalogue[b.kind]
+     bounds.center.set(b.x,item.y+.5*h,b.z)
+     bounds.radius=.5*Math.hypot(w,d,h)+(item.full?3:1)
+     if(view.intersectsSphere(bounds))close.push(item)
+    }
+   }
    item.near=false
   }
   close.sort((a,b)=>a.distance-b.distance)
-  for(let i=0;i<Math.min(close.length,world.soft?5:12);i++)close[i].near=true
+  const budget=world.soft?5:visit?6:12
+  for(let i=0;i<Math.min(close.length,budget);i++)close[i].near=true
   for(const [id,item] of instances){
    if(!item.used){
     recycle(item)
@@ -455,10 +491,11 @@ export function layoutRig(world){
      dirty=true
     }
     const rate=b.rate||0
-    if(rate&&base.animate&&base.last!==t){base.animate(t,rate);base.last=t}
+    if(b.kind==='exchange')base.animate(t,rate,b)
+    else if(rate&&base.animate&&base.last!==t){base.animate(t,rate);base.last=t}
     item.full.root.rotation.y=b.yaw||0
     item.full.root.position.set(b.x,y+lift,b.z)
-    item.full.pose(t,rate)
+    item.full.pose(t,b.kind==='exchange'?1:rate)
     if(b.kind==='annex'){
      cycleLock(b,item.full.locks,world.operator)
      const key=[o.crew,o.refuge,(o.water??0).toFixed(1)].join()
@@ -469,23 +506,28 @@ export function layoutRig(world){
     }
    }
    const light=b.rate>0?0x6bfad3:b.state==='full'?0x90cbff:0xff9041
-   if(item.light!==light){item.light=light;dirty=true}
+   if(item.light!==light){item.light=light;lightChanged=true}
   }
   scanner.finish()
   if(relink){
    for(const {b} of instances.values())if(leads.has(b.kind))for(const k of channels(b))if(!routed||k!=='dc')conduit(b,k,o)
    wires.finish()
   }
-  if(!dirty&&!motion&&!relink)return
+  // A flickering service lamp needs one color upload, not a new
+  // skyline, terrain samples for every footing and a shadow pass.
+  const rebuild=dirty||motion||relink
+  if(!rebuild&&!lightChanged)return
   for(const item of instances.values()){
-   arrange(item)
+   if(rebuild)arrange(item)
    const {b,base,light}=item
    vector.set(0,base.top+.067,0).applyMatrix4(item.matrix)
    matrix.makeScale(.19,.12,.19).setPosition(vector)
    status.push(matrix,color.setHex(light))
   }
+  status.finish()
+  if(!rebuild)return
   for(const base of library.values())base.batch?.finish()
-  piers.finish();status.finish()
+  piers.finish()
   if(renderer?.shadowMap)renderer.shadowMap.needsUpdate=true
   dirty=false
  }

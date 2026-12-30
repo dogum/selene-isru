@@ -1,10 +1,18 @@
 # Selene • From Ice to Orbit
 
-A single-player lunar colony game. Release 2.8.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 2.9.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
 From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css, dist/interact.css, dist/story.css, dist/mouse.css, dist/edge-keys.css and dist/build-bar.css, dist/flight.css or dist/survey.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Visit Meridian · 2.9
+
+Choose **Visit the finished colony**. You start outside the habitat on Connecting ridge. **M** opens eleven destinations and four cargo cameras. **Show me** uses the actual machinery, so stopping a line affects its neighbours. **Restore colony** on the map replaces just the visit autosave. Save manually first to keep an experiment. **Start my colony** still opens the existing campaign. Both bare sites remain under Free build. The original Open colony is available from Saves.
+
+[The working colony](WORKS.md) lists every installation, recipe and flight, where to try it and how to test the whole settlement. [The fleet](TRANSIT.md) covers the vehicle handoffs and jobs. [Game design](DESIGN.md) records what belongs in each half.
+
+Run npm run build to regenerate the 19-second shift in ridge-snapshot.js and the browser bundle. Edit the placement and initial orders in ridge-works.js and transit.js, the teaching tasks in outposts.js and the map controls in dist/visit.css. The saved state carries existing reserves, traffic and cargo. After loading, it runs under the usual clock.
 
 ## The real Moon · 2.8
 

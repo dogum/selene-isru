@@ -1,3 +1,4 @@
+import {communityStep} from './community.js'
 import {crewDemand} from './recipes.js'
 import {meter,captureGas} from './factory.js'
 import {initGeology,geologyStep} from './geology.js'
@@ -202,6 +203,7 @@ function runSite(s,h,controls){
  }
  o.shadow=sky.phase;s.shade=1-sky.sun
  const power=moonPower(s,dt,(x,z)=>exposure(m,x,z,sky)),take=power.take
+ communityStep(s,dt,take,heatDraw(o,dt,o.shadow))
  geologyStep(s,dt,record)
  logistics(o,dt,record)
  robotStep(s,dt,take,true,record)

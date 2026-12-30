@@ -113,7 +113,7 @@ export function earthworks({world,cam,show,close,modal,api,write,audio,record,bt
    plan={via:c.roads.find(r=>r.track===c.route)?.via??j?.via,type:c.route||j?.track?'road':j?.type||'cut',x:j?.x??-34,z:j?.z??-32,radius:j?.radius||5,track:j?.track||c.route}
   }
   const j=plan.job
-  const toolsBar='<nav class="cv-tabs">'+Object.entries({...tools,orders:'Orders'+(c.jobs.length?' · '+c.jobs.length:'')}).map(([k,t])=>b(k,t,k===mode)).join('')+'</nav>'
+  const toolsBar='<nav class="cv-tabs">'+Object.entries({...tools,orders:'Orders'+(c.jobs.length?' · '+c.jobs.length:'')}).filter(([k])=>!o.moon||!['pad','shield'].includes(k)).map(([k,t])=>b(k,t,k===mode)).join('')+'</nav>'
   const status=isOrders?'Work areas and completed lanes':road?o.moon?'Tap the map to move the nearest stake.':'Tap the map to move the nearest interior bend.':level||loose?'Tap the map to move the survey pin.':'Fixed survey area'
   const chart='<div><canvas width="840" height="518" id="cvMap" aria-label="Survey map, north up"></canvas>'+
    pair('<span class="cv-cut">Cut</span> &nbsp; <span class="cv-fill">Fill</span>',status)+
