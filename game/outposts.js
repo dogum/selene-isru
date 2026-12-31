@@ -8,7 +8,7 @@ import {localHold} from './industry.js'
 import {planWindow} from './supply.js'
 import {assay,siteRecipe} from './ore.js'
 export const posts=[
- ['home','Homes','home','Air & water','Pack the cabin supplies. Two people can live here while both hoses and the heater work.'],
+ ['home','Homes','home','Air & water','Two warm bunks, fresh air and water. The greenhouse just west of home feeds both watches.'],
  ['electrolysis','Waterworks','plant','Ice → air','Ice goes in. Oxygen feeds the bunks. Hydrogen goes to the iron furnace.'],
  ['tower','High grid','tower','Sun → power','The long cable keeps Frost Hollow working. Open it and check the mine.'],
  ['cut','Frost Hollow','miner','Ice → ridge','The landing map guessed. Take a reading and drill a core yourself.'],
@@ -197,7 +197,7 @@ export function postGrid(o){
  const active=o.visit.lesson?.key
  const lanes=[[links(o).find(l=>l.id===o.visit.trunk),'Ice'],[link(o,'dig','mre'),'Soil'],[link(o,'mre','frame'),'Ingot'],[link(o,'stage','pad'),'Stage']]
  const rides=lanes.filter(([l])=>l).map(([l,title])=>'<button data-do="ride.'+l.id+'" title="'+(l.packets.length?'Ride a live load':'Board the next load')+'">'+title+'</button>').join('')
- return '<div class="outpost-heading"><strong>Meridian · '+(o.visit.ids.westDrill?'2.9.1':'2.9')+'</strong><button data-do="renew">Restore colony</button></div>'+(rides?'<div class="ride-strip"><strong>Ride</strong>'+rides+'</div>':'')+'<div class="outposts">'+posts.map((p,i)=>{
+ return '<div class="outpost-heading"><strong>Meridian · '+(o.visit.ids.garden?'3.0':o.visit.ids.westDrill?'2.9.1':'2.9')+'</strong><button data-do="renew">Restore colony</button></div>'+(rides?'<div class="ride-strip"><strong>Ride</strong>'+rides+'</div>':'')+'<div class="outposts">'+posts.map((p,i)=>{
   const b=host(o,p.key)
   return '<button data-do="jumpPost.'+p.key+'" '+(!b?'disabled':'')+' aria-pressed="'+(p.key===active)+'"><small>'+String(i+1).padStart(2,'0')+' &nbsp; '+(b?p.job:'Dismantled')+'</small><b>'+p.title+'</b></button>'
  }).join('')+'</div>'

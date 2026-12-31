@@ -75,7 +75,7 @@ export function buildingBill(s,k){
  if(o?.factory?.strict||o?.factory?.research?.salvage&&!shortage(o,parts))return parts
  return base
 }
-export function buildingPrice(s,k){return billText(buildingBill(s,k))||'Free'}
+export function buildingPrice(s,k){if(s.o?.camp&&!s.o.life.morning)return 'Landed case';return billText(buildingBill(s,k))||'Free'}
 export function lineBill(o,mode,tier,existing){
  if(o.layout?.freeBuild||!o.factory||o.factory.installing)return {}
  const bill={}
@@ -91,6 +91,7 @@ export function lineBill(o,mode,tier,existing){
 }
 export function linePrice(o,mode,tier,existing=0){
  const {reels,...cost}=lineBill(o,mode,tier,existing)
+ if(o.camp&&!o.life.morning)return 'Landed reel'
  return [reels?o.factory.reels+' reels left':'',billText(cost)].filter(Boolean).join(' + ')||'Free'
 }
 export function chargeLine(o,e,tier,prev=0,dry=false){

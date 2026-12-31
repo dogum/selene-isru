@@ -20,7 +20,20 @@ const turns=Float32Array.from(levels,(v,i)=>{
 })
 const smooth=u=>u*u*(3-2*u)
 // Preserve the entire year and its order. Arrive toward the end of a sunny spell.
-export function skyAt(site,t){
+// A watch stretches one daylight spell and one shadow passage into a
+// playable day. The pre-existing survey and Meridian clocks are unchanged.
+export const dayLength=1680,lightLength=1500
+export function watchAt(t){
+ const time=t%dayLength,phase=time>=lightLength
+ return {day:1+Math.floor(t/dayLength),time,phase,left:(phase?dayLength:lightLength)-time,duration:dayLength-lightLength}
+}
+export function skyAt(site,t,o){
+ if(o?.camp){
+  const watch=watchAt(t),u=Math.min(1,watch.time/lightLength),mare=site===MARE
+  const edge=Math.min(1,watch.left/22,watch.day===1?1:watch.time/22)
+  const sun=watch.phase?0:smooth(edge)
+  return {...watch,sun,azimuth:mare?Math.PI*(.25-u):2.95-u*1.75,altitude:.068+(mare?1.11:.023)*Math.sin(Math.PI*u)}
+ }
  if(site===MARE){
   const cycle=(t+32)%405,lit=cycle<325
   const angle=Math.PI*cycle/325
@@ -47,7 +60,7 @@ export function exposure(moon,x,z,sky,mast=2){
  return lit*clear
 }
 export function conditions(o,x,z){
- const moon=o.moon,site=moon.site,sky=skyAt(site,o.t),dark=trapDepth(site,x,z),lit=exposure(moon,x,z,sky)
+ const moon=o.moon,site=moon.site,sky=skyAt(site,o.t,o),dark=trapDepth(site,x,z),lit=exposure(moon,x,z,sky)
  // Diviner anchors, not a measurement or a thermal solver at this pixel.
  const sun=site===MARE?95+290*Math.pow(lit*Math.max(0,Math.sin(sky.altitude)),.25):
   65+(129.4-65)*lit+101.4*lit*clamp((sky.altitude-.045)/.046)

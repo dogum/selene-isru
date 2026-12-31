@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {bots,capacity,dock,extension,serviceTime} from './robots.js'
+import {bots,capacity,rackPosition,serviceTime} from './robots.js'
 
 const {PI,sin,cos,atan2,acos,min,max,hypot}=Math,Q=PI/2
 const snow=0xedece6,grey=0xb8bcbf,steel=0x88939c,iron=0x4c535d,seal=0x222833,rubber=0x10151b
@@ -201,6 +201,15 @@ export function makeDroid(index=0){
    l.arm.rotation.x=(.11+.38*l.s*sin(phase)*walking)*(1-reach)-.085*reach
    l.forearm.rotation.x=-.247-1.242*reach
    l.hand.rotation.x=.09-.12*reach
+   l.forearm.rotation.z=0
+   if(l.s===1&&b.greeting>0&&!laden){
+    // A short two-beat wave. Never let go of a loaded case.
+    const u=1-b.greeting/2.25,lift=sin(PI*min(.5,1.65*min(u,1-u)))**2
+    head.rotation.x+=.12*lift*sin(2*PI*u)
+    l.arm.rotation.z+=lift*1.26
+    l.forearm.rotation.z=lift*(1.57+.39*sin(6*PI*u))
+    l.forearm.rotation.x-=.36*lift
+   }
   }
  }
  pose()
@@ -336,8 +345,9 @@ export function droidRig(scene,height){
  group.visible=false
  // Added rack and articulated meshes are built only when commissioned.
  // On returning to an earlier save hide those assets for later reuse.
- function install(i){
-  const [x,z]=i?extension:dock
+ let owner
+ function install(i,o){
+  const [x,z]=rackPosition(o,i)
   let y=height(x,z)
   for(const a of [-1.28,0,1.28])for(const b of [-.69,0,.69])y=max(y,height(x+a,z+b))
   y+=.06
@@ -358,23 +368,32 @@ export function droidRig(scene,height){
   return h
  }
  return (o,t=o?.t||0)=>{
+  // The charging frame is built to the local grade. A first landing
+  // defers it until the fleet has found clear ground at sunrise.
+  if(owner!==o){
+   for(const {root} of racks){
+    root.removeFromParent()
+    root.traverse(p=>{if(p.isMesh){p.geometry.dispose();p.material.dispose()}})
+   }
+   racks.length=0;owner=o
+  }
   group.visible=!!o?.crew
   if(!group.visible)return
-  const list=bots(o)
-  while(2*racks.length<list.length)install(racks.length)
+  const list=bots(o),settled=!o.camp||o.life.morning
+  if(settled)while(2*racks.length<list.length)install(racks.length,o)
   while(units.length<list.length){
    const u=fieldUnit(units.length)
    units.push(u);group.add(u.root)
   }
-  for(const [i,r] of racks.entries())r.root.visible=2*i<list.length
-  if(list.length===3)racks[1].update({id:3,wh:0},t)
+  for(const [i,r] of racks.entries())r.root.visible=settled&&2*i<list.length
+  if(list.length===3)racks[1]?.update({id:3,wh:0},t)
   for(const [i,u] of units.entries()){
    const b=list[i],rack=racks[i>>1]
    u.root.visible=!!b
    if(!b)continue
    u.root.position.set(b.x,floor(b.x,b.z),b.z)
    u.root.rotation.y=b.yaw
-   u.pose(b,floor,t);rack.update(b,t)
+   u.pose(b,floor,t);rack?.update(b,t)
   }
  }
 }

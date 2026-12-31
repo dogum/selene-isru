@@ -1,3 +1,9 @@
+import {prepareDawn} from './dawn.js'
+import {exitPose} from './arrival-camp.js'
+import {firstLanding,campOrder,syncFeet} from './camp.js'
+import {hulls,early} from './camp-kit.js'
+import {campHud,campTask,cargoDesk,radioDesk} from './camp-ui.js'
+import {siteChoice} from './welcome.js'
 import {orderGuards} from './live-orders.js'
 import {createDock} from './dock.js'
 import {charged} from './lunar-economy.js'
@@ -102,7 +108,8 @@ export function shift(world,cam,audio,api){
  let service=null,lastCycle=0,lastAlert=0,lastTrip=0
  const write=(slot='auto',loud=false)=>{
   if(!s?.started)return false
-  if(o?.moon)slot=(o.visit?'visit':o.moon.site)+(slot==='manual'?'-manual':'')
+  if(o?.camp)slot=slot==='manual'?'pioneer-manual':'pioneer'
+  else if(o?.moon)slot=(o.visit?'visit':o.moon.site)+(slot==='manual'?'-manual':'')
   else if(s.sandbox)slot=slot==='manual'?'freeManual':'free'
   const ok=put(slot,s,cam,goal)
   if(loud||!ok&&!failed)api.notify(ok?'Shift saved on this device':'Storage unavailable • Keep this tab open',4)
@@ -139,7 +146,7 @@ export function shift(world,cam,audio,api){
   if(!force&&(panels.holding||wall<ui.next))return
   if(wall>ui.at)ui.message=''
   ui.next=wall+.25
-  drawMap(o,ui,chart,cam.rover,target(),freezeMap,time(o.t),o.moon?skyAt(o.moon.site,o.t):windowAt(o.t))
+  drawMap(o,ui,chart,cam.rover,target(),freezeMap,time(o.t),o.moon?skyAt(o.moon.site,o.t,o):windowAt(o.t))
   patchMap($('rmCourses'),mapRoutes());panels.remember()
  }
  function fieldOrder(i,cmd){
@@ -238,7 +245,8 @@ export function shift(world,cam,audio,api){
   drone2?.(null,0);droids?.(null,0);habitat?.(null,0);space(null);events={}
   key='';plan=null;service=null;$('loom').setAttribute('hidden','');document.body.classList.remove('wiring');scan=null;goal=-1;tickSave=0;startModal=false;aim=null
   rig?.update(null);heard="";terrain(null,0);s=api.state();o=s.o;infra?.clear();arrival?.reset();drone?.(null,0)
-  document.body.classList.remove('placing','landing','occupied')
+  document.body.classList.remove('placing','landing','occupied','camping','pioneer','offshift')
+  $('offwatch').hidden=true;world.campEarly=false
   for(const k of ['waymark','caption','drive','ops','waterTile','weather','navhud'])$(k).hidden=true
   world.renderer.shadowMap.needsUpdate=true;cam.locked=false
   chooseTerrain(null)
@@ -278,7 +286,7 @@ export function shift(world,cam,audio,api){
    }
    return blocks
   }
-  world.obstacles=()=>o.moon?[...placed(),...districtObstacles(o),...annexBodies(o),...o.buildings.map(b=>[b.x,b.z,2.6])]:[...placed(),
+  world.obstacles=()=>o.moon?[...placed(),...(o.camp?hulls(o.camp):[]),...(early(o)?[]:districtObstacles(o)),...annexBodies(o),...o.buildings.map(b=>[b.x,b.z,2.6])]:[...placed(),
    ...districtObstacles(o),...annexBodies(o),...(o.cell&&!primary(o,'cell')?.mobile?[[stackSite.x,stackSite.z,3.3]]:[]),...(o.refinery&&!primary(o,'refinery')?.mobile?[[yard.x,yard.z,3.6]]:[]),...(o.pad&&!primary(o,'pad')?.mobile?[[apron.x,apron.z,5.7]]:[]),
    ...(o.crew?[dock,...depotObstacles]:[]),...(o.bots?.length>2?[extension]:[]),...powerObstacles(o),...worksBodies(o),...(o.quarry?exclusion:[]),...o.buildings.map(b=>[b.x,b.z,b.kind==='solar'?1.65:b.kind==='well'?2.6:plans[b.kind].r]),
    ...o.sites.map(f=>[f.x,f.z,1]),...(o.crew?ridge.map(t=>[t.x,t.z,t.r]):[]),...(o.crew?[[30,-23,5.5],[-9,18,3.9]]:[])
@@ -293,8 +301,13 @@ export function shift(world,cam,audio,api){
   if(o?.moon)ui.index=Math.max(0,o.moon.target)
   cam.restoreRover(data.rover)
   cam.restore(data,!!o?.crew)
+  document.body.classList.toggle('pioneer',!!o?.camp)
+  document.body.classList.toggle('camping',early(o))
+  world.campEarly=early(o)
+  if(world.campEarly)cam.hideRover(true)
   if(film())document.body.classList.add('landing')
-  write();api.notify(o?.visit?!o.visit.ids.westDrill?'Earlier Meridian · Save manually to keep this visit. M opens Restore colony for 2.9.1.':'Meridian 2.9.1 · M for outposts or restore · Ask for a turn at any machine':o?.moon?terrainSites[o.moon.site].name+' · '+(data.saved?'Survey resumed':'WASD drive · F lights · M map'):data.legacy&&o?.factory?.preRoutes?'Free play · Goods kept in place, slag at West mill. Copied cell recipes. Original protected.':data.legacy&&o?.flow?.migrated?'Free-play copy · '+o.flow.migrated+' lines laid · Ice at Hab 01, kits at workshop. Original preserved.':data.legacy?(data.sim.sandbox?'Free-play copy • Original preserved':'Campaign copy • Original preserved'):data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
+  write();if(o?.camp){if(data.saved)api.notify('Crew log restored · '+terrainSites[o.moon.site].name);return}
+  api.notify(o?.visit?!o.visit.ids.westDrill?'Earlier Meridian · Save manually to keep this visit. M opens Restore colony for the latest layout.':'Meridian · M for outposts or restore · Ask for a turn at any machine':o?.moon?terrainSites[o.moon.site].name+' · '+(data.saved?'Survey resumed':'WASD drive · F lights · M map'):data.legacy&&o?.factory?.preRoutes?'Free play · Goods kept in place, slag at West mill. Copied cell recipes. Original protected.':data.legacy&&o?.flow?.migrated?'Free-play copy · '+o.flow.migrated+' lines laid · Ice at Hab 01, kits at workshop. Original preserved.':data.legacy?(data.sim.sandbox?'Free-play copy • Original preserved':'Campaign copy • Original preserved'):data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
  }
  function launch(){
   clear()
@@ -304,7 +317,7 @@ export function shift(world,cam,audio,api){
   document.body.classList.add('welcoming')
   modal.className='welcome'
   modal.setAttribute('aria-labelledby','welcomeTitle')
-  panel.innerHTML=welcomeMarkup(campaign,free,Object.fromEntries([...Object.keys(terrainSites),'visit'].map(k=>[k,!!read(k)])))
+  panel.innerHTML=welcomeMarkup(campaign,free,Object.fromEntries([...Object.keys(terrainSites),'visit'].map(k=>[k,!!read(k)])),read('pioneer')||false)
   if(!modal.open)modal.showModal()
   modal.scrollTop=0
   panel.querySelector('[autofocus]').focus({preventScroll:true})
@@ -312,14 +325,14 @@ export function shift(world,cam,audio,api){
  function openSave(){
   const buttons=slot=>{
    const d=read(slot),label=d?time(d.sim.t)+' · '+new Date(d.saved).toLocaleString():'Empty'
-   const site=slot.startsWith('visit')?{name:'Finished colony'}:terrainSites[slot.replace('-manual','')]
+   const site=slot.startsWith('pioneer')?{name:'First landing'}:slot.startsWith('visit')?{name:'Finished colony'}:terrainSites[slot.replace('-manual','')]
    return tile(site?site.name+(slot.endsWith('-manual')?' · Manual':' · Auto'):slot==='auto'?'Campaign · Auto':slot==='free'?'Open colony · Auto':slot==='freeManual'?'Open colony · Manual':slot==='air'?'First breath checkpoint':'Manual save',label,d?btn('load.'+slot,'Load'):'')
   }
   const originals=['factory-','flow-','layout-','prior-','surface-','archive-'].map(source=>['auto','manual','air','free','freeManual'].map((slot,i)=>{
    const d=read(source+slot)
    return d?tile(['Campaign','Campaign manual','First breath','Open colony','Open colony manual'][i],time(d.sim.t)+' · '+new Date(d.saved).toLocaleString(),btn('load.'+source+slot,source==='factory-'?'Load 2.6 copy':source==='flow-'?'Load 2.5 copy':source==='layout-'?'Load 2.4 copy':source==='prior-'?'Load 2.3 copy':source==='surface-'?'Load 2.2 copy':'Load earlier copy')):''
   }).join('')).join('')
-  show('Local storage','Shift records','<p>The game saves every 10 seconds and after key actions. Saves stay in this browser on this device. Keep a manual save to try a different strategy.</p>'+buttons('auto')+buttons('air')+buttons('manual')+buttons('free')+buttons('freeManual')+buttons('visit')+buttons('visit-manual')+Object.keys(terrainSites).map(k=>buttons(k)+buttons(k+'-manual')+row(btn('resetSite.'+k,'New '+terrainSites[k].name))).join('')+(originals?'<h3>Protected originals</h3><p>Load a copy into the active autosave. Established bases open in free play. Shifts before First Breath continue the introduction.</p>'+originals:'')+row(btn('save','Save now',true,!s?.started),btn('new','New campaign'),btn('newFree','New open colony'),s.started?btn('title','Save & exit to title'):btn('guide','Field guide')))
+  show('Local storage','Shift records','<p>The game saves every 10 seconds and after key actions. Saves stay in this browser on this device. Keep a manual save to try a different strategy.</p>'+buttons('pioneer')+buttons('pioneer-manual')+buttons('auto')+buttons('air')+buttons('manual')+buttons('free')+buttons('freeManual')+buttons('visit')+buttons('visit-manual')+Object.keys(terrainSites).map(k=>buttons(k)+buttons(k+'-manual')+row(btn('resetSite.'+k,'New '+terrainSites[k].name))).join('')+(originals?'<h3>Protected originals</h3><p>Load a copy into the active autosave. Established bases open in free play. Shifts before First Breath continue the introduction.</p>'+originals:'')+row(btn('save','Save now',true,!s?.started),btn('new','New campaign'),btn('newFree','New open colony'),s.started?btn('title','Save & exit to title'):btn('guide','Field guide')))
  }
  function warm(){
   if(!s.o){begin(s);o=s.o;document.body.classList.remove('clean')}
@@ -420,7 +433,7 @@ export function shift(world,cam,audio,api){
  }
  function grid(){
   if(o.moon){
-   const site=terrainSites[o.moon.site],sky=skyAt(o.moon.site,o.t)
+   const site=terrainSites[o.moon.site],sky=skyAt(o.moon.site,o.t,o)
    const at=b=>conditions(o,b.x,b.z)
    const panels=allSiteBuildings(o).filter(b=>['solar','farm','battery','reactor','tower','cell'].includes(b.kind))
    return show('Grid   /   '+site.name,'Power by location',metrics(['Generating',fixed(s.gen)+' kW'],['Drawing',fixed(s.draw)+' kW'],['Stored',fixed(s.battery)+' / '+fixed(s.cap)+' kWh'])+
@@ -820,7 +833,7 @@ export function shift(world,cam,audio,api){
   if(batch)return error
   if(error){api.notify(error);return error}
   endBatch()
-  const feedback={undo:'Undone',grade:'Foundation queued · Grader dispatched',free:o.layout.freeBuild?'Free build · Materials waived':'Build with colony stores',remove:'Recovered · Full refund'}
+  const feedback={undo:'Undone',grade:'Foundation queued · Grader dispatched',free:o.layout.freeBuild?'Free build · Materials waived':'Build with colony stores',remove:early(o)?'Equipment repacked · foundation recovered':'Recovered · Full refund'}
   api.notify(feedback[op]||catalogue[p.kind].name+' placed · U to undo',1.6)
   return ''
  }
@@ -972,9 +985,36 @@ export function shift(world,cam,audio,api){
   show('0'+ch+' &nbsp; / &nbsp; '+chapters[ch-1].title,heading,html,name)
   if(name==='map'&&$('story-radar'))chart($('story-radar'),o,cam.rover,target())
  }
+ function landingSites(){
+  show('First landing   /   01','Choose your landing',
+   '<p>Three freighters are down. There is no base. Fly the last two minutes with guidance, or take the controls.</p>'+
+   (read('pioneer')?'<p>Starting again replaces only the First landing autosave. Manual saves and older campaigns stay here.</p>':'')+
+   '<div class="descent-sites">'+Object.keys(terrainSites).map(site=>'<div>'+siteChoice(site,false).replace('moon.','arrive.')+
+    '<p>'+(site===RIDGE?'Recommended · long light, ice in distant cold traps and lean ore.':'Dry valley · titanium and iron in rich soil, no local ice.')+'</p>'+
+    row(btn('arrive.'+site,'Fly descent',site===RIDGE),btn('arrive.'+site+'.skip','Skip to surface'))+'</div>').join('')+'</div>')
+ }
  function action(str){
   let [name,arg,port]=str.split('.'),i=Number(arg)
   if(film()&&name!=='skip'||plan&&!['install','cancel','unpin','direct'].includes(name))return
+  if(name==='arrive'&&Object.hasOwn(terrainSites,arg)){
+   restore(firstLanding(arg,port==='skip'));return
+  }
+  if(o?.camp&&name==='camp'){
+   syncFeet(o,cam)
+   if(arg==='cargo'&&early(o))return show('Cargo   /   Landed freight','Three holds',cargoDesk(o))
+   if(arg==='radio')return show('Surface net   /   Live','Crew radio',radioDesk(o))
+   if(arg==='find'){o.camp.mark=Number(port);close();return}
+   const answer=campOrder(o,str.slice(5))
+   if(arg==='open'&&modal.open)action('camp.cargo')
+   else close()
+   audio.event(arg==='take'?'latch':'select')
+   api.notify(answer,5);write();return
+  }
+  if(early(o)){
+   if(['map','inventory','catalog'].includes(name))return action('camp.cargo')
+   if(['guide','grid','log','night'].includes(name))return action('camp.radio')
+   if(['drive','motors','motor','desk','civil','ship','rates','arrival','economy','quarry','factory'].includes(name))return
+  }
   if(name==='visit'||(name==='renew'&&o?.visit)){
    const data=name==='visit'&&read('visit')
    restore(data||freshVisit())
@@ -1094,9 +1134,7 @@ export function shift(world,cam,audio,api){
     api.notify(fieldWork(o,cam,arg),5);goal=o.moon.target
     audio.event(arg==='scan'?'select':arg==='deposit'?'latch':'servo')
     key='';write();return
-   case 'firstLight':
-    if(read('auto')&&!read('auto').legacy){restore(read('auto'));return}
-    leaveMenu();close();cam.spawn(!!s.story);return
+   case 'firstLight':return landingSites()
    case 'title':
     if(s.started&&!write()){close();api.notify('Could not save • Keep this shift open');return}
     api.restart();launch();return
@@ -1114,8 +1152,7 @@ export function shift(world,cam,audio,api){
    case 'saves':openSave();return
    case 'load':restore(read(arg));return
    case 'guide':close();api.help();return
-   case 'new':
-    show('Flight operations','Start a new shift?','<p>The autosave will be replaced. Your manual save stays available.</p>'+row(btn('restart','Start new',true),btn('saves','Saves'),btn('close','Cancel')));return
+   case 'new':return landingSites()
    case 'restart':close();remove('auto');api.restart();return
   }
   if(!plan&&['install','unpin','direct'].includes(name))return
@@ -1338,6 +1375,7 @@ export function shift(world,cam,audio,api){
   const {rover:r}=cam,aut=!!r.autopilot
   const task=(title,text,id,label,alt='',altName='')=>({title,text,id,label,alt,altName})
   if(plan?.k)return task(lineName(plan.k)+'   /   '+fixed(plan.length)+' of '+plan.budget+' m',plan.error||'Tap ground to add up to five stakes. Drag to adjust the newest.','install',plan.k==='dc'?'Latch power':'Seal hose','unpin','Undo stake')
+  if(early(o))return campTask(o)
   if(o.moon&&!plan&&!motors.active)return visitor.current(o)||surveyTask(o,cam)
   const leg=sortieGoal(s,cam)
   if(leg&&!motors.active){
@@ -1459,7 +1497,7 @@ export function shift(world,cam,audio,api){
  function hud(){
   if(!o||film())return
   if(!s.story)waypoint()
-  const crew=!!o.crew,walk=cam.mode==='suit',drive=cam.mode==='drive',w=o.moon?skyAt(o.moon.site,o.t):windowAt(o.t),r=cam.rover
+  const crew=!!o.crew,walk=cam.mode==='suit',drive=cam.mode==='drive',w=o.moon?skyAt(o.moon.site,o.t,o):windowAt(o.t),r=cam.rover
   const stage=!crew?0:!running(o,'relay')?1:!o.manual?2:o.route<0?3:o.science<3?4:o.certified?6:5
   const active=current()
   const packet=o.handCargo||o.porterOrder
@@ -1574,7 +1612,7 @@ export function shift(world,cam,audio,api){
    $('level').style.width=pc+'%'
    txt('forecast',env.dark>.98?'No sunrise here · F headlights':(w.phase?'Sunrise in ':'Shadow in ')+time(w.left))
    $('waymark').hidden=true
-   if(!plan&&!motors.active&&!visitor.hud(o,mark,txt)&&(drive||walk)){
+   if(!early(o)&&!plan&&!motors.active&&!visitor.hud(o,mark,txt)&&(drive||walk)){
     const g=target()
     if(Math.hypot(g.x-bx,g.z-bz)>14)mark(g.x,g.z,g.name)
    }
@@ -1592,8 +1630,9 @@ export function shift(world,cam,audio,api){
    txt('roverID',cam.roverName);txt('kph',Math.round(Math.abs(r.speed)*3.6)+' km/h  ·  '+r.km.toFixed(2)+' km')
    txt('bearing',f.name+'   '+Math.round(distance(r,f))+' m')
   }
-  if(walk&&crew&&motors.nearSeat(o))txt('tip','E inspect · X soil · Space jump')
-  motors.hud(o,wall,txt)
+  if(!early(o)&&walk&&crew&&motors.nearSeat(o))txt('tip','E inspect · X soil · Space jump')
+  if(!early(o))motors.hud(o,wall,txt)
+  if(o.camp)campHud(s,txt,mark)
  }
  // Call renderers, never replay the order which originally opened a panel.
  const refreshers={ship:flightUI.deck,rates,build:builds,manage,lines,grid,log,jobs,quarry,factory,expedition:fieldBrief,
@@ -1604,6 +1643,16 @@ export function shift(world,cam,audio,api){
  const campaignViews={...refreshers,...Object.fromEntries(Object.keys(briefs).map(name=>[name,()=>brief(name)]))}
  function update(dt,now,paused){
   wall=now;models.paint(now)
+  if(o?.camp){
+   if(world.campEarly&&!early(o)){
+    world.campEarly=false;cam.hideRover(false);document.body.classList.remove('camping')
+   }
+   const c=o.camp
+   if(!paused&&c.signals.length&&(!c.nextSignal||o.t>=c.nextSignal)){
+    const line=c.signals.shift()
+    api.notify(line,6);audio.event(/breath|morning/.test(line)?'win':'latch');c.nextSignal=o.t+6
+   }
+  }
   if(!s)s=api.state()
   if(s.o!==o)o=s.o
   flightUI.tick(now)
@@ -1689,15 +1738,15 @@ export function shift(world,cam,audio,api){
  function paint(now){
   world.scene.userData.chapter=s?.story?.chapter??Infinity
   if(!o)return
-  regional(o,now);if(cam.mode==='overview')for(const mark of regional.beacons())mark.visible=false
-  civil.paint(o,now);power(o,now);northScene(o.moon?null:o,now);tern(o,now);southScene(o.moon?null:o,now);ridgeScene(o.moon?null:o,now)
+  if(!early(o))regional(o,now);if(cam.mode==='overview')for(const mark of regional.beacons())mark.visible=false
+  if(!early(o))civil.paint(o,now);power(o,now);northScene(o.moon?null:o,now);tern(o,now);southScene(o.moon?null:o,now);ridgeScene(o.moon?null:o,now)
   if(plan?.k)drawRoute()
   if(o?.factory?.notice){api.notify(o.factory.notice,6);delete o.factory.notice}
-  units.update(o,now);routes.update(o,now);geology(s)
-  if(infra.update(o.buildings,o.moon||o.crew&&count(o,'relay')?o.sites:[],now,s.shade,o))world.renderer.shadowMap.needsUpdate=true
+  units.update(o,now);routes.update(o,now);if(!early(o))geology(s)
+  if(infra.update(o.buildings,early(o)?[]:o.moon||o.crew&&count(o,'relay')?o.sites:[],now,s.shade,o))world.renderer.shadowMap.needsUpdate=true
   if(o.quarry&&!rig)rig=cutRig(world.scene,world.height)
   rig?.update(o.quarry)
-  terrain(o.moon?null:o,now);drone(o,now);drone2(vehicle(o,1),now);if(!o.moon)arrival.update(o.landing,now)
+  terrain(o.moon?null:o,now);if(!early(o)){drone(o,now);drone2(vehicle(o,1),now)}if(!o.moon)arrival.update(o.landing,now)
   if(o.crew&&!droids)droids=droidRig(world.scene,world.height)
   droids?.(o,now);habitat(o,now);space(o)
   if(o.flight&&desk.watchingPad()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -1711,7 +1760,7 @@ export function shift(world,cam,audio,api){
   }
   if(film())arrival.shot(world.camera,o.landing)
   else {
-   motors.paint(o,now)
+   if(!early(o))motors.paint(o,now)
    if(cam.tracking(trackTern)&&!reduced.matches&&!motors.active)shotSupply(world.camera,world.height,o)
   }
  }
@@ -1722,6 +1771,11 @@ export function shift(world,cam,audio,api){
    if((k==='backspace'||k==='z')&&plan?.k)action('unpin')
    if((k==='e'||k==='enter'&&document.activeElement.tagName!=='BUTTON')&&plan&&!plan.error)finishLine()
    return true
+  }
+  if(early(o)){
+   if(['m','k'].includes(k))action('camp.cargo')
+   if(['g','l','q','n'].includes(k))action('camp.radio')
+   return !['p','v','h','escape'].includes(k)
   }
   if(o?.moon&&cam.mode==='drive'&&k==='enter'&&aim){action(aim);return true}
   if(k==='9'&&o?.crew){action('arrival');return true}
@@ -1741,7 +1795,17 @@ export function shift(world,cam,audio,api){
   if(s.o){
    if(!o)o=s.o
    if(s.o.crew&&!s.o.motors)motorState(s.o)
+   syncFeet(o,cam)
+   const safeBefore=o.life?.rescue
    operate(s,world.height,motors.input())
+   if(o.camp){
+    if(prepareDawn(o,cam.rover,world.height))cam.restoreRover({...cam.rover})
+    if(!safeBefore&&o.life.rescue>0){
+     world.buildInput?.clear()
+     if(motors.active)motors.releaseSeat()
+     close();cam.suitAt(...exitPose(o.camp));syncFeet(o,cam)
+    }
+   }
    storyTick(s,cam,world)
    if(s.o.supply?.active){
     routePods(s.o,cam.rover,cam.mode==='drive')

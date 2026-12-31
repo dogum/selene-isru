@@ -44,6 +44,10 @@ export function landmarks(s,cam,ppm){
   const gap=Math.hypot(cam.destination.x-x,cam.destination.z-z)
   add('goal',Math.ceil(gap)+' m','nav',cam.destination,99,.2)
  }
+ if(o?.camp&&!o.life.morning){
+  for(const [i,b] of o.camp.cargo.entries())add('hold'+i,'Hold '+(i+1),'dispatch',b,85,5)
+  return list
+ }
  if(o?.visit&&cam.mode==='overview')return list
  const first=!o&&s.started&&!s.won&&!s.lost
  const hopper=first&&s.bin>=5&&!s.builtB?'Needs belt':''

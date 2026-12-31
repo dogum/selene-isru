@@ -9,6 +9,7 @@ import {elevation} from './relief.js'
 import {surveyAt,drillBeacon} from './ore.js'
 import {region} from './region.js'
 import {yard,shipOrder} from './spaceport.js'
+import {startLife} from './life.js'
 import {normalize} from './flight.js'
 
 export function buildWorks(s){
@@ -122,6 +123,7 @@ export function buildWorks(s){
  build('cuts',902,-31,'miner',Math.PI)
  build('northCut',944,-34,'miner',Math.PI)
  build('eastCut',1002,-32,'miner',Math.PI)
+ build('garden',-21,14,'greenhouse')
  for(const b of Object.values(at))if(b.kind==='miner'||b.kind==='drill')factoryAction(s,'outlet.'+b.id+'.deep')
  for(const key of ['pipe','oxygenBank'])factoryAction(s,'outlet.'+ids[key]+'.vent')
  factoryAction(s,'outlet.'+ids.tailings+'.stack')
@@ -167,7 +169,7 @@ export function buildWorks(s){
  feed('warehouse','ice','liquid1','liquid2')
  feed('liquid1','propellant','fuelTank')
  feed('liquid2','propellant','fuelTank')
- feed('water','water','home')
+ feed('water','water','home','garden')
  feed('melt','water','waterSplit')
  feed('thermal','water','annex')
  feed('electrolysis','oxygen','pipe')
@@ -281,5 +283,6 @@ export function buildWorks(s){
  ship.design=normalize({cabin:false})
  o.space.proofs.push({...ship.design})
  shipOrder(o,ids.pad,'repeat','return')
+ startLife(s)
  return at
 }

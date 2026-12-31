@@ -1,16 +1,27 @@
 # Selene • From Ice to Orbit
 
-A single-player lunar colony game. Release 2.9.1 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 3.0.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
 From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css, dist/interact.css, dist/story.css, dist/mouse.css, dist/edge-keys.css and dist/build-bar.css, dist/flight.css or dist/survey.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
 
-## Visit Meridian · 2.9.1
+## First landing · 3.0
 
-Choose **Visit the finished colony**. You start outside the habitat on Connecting ridge. **M** opens eleven destinations and four cargo cameras. **Show me** uses the actual machinery, so stopping a line affects its neighbours. **Restore colony** on the map replaces just the visit autosave. Save manually first to keep an experiment. **Start my colony** still opens the existing campaign. Both bare sites remain under Free build. The original Open colony is available from Saves.
+Choose **Start my colony** and select Connecting ridge for a sunny polar site with ice downrange, or Taurus–Littrow for dry, metal-rich ground. Pick **Fly descent** or **Skip to surface**. Skip runs the same guidance to contact. **Resume my colony** continues the latest First landing. **New campaign** opens the site picker again.
 
-A resumed 2.9 visit keeps its layout. To try 2.9.1, make a manual save and use **M → Restore colony**. At **Foundry → Show me** visit the relief mast and slag warehouse. In **High grid** open the ice feeder to try a repair. Leave the tab visible for unattended play.
+- **In the seat** · Guidance flies the two-minute approach. **WASD**, arrows or a drag on the radar steer the touchdown target. **G** holds that target, **C** looks down. A slope, boulder or hard contact can cost two meals. **E** starts or stops the climb down. Hold **S** to descend or **W** to climb back.
+- **At the ships** · Walk up to a hold, aim and press **E**, or check the manifest with **M**. Open it and take a case. Wake an ORBIT in 01 or 03 and hand it a second case. **B** places the equipment you carry. **V** gives a north-up overview. The case must be within 18 m. Use **Repack** to move equipment and reuse one of seven foundations.
+- **Before shadow** · Follow the four numbers above the horizon. Each is time left in days for the people currently here. The radio explains the supplies, crew and relief options. Power a habitat, pipe in local oxygen, unfold four bunks and secure food to invite Argo. You can also spend the first night solo. At dusk rest in the cabin or take the lander cot. A failure can wake you.
+- **After sunrise** · Keep the same camp and continue on the full survey grid, including ships and industry. The wider economy and progression to orbit are future work. Earlier campaigns are still under **Saves** in their original slots. First landing uses its own automatic and manual saves.
+
+[Life support](LIFE.md) explains the 25-minute light period, 3-minute crossing, supplies and relief costs. [Flight](FLIGHT.md) covers the shared steering and terrain model. Run `node camp.test.mjs` for custody and reach, `node first-landing.test.mjs` for the three watches and `node dawn.test.mjs` for vehicle parking around a player-built camp.
+
+## Visit Meridian · 3.0
+
+Choose **Visit the finished colony**. You start outside the habitat on Connecting ridge. **M** opens eleven destinations and four cargo cameras. **Show me** uses the actual machinery, so stopping a line affects its neighbours. **Restore colony** on the map replaces just the visit autosave. Save manually first to keep an experiment. Both bare sites remain under Free build. The original Open colony is available from Saves.
+
+A resumed visit keeps its layout. To see the new greenhouse and occupied bunks, make a manual save and use **M → Restore colony**. At **Foundry → Show me** visit the relief mast and slag warehouse. In **High grid** open the ice feeder to try a repair. Leave the tab visible for unattended play.
 
 [The working colony](WORKS.md) lists every installation, recipe and flight, where to try it and how to test the whole settlement. [The fleet](TRANSIT.md) covers the vehicle handoffs and jobs. [Game design](DESIGN.md) records what belongs in each half.
 
@@ -22,7 +33,7 @@ Pick **Connecting ridge** or **Taurus–Littrow** under Free build on the title.
 
 - **Connecting ridge.** Follow Frost Hollow 960 m downrange. Collect ice in permanent darkness and bring it back. Compare the road with the ungraded run. A powered field district can draw electricity from arrays on the ridge.
 - **Taurus–Littrow.** Survey for ilmenite. Place a drill where you sampled, power a furnace and compare its output with the same line at the pole. This dry ground rewards metal production.
-- **Returning.** Each site has its own autosave and manual slot under Saves. Campaign and Open colony retain their original landscape and save slots.
+- **Returning.** Each site has its own autosave and manual slot under Saves. Older campaigns and Open colony retain their original landscape and save slots.
 
 For the same-machine comparison start at 1× and use **? → Graphics & credits → Run 36-second graphics test**. Copy the result at the end. Keep display size, graphics setting and zoom fixed. Run Original site to compare releases, then ride the same six passes on each survey site. A run on a different landscape tests different scenery.
 
@@ -30,7 +41,7 @@ See [SURVEY.md](SURVEY.md) for NASA sources, true scale, compressed distances, t
 
 ## Rockets · 2.7
 
-**Try a flight in a minute.** In Open colony, place a **Kite pad** from **Build → Logistics**. Select the pad and open **Ship designer**. Chapter 8 opens the same designer on a campaign pad. Try **9 kg test → Rehearse**. Watch the fuel run out before the ship has enough sideways speed. Now choose **Crew** and move the engine mount left. Centre it, add tanks and compare the forecast under **Flight numbers**.
+**Try a flight in a minute.** In Open colony, place a **Kite pad** from **Build → Logistics**. Select the pad and open **Ship designer**. The new campaign opens the designer after the first morning. Older campaigns retain Chapter 8. Try **9 kg test → Rehearse**. Watch the fuel run out before the ship has enough sideways speed. Now choose **Crew** and move the engine mount left. Centre it, add tanks and compare the forecast under **Flight numbers**.
 
 - **Fly.** Rehearsals run the flight model without risking stock or earning a blueprint. A/D pitch and W/S throttle take manual control. Space follows the guidance cue. C cycles chase, cab, pad and habitat. **Base** keeps telemetry while you look around. Esc leaves flight view. You can follow the flight again from its pad.
 - **Build.** Wire the pad. Feed its manifest by belt and pipe, or choose **Order with tender**. The truck collects stock, delivers research samples and uses working machinery. Keep supplying alloy and district water. If the West mill sends every ingot away, pause that belt for pickup. The stand uses a separate five-second charge from the apron.
@@ -84,7 +95,7 @@ In **Open colony**, choose **Missions → Sorties → Lander salvage**. Follow t
 
 Mouse capture lives in mouse.js. The HUD shortcuts in edge-keys.js invoke the live buttons. The label font ships locally with tabular figures and subscript digits. See dist/font.txt and make-labels.py for the licence and optional regeneration steps.
 
-## From Ice to Orbit · 2.3
+## Original chapter saves · From Ice to Orbit · 2.3
 
 **Start a fresh First Light.** Press **E** to cut ice. Lift the sample, walk to the O₂ plant and feed it. Follow the gold marker to the habitat to latch the hose. The first 45 g of water gives 40 g of oxygen and 5 g of hydrogen. Return to the harvester to automate the remaining loads. Choose **Walk to** for a route on foot, or move with WASD. You still have to perform the work on arrival.
 

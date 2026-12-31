@@ -1,4 +1,5 @@
 // A resident, a delivery and a sale each belong to one physical place.
+import {watchStep,lifeOrder,lifeCard,campCrew} from './life.js'
 import {goods,request,receiving,restock,setFloor,supplyState} from './supply.js'
 import {depotState} from './depot.js'
 import {crewDemand} from './recipes.js'
@@ -35,24 +36,29 @@ function spend(b,k,n){
  return q
 }
 const pair={oxygen:.96,water:3.4}
+function exchangeStep(o,b){
+ if(b.storage.ice>=1.2-1e-8&&roomFor(o,b.id,'metal')>=2&&!b.off){
+  const n=tradeIce(o,b,b.storage.ice)
+  if(n){
+   transfer(o,b.id,'metal',n);transfer(o,b.id,'ice',-1.2)
+   b.trades=(b.trades||0)+1
+  }
+ }
+}
 export function communityStep(s,dt,take,heat){
  const o=s.o,m=o.moon
+ if(o.camp&&o.life){
+  campCrew(s,dt,take,heat)
+  for(const b of o.layout.items)if(b.kind==='exchange')exchangeStep(o,b)
+  return
+ }
  const pack=m.reserves??={oxygen:s.oxygen,water:o.water}
  let homes=0,suits=0
  for(const b of o.layout.items)if(dwelling(b)){if(b.off)suits++;else homes++}
  let air=0,water=0,usedAir=0,usedWater=0
  const breathe=crewDemand.oxygen*dt,drink=crewDemand.water*dt
  for(const b of o.layout.items){
-  if(b.kind==='exchange'){
-   if(b.storage.ice>=1.2-1e-8&&roomFor(o,b.id,'metal')>=2&&!b.off){
-    const n=tradeIce(o,b,b.storage.ice)
-    if(n){
-     transfer(o,b.id,'metal',n);transfer(o,b.id,'ice',-1.2)
-     b.trades=(b.trades||0)+1
-    }
-   }
-   continue
-  }
+  if(b.kind==='exchange'){exchangeStep(o,b);continue}
   if(!dwelling(b))continue
   const q=b.storage
   if(b.off){
@@ -82,6 +88,7 @@ export function communityStep(s,dt,take,heat){
  s.target=Math.max(3.6*homes+pair.oxygen*suits,s.oxygen)
  o.waterCap=Math.max(12*homes+pair.water*suits,o.water)
  if(usedAir||usedWater)meter(o,{oxygen:usedAir,water:usedWater},{})
+ watchStep(s,dt,take)
 }
 function packCabin(o,b){
  const pack=o.moon.reserves
@@ -91,7 +98,7 @@ function packCabin(o,b){
    pack[k]+=b.storage[k]||0
    b.storage[k]=0
   }
-  b.off=true
+  b.off=true;b.rate=b.kw=0;b.state='idle';b.why='Suit shelter'
   for(const e of attached(o,b.id))if(e.to===b.id&&e.mode==='pipe'&&!e.paused){
    e.paused=true;e.shelter=b.id
   }
@@ -102,8 +109,9 @@ function packCabin(o,b){
  return 'Bunks ready · line valves restored'
 }
 export function communityOrder(o,str){
- const [,id,cmd]=str.split('.'),b=o?.layout?.items?.find(a=>a.id===id)
+ const [,id,cmd]=str.split('.'),b=o?.layout?.items?.find(a=>a.id===id)||o?.buildings?.find(a=>a.id===id)
  if(!o?.moon||!b)return 'Site changed'
+ if(o.life&&['ice','bunks','sleep','wake','grow','water'].includes(cmd))return lifeOrder(o,cmd,b)
  if(b.kind==='pad'&&cmd==='kite'){
   o.kitePad=o.kitePad===id?'':id
   return o.kitePad?'Repeat Kite here every 15 min when stocked':'Kite repeat off · current trip will finish'
@@ -178,4 +186,5 @@ export function communityCard(o,b,p){
   if(f)p.actions.push({label:'Track Tern',cmd:'arrival.watch'})
   p.actions.push(cmd('Order controls · 4 kg','electronics'),cmd('Order seals · 4 kg','seals'),cmd(s.rules.electronics?.port===b.id?'End standing orders':'Keep two pods each','auto'),cmd('Emergency packs · 16 kg','stores'),cmd('Alloy · 40 kg','feed'),cmd('Kits · 32 kg','spares'))
  }
+ if(o.life)lifeCard(o,b,p)
 }

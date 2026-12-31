@@ -194,7 +194,7 @@ export function regionStep(o,dt,take,record,shade,survey){
  if(!p)return
  for(const d of p.districts){
   const before=d.status,issue=d.issue
-  districtStep(o,d,dt,record,o.moon?1-exposure(o.moon,d.x,d.z,skyAt(o.moon.site,o.t)):shade)
+  districtStep(o,d,dt,record,o.moon?1-exposure(o.moon,d.x,d.z,skyAt(o.moon.site,o.t,o)):shade)
   if(d.status==='surveyed'&&!o.sites[d.index].scanned)survey(o,d.index)
   if(before!=='running'&&d.status==='running')announce(o,record,d.name,'Water line commissioned.','stamp')
   else if(before==='surveying'&&d.status==='surveyed')announce(o,record,d.name,'Survey confirmed. Ready to build.')

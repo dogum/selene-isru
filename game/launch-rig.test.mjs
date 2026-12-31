@@ -83,6 +83,26 @@ shot('hab')
 assert.equal(get('Hab 01 • observation port').visible,false)
 assert.ok(camera.position.distanceTo(stack.position)<30)
 end()
+// A two-axis approach puts the marker and the banking ship on different
+// parts of the same graded surface. The under-nose optic sees the cue.
+const preview={x:5,z:-18,ground:-1.595+.0023,hazard:'Steep ground'}
+const final=b.ship.flight={...f,phase:'descent',coast:0,terminal:true,origin:1.6018,preview,acc:0,
+ x:7,z:-15,alt:15,agl:16.59,pitch:78,pitchRate:0,roll:12,rollRate:0}
+shot('cab')
+const ring=get('Touchdown projection'),screen=ring.position.clone().project(camera)
+assert.ok(ring.visible&&Math.abs(screen.x)<1&&Math.abs(screen.y)<1&&screen.z<1)
+assert.equal(ring.children[0].material.color.getHex(),0xff9449)
+assert.ok(ring.position.distanceTo(new T.Vector3(63,.1291,-28))<1e-5)
+assert.ok(stack.position.distanceTo(new T.Vector3(65,16.6018,-25))<1e-5)
+const bank=12*Math.PI/180
+const axis=new T.Vector3(0,1,0).applyQuaternion(stack.quaternion)
+assert.ok(Math.abs(axis.z-Math.sin(bank))<1e-6&&Math.abs(axis.x-Math.cos(bank)*Math.sin(bank))<1e-6)
+end()
+assert.ok(!ring.visible)
+final.preview.hazard=''
+shot('chase')
+assert.equal(ring.children[0].material.color.getHex(),0x69fff1)
+end()
 const hit=b.ship.flight=startFlight({...b.ship.design,offset:1})
 shot('chase');end()
 for(let i=0;i<30&&hit.phase!=='failed';i++)stepFlight(hit,1)

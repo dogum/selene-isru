@@ -99,7 +99,7 @@ export function workshops(s,dt,take,enabled){
  for(const b of l.items){
   if(b.starter||b.field!=null)continue
   const a=b.storage
-  if(o.moon&&['reactor','farm','tower','cell','annex'].includes(b.kind))continue
+  if(o.moon&&['reactor','farm','tower','cell','annex','greenhouse','home'].includes(b.kind))continue
   if(b.proof>0){
    b.proof=Math.max(0,b.proof-dt)
    if(!b.proof){

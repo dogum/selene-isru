@@ -56,7 +56,8 @@ Follow [the design rules](DESIGN.md). Work in this order. Each step changes what
 | 7 | Rockets · 2.7 | Design a ship, have the factory build it and fly it. Learn from a failed attempt, retry quickly and use the return from orbit to dig deeper. |
 | 7a | The real Moon · 2.8 | Two independent survey starts on NASA terrain. Drive into darkness for ice, or base a metalworks on mare soil. |
 | 7b | Visit Meridian · 2.9 | Drop into a working Connecting ridge colony. Learn in any order and take over its routes. |
-| 7c | Start my colony | Rebuild the campaign around the player's landing and decisions. Preserve the teaching colony alongside it. |
+| 7c | First landing · 3.0 | Ride down to real terrain, unload the ships and choose a way through the first night. |
+| 7d | Grow the colony · next | Shape the climb from first morning to orbit with research, an economy and equipment from Earth. |
 | 8 | The long night | See darkness coming, choose what keeps running and recover at dawn. Make that choice from the actual state of the base. |
 | 9 | Feel and performance | Walk, drive and change scale in a busy colony without losing control or losing sight of the job. Measure frame times on named hardware and protect the quiet. |
 | 10 | Newcomer playthrough | Watch someone play without coaching. Can they state the goal, automate a job, recover a stalled line, fly and explain their next attempt? Record where they needed help. |
@@ -71,7 +72,7 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 | --- | --- |
 | 2.1 Human Factors | Individual skills, shift schedules, fatigue and morale. |
 | 2.2 Inside the Colony | Walkable connected interiors, working airlocks, personal quarters and control rooms. |
-| 2.3 Closed Loop | Greenhouses, food, waste recycling and atmospheric control. |
+| 2.3 Closed Loop | Extend greenhouse crops, waste recycling and atmospheric control. |
 | 2.4 The Environment | Dust, thermal cycling, radiation and equipment degradation. |
 | 2.5 Emergency Operations | Equipment failures, rescue missions and redundant services. |
 | 2.6 Research & Development | Laboratories, technology choices and engineering upgrades. |
@@ -98,7 +99,17 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 2.9.1 Keep Meridian running
+## Current release • 3.0 First landing
+
+A new campaign begins with a guided, steerable descent to either real site. Guidance slews through pitch and bank with finite acceleration. Rehearsal and flight use the same attitude dynamics. Final approaches resolve local relief, slope, rocks and structures. See [FLIGHT.md](FLIGHT.md) for the boundary between planar flight and the local landing model.
+
+The ladder leads to a crew lander and three prelanded freighters. There are no placed machines, wires or active robots. Every folded machine has a serial number, a location and a carrier. The pilot and each awakened ORBIT can carry a case. Seven reusable foundations force tradeoffs. A short watch shows air, water, food and sleep in days. Local air and four warm beds, food security and minimum stores call Argo. Rest advances the live simulation. Heat loss or depleted reserves interrupt sleep. Rescue costs time and the next relief slot. See [LIFE.md](LIFE.md).
+
+The first sunrise opens free construction around the player's own camp. Incoming vehicles search for clear parking. The original chapters, open settlements and visits use their previous slots. Restore Meridian for the greenhouse and sleeping crew. Its evening test now requires fresh food and occupied bunks in the final hour as well as production, deliveries and flights.
+
+The two automated first nights use different sites and different equipment. A third watch withholds food for six days, exercises rescue and then lands Argo. The tests move the pilot between stops directly. They do not measure how quickly a newcomer understands the choices. Grow the colony remains open, including sustained research, Earth procurement and the economy through orbit.
+
+## 2.9.1 Keep Meridian running
 
 **The visit.** The new layout uses 114 installations of the same 34 kinds, 108 freight routes and 112 power connections. Older visits keep their layout. Make a manual save before using **M → Restore colony** to get the new one. The next campaign remains ahead.
 

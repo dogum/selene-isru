@@ -13,7 +13,7 @@ const flat=()=>0
 // own charging cradle on its central aisle and reverse back onto the contacts.
 function open(o,b,x,z){
  if(Math.max(Math.abs(x),Math.abs(z))>63.5)return false
- const [X,Z]=berth(b.id)
+ const [X,Z]=berth(b.id,o)
  if(Math.abs(x-X)<.46&&z>=Z-.01&&z<Z+1.61)return true
  if(o.moon){
   if(o.layout.items.some(p=>Math.hypot(x-p.x,z-p.z)<(p.r||2)+.1))return false
@@ -67,7 +67,7 @@ function step(s,b,dt,record){
   // Normal dispatch checks recharge threshold, parts, wear and reservations.
   // A worker on standby can leave the berth for a manual inspection.
   if(b.service||b.status==='Queued'||!k.throttle||k.brake||b.dust>=1||b.wh<capacity*b.threshold/100)return false
-  b.mode='home';b.path=[berth(b.id)];b.past=[];b.work=0
+  b.mode='home';b.path=[berth(b.id,o)];b.past=[];b.work=0
  }
  if(k.recover){k.message='Pack reserve · auto';return false}
  if(k.tap||k.depart)k.finish=b.mode

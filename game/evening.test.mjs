@@ -24,6 +24,7 @@ const lineName=l=>l.id+' '+names[l.from]+' → '+names[l.to]+' / '+l.item
 const read=()=>({
  produced:Object.keys(recipes).map(key=>at[key].made||0),
  freight:lines.map(l=>l.delivered),
+ meals:o.life.meals,crops:o.life.crops,homeRest:at.home.slept||0,annexRest:at.annex.slept||0,
  air:o.consumed,water:o.drunk,shadows:o.cycles,flights:o.space.orbits,returns:o.space.landings,
  kite:o.flights,tern:o.supply.launched,trade:at.trade.trades||0,lab:at.lab.assays||0,
  vent:at.oxygenBank.released?.oxygen||0,fill:at.tailings.released?.slag||0,
@@ -36,7 +37,7 @@ const check=(a,b)=>{
  const delta=k=>+(b[k]-a[k]).toFixed(4)
  const trips=b.trips.map((q,i)=>q-a.trips[i])
  return {idle,stopped,trips,recipes:b.produced.length-idle.length,lines:lines.length-stopped.length,
-  ...Object.fromEntries(['air','water','shadows','flights','returns','kite','tern','trade','lab','vent','fill','frozen','received'].map(k=>[k,delta(k)]))}
+  ...Object.fromEntries(['meals','crops','homeRest','annexRest','air','water','shadows','flights','returns','kite','tern','trade','lab','vent','fill','frozen','received'].map(k=>[k,delta(k)]))}
 }
 const clock=Date.now(),start=read(),alarms=new Set()
 let before=start,last=start
@@ -64,7 +65,8 @@ assert.equal(o.crew,4)
 assert(Math.abs(last.air-start.air-14400*2*crewDemand.oxygen)<1e-6)
 assert(Math.abs(last.water-start.water-14400*2*crewDemand.water)<1e-6)
 assert.deepEqual(grid.filter(l=>l.rate!==1||!powered(o,l.to)).map(lineName),[])
-for(const k of ['flights','returns','kite','tern','trade','lab','vent','fill','frozen','received'])assert(end[k]>0,k+' stalled')
+assert.equal(o.life.hunger,0)
+for(const k of ['meals','crops','homeRest','annexRest','flights','returns','kite','tern','trade','lab','vent','fill','frozen','received'])assert(end[k]>0,k+' stalled')
 assert(end.trips.every(n=>n>0),'Stopped fleet '+end.trips)
 assert.deepEqual([...alarms],[],'Unexpected alarm during normal operation')
 validate(snapshot(s,cam,-1))

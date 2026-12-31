@@ -115,7 +115,7 @@ export function roomFor(o,id,k){
  if(!n||n.kind==='cut'&&!io.cut[1].includes(k)||n.kind==='hub'&&!io.hub[1].includes(k))return 0
  const max=n.kind==='hub'?(k==='ice'?16.2-[o,o.second].reduce((t,v)=>t+(v?.freight?v.pending||2.7:0),0):k==='water'?o.waterCap:k==='oxygen'?.2:18):
  n.kind==='home'||n.kind==='annex'&&o.moon?k==='water'?12:3.6:
- n.kind==='port'?48:
+ n.kind==='greenhouse'?.36:n.kind==='port'?48:
  n.kind==='fuelTank'?(k==='propellant'?72:k==='hydrogen'?24:192):
  n.kind==='warehouse'?k==='ice'?16.2:k==='soil'||k==='slag'?3200:80:
  n.kind==='pad'?(k==='propellant'?900:48):n.kind==='lab'?48:n.kind==='smelter'&&k==='oxygen'?480:n.kind==='pipe'?256:
@@ -392,6 +392,9 @@ export function removalHold(o,b){
  if(attached(o,b.id).some(e=>e.from===b.id&&e.packets.length))return 'Drain the outgoing line first'
  if(b.ship&&(b.ship.order||b.ship.truck||b.ship.progress||b.ship.building||b.ship.repeat))return 'Clear the flight deck first'
  if(b.proof>0)return 'Wait for the static fire to finish'
+ // A folded expedition case retains its stores. In-flight cargo must still
+ // clear the outgoing line before it can be detached.
+ if(o.camp&&!o.life.morning&&b.caseId)return ''
  if(Object.values(b.storage).some(v=>v>1e-8))return 'Empty the machine before recycling'
  return ''
 }

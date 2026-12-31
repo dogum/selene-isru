@@ -1,10 +1,10 @@
 # Selene · Game design
 
-**Build a ship out of the Moon and fly it to orbit.** I know that in minute one, even if my first job is digging up a handful of ice.
+**Build a ship out of the Moon and fly it to orbit.** The first flight brings me here. The next ship will come from my colony.
 
 ## Two ways in
 
-**Start my colony.** I land on an empty ridge. Terrain and my own decisions shape the settlement, from the first crates to orbit. The campaign tells my story. The original chapters remain playable while we build that opening.
+**Start my colony.** I land on an empty ridge. Terrain and my own decisions shape the settlement, from the first crates to orbit. The campaign tells my story. I choose how to make the first night safe. After sunrise I can build freely toward orbit. Existing chapter saves still play.
 
 **Visit the finished colony.** I walk out of an airlock into one possible future. Every line runs on the same rules as my own base. I learn at the machines, in any order, as often as I like. I can ride with a load, take over a vehicle, cut power or crash a ship. No score or loss. One action restores the working colony. Keep bare terrain available for experiments.
 
@@ -22,7 +22,7 @@ Take the growing factory from *Factorio*, the feeling of standing inside it from
 
 1. **Only I pause time.** The colony runs while I plan, build and inspect.
 2. **Use things where they are.** Point at a machine to operate, inspect or delegate it.
-3. **One objective, always visible.** Show my next job and how it advances the mission.
+3. **Keep the purpose in view.** Show the aim, the supplies running short and two or three worthwhile choices. Let me decide the order. Teach at the machine and offer help over the radio.
 4. **Reveal tools when needed.** Let me meet the problem first.
 5. **By hand first, then automated.** I can do the job, hand it off and take it back.
 6. **Show stalls at the source.** I can spot the stopped line from above. The machine tells me why.

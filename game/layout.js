@@ -1,5 +1,7 @@
 // Authoritative geometry and build transactions. Positions are metres in
 // world space. Instance IDs survive sorting, demolition and save migration.
+import {startLife} from './life.js'
+import {campCheck,campAvailable,campPlaced,campRemoved} from './camp-kit.js'
 import {shortage,pay,repay,buildingBill} from './factory-cost.js'
 import {initFlow,attachBuilding,removeLinks,removalHold} from './flow.js'
 import {fieldCheck,fieldHold,fieldLink} from './field-build.js'
@@ -13,6 +15,7 @@ function spec(name,icon,w,d,h,cost,frames,chapter,hint,inputs=[],outputs=[]){
  return {name,icon,w,d,h,cost,frames,chapter,hint,inputs,outputs}
 }
 export const catalogue={
+ greenhouse:spec('Greenhouse','sun',7.2,5.2,4.1,2,1,2,'Hydroponic beds grow meals. Pipe water or fill the reservoir by hand.',['water','power'],['meals']),
  home:spec('Habitat','home',12,9,6.8,4,2,2,'Two bunks. Feed water and oxygen by pipe.',['water','oxygen','power'],['berths']),
  port:spec('Earth landing site','dispatch',16,16,2.8,4,2,5,'Tern brings Earth freight here. Belt imports into the works.', ['power'],['metal','kits','electronics','seals']),
  exchange:spec('Trade depot','ice',12,10,5,3,1,5,'Trade 1.2 kg of ice for two ingots. Trucks use the front berth.', ['ice','power'],['metal']),
@@ -88,7 +91,7 @@ export function placedObstacles(o){
   })
  })
 }
-export const available=(s,k)=>!!s?.o&&Object.hasOwn(catalogue,k)&&(!!s.o.moon||!['home','port','exchange'].includes(k))&&(!s.story||s.story.chapter>=catalogue[k].chapter)
+export const available=(s,k)=>!!s?.o&&Object.hasOwn(catalogue,k)&&(!s.o.camp||campAvailable(s.o,k))&&(!!s.o.moon||!['home','port','exchange','greenhouse'].includes(k))&&(!s.story||s.story.chapter>=catalogue[k].chapter)
 const free=s=>!!(!s.story&&(s.sandbox||s.o.free)&&s.o.layout?.freeBuild)
 const field=(o,p)=>o.sites.findIndex(f=>f.scanned&&Math.hypot(p.x-f.x,p.z-f.z)<=16)
 const outside=(x,z)=>Math.max(Math.abs(x),Math.abs(z))>202
@@ -108,6 +111,7 @@ const landmarks=[[32,18,8,8,'the tanker unloading bay'],[135,-126,9,9,'the north
  [12,0,10,7,'Hab 01'],[30,-23,13,13,'the lander'],[8,18,6,4,'the motor pool'],[-55,-20,12,12,'the quarry'],[-55,-7,10,10,'the mill'],[151,-145,15,15,'the depot'],[155,-122,16,16,'the depot apron'],[-142,-89,9,9,'the relay']]
 function blocked(s,p,cam,height){
  const o=s.o,k=p.kind,c=catalogue[k],{x,z,yaw=0}=p
+ if(o.camp){const error=campCheck(s,p,c);if(error)return error}
  if(!available(s,k))return 'Blueprint unavailable'
  if(!Number.isFinite(x+z+yaw)||(o.moon?Math.max(Math.abs(x),Math.abs(z))+Math.hypot(c.w,c.d)/2>o.moon.limit:outside(x,z)))return 'Outside the survey'
  if(o.moon?.site==='apollo-17'&&(k==='well'||k==='fieldDrill'))return 'Dry mare · no water ice'
@@ -119,9 +123,10 @@ function blocked(s,p,cam,height){
  for(const b of allBuildings(o))if(overlaps(p,b))return 'Clear the '+catalogue[b.kind].name
  for(const [x,z,w,d,name] of o.moon?[]:landmarks)if(overlaps(p,{x,z,w,d}))return 'Clear '+name
  const suit=cam?.getPosition?.()
- for(const b of [Array.isArray(suit)?{x:suit[0],z:suit[1]}:suit,cam?.rover,o.civil?.pose,...o.sites])if(b&&overlaps(p,{...b,w:b===cam?.rover?5:1.6,d:b===cam?.rover?8:1.6}))return 'Clear the crew, vehicle or beacon'
- for(const unit of Object.values(o.motors?.units||{}))if(overlaps(p,{x:unit.x,z:unit.z,w:6,d:6}))return 'Wait for the truck to move'
- for(const d of o.region?.districts||[]){
+ const first=o.camp&&!o.life.morning
+ for(const b of [Array.isArray(suit)?{x:suit[0],z:suit[1]}:suit,...(first?[o.camp.feet,...o.bots]:[cam?.rover,o.civil?.pose,...o.sites])])if(b&&overlaps(p,{...b,w:b===cam?.rover?5:1.6,d:b===cam?.rover?8:1.6}))return 'Clear the crew, vehicle or beacon'
+ if(!first)for(const unit of Object.values(o.motors?.units||{}))if(overlaps(p,{x:unit.x,z:unit.z,w:6,d:6}))return 'Wait for the truck to move'
+ if(!first)for(const d of o.region?.districts||[]){
   if(overlaps(p,{...d.bay,w:8,d:8}))return 'Clear the field loading bay'
   for(const b of d.items||[])if(!b.placed&&b.state!=='planned'&&overlaps(p,{x:b.x,z:b.z,w:4,d:4}))return 'Clear district equipment'
  }
@@ -195,6 +200,8 @@ function insert(s,b,index){
  b.receipt=pay(o,b.bill)
  list.splice(index??list.length,0,b)
  link(s,b,1);attachBuilding(s,b)
+ if(o.camp)campPlaced(o,b)
+ if(b.kind==='greenhouse'&&!o.life)startLife(s)
 }
 export function placeBuilding(s,p,cam,height,batch=false){
  if(!s.o)return 'Finish First Light'
@@ -218,6 +225,7 @@ export function placeBuilding(s,p,cam,height,batch=false){
 function hold(o,b,removing=[b]){
  if(!b||b.starter)return 'Starter equipment stays in service'
  const k=b.kind
+ if(o.life?.asleep&&o.life.bed===b.id)return 'Wake the crew before packing their beds'
  const blockedLine=removalHold(o,b);if(blockedLine)return blockedLine
  if(b.field!=null)return fieldHold(o,b,removing)
  if(k==='pad'&&o.flight&&(o.flight.origin?.id===b.id||!o.flight.origin))return 'Kite is still flying'
@@ -243,6 +251,7 @@ function detach(s,b){
  if(b.receipt)repay(o,b.receipt)
  else{o.parts+=b.paid[0];o.components=(o.components||0)+b.paid[1]}
  link(s,b,-1)
+ if(o.camp)campRemoved(o,b)
  return index
 }
 export function removeBuilding(s,id,batch=false){
@@ -290,6 +299,7 @@ export function layoutOrder(s,action,p,cam,height,batch=false){
  if(action==='place')return placeBuilding(s,p,cam,height,batch)
  if(action==='remove')return removeBuilding(s,p.id||p,batch)
  if(action==='undo')return undo(s,cam,height)
+ if(action==='free'&&o.camp&&!o.life.morning)return 'First watch · landed cases only'
  if(action==='free'&&!s.story&&(s.sandbox||o.free)){l.freeBuild=!l.freeBuild;return ''}
  if(action==='grade'){
   if(!inspect(s,p,cam,height).rough)return 'Choose rough ground within the grader survey'

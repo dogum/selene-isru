@@ -29,7 +29,7 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
  const heads=['mission','weather','ops','task','views','guideview','toast','entry','incident','resources','tools'].map($)
  let items=[],stamp=-Infinity,shift,selected='',inMode='',target='',lastActions='',lastIcon='',lastPick=-Infinity
  let holding=false,incidentId='',lastMode='',lastLeg=''
- const enabled=()=>!world.buildInput?.active&&!colony.atTitle&&!colony.placing&&!colony.film()&&!document.body.matches('.welcoming,.clean,.landing,.placing')
+ const enabled=()=>!world.buildInput?.active&&!colony.atTitle&&!colony.placing&&!colony.film()&&!document.body.matches('.welcoming,.clean,.landing,.placing,.arriving,.offshift')
  const story=storyteller({world,cam,colony,audio,modal,notify,pace,close,state,select:(...args)=>select(...args)})
  const outside=()=>state().story&&['orbit','drive'].includes(cam.mode)||cam.mode==='suit'||cam.mode==='overview'
  const refresh=()=>{const s=state();items=s.story&&!activeSortie(s)?story.items():stations(s,cam,world);stamp=performance.now();return items}
@@ -78,7 +78,8 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
    if(!choose(cmd.slice(6),true))notify('Target unavailable')
    return
   }
-  if(cmd.startsWith('first:'))command(cmd.slice(6))
+  if(cmd.startsWith('camp.open.'))colony.action(cmd)
+  else if(cmd.startsWith('first:'))command(cmd.slice(6))
   else if(cmd.startsWith('site:')){
    const message=stationAction(state(),cmd,cam)
    if(message!=null){

@@ -1,6 +1,6 @@
 // Worker pages share the dispatch modal. A plan controls future departures
 // only, so editing the queue never changes the load already in a worker's hands.
-import {bots,orders,capacity,assign,commission,expansionHold,extension,maxUnits,
+import {bots,orders,capacity,assign,commission,expansionHold,rackPosition,maxUnits,
  districts,thresholds,jobsFor,tune,service,serviceTime,serviceDistance} from './robots.js'
 import {record} from './occupation.js'
 const pct=v=>Math.floor(v*100)+'%'
@@ -72,7 +72,7 @@ export function workforce({show,btn,tile,row,hint,metrics,cam,world,write,api,au
    row(btn('desk','Workers'),b.job?btn('send.'+i+'.recall','Recall'):'',btn('robot.'+i,'Follow')),'desk.worker')
  }
  function blocked(){
-  const [x,z]=extension
+  const [x,z]=rackPosition(o,1)
   if(o.bots.length<3){
    if(Math.hypot(cam.rover.x-x,cam.rover.z-z)<5.1)return 'Move the rover clear of the east rack'
    if(cam.mode==='suit'||cam.mode==='overview'){

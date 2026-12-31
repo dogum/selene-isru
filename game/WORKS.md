@@ -3,7 +3,7 @@
 Choose **Visit the finished colony**. Meridian starts in boots beside the
 habitat. The map key is **M** and **Enter** does the highlighted job. Use
 **Restore colony** on the map to replace only the visit autosave. A manual
-visit save survives. Use this after saving your 2.9 visit if you want the new
+visit save survives. Use this after saving an older visit if you want the new
 layout. Resuming an older visit preserves the original machines and stocks.
 The two survey starts and older games have separate slots. Keep the tab
 visible to run the clock. A hidden tab pauses the game.
@@ -18,11 +18,26 @@ point at a route for details. A red warning can still break through.
 Jumping to a place checks the live installations and freight paths before
 placing the camera, including the low crossing at the Machine shop.
 
+## First landing • 3.0
+
+A fresh Meridian has 115 installations of 35 kinds, 109 freight routes and
+113 power cables. The greenhouse at (−21, 14) uses a real water line and
+power. It supplies the four residents, who eat three times a day and sleep
+during shadow. Select the greenhouse to see its crop and stores. Select
+the habitat or annex to check the bunks and watch the screens at night.
+`npm run soak` now checks meals, harvests and time in both sets of beds
+during the final hour. Earlier measurement tables below describe 2.9.1.
+
+The pilot's approach, ladder and sealed freight holds belong to the new
+campaign. Meridian already has a crew, so its residents use the same grow
+cycle and bunk hardware on their original compressed shadow schedule.
+See [LIFE.md](LIFE.md) for the pilot's choices and emergency loop.
+
 ## The neighbourhoods
 
 | Map stop | Machines and their jobs |
 |---|---|
-| Homes | Habitat (0, 0) and crew annex (−16, 0). Each houses two people, draws heater power and consumes piped water and oxygen. The research lab (−10, 16) sacrifices a 1 kg soil sample every two minutes and reports ilmenite and concentrate yield for the blend that actually arrived. |
+| Homes | Habitat (0, 0) and crew annex (−16, 0). Each houses two people, draws heater power and consumes piped water and oxygen. One greenhouse (−21, 14) feeds all four. The research lab (−10, 16) sacrifices a 1 kg soil sample every two minutes and reports ilmenite and concentrate yield for the blend that actually arrived. |
 | High grid | Substation (0, −48), eighteen solar farms in two rows north of it, one set of solar wings, eighteen storage skids and eight surface fission units. The fuel cell (13, −27) covers shortfalls and returns water to the habitat. The survey relay (15, −8) also carries the only feeder to the ice field. |
 | Frost Hollow | Ice bore (960, −10) fills crawler loads. Field solar, ice drill, purifier and field tank form a district on the same feeder. The array in permanent shadow is a powerless tap on the grid. Eight harvesters feed a conveyor (932, −12) and a 924 m trunk back to the ridge. |
 | Waterworks | A water station, water main, heat exchanger, two oxygen plants and a return pipe split ice between drinking water, air and process gases. Four refineries share a cryogenic tank (−7, −32). Three melt and split ice directly. One needs both gases. The pipe (−10, −24) can vent surplus oxygen. The storage rack (−32, −15) collects glass, kits and spare solar cells. |

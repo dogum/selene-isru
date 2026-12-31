@@ -10,7 +10,7 @@ const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 // Direct paths cost one sweep. Only allocate a search when an obstacle
 // cuts that line. Grid points sit on integer metres to line up with the
 // narrow centre aisle and ramp in either Annex. Keep the exact endpoints.
-function path(start,goal,block,extra,limit){
+export function path(start,goal,block,extra,limit){
  const outside=(x,z)=>max(abs(x),abs(z))>limit
  if(outside(goal.x,goal.z)||block(goal.x,goal.z,0,false,extra))return []
  // Local buckets bound the work per sample on a crowded apron.

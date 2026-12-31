@@ -131,7 +131,8 @@ export function loadText(v){
 }
 export const targetName=v=>v.local?destination(v).name+(v.mode==='park'?'':v.trip?' · '+v.trip.stage:v.load?' · Deliver':' · Load'):v.trip?(atDistrict(v)?v.trip.name:'Hab 01')+' • '+
  ({load:'Collect',unload:'Unload',return:'Return'}[v.trip.stage]):v.kind==='utility'&&v.leg==='home'&&!v.goods?'Hab 01 • Collect':v.kind==='digger'&&v.leg==='pit'?'Borrow pit':v.mode==='park'?'Motor pool':bays[v.leg].name
-export const destination=v=>v.mode==='park'?{x:types[v.kind][5][0],z:types[v.kind][5][1],name:'Motor pool'}:atDistrict(v)?v.trip:
+const stall=v=>v.berth||types[v.kind][5]
+export const destination=v=>v.mode==='park'?{x:stall(v)[0],z:stall(v)[1],name:'Motor pool'}:atDistrict(v)?v.trip:
  v.leg==='pit'&&v.face?v.face:
  v.local&&v.leg==='north'?v.pickup||{...bays.home,name:'Build an exchange'}:
  v.local&&v.leg==='home'&&!v.trip?v.dropoff||{...bays.home,name:'Build a warehouse'}:
@@ -174,7 +175,7 @@ export function motorOrder(o,k,cmd){
  if(cmd==='tow'){
   // Recovery returns to a dedicated parking stall, with cargo still aboard.
   if(o.parts<1||Math.abs(v.speed)>.4)return false
-  o.parts--;[v.x,v.z]=types[k][5];v.yaw=k==='digger'?-2:1.57
+  o.parts--;[v.x,v.z]=stall(v);v.yaw=k==='digger'?-2:1.57
   v.mode='hold';v.speed=v.kw=v.service=v.tool=v.queue=v.ticket=0;v.path=[];v.hold='Recovered';v.savedMode=''
   return true
  }
@@ -464,7 +465,7 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
    if(k!=='digger'){
     near=obstacles.slice()
     if(auto&&v.trip)for(const w of all)if(v!==w&&w.kind!=='digger'){
-     const [x,z]=types[w.kind][5]
+     const [x,z]=stall(w)
      near.push([x,z,motorSpecs[w.kind].r])
     }
     for(const w of all)if(v!==w&&w.kind!=='digger'&&(
@@ -496,6 +497,7 @@ export function checkMotors(o){
  const bad=()=>{throw Error('Invalid fleet shift')}
  for(const k of Object.keys(types)){
   const v=m.units[k]
+  if(v?.berth&&(!Array.isArray(v.berth)||v.berth.length!==2||!v.berth.every(Number.isFinite)))bad()
   if(!v||v.kind!==k||!['idle','hold','manual','auto','park'].includes(v.mode)||
    ![v.charge,v.x,v.z,v.yaw,v.speed,v.load,v.service,v.dist,v.travel].every(Number.isFinite)||
    v.charge<0||v.charge>types[k][4]+.001||v.load<0||v.load>1||!Array.isArray(v.path)||v.path.length>24||

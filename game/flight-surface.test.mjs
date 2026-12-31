@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {yard,aimPoint,shipOrder,spaceStep} from './spaceport.js'
 import {startFlight,stepFlight,predict,beginLanding,projectContact,checkReturn,setStick} from './flight.js'
 import {landingChart,landingProbe,createApproach,stepApproach} from './landing-physics.js'
 
@@ -59,6 +60,26 @@ assert.equal(approach(chart,119,-95).contact.hazard,'Boulder under landing gear'
 assert(!checkReturn(ship,119,-95,chart))
 assert.equal(approach(landingChart(valley,{x:-15,z:82}),0,0,true).phase,'landed')
 assert.equal(approach(chart,0,0).contact.pad,true)
+
+// Keep the original landers out of the new pad's return corridor.
+const pad={kind:'pad',x:-15,z:82,id:'u1'}
+const outpost={moon:{site:ridge},layout:{items:[pad]},camp:{flight:{x:0,z:0},
+ cargo:[{x:-14,z:-18},{x:12,z:-22},{x:27,z:-8}],argo:26}}
+const yardState=yard(outpost,pad)
+for(const [x,z,ship] of [[0,0,'Selene 01'],[-14,-18,'Cargo 1'],[34,13,'Argo 02']]){
+ shipOrder(outpost,pad.id,'target','x',x-pad.x)
+ shipOrder(outpost,pad.id,'target','z',z-pad.z)
+ assert.equal(aimPoint(outpost,pad).hazard,'Occupied by '+ship)
+}
+// A pilot who climbs away from an indicated contact loses the ring
+// until the projection again finds an intercept within four minutes.
+const climb=yardState.flight=startFlight({engines:2,tanks:8,fuel:576})
+Object.assign(climb,{phase:'descent',alt:250,vy:3,auto:false,preview:{x:0,z:0}})
+spaceStep(outpost,.1,()=>1)
+assert.equal(climb.preview,undefined)
+climb.throttle=0
+spaceStep(outpost,.3,()=>1)
+assert(climb.preview.eta>0)
 
 // A single held event gives the same turn as any OS repeat pattern.
 // Releasing the stick leaves only the short deceleration and settling.

@@ -189,7 +189,7 @@ export async function setup(canvas){
  function draw(t,s,now){
   lamp.visible=false
   const o=s.o
-  updateWatch(o)
+  updateWatch(o?.camp?null:o)
   const film=o&&o.landing>=0&&o.landing<26
   let car=(clv.visible?clv:crew.car).position,far=car.x*car.x+car.z*car.z>1550&&camera.position.distanceTo(car)<36
   if(o){
@@ -251,7 +251,7 @@ export async function setup(canvas){
   ice.visible=n>0;ice.count=n
   if(n)ice.instanceMatrix.needsUpdate=true
   if(o?.moon){
-   const site=o.moon.site,sun=skyAt(site,o.t),p=camera.position
+   const site=o.moon.site,sun=skyAt(site,o.t,o),p=camera.position
    // Ground samples the shadow field per fragment. Adapt reflective surfaces
    // around the operator only near the floor. The overview remains sunlit.
    ground.userData.daylight.value=sun.sun

@@ -252,7 +252,7 @@ export function controls(w,$,audio,notify=()=>{}){
   rangeLag+=r-next;r=next
  }
  function block(x,z,h,all=false,extra=w.obstacles?.()){
-  if(cruiser.inside(x,z))return true
+  if(!w.campEarly&&cruiser.inside(x,z))return true
   // A long camera boom samples the same crowded yard many times. Skip
   // distant bodies before doing the complete circle or deck test.
   for(let i=0;i<(extra?.length||0);i++){
@@ -395,7 +395,7 @@ export function controls(w,$,audio,notify=()=>{}){
    if(k===' '&&mode==='suit')jump()
    if(k==='0'||k==='home')home()
    if(!w.buildInput?.active&&'1234'.includes(k)&&k.length===1){
-    if(w.height.moon&&k!=='4')home()
+    if(w.campEarly||w.height.moon&&k!=='4')home()
     else if(mode==='orbit')focus(+k-1)
     else {const [x,,z]=targets[+k-1];k==='4'?enterMap(rover.x,rover.z,20):enterMap(x,z,20)}
    }
@@ -427,7 +427,7 @@ export function controls(w,$,audio,notify=()=>{}){
    fov=cruiser.run(paused?0:dt,clamp(-z,-1,1),clamp(x,-1,1),keys.has(' ')||locked&&!rover.autopilot)
    moving=Math.abs(rover.speed)>.05
   }else if(mode==='suit'){
-   feet.step(paused?0:dt,paused?0:dx,paused?0:dz,keys.has('shift')||touchRun,az,look,lens.third)
+   feet.step(paused?0:dt*(w.pace||1),paused?0:dx,paused?0:dz,keys.has('shift')||touchRun,az,look,lens.third)
    if(dx||dz||!feet.destination&&!free())walkingTo=null
    if(walkingTo&&free()){
     const dir=Math.atan2(eye.x-walkingTo.x,eye.z-walkingTo.z)-az
@@ -440,7 +440,7 @@ export function controls(w,$,audio,notify=()=>{}){
   }else if(over()){
    const scale=innerHeight*mult*(keys.has('shift')?1.82:.88)
    if(moving)map.pan(x*scale,z*scale)
-   feet.step(paused?0:dt,0,0,false,heading,look,true)
+   feet.step(paused?0:dt*(w.pace||1),0,0,false,heading,look,true)
    fov=map.paint(dt,reduced.matches)
   }else if(mode==='orbit'){
    // Both fingers report separately. Combine their movement before
@@ -498,6 +498,6 @@ export function controls(w,$,audio,notify=()=>{}){
  boomRoom:lens.boomRoom,get framing(){return over()?map.centerPoint:getPosition()},get transitioning(){return transition>0},invite,changePerspective,ascend,lift,get inAnnex(){return insideCabin()},get thirdPerson(){return lens.third&&!insideCabin()&&!feet.onDeck},
  get droneHeight(){return c.position.y-w.height(c.position.x,c.position.z)},
  get heading(){if(over())return 0;return ((Math.round(-az*180/PI)%360)+360)%360},
- remoteRover(dt){cruiser.run(dt,0,0,false,true)},get roverInput(){return roverInput},
+ hideRover(hide){cruiser.setActive(!hide)},remoteRover(dt){cruiser.run(dt,0,0,false,true)},get roverInput(){return roverInput},
  tracking:fn=>tracker===fn,viewName:()=>cruiser.view,changeView:()=>cruiser.change(),lights:()=>cruiser.lights(),drive,leave,dismountAt,suitAt,survey,track,getPosition,get rover(){return rover},get roverName(){return cruiser===light?"CLV-1":"Lunar Cruiser"},swapRover,restoreRover,resetRover(keep=false){mouse.point();walkingTo=null;placed=false;spanAtLift=56;groundReturn=null;photoReturn='';feet.cancel();hero?.clear();restoreRover(keep?{vehicle:rover.vehicle}:null)},pickupView,carryView(){suitAt(1.55,10.75,-.085,-.1)},high(){ascend()},home,focus,suit,zoom,jump,update,tour(){if(mode==='suit'||over())photoReturn=mode;prepare('fly');film=0;transition=0},get mode(){return mode},get marker(){return marker},get moving(){return moving},get distant(){return mode==='orbit'&&r>19},set locked(b){locked=b;if(b)clear();mouse.sync()}}
 }

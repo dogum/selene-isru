@@ -79,6 +79,14 @@ export function walker(w){
   const ring=new T.Mesh(new T.CylinderGeometry(r,r,h,14),new T.MeshStandardMaterial({color,roughness:.32,metalness:.28}))
   ring.position.y=y;ring.castShadow=true;sample.add(ring)
  }
+ const load=new T.Group()
+ const shell=new T.MeshStandardMaterial({color:0xc3c4b9,roughness:.73,metalness:.31})
+ const harness=new T.MeshStandardMaterial({color:0xda862d,roughness:.58,metalness:.35})
+ for(const j of [0,-1,1]){
+  const part=new T.Mesh(new T.BoxGeometry(j?.315:.30,j?.055:.50,j?.50:.48),j?harness:shell)
+  part.position.y=.17*j;part.castShadow=true;load.add(part)
+ }
+ load.position.set(.31,1.15,0);load.visible=false;body.add(load)
  sample.position.set(.24,1.17,.248);sample.visible=false;body.add(sample)
  const prints=soles(scene,height)
  let yaw=0,phase=0,blend=0,clock=0,shadow=0,flex=0,air=0,bound=0,bank=0
@@ -93,7 +101,7 @@ export function walker(w){
  function pose(dt,x,z,dx,dz,az,pitch,hip,velocity,landed,visible){
   show(visible)
   const ground=height(x,z),dist=hypot(dx,dz),speed=dt?dist/dt:0
-  sample.visible=!!w.sample
+  sample.visible=!!w.sample;load.visible=!!w.caseKind
   const airborne=hip>0||velocity>0
   const target=dist>.0001?atan2(dz,-dx):yaw
   const turn=angle(target-yaw)

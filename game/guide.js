@@ -5,9 +5,9 @@ import {chapters as story} from './campaign.js'
 // and switching chapters never recreates the benchmark or save buttons.
 function overview(s,title=false){
  if(title)return `<div class="fg-orbit"><div class="fg-kicker">First Lunar Colony</div><h2>Where to begin</h2></div>
- <p>Choose First Light to build a ship from lunar materials. Start at the harvester. Walk up, aim at it and press <kbd>E</kbd> to cut the first ice.</p>
+ <p>Choose <b>Start my colony</b> to fly down. On the surface, walk up to any cargo ship and use <kbd>E</kbd> to inspect the hold. <kbd>M</kbd> opens the manifest. The radio offers help with air, water, food and sleep.</p>
  <h3>Prefer to build freely?</h3>
- <p>Open colony starts with a staffed base and every system available. Explore at your own pace, with a separate save.</p>
+ <p>Visit Meridian to try a complete colony. The two bare sites start with free construction. Earlier campaigns and Open colony are under Saves.</p>
  <div class="fg-actions"><button data-do="saves">${icon('log')}Saves</button><button id="restart" hidden>Restart</button><button id="hard">Shadow Run</button></div>
  <p class="fg-note">Back to title returns to your choice of shift. Campaign and Open colony have separate local saves. Shadow Run is a timed challenge that uses the campaign slot.</p>`
 

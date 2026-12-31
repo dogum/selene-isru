@@ -1,3 +1,6 @@
+import {arrivalView} from './arrival-view.js'
+import {aboard} from './camp-kit.js'
+import {touchCamp} from './camp.js'
 import {launchRig} from './launch-rig.js'
 import {edgeKeys} from './edge-keys.js'
 import {buildBar} from './build-bar.js'
@@ -47,7 +50,7 @@ function endBench(complete){
  let p95=sorted[Math.floor(sorted.length*.95)]
  let description=mean>=50?'Smooth on this device.':mean>=25?'Playable, with some slow frames.':'Heavy rendering load. Try a smaller window or a faster GPU.'
  let r=world.renderer
- const trial=['Selene 2.9.1',sim.o?.visit?'Meridian':surveySites[sim.o?.moon?.site]?.name||'Original site',quality,r.domElement.width+' × '+r.domElement.height,mean.toFixed(1)+' fps','p95 '+p95.toFixed(1)+' ms',sorted.length+' frames',speed+'× clock',b.draws+' peak draws',Math.round(b.triangles/1000)+'k peak triangles'].join(' · ')
+ const trial=['Selene 3.0',sim.o?.visit?'Meridian':surveySites[sim.o?.moon?.site]?.name||'Original site',quality,r.domElement.width+' × '+r.domElement.height,mean.toFixed(1)+' fps','p95 '+p95.toFixed(1)+' ms',sorted.length+' frames',speed+'× clock',b.draws+' peak draws',Math.round(b.triangles/1000)+'k peak triangles'].join(' · ')
  $('panel').innerHTML=`<div class="eyebrow">Flyby complete</div><h2>${mean.toFixed(1)} fps</h2>
  <p>${description}</p><p>${sorted.length} measured frames at ${r.domElement.width} × ${r.domElement.height} pixels.<br>95% of frame intervals were under ${p95.toFixed(1)} ms.</p>
  <p>Six camera passes, with the current simulation speed and resolution. The first two seconds are warm-up.</p><textarea id="trialReadout" readonly rows="3" aria-label="Graphics comparison" onclick="this.select()">${trial}</textarea><div class="row"><button class="primary" id="resume">Return to site</button></div>`
@@ -270,7 +273,7 @@ function bind(){
  $('pause').onclick=()=>setPause(!paused)
  $('speed').onclick=()=>{const reason=paceGuard(sim);if(reason)return notify(reason);use.cancelSpeed();speed=speed===1?2:speed===2?4:1;txt('speed',speed+'×')}
  $('sound').onclick=()=>{let enabled=audio.toggle();$('sound').innerHTML=icon(enabled?'sound':'mute');$('sound').classList.toggle('active',enabled);audio.event('select')}
- $('guide').onclick=()=>dialog('guide')
+ $('guide').onclick=()=>sim.o?.camp?colony.action('camp.radio'):dialog('guide')
  $('jump').onclick=()=>cam.jump()
  $('clean').onclick=()=>setClean(true);$('show').onclick=()=>setClean(false)
  window.addEventListener('keydown',e=>{
@@ -282,6 +285,10 @@ function bind(){
   }
   let k=e.key.toLowerCase()
   if(!check&&k==='i'){monitor=!monitor;monitorTimes=[];updateAt=0;$('benchmark').hidden=!monitor;return}
+  if(sim.o?.camp&&(sim.o.life.asleep||sim.o.life.rescue)){
+   if(k==='e'&&sim.o.life.asleep)colony.action('camp.wake')
+   return
+  }
   if(!check&&bar.key(e)){e.preventDefault();return}
   if(!check&&edges.key(e))return
   if(!check&&use.key(k))return
@@ -310,6 +317,7 @@ async function start(){
  bar=buildBar({world,cam,colony,state:()=>sim,notify,audio,modal,order:colony.order,aim:use.aim,
   preview:colony.preview,endBatch:colony.endBatch,closeCard:use.close})
  edges=edgeKeys({cam,colony,modal})
+ const approach=arrivalView(world,cam,audio,()=>paused)
  bind();colony.launch()
  let last=performance.now(),lastUi=-1,age=0,slow=0,lastRender=-1,lastPose=""
  function frame(now){
@@ -329,7 +337,9 @@ async function start(){
   let dt=Math.min(.36,elapsed)
   const presenting=modal.open&&['welcome','dedication'].includes(modal.className)
   world.sample=sim.story?.flags.carry
-  const updateView=!presenting&&!colony.film()
+  const camp=sim.o?.camp,life=camp&&sim.o.life,arriving=camp&&camp.stage!=='boots'
+  world.pace=life?.pace||1;world.caseKind=aboard(sim.o)?.kind
+  const updateView=!presenting&&!colony.film()&&!arriving&&!life?.asleep&&!life?.rescue
   // On a slow frame at 4× the grader can move several metres. Follow its
   // final pose for this frame, while keeping driver inputs before physics.
   const followAfterStep=updateView&&colony.followingGrader
@@ -343,12 +353,23 @@ async function start(){
   if(!freeze){
    let s=sim
    time+=elapsed*(s.won&&!s.o||s.lost?1:speed)
-   lag+=elapsed*speed
+   const resting=life?.asleep||life?.rescue>0
+   lag+=elapsed*(arriving?1:resting?32:speed)
    if(s.won)s.hatchAge+=elapsed
    let prior=s.shade
-   while(lag>=STEP){if(!s.o)tick(s);if(s.won&&!s.hard)colony.step();lag-=STEP}
-   if(!prior&&s.shade){audio.event('warn');notify(s.o?.cell?'Ridge shadow • Night watch':'Ridge shadow • Battery supply')}
-   if(prior&&!s.shade)notify('Solar power restored')
+   while(lag>=STEP){
+    lag-=STEP
+    if(camp&&camp.stage!=='boots'){
+     approach.step(s,STEP)
+     if(camp.stage==='boots'){touchCamp(s.o);colony.write();lag=0}
+    }else{
+     if(!s.o)tick(s)
+     if(s.won&&!s.hard)colony.step()
+     if(resting&&!life.asleep&&!life.rescue)lag=0
+    }
+   }
+   if(!camp&&!prior&&s.shade){audio.event('warn');notify(s.o?.cell?'Ridge shadow • Night watch':'Ridge shadow • Battery supply')}
+   if(!camp&&prior&&!s.shade)notify('Solar power restored')
    if(!s.o&&(s.won||s.lost)&&wonAt===null){
     wonAt=time;audio.event(s.won?'win':'warn');notify(s.won?'Habitat online':'Window closed')
     if(cam.mode==='orbit'&&s.won)cam.focus(2)
@@ -372,7 +393,7 @@ async function start(){
   const relayHum=Math.min(1,((sim.o?.authority?.homeKW||0)+(sim.o?.authority?.yardKW||0))/12)*local(93,65)
   const gr=sim.o?.civil?.pose
   const grader=gr&&gr.action!=='idle'?local(gr.x,gr.z)*(gr.action==='drive'?.35:1):0
-  audio.update({...sim,rocket:colony.flightUI.heat,grader,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:colony.motorSpeed,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:freeze,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
+  audio.update({...sim,rocket:Math.max(approach.heat||0,colony.flightUI.heat||0),grader,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:colony.motorSpeed,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:freeze,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
   if(!colony.atTitle){
    if(now-lastUi>90){
     refresh();lastUi=now
@@ -402,7 +423,7 @@ async function start(){
   const presentationDue=presenting&&now-lastRender>=1000/24&&(pose!==lastPose||!still&&now-lastRender>1500)
   const gameDue=!presenting&&(!quiet||pose!==lastPose||now-lastRender>(paused?1500:135))
   if(age===1||!document.hidden&&(presentationDue||gameDue)){
-    colony.paint(time);liftoff.update(sim.o,time,colony.flightUI.id,colony.flightUI.mode)
+    colony.paint(time);approach.update(colony.atTitle?null:sim);liftoff.update(sim.o,time,colony.flightUI.id,colony.flightUI.mode)
     world.draw(time,sim,now/1000);liftoff.restore();lastRender=now;lastPose=pose
   }
   if(age===1){$('loading').style.opacity=0;setTimeout(()=>$('loading').hidden=true,450)}

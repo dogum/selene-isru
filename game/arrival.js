@@ -6,14 +6,15 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 const V=T.Vector3,pi=Math.PI,{cos,sin,max,min}=Math
 const clamp=x=>min(1,max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
-export function makeArrival(scene,height,crew){
- const x0=30,z0=-23, y0=height(x0,z0)+.38
- const terrain=(x,z)=>height(x+x0,z+z0)-y0
+export function makeArrival(scene,height,crew,{x:x0=30,z:z0=-23,pilot=false,party=2}={}){
+ const y0=height(x0,z0)+.38,sign=pilot?-1:1
+ const terrain=(x,z)=>height(sign*x+x0,sign*z+z0)-y0
  let seed=4809
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  const site=new T.Group(),ship=new T.Group(),lift=new T.Group()
  site.position.set(x0,y0,z0);scene.add(site);site.add(ship);ship.add(lift)
  site.name='South apron';ship.name='ARGO 02 • crew ferry'
+ if(pilot){site.rotation.y=pi;site.name='First landing';ship.name='SELENE 01 • descent module'}
  const material=(color,metalness=.26,roughness=.55,opts={})=>new T.MeshStandardMaterial({color,metalness,roughness,...opts})
  const tile=material(0xe6e3db,.14),shade=material(0xafb2b3,.34),titanium=material(0x989ca4,.71,.36),carbon=material(0x1d2026,.36),rubber=material(0x08090a,.12,.9)
  const orange=material(0xe86a22,.15),foil=material(0xf1b458,.77,.41,{flatShading:true}),visor=material(0x19344c,.63,.11,{emissive:0x051021})
@@ -74,7 +75,7 @@ export function makeArrival(scene,height,crew){
      box(tile,0,5.45,2.425,1.71,1.29,.05,.021)
      if(i%2===0){
        box(carbon,0,5.54,2.48,1.61,.42,.064)
-       decal(i===4?'S E L E N E':'ARGO   02',0,5.54,2.52,1.56,.34)
+       decal(i===4?'S E L E N E':pilot?'SELENE   01':'ARGO   02',0,5.54,2.52,1.56,.34)
        for(let j=0;j<5;j++)box(carbon,-.63+.14*j,5.02,2.453,.09,.117,.03)
      }else{
        for(let s of [-1,1]){
@@ -152,7 +153,7 @@ export function makeArrival(scene,height,crew){
  box(tile,0,5.32,2.707,1.13,1.722,.097,.072)
  for(let [r,z,m] of [[.314,2.79,titanium],[.258,2.819,rubber],[.205,2.854,visor]])rod(m,[0,5.627,z-.047],[0,5.627,z],r,32)
  box(lamp,0,6.247,2.736,.851,.079,.065)
- decal('CREW   02',0,5.054,2.759,.79,.171)
+ decal(pilot?'EVA   01':'CREW   02',0,5.054,2.759,.79,.171)
  for(let k of [-1,1]){
    box(carbon,k*1.027,2.484,3.261,.11,3.86,.21)
    rod(titanium,[k*.94,3.839,2.39],[k*1.027,3.839,3.261],.082)
@@ -175,6 +176,28 @@ export function makeArrival(scene,height,crew){
    cyl(carbon,-1.468,7.65,k*.694,.101,.42)
    cyl(titanium,-1.468,8.114,k*.694,.024,.822)
    cyl(nav,-1.468,8.53,k*.694,.052,.131)
+ }
+ // Individual ladder geometry follows the pilot's actual footprint. The
+ // lower rail may telescope a few centimetres when the pads settle.
+ const ladder={top:4.408,z:4.31,zEnd:4.79,bottom:terrain(0,4.79)}
+ if(pilot){
+   const {top,z,zEnd,bottom}=ladder
+   const n=ladder.count=Math.max(8,Math.round((top-bottom)/.315))
+   for(let k of [-1,1]){
+     const x=.346*k,foot=terrain(x,zEnd)
+     rod(titanium,[x,foot,zEnd],[x,top,z],.041)
+     rod(rubber,[x,foot-.045,zEnd],[x,foot+.072,zEnd],.083)
+     rod(orange,[x,top,z],[x,top+.93,z],.035)
+     rod(orange,[x,top+.93,z],[.917*k,top+1.01,4.135],.034)
+     rod(titanium,[x,top-.08,z],[x,top-.08,3.95],.049)
+     rod(titanium,[x,top-1.72,z+.176],[1.025*k,top-1.99,3.255],.036)
+     rod(lamp,[x,top+.72,z],[x,top+.81,z],.037)
+   }
+   for(let j=0;j<n;j++){
+     const y=top+(bottom-top)*j/n,w=z+(zEnd-z)*j/n
+     box(j%4?titanium:orange,0,y-.028,w,.689,.054,.121)
+     for(let k of [-1,1])box(carbon,k*.178,y+.003,w,.226,.014,.085)
+   }
  }
  target=lift
  box(carbon,0,-.051,3.49,1.983,.112,1.536)
@@ -236,7 +259,7 @@ export function makeArrival(scene,height,crew){
  site.add(ao)
  // Preserve articulated joints for the two exit walks. Each pose uses the
  // baked suit's local -X forward axis. Post-walk meshes share GPU buffers.
- const walkers=[-1,1].map(side=>{
+ const walkers=(pilot?[]:party===3?[-1,0,1]:[-1,1]).map(side=>{
    const body=crew.suit.clone(),joints=body.children.filter(x=>x.isGroup)
    site.add(body)
    return {body,side,joints}
@@ -248,7 +271,7 @@ export function makeArrival(scene,height,crew){
      const [pack,head,left,armL,right,armR]=joints
      const u=clamp((t-20.4-(side>0?.55:0))/4.91)
      const walk=u<.5?2*u*u:1-2*(1-u)**2
-     const x=side*(.423+.67*walk),z=3.525+3.737*walk
+     const x=side*((party===3?.615:.423)+.67*walk),z=3.525+3.737*walk
      const stride=walk*10*pi,amp=ease(u*6)*ease((1-u)*6),swing=sin(stride)*amp
      const floor=lift.position.y+.021
      body.position.set(x,floor+(terrain(x,z)-floor)*ease((z-4.077)/.489)+.167+.062*Math.abs(swing),z)
@@ -317,8 +340,10 @@ export function makeArrival(scene,height,crew){
    }
    nav.color.setHex((now*1.32)%1<.18?0xff7451:0x8a1411)
    ao.material.opacity=.88/(1+altitude)
-   lift.position.y=4.408+(terrain(0,4.12)+.136-4.408)*ease((t-16.5)/3.87)
+   lift.position.y=pilot?4.408:4.408+(terrain(0,4.12)+.136-4.408)*ease((t-16.5)/3.87)
    eject(t)
+   if(pilot)return
+   if(party===3){if(t<26)moveCrew(t,now);return}
    if(t<26){
      if(settled)settled.visible=false
      moveCrew(t,now)
@@ -357,5 +382,5 @@ export function makeArrival(scene,height,crew){
  }
  function reset(){update(-1,0)}
  reset()
- return {update,shot,reset}
+ return {update,shot,reset,site,ship,lift,walkers,ladder}
 }

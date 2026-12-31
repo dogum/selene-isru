@@ -321,7 +321,7 @@ export function projectContact(f,terrain){
  if(f.phase!=='descent'||f.alt>1200||f.coast)return null
  const test={...f,cue:{...f.cue}}
  for(let i=0;i<2400&&test.phase==='descent';i++)tick(test,H,terrain)
- if(test.phase!=='landed'&&test.phase!=='failed')return null
+ if(test.phase!=='landed'&&(test.phase!=='failed'||test.agl>0))return null
  const spot=test.contact||touchdown(terrain,test.x,test.z)
  return {...spot,speed:Math.hypot(test.vx,test.vz),vy:test.vy,fuel:test.fuel,
   hazard:spot.hazard||(test.phase==='failed'?test.why:''),eta:test.t-f.t}

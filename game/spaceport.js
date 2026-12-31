@@ -1,6 +1,7 @@
 // The pad, not the global mission screen, owns its stack, receipts and flight.
 // Commands re-check live stock, interlocks and proof at the point of use.
 import {landingChart,touchdown} from './landing-physics.js'
+import {hulls} from './camp-kit.js'
 import {projectContact,setStick,defaultDesign,normalize,bill,spec,startFlight,stepFlight,flightRate,beginLanding,checkReturn} from './flight.js'
 import {tenderStep,deficit,addStock} from './tender.js'
 import {powered} from './flow.js'
@@ -8,8 +9,18 @@ import {meter} from './factory.js'
 import {names,billText} from './recipes.js'
 
 // Runtime terrain follows all grader edits and is never serialized.
-const surveys=new WeakMap()
-export const chartFor=(o,b)=>landingChart(o.moon?.site,b,surveys.get(o),o.layout.items)
+const surveys=new WeakMap(),lastProjection=new WeakMap()
+export function chartFor(o,b){
+ if(!o.moon)return null
+ // Walkers and returning spacecraft share the same parked hulls. A pilot
+ // can divert well away from the pad, back to the original landing site.
+ const occupied=o.layout.items.concat(o.buildings||[])
+ if(o.camp)hulls(o.camp).forEach(([x,z,r],i)=>{
+  const kind=!i?'Selene':i>o.camp.cargo.length?'Argo':'Cargo'
+  occupied.push({x,z,r,kind,id:kind==='Cargo'?String(i):kind==='Argo'?'02':'01'})
+ })
+ return landingChart(o.moon.site,b,surveys.get(o),occupied)
+}
 export function aimPoint(o,b){
  const a=b.ship
  return touchdown(chartFor(o,b),a.target,a.targetZ||0)
@@ -219,9 +230,13 @@ export function spaceStep(o,dt,take,height){
    const was=f.phase
    const chart=was==='descent'&&o.moon&&f.alt<1350?chartFor(o,b):null
    stepFlight(f,dt*(was==='orbit'?1:flightRate(f)),chart)
-   if(chart&&f.phase==='descent'&&f.alt<=1200&&(!f.preview||f.t-f.preview.at>.25)){
+   if(!chart||f.phase!=='descent'||f.alt>1200){
+    if(f.preview)delete f.preview
+   }else if(f.t-(lastProjection.get(f)??-Infinity)>.25){
+    lastProjection.set(f,f.t)
     const projection=projectContact(f,chart)
-    if(projection)f.preview={...projection,at:f.t}
+    if(projection)f.preview=projection
+    else delete f.preview
    }
    if(was==='descent'&&f.phase==='orbit'){a.note=f.why;continue}
    if(was!==f.phase)arrived(o,b,f)

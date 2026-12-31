@@ -30,7 +30,7 @@ function route(action,mode,title,primary){
   icon(mode==='Campaign'?'helmet':'dispatch')+'<span><small>'+mode+'</small>'+title+'</span></button>'
 }
 
-function siteChoice(site,loaded){
+export function siteChoice(site,loaded){
  // Each silhouette is a 105-degree crop of the measured skyline.
  const heights=Array.from({length:71},(_,i)=>skyline(site,(i*1.5+(site===RIDGE?5:102))%360))
  const floor=Math.min(...heights),span=Math.max(...heights)-floor
@@ -38,8 +38,8 @@ function siteChoice(site,loaded){
  const scene='<svg aria-hidden="true" viewBox="0 0 140 46" preserveAspectRatio="none"><circle cx="90" cy="20" r="6"/><polygon points="0,46 '+trace+' 140,46"/><polyline points="'+trace+'"/></svg>'
  return '<button type="button" data-do="moon.'+site+'">'+scene+'<small>'+(loaded?'Resume · ':'')+(site===RIDGE?'South pole':'Apollo 17')+'</small><b>'+sites[site].name+'</b><span>'+(site===RIDGE?'Ice in shadow':'Iron-rich soil')+'</span></button>'
 }
-export function welcomeMarkup(campaign,free,saves={}){
- const main=route(campaign?'load.auto':'firstLight','Campaign',campaign?'Resume my colony':'Start my colony',true)
+export function welcomeMarkup(campaign,free,saves={},landing){
+ const main=route(landing?'load.pioneer':landing===undefined&&campaign?'load.auto':'firstLight','Campaign',landing||landing===undefined&&campaign?'Resume my colony':'Start my colony',true)
  const other=route('visit',saves.visit?'Resume visit':'Connecting ridge','Visit the finished colony',false)
  return `<div class="intro">
   <div class="intro-identity">
@@ -50,11 +50,12 @@ export function welcomeMarkup(campaign,free,saves={}){
    <div class="intro-sub">From ice to orbit</div>
   </div>
   <div class="intro-options">
-   ${campaign?summary(campaign,false):'<p>Build a ship from the Moon and fly it to orbit.</p>'}
+   ${landing?'<p>First landing · '+sites[landing.sim.o.moon.site].name+' · Day '+landing.sim.o.life.day+'</p>':landing===false?'<p>Fly down to an empty ridge. Build a home before dark.</p>':campaign?summary(campaign,false):'<p>Build a ship from the Moon and fly it to orbit.</p>'}
    <div class="intro-routes">${main}${other}</div>
    <div class="ls-title">Free build &nbsp; / &nbsp; NASA terrain</div>
    <div class="ls-sites">${Object.keys(sites).map(id=>siteChoice(id,saves[id])).join('')}</div>
    <div class="intro-links">
+    ${landing?'<button type="button" data-do="new">New campaign</button>':''}
     ${free?'<button type="button" data-do="load.free">Open colony</button>':''}
     <button type="button" data-do="saves">${icon('log')}Saves</button>
     <button type="button" data-do="guide">${icon('nav')}Field guide</button>

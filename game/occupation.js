@@ -1,3 +1,4 @@
+import {campStep} from "./camp.js"
 import {communityStep} from './community.js'
 import {crewDemand} from './recipes.js'
 import {meter,captureGas} from './factory.js'
@@ -195,9 +196,10 @@ import {spaceStep} from './spaceport.js'
 import {starterOn,stepFlow,powered} from './flow.js'
 import {carryStep} from './carry.js'
 function runSite(s,h,controls){
+ if(s.o.camp&&s.o.camp.stage!=="boots")return
  const o=s.o,m=o.moon
  o.t+=dt;s.t+=dt
- const sky=skyAt(m.site,o.t)
+ const sky=skyAt(m.site,o.t,o)
  if(sky.phase!==o.shadow){
   if(!sky.phase)o.cycles++
   record(o,sky.phase?'Sun below the rim':'Sunlight restored','Surface watch · '+Math.round(o.t)+' s')
@@ -205,6 +207,7 @@ function runSite(s,h,controls){
  o.shadow=sky.phase;s.shade=1-sky.sun
  const power=moonPower(s,dt,(x,z)=>exposure(m,x,z,sky)),take=power.take
  communityStep(s,dt,take,heatDraw(o,dt,o.shadow))
+ if(o.camp)campStep(o,dt)
  geologyStep(s,dt,record)
  logistics(o,dt,record)
  robotStep(s,dt,take,true,record)

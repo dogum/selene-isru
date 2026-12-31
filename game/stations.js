@@ -1,3 +1,4 @@
+import {campCards} from './camp-ui.js'
 // The same physical record drives picking, labels, alarms and cards. Queries
 // read only: migration and commissioning belong to the shift, never the HUD.
 import {geologyCards} from './geology.js'
@@ -318,10 +319,10 @@ export function stations(s,cam,world){
    [fault&&b.mode==='dock'&&act('Service · 1 kit','service:'+b.id),starved&&(sending?focus('Check mill','mill'):supplyMetal),b.job?crewJob('Recall',b.id,'recall'):crewJob('Auto shift',b.id,'auto'),
     b.job!=='patrol'&&crewJob('Line patrol',b.id,'patrol'),enter(id),watch(id)],fault||/obstructed/.test(b.status))
  }
- for(const [n,x] of [[0,8],[1,10.8]]){
+ for(const [n,x] of [[0,o.camp?.rack?.[0]??8],[1,(o.camp?.rack?.[0]??8)+2.8]]){
   if(n&&!(o.bots?.length>2))continue
   const group=o.bots?.slice(2*n,2*n+2)||[],kw=group.reduce((v,b)=>v+b.kw,0)
-  add('dock'+n,'ORBIT berth','battery',at(x,18.5),[2.9,1.65,1.5],kw?run:idle,kw?'Charging':'Standby','Charges workers when power is available.',f(kw)+' kW · '+group.length+' workers',
+  add('dock'+n,'ORBIT berth','battery',at(x,o.camp?.rack?.[1]??18.5),[2.9,1.65,1.5],kw?run:idle,kw?'Charging':'Standby','Charges workers when power is available.',f(kw)+' kW · '+group.length+' workers',
    [powerFix,...group.map(b=>focus(b.name,b.name)),action('Dispatch','desk')])
  }
  const m=o.motors
@@ -594,6 +595,7 @@ export function stations(s,cam,world){
   if(o.flow)diagnose(o,list)
  }
  else markSortie(s,cam,list)
+ if(o.camp)campCards(o,list,cam,add)
  // A held control is a discrete order. Avoid duplicate actions when two
  // remedies point to the same backup pack or charge controller.
  return list.map(p=>{
@@ -737,7 +739,10 @@ function instanceCards(s,list,cam){
  }
  for(const [i,b] of o.buildings.entries()){
   const p=index.get('built'+i)
-  if(p)tools(p,b)
+  if(p){
+   tools(p,b)
+   if(o.camp&&b.kind==='water')communityCard(o,b,p)
+  }
  }
  const assigned=new Set()
  for(const b of o.layout.items){

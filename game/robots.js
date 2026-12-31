@@ -7,8 +7,13 @@ import {pay} from './factory-cost.js'
 import {roomFor} from './flow.js'
 export const dock=[8,18.5,1.48],extension=[10.8,18.5,1.48],capacity=2200
 export const maxUnits=4,serviceTime=12,serviceDistance=640
-const berth=i=>{
- const [x,z]=i<2?dock:extension
+export function rackPosition(o,index=0){
+ const rack=o?.camp?.rack
+ if(!rack)return index?extension:dock
+ return [rack[0]+(index?2.8:0),rack[1],dock[2]]
+}
+const berth=(i,o)=>{
+ const [x,z]=rackPosition(o,i>=2)
  return [x+(i%2?.6:-.6),z+.15]
 }
 const contract=id=>/^eva[0-2]$/.test(id)?Number(id[3]):-1
@@ -16,8 +21,8 @@ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 export const priorities={patrol:['patrol','metal','kits'],metal:['metal','patrol','kits'],kits:['kits','patrol','metal']}
 export const districts={all:'All areas',west:'West cut',east:'Argo'}
 export const thresholds=[60,80,100]
-function unit(id){
- const [x,z]=berth(id)
+export function unit(id,o){
+ const [x,z]=berth(id,o)
  return {id,name:'ORBIT-0'+(id+1),x,z,yaw:0,wh:id<2?capacity:0,kw:0,job:'',ticket:'',
   status:id<2?'Ready':'Awaiting first charge',done:0,carry:'',mode:'dock',walk:0,work:0,rolling:false}
 }
@@ -34,7 +39,7 @@ export function bots(o){
 export function expansionHold(o){
  if(!o.crew)return 'Await crew landing'
  if(bots(o).length>=maxUnits)return 'Both racks full'
- const [x,z,r]=extension
+ const [x,z,r]=rackPosition(o,1)
  if(o.buildings.some(b=>Math.hypot(b.x-x,b.z-z)<r+(b.kind==='solar'?5.7:b.kind==='water'?2.5:2.1)+.4))return 'Clear the east rack site'
  return ''
 }
@@ -43,7 +48,7 @@ export function commission(o,source){
  if(source==='drive'&&o.line?.drives>=1)o.line.drives--
  else if(source==='frame'&&o.components>=1&&o.parts>=2){o.components--;o.parts-=2}
  else return false
- o.bots.push(unit(o.bots.length))
+ o.bots.push(unit(o.bots.length,o))
  bots(o)
  return true
 }
@@ -171,7 +176,10 @@ function navigation(o,porter=false){
 const speed=loaded=>loaded?1.18:1.42
 const drain=loaded=>(loaded?860:590)/60
 const action=3.2
-const home=b=>[[7,9,10,12][b.id],20]
+const home=(b,o)=>{
+ const [x,z]=rackPosition(o)
+ return [x+[-1,1,2,4][b.id],z+1.5]
+}
 // Cargo stays at source until it reaches the robot. Reserve a pickup slot
 // against other workers at dispatch. A crew pickup can still take precedence.
 function freeItems(o,id){
@@ -194,12 +202,12 @@ export function dispatchPorter(o,from,to,item,loaded,scheduled){
  if(!b)return 'No free ORBIT at the rack'
  if(b.mode!=='dock'||b.service||b.dust>=1)return b.name+' needs service or a free berth'
  if(o.noLink||o.refuge)return o.noLink?'Relay offline':'Crew sheltering'
- const path=navigation(o,true),start=home(b)
+ const path=navigation(o,true),start=home(b,o)
  const out=loaded?[]:path(start,from)
  const middle=out&&path(out.at(-1)||start,to)
  const back=middle&&path(middle.at(-1)||out.at(-1)||start,start)
  if(!back)return 'No clear path to '+(!out?from[2]:!middle?to[2]:'the rack')
- let pos=berth(b.id),need=100
+ let pos=berth(b.id,o),need=100
  function cost(points,carrying){
   for(const next of points){
    need+=distance(pos,next)*drain(carrying)/speed(carrying)
@@ -207,12 +215,12 @@ export function dispatchPorter(o,from,to,item,loaded,scheduled){
   }
   need+=action*drain(carrying)
  }
- cost([start,...out],!!loaded);cost(middle,true);cost([...back,berth(b.id)],false)
+ cost([start,...out],!!loaded);cost(middle,true);cost([...back,berth(b.id,o)],false)
  if(need>capacity)return 'Beyond ORBIT range · use a belt or truck'
  if(need>b.wh)return b.name+' needs '+Math.ceil(need-b.wh)+' Wh more charge'
  b.mode=loaded?'drop':'pick';b.ticket='porter'
  b.item=item;b.dest=to[2];b.status='To '+(loaded?to[2]:from[2])
- b.path=[start,...(loaded?middle:out)];b.past=[berth(b.id)];b.drop=middle;b.back=[...back,berth(b.id)]
+ b.path=[start,...(loaded?middle:out)];b.past=[berth(b.id,o)];b.drop=middle;b.back=[...back,berth(b.id,o)]
  b.work=0;b.kw=0
  return b
 }
@@ -283,24 +291,24 @@ function launch(o,b,job=b.job){
   from=[p.x,p.z,gap.k==='dc'?'DC socket':'Pipe coupling']
  }
  // Hold at a shared source until the previous dispatch has a head start.
- if((job==='metal'||job==='kits')&&o.bots.some(p=>p.ticket===job&&p.mode==='pick'&&distance([p.x,p.z],berth(p.id))<7)){
+ if((job==='metal'||job==='kits')&&o.bots.some(p=>p.ticket===job&&p.mode==='pick'&&distance([p.x,p.z],berth(p.id,o))<7)){
   b.status='Staggering departures';return
  }
- const path=navigation(o),start=home(b),out=path(start,from)
+ const path=navigation(o),start=home(b,o),out=path(start,from)
  const middle=out&&(job==='patrol'?[]:path(out.at(-1)||start,to))
  const back=middle&&path(middle.at(-1)||out.at(-1)||start,start)
  if(!back){b.status='Route obstructed';return}
- let pos=berth(b.id),need=0
+ let pos=berth(b.id,o),need=0
  const cost=(points,loaded)=>{
   for(const p of points){need+=distance(pos,p)*drain(loaded)/speed(loaded);pos=p}
   need+=action*drain(loaded)
  }
- cost([start,...out],false);cost(middle,true);cost([...back,berth(b.id)],false)
+ cost([start,...out],false);cost(middle,true);cost([...back,berth(b.id,o)],false)
  // Commit only when the entire run including handling and return is covered.
  if(need>capacity-100){b.status='Route exceeds range';return}
  if(b.wh<need+100){b.status='Waiting for charge';return}
  b.mode=job==='patrol'?'fix':'pick';b.ticket=job;b.status='To '+from[2]
- b.path=[start,...out];b.past=[berth(b.id)];b.drop=middle;b.back=[...back,berth(b.id)]
+ b.path=[start,...out];b.past=[berth(b.id,o)];b.drop=middle;b.back=[...back,berth(b.id,o)]
  b.dest=to[2];b.item=t?.item||(job==='kits'?'field kit':'20 kg ingot')
  b.work=0;b.kw=0
 }
@@ -351,6 +359,7 @@ export function robotStep(s,dt,take,enabled,record=()=>{}){
  const o=s.o
  if(!o?.crew)return
  for(const b of bots(o)){
+  if(b.escort)continue
   b.kw=0;b.rolling=false
   const pilot=helm(o,'orbit'+(b.id+1))
   if(pilot?.step(s,b,dt,record))continue

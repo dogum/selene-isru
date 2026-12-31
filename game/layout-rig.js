@@ -4,6 +4,7 @@ import * as T from 'three'
 import {catalogue,allBuildings} from './layout.js'
 import {moved} from './layout-site.js'
 import {makeMiner} from './miner.js'
+import {makeGarden,berthScreens} from './life-rig.js'
 import {makeHab} from './hab.js'
 import {makeLandingPort} from './supply-rig.js'
 import {makeExchange} from './depot-rig.js'
@@ -26,9 +27,10 @@ import {channels,path} from './circuits.js'
 const hardware={
  home:()=>{
   const {root,update}=makeHab()
+  berthScreens(root)
   return {root,update:(t,rate)=>update(t,rate,rate>0)}
  },
- port:makeLandingPort,exchange:makeExchange,
+ greenhouse:makeGarden,port:makeLandingPort,exchange:makeExchange,
  lab:makeLab,fuelTank:makeFuelTank,
  fieldSolar:()=>fieldModule('solar'),fieldDrill:()=>fieldModule('drill'),fieldTank:()=>fieldModule('tank'),fieldPlant:()=>fieldModule('plant'),
  miner:makeMiner,plant:makePlant,belt:w=>makeBelt(w),pipe:w=>makePipe(w),
@@ -221,8 +223,23 @@ function duplicate(base){
  const locks=root.children[0].children.filter(m=>m.name==='Pressure hatch')
  const rotor=root.getObjectByName('auger')??root.getObjectByName('azimuth')
  const ram=root.getObjectByName('frame press')
+ const leaves=root.getObjectByName('Hydroponic leaves')
+ const lamps=leaves&&root.getObjectByName('Garden lamps')
+ const screens=root.children[0].children.filter(m=>m.name.startsWith('Bunk screens'))
  const y=ram?.position.y
- return {root,locks,pose(t,rate){
+ let last
+ return {root,locks,pose(t,rate,progress,sleeping){
+  if(leaves){
+   leaves.scale.y=.41+.59*(progress||0)
+   lamps.visible=rate>0
+  }
+  for(let i=0;i<screens.length;i++){
+   const g=screens[i],down=rate>.99&&sleeping>2*i
+   const step=last==null||last>t?1:(t-last)*1.7
+   g.scale.y=Math.min(1,Math.max(0,(g.visible?g.scale.y:0)+(down?step:-step)))
+   g.visible=g.scale.y>0
+  }
+  last=t
   if(!rate)return
   if(rotor)rotor.rotation.y=t*rate*1.7
   if(ram)ram.position.y=y-.19*(1+Math.sin(t*3))
@@ -497,7 +514,8 @@ export function layoutRig(world){
     else if(rate&&base.animate&&base.last!==t){base.animate(t,rate);base.last=t}
     item.full.root.rotation.y=b.yaw||0
     item.full.root.position.set(b.x,y+lift,b.z)
-    item.full.pose(t,b.kind==='exchange'?1:rate)
+    const sleeping=b.kind==='home'&&o.life?.asleep&&(!o.camp||o.life.bed===b.id)?Math.min(o.crew,b.bunks?4:2):0
+    item.full.pose(t,b.kind==='exchange'?1:rate,b.progress,sleeping)
     if(b.kind==='annex'){
      cycleLock(b,item.full.locks,world.operator)
      const key=[o.crew,o.refuge,(o.water??0).toFixed(1)].join()

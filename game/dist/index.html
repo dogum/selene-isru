@@ -12,6 +12,7 @@
 <link rel="preload" as="font" href="labels.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="mouse.css"><link rel="stylesheet" href="edge-keys.css"><link rel="stylesheet" href="build-bar.css">
 <link rel="stylesheet" href="flight.css"><link rel="stylesheet" href="visit.css">
+<link rel="stylesheet" href="camp.css"><link rel="stylesheet" href="arrival.css">
 </head>
 <body data-cam="orbit">
 <canvas id="stage" tabindex="-1" aria-label="Interactive three dimensional lunar colony"></canvas>
@@ -23,6 +24,12 @@
 <div><i data-i="o2"></i><section><small>Habitat O₂</small><b id="air">0%</b></section></div>
 <div><i data-i="battery"></i><section><small>Battery</small><b id="charge">100%</b></section></div>
 <div id="waterTile" hidden><i data-i="drop"></i><section><small>Water</small><b id="water">1.4 L</b></section></div>
+</div>
+<div id="camp-stock" aria-label="Days of provisions">
+ <span>Air<b id="day-air"></b></span><span>Water<b id="day-water"></b></span>
+ <span>Food<b id="day-food"></b></span><span>Sleep<b id="day-sleep"></b></span>
+ <span>Grid<b id="day-grid"></b></span>
+ <button data-do="camp.radio" id="day-radio">Radio</button>
 </div>
 <div class="row" id="tools">
 <button title="Pause (P)" id="pause" data-i="pause" aria-label="Pause"></button>
@@ -73,6 +80,7 @@
 </div>
 </div>
 <button id="show"><i data-i="back"></i><span>Exit flyby</span></button>
+<div hidden id="offwatch"><div><small>CREW CHANNEL</small><h2 id="sleep-title"></h2><p id="sleep-time"></p><button id="wake-crew" data-do="camp.wake">Wake crew · E</button></div></div>
 <dialog id="modal"><div id="panel"></div></dialog>
 <div id="benchmark" hidden></div><div id="loading"><div class="brand">SELENE</div><div id="loadingtext">Approaching the south pole</div><div class="loadbar"></div></div>
 <script src="game.js" defer></script>

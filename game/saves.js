@@ -1,3 +1,5 @@
+import {checkCamp} from "./camp-kit.js"
+import {checkLife} from "./life.js"
 import {sites} from './site-clock.js'
 import {LIMIT} from './relief.js'
 import {groundUtilities} from './elevation.js'
@@ -32,6 +34,8 @@ export function validate(raw){
    const m=o.moon
    if(!Object.hasOwn(sites,m.site)||m.layer!=='surface'||!Number.isInteger(m.target)||m.target< -1||m.target>=o.sites.length||!data.sim.sandbox||data.sim.story)throw Error('Invalid survey settlement')
    if(o.visit&&(m.site!=='connecting-ridge'||typeof o.visit.ids!=='object'||!o.visit.ids))throw Error('Invalid ridge visit')
+   if(o.camp)checkCamp(o)
+   if(o.life)checkLife(o)
    m.limit=LIMIT
   }
   checkCivil(o.civil);checkMotors(o);checkSupply(o);checkRegion(o);migrate(o);if(o.layout)validateLayout(o);validateFlow(o);checkFactory(o);if(o.geology)checkGeology(o)
