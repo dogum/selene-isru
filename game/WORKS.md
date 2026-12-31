@@ -171,6 +171,25 @@ working robots, all four service vehicles, lab work, Earth freight,
 Kite, trade, both waste outlets, the grid and a final save reload.
 It samples the HUD alarm list every ten simulated seconds.
 
+### Walking Meridian · four hours unattended
+
+Measured from the 3.1 reset save in build `7c135c5`, with 864,000 simulation steps and no player orders. The final hour starts after 10,800 seconds. All 115 power links were live at the end. The full evening saw 69 shadow crossings, seven orbital flights, seven landings and no red alarm in 1,440 ten-second samples.
+
+| Final hour only | Result |
+|---|---:|
+| Recipes with fresh output | 30 of 30 |
+| Freight orders with receipts | 109 of 109 |
+| Orbital flights / landings | 1 / 1 |
+| Kite trips / Tern flights | 4 / 8 |
+| CC-01 / CC-02 deliveries | 2 / 3 |
+| ORBIT-01 through 04 deliveries | 37 / 18 / 22 / 22 |
+| WT / AH / EX / UT cycles | 3 / 18 / 90 / 11 |
+| Meals / greenhouse harvests | 24 / 28 |
+
+Reyes, Park, Imani and Costa each inspected equipment, ate six meals and rested at least three times. Park performed 18 brush cleanings across the robot fleet. Imani rode UT-01 twice. Fuel and stage availability still limit the shuttle. In the last fifteen minutes alone 27 recipes ran and 101 routes delivered. A short observation can miss a real but infrequent shipment.
+
+The separate fault tests isolate the Frost Hollow feeder and close the furnace oxygen vent. The fault reports name the disconnected cable or closed vent, then clear on repair. The street checks also reject roofs and missing piers on a player-built base.
+
 ### Historical comparison · 2.9 and 2.9.1
 
 The 2.9 save at `9e646de` reproduced the original stoppage. These
