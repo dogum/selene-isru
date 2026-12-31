@@ -245,5 +245,5 @@ export function flightConsole({modal,panel,show,close,cam,state,audio,notify,wri
    !f.auto&&f.phase==='descent'&&f.alt<1200&&['q','e'].includes(k)))engage(f,k)
   return true
  }
- return {tick,key,deck,exit,get locked(){return !!view&&view!=='base'},get id(){return id},get heat(){return heat},get mode(){return live()?'design':view==='base'?'':view}}
+ return {tick,key,deck,exit,release,get locked(){return !!view&&view!=='base'},get id(){return id},get heat(){return heat},get mode(){return live()?'design':view==='base'?'':view}}
 }

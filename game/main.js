@@ -1,3 +1,4 @@
+import {pauseMenu} from './pause-menu.js'
 import {arrivalView} from './arrival-view.js'
 import {aboard} from './camp-kit.js'
 import {touchCamp} from './camp.js'
@@ -116,7 +117,7 @@ function dialog(type){
   for(let k of opts){
    reflectMode(k)
    $(k).onclick=()=>{
-    quality=k;adjusted=false;world.economy(k==='lean'?true:k==='auto'?'auto':null)
+    graphics(k)
     opts.forEach(reflectMode)
    }
   }
@@ -267,7 +268,13 @@ function refresh(){
  eva()
  positionTags()
 }
+function graphics(k){
+ quality=k;adjusted=false;world.economy(k==='lean'?true:k==='auto'?'auto':null)
+}
 function bind(){
+ const openMenu=pauseMenu({cam,colony,setPause,paused:()=>paused,quality:()=>quality,graphics,
+  sound:()=>$('sound').classList.contains('active'),toggle:()=>$('sound').click()})
+
  cameras=cameraUI(cam,$,setClean)
  $('entry').onclick=()=>eva(true)
  $('pause').onclick=()=>setPause(!paused)
@@ -277,6 +284,11 @@ function bind(){
  $('jump').onclick=()=>cam.jump()
  $('clean').onclick=()=>setClean(true);$('show').onclick=()=>setClean(false)
  window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!e.repeat&&!modal.open&&!colony.atTitle&&!check&&!bar.active&&!colony.placing){
+   e.preventDefault()
+   if(use.key('escape'))return
+   openMenu();return
+  }
   if(!check&&colony.flightUI.key(e)){e.preventDefault();return}
   if(e.repeat||e.ctrlKey||e.metaKey||e.target?.matches?.('input,textarea,select,[contenteditable]'))return
   if(e.key.toLowerCase()==='p'&&!colony.atTitle){setPause(!paused);return}
