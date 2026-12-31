@@ -1,5 +1,5 @@
-import {spec,bill,predict,flightRate} from './flight.js'
-import {yard,editable,shipOrder,proof,padById} from './spaceport.js'
+import {spec,bill,predict,flightRate,setStick} from './flight.js'
+import {yard,editable,shipOrder,proof,padById,aimPoint} from './spaceport.js'
 import {billText,itemName,qty} from './recipes.js'
 import {stationAction} from './stations.js'
 import {patch} from './region-map.js'
@@ -21,11 +21,16 @@ const ledger=(b,d,s)=>'<div class="fl-list">'+Object.entries(bill(d)).map(([k,n]
  const q=s.progress&&!s.practice?n:(b.storage[k]||0)+(s.truck?.load[k]||0)
  return '<div '+(q>=n-1e-6?'class="supplied"':'')+'><span>'+itemName(k)+'</span><b>'+small(q)+' / '+qty(k,n)+'</b></div>'
 }).join('')+'</div>'
-const landing=a=>tag('Low '+km(a.flight.peri)+' · high '+km(a.flight.apo))+
+const axes=p=>small(Math.abs(p.x))+' m '+(p.x<0?'W':'E')+' · '+small(Math.abs(p.z))+' m '+(p.z<0?'N':'S')
+const projected=p=>'<p'+(p.hazard?' class="fl-bad"':'')+'>'+axes(p)+' · '+(p.pad?'Landing deck':small(p.slope)+'° slope')+(p.hazard?' · '+escaped(p.hazard):'')+'</p>'
+const padAim=(o,b)=>slider('East / west','target',b.ship.target,-360,360,' m',1)+
+ slider('South / north','targetZ',b.ship.targetZ||0,-360,360,' m',1)+projected(aimPoint(o,b))+
+ '<p>Positive is east or south. Centre both axes to use the pad. Hold WASD on final to move the landing point.</p>'
+const landing=(a,o,b)=>tag('Low '+km(a.flight.peri)+' · high '+km(a.flight.apo))+
  (!predict(a.design).canLand||a.flight.fuel+1<predict(a.design).reserve?
  '<p class="fl-bad">Return at risk. '+(!a.design.legs?'No legs.':'Check braking fuel.')+(a.practice?' Try it here without risking the ship.':' Transfer in orbit to keep the ship in service.')+'</p>':'')+
- slider('Touchdown','target',a.target,-180,180,' m',5)+
- '<p>Along the flight path from the pad. Negative is west. Zero brings you back to the pad.</p>'+
+ (o.moon?padAim(o,b):slider('Touchdown','target',a.target,-180,180,' m',5)+
+ '<p>Along the flight path from the pad. Negative is west. Zero brings you back to the pad.</p>')+
  row(a.design.guidance||a.practice?btn('land.assist','Brake & land',true):'',btn('land.manual','Manual return'))
 const choose=(key,name,on)=>btn('change.'+key+'.'+Number(!on),(on?'✓ ':'＋ ')+name,on)
 export function designer(o,b){
@@ -45,7 +50,7 @@ export function designer(o,b){
   html+=row(btn('watch','Follow flight',true),a.practice?btn('clear','End rehearsal'):a.countdown!=null?btn('abort','Hold count'):'')
   if(f){
    html+='<p>'+escaped(f.why||f.cue.text)+'</p>'
-   if(f.phase==='orbit')html+=landing(a)+(!a.practice?row(btn('release','Transfer to orbital service')):'')
+   if(f.phase==='orbit')html+=landing(a,o,b)+(!a.practice?row(btn('release','Transfer to orbital service')):'')
    if(!a.practice&&['failed','landed'].includes(f.phase))html+=row(btn('reclaim',a.wreck?'Recover '+a.wreck.salvage+' ingots':'Clear pad',true))
   }
  }else if(ready){
@@ -84,7 +89,7 @@ export function designer(o,b){
  if(editable(a)&&o.space.proofs.length)html+=tag('Proven blueprints')+row(...o.space.proofs.map((v,i)=>btn('plan.'+i,'#'+(i+1)+' · '+v.fuel+' kg'+(v.cabin?' · cabin':''))))
  return html+'</section>'
 }
-function overlay(b,mode){
+function overlay(o,b,mode){
  const a=b.ship,f=a.flight,phase=f?.phase,active=phase==='ascent'||phase==='descent',waiting=a.countdown!=null
  const camera=row(...['chase','cab','pad','hab','base'].map((k,i)=>btn('view.'+k,['Chase','Cab','Pad','Hab','Base'][i],mode===k)),btn('deck','Designer'),a.practice&&active?btn('clear','End rehearsal'):'')
  const label=(a.practice?'SIM  /  ':a.crew?'CREW  /  ':'FLIGHT  /  ')+padName(b)
@@ -96,25 +101,49 @@ function overlay(b,mode){
  if(active){
   if(f.slew)controls+=row(btn('fly.auto',f.alt<25?'Hold vertical · turn at 25 m':'Space  ·  Turn east now',true))
   controls+=row(btn('fly.manual','Manual',!f.auto),!f.slew&&(a.design.guidance||a.practice)?btn('fly.auto','Track cue',f.auto):'',tag('Cue '+Math.round(f.cue.pitch)+'° · '+Math.round(f.cue.throttle*100)+'%'))
-  if(!f.auto)controls+=tag('A / D pitch · W / S throttle')+slider('Pitch','pitch',Math.round(f.pitch),-90,270,'°')+slider('Throttle','throttle',Math.round(f.throttle*100),0,100,'%')
+  const final=!!o.moon&&phase==='descent'&&!f.coast&&f.alt<1200
+  if(final){
+   if(f.preview)controls+=projected(f.preview)+tag('Contact in '+small(f.preview.eta)+' s · '+small(f.preview.vy)+' m/s vertical')
+   if(f.auto)controls+=tag('WASD · move touchdown · release to hold')+row(...['a','w','s','d'].map((k,i)=>
+    '<button type="button" data-nudge="'+k+'" style="touch-action:none">'+['← West','↑ North','↓ South','→ East'][i]+'</button>'))
+  }
+  if(!f.auto)controls+=tag('A / D pitch · W / S throttle'+(final?' · Q / E bank':''))+
+   slider('Pitch','pitch',Math.round(f.commandPitch??f.pitch),-90,270,'°')+
+   (final?slider('Bank','roll',Math.round(f.commandRoll??f.roll??0),-35,35,'°'):'')+
+   slider('Throttle','throttle',Math.round(f.throttle*100),0,100,'%')
  }else if(f){
-  if(phase==='orbit')controls+=landing(a)+(!a.practice?row(btn('release','Transfer to orbit & clear pad')):'')
+  if(phase==='orbit')controls+=landing(a,o,b)+(!a.practice?row(btn('release','Transfer to orbit & clear pad')):'')
   if(a.practice)controls+=row(btn('clear','Back to designer',true))
   else if(phase!=='orbit')controls+=row(btn('reclaim',a.wreck?'Salvage '+a.wreck.salvage+' ingots':'Recover stack',true))
  }
  return '<div class="fl-eyes">'+tag(label)+'<strong>'+title+'</strong><span>'+escaped(voice)+'</span></div><div class="fl-panel">'+
- (f?stats(['Altitude',f.alt<1000?small(f.alt)+' m':km(f.alt)],['Vertical',small(f.vy)+' m/s'],['East',small(f.vx)+' m/s'])+fuelGauge(f.fuel,a.design.fuel)+row(tag('Fuel '+small(f.fuel)+' kg'),tag('S'+f.stage+' · '+Math.round(f.pitch)+'° / '+Math.round(f.throttle*100)+'%'),tag('T+'+Math.floor(f.t)+' · '+(active?Math.round(flightRate(f)):1)+'×')):'')+
+ (f?stats([phase==='descent'&&f.alt<1200?'Clearance':'Altitude',f.alt<1200?small(f.agl??f.alt)+' m':km(f.alt)],['Vertical',small(f.vy)+' m/s'],[phase==='descent'&&f.alt<1200?'Drift':'East',small(phase==='descent'&&f.alt<1200?Math.hypot(f.vx,f.vz||0):f.vx)+' m/s'])+fuelGauge(f.fuel,a.design.fuel)+row(tag('Fuel '+small(f.fuel)+' kg'),tag('S'+f.stage+' · '+Math.round(f.pitch)+'° / '+Math.round(f.throttle*100)+'%'),tag('T+'+Math.floor(f.t)+' · '+(active?Math.round(flightRate(f)):1)+'×')):'')+
  controls+camera+'</div>'
 }
 export function flightConsole({modal,panel,show,close,cam,state,audio,notify,write}){
  let id='',view='',heard='',mark=-1,lastFrame=-1,seen,heat=0
+ const held=new Set(),touches=new Map()
+ let activeStick
+ function signal(){
+  if(!activeStick)return
+  const q=k=>Number(held.has(k)||Array.from(touches.values()).includes(k))
+  setStick(activeStick,q('d')-q('a'),q('s')-q('w'),q('e')-q('q'))
+ }
+ function release(){
+  setStick(activeStick);held.clear();touches.clear();activeStick=null
+ }
+ window.addEventListener('keyup',e=>{if(held.delete(e.key.toLowerCase()))signal()})
+ window.addEventListener('blur',release)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
  const hud=document.createElement('section')
  hud.id='flightHUD';hud.hidden=true;document.body.append(hud)
  function exit(){
+  release()
   view='';hud.hidden=true;document.body.classList.remove('fl-watch','fl-blueprint')
   if(!modal.open)cam.locked=false
  }
  function watch(mode){
+  release()
   close();view=mode;cam.locked=mode!=='base';hud.hidden=false
  }
  function syncRanges(el){
@@ -134,6 +163,7 @@ export function flightConsole({modal,panel,show,close,cam,state,audio,notify,wri
   if(!b||!b.ship)return
   const [op,k,v]=cmd.split('.')
   if(op==='fly'&&k==='auto'&&b.ship.flight?.slew&&b.ship.flight.alt<25)return
+  if(op==='fly')release()
   if(op==='view')return watch(k)
   if(op==='deck')return deck(id)
   if(op==='watch')return watch('chase')
@@ -159,18 +189,38 @@ export function flightConsole({modal,panel,show,close,cam,state,audio,notify,wri
   })
   el.addEventListener('input',e=>{
    const k=e.target.dataset.stick
-   if(k)input((k==='target'?'target.x':k==='pitch'||k==='throttle'?'fly.'+k:'change.'+k)+'.'+e.target.value)
+   if(k)input((k==='target'?'target.x':k==='targetZ'?'target.z':k==='pitch'||k==='roll'||k==='throttle'?'fly.'+k:'change.'+k)+'.'+e.target.value)
   })
  }
+ function engage(f,k,touch){
+  if(!f||!['descent','ascent'].includes(f.phase))return
+  const divert=f.auto&&f.phase==='descent'&&state().o.moon&&!f.coast&&f.alt<1200
+  if(divert&&!f.divert)input('fly.divert')
+  else if(!divert&&f.auto)input('fly.manual')
+  if(activeStick!==f){release();activeStick=f}
+  if(touch!==undefined)touches.set(touch,k)
+  else held.add(k)
+  signal()
+ }
+ hud.addEventListener('pointerdown',e=>{
+  const key=e.target.closest('[data-nudge]')?.dataset.nudge
+  if(!key)return
+  e.preventDefault();hud.setPointerCapture(e.pointerId)
+  engage(padById(state().o,id)?.ship?.flight,key,e.pointerId)
+ })
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(name,e=>{
+  if(touches.delete(e.pointerId))signal()
+ })
  function tick(now){
   const o=state()?.o,b=padById(o,id),a=b?.ship
+  if(activeStick&&(activeStick!==a?.flight||!['descent','ascent'].includes(activeStick.phase)))release()
   if(seen!==o){seen=o;mark=o?.space?.reports||0;if(view)exit()}
   if(view&&(!a||!a.flight&&a.countdown==null||modal.open))exit()
   const aiming=!!(a&&live())
   document.body.classList.toggle('fl-watch',!!view&&view!=='base')
   document.body.classList.toggle('fl-blueprint',aiming)
   if(view&&now-lastFrame>.05){
-   patch(hud,overlay(b,view));syncRanges(hud);lastFrame=now
+   patch(hud,overlay(o,b,view));syncRanges(hud);lastFrame=now
   }
   if(!a){heat=0;return}
   const f=a.flight,sound=a.countdown!=null?Math.ceil(a.countdown):f?.phase||''
@@ -190,11 +240,9 @@ export function flightConsole({modal,panel,show,close,cam,state,audio,notify,wri
   if(e.ctrlKey||e.metaKey||e.altKey||k==='p'||k==='tab'||k==='enter')return false
   if(k==='escape')exit()
   else if(k==='c'&&!e.repeat)watch(view==='cab'?'pad':view==='pad'?'hab':view==='hab'?'chase':'cab')
-  else if(k===' '&&f)input('fly.auto')
-  else if(f&&['a','d','w','s'].includes(k)){
-   const pitch=k==='a'||k==='d'
-   input(pitch?'fly.pitch.'+(Math.round(f.pitch)+(k==='a'?2:-2)):'fly.throttle.'+(Math.round(f.throttle*100)+(k==='w'?5:-5)))
-  }else return true
+  else if(k===' '&&f&&!e.repeat)input('fly.auto')
+  else if(f&&!e.repeat&&(['a','d','w','s'].includes(k)||
+   !f.auto&&f.phase==='descent'&&f.alt<1200&&['q','e'].includes(k)))engage(f,k)
   return true
  }
  return {tick,key,deck,exit,get locked(){return !!view&&view!=='base'},get id(){return id},get heat(){return heat},get mode(){return live()?'design':view==='base'?'':view}}

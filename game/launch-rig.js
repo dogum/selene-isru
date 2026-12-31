@@ -493,12 +493,18 @@ function mount(){
 // Integrate only the residual render fraction between the 100 ms physics
 // solves. This avoids a 10 Hz staircase in the ground shot at 1× speed.
 function sample(f){
- if(!f?.acc||!['ascent','descent'].includes(f.phase)||f.coast)return f
- const dt=clamp(f.acc,0,.1)
- return {...f,x:f.x+dt*f.vx*1737400/(1737400+f.alt),alt:max(0,f.alt+dt*f.vy),pitch:f.pitch-(f.spin||0)*dt}
+ if(!f||!['ascent','descent'].includes(f.phase)||f.coast)return f
+ const dt=clamp(f.acc||0,0,.1)
+ // Interpolate solved angles over the last turn. Extrapolating a fast
+ // angular rate would pop backwards whenever the engine starts to brake.
+ return {...f,x:f.x+dt*f.vx*1737400/(1737400+f.alt),z:(f.z||0)+dt*(f.vz||0),
+  alt:f.alt+dt*f.vy,agl:max(0,(f.agl??f.alt)+dt*f.vy),
+  pitch:f.pitch+((f.pitchRate||0)-(f.spin||0))*(dt-.1),
+  roll:(f.roll||0)+(f.rollRate||0)*(dt-.1)}
 }
 function relativePose(h,b,f){
- const down=f?.x||0,lift=f?.alt||0,x=b.x+clamp(down,-1480,1480),z=b.z
+ const down=f?.x||0,lift=f?.alt||0,x=b.x+clamp(down,-1480,1480),z=b.z+(f?.z||0)
+ if(f?.origin!=null&&f.phase!=='ascent')return new V(x,min(1640,lift)+f.origin,z)
  const local=h(x,z),deck=h(b.x,b.z)+1.595
  const base=local+(deck-local)*(1-smooth((abs(down)-3.7)/2.6))
  return new V(x,min(1640,lift)+base*(1-smooth(lift/56)),z)
@@ -519,9 +525,9 @@ function frameDock(c,mode){
 }
 function trackingCamera(world,r,mode,t,limb,deck){
  const {camera:c,height}=world,{b,ship}=r,a=b.ship,f=r.sample,d=a.design
- const angry=r.burst<3.1,alt=f?.alt||0,pitch=(f?.pitch??90)*PI/180
+ const angry=r.burst<3.1,alt=f?.agl??f?.alt??0,pitch=(f?.pitch??90)*PI/180,roll=(f?.roll||0)*PI/180
  const l=ship.height-(f?.stage===2?ship.upperBase:0),pos=ship.root.position
- const axis=new V(cos(pitch),sin(pitch),0),cab=mode==='cab'&&!r.crash
+ const axis=new V(cos(pitch)*cos(roll),sin(pitch)*cos(roll),sin(roll)),cab=mode==='cab'&&!r.crash
  const target=r.crash?r.scrap.position.clone().add(new V(0,.55,0)):pos.clone().addScaledVector(axis,l*.49)
  const narrow=clamp((1.13-c.aspect)*1.23),showcase=mode==='design'&&!f
  const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -534,9 +540,10 @@ function trackingCamera(world,r,mode,t,limb,deck){
   const forward=f?.phase==='descent'&&!f.coast?-1:1
   const tilt=(f?.phase==='descent'||f?.phase==='landed')?-down:.29*pitch-.38
   const sight=new V(forward*cos(tilt),sin(tilt),-.146).normalize()
-  if(f?.phase==='descent'&&f.terminal&&abs(f.target-f.x)<28){
-   const site=new V(b.x+f.target,height(b.x+f.target,b.z),b.z).sub(c.position).normalize()
-   sight.lerp(site,.7*smooth((alt-2)/8)*smooth(1-alt/80))
+  if(f?.phase==='descent'&&f.terminal){
+   const x=b.x+(f.preview?.x??f.target),z=b.z+(f.preview?.z??f.targetZ??0)
+   const site=new V(x,height(x,z),z).sub(c.position).normalize()
+   sight.lerp(site,.88*smooth(1-alt/105))
   }
   c.lookAt(c.position.clone().add(sight));c.fov=69
  }else{
@@ -595,12 +602,35 @@ function trackingCamera(world,r,mode,t,limb,deck){
 export function launchRig(world){
  const {height,scene,camera,renderer}=world,records=new Map(),marks=new Map()
  const saved=new T.PerspectiveCamera()
+ // A split ring marks the projected intercept of this flight. It stays
+ // attached to the local ground in chase, cabin and tracking views.
+ let intercept
+ function beacon(f,b){
+  if(!intercept){
+   intercept=group('Touchdown projection',scene)
+   const mat=new T.MeshBasicMaterial({transparent:true,opacity:.85,toneMapped:false,side:T.DoubleSide,depthWrite:false})
+   for(let i=0;i<4;i++){
+    const arc=new T.Mesh(new T.RingGeometry(.944,1,24,1,i*PI*.5+.11,PI*.5-.22),mat)
+    arc.rotation.x=-PI/2
+    intercept.add(arc)
+   }
+  }
+  const p=f.preview,x=b.x+p.x,z=b.z+p.z
+  intercept.visible=true
+  intercept.position.set(x,f.origin+p.ground+.12,z)
+  const slopeX=p.pad?0:(height(x+1,z)-height(x-1,z))*.5
+  const slopeZ=p.pad?0:(height(x,z+1)-height(x,z-1))*.5
+  intercept.quaternion.setFromUnitVectors(new V(0,1,0),new V(-slopeX,1,-slopeZ).normalize())
+  intercept.children[0].material.color.setHex(p.hazard?0xff9449:0x69fff1)
+  intercept.scale.setScalar(clamp((f.agl??f.alt)*.036,2.9,25))
+ }
  let lens=false,limb,deck,hiddenKite
  const shadow=()=>{if(renderer?.shadowMap)renderer.shadowMap.needsUpdate=true}
  function clear(r){
   r.ship?.dispose();dispose(r.root);shadow()
  }
  function restore(){
+  if(intercept)intercept.visible=false
   if(hiddenKite){hiddenKite.visible=true;hiddenKite=null}
   if(!lens)return
   camera.position.copy(saved.position);camera.quaternion.copy(saved.quaternion);camera.fov=saved.fov
@@ -642,12 +672,13 @@ export function launchRig(world){
     r.key=key;r.ship?.dispose();r.ship=makeShip(a.design);r.root.add(r.ship.root);shadow()
    }
    const {ship,hold,scrap,wash}=r,body=ship.root
-   const crash=f?.phase==='failed'&&f.alt<=.1&&f.reason!=='heavy'
+   const crash=f?.phase==='failed'&&(f.agl??f.alt)<=.1&&f.reason!=='heavy'
    if(crash&&!r.crash&&r.last===f)r.hit=t
    if(!crash)r.hit=null
    r.burst=r.hit==null?99:t-r.hit;r.crash=crash;r.last=f
    r.sample=sample(f)
-   body.position.copy(relativePose(height,b,r.sample));body.rotation.z=((r.sample?.pitch??90)-90)*PI/180
+   body.position.copy(relativePose(height,b,r.sample));body.rotation.set((r.sample?.roll||0)*PI/180,0,((r.sample?.pitch??90)-90)*PI/180,'ZXY')
+   if(active&&f?.phase==='descent'&&f.preview&&f.origin!=null&&f.agl<500)beacon(f,b)
    body.visible=!crash&&(a.progress>0||preview||active&&!f)&&(!a.practice||active)
    if(!active&&((f?.alt||0)>1450||abs(f?.x||0)>1750))body.visible=false
    const clamped=!f&&(a.progress>0||preview)
@@ -659,12 +690,12 @@ export function launchRig(world){
    ship.pose(a.progress,!!active,f,throttle,f?.t??t)
    scrap.visible=crash
    if(crash){
-    const x=a.wreck?.x??body.position.x,z=a.wreck?.z??b.z
-    scrap.position.set(x,abs(x-b.x)<5?height(b.x,b.z)+1.65:height(x,z)+.09,z)
+    const x=a.wreck?.x??body.position.x,z=a.wreck?.z??body.position.z
+    scrap.position.set(x,hypot(x-b.x,z-b.z)<4.4?height(b.x,b.z)+1.65:height(x,z)+.09,z)
     scrap.rotation.y=1.81*min(2,r.burst)
    }
-   wash.root.position.copy(crash?scrap.position:body.position);wash.root.position.y+=.03-(r.sample?.alt||0)
-   wash.step(t,throttle*(1-smooth((f?.alt||0)/11)),r.burst)
+   wash.root.position.copy(crash?scrap.position:body.position);wash.root.position.y+=.03-(r.sample?.agl??r.sample?.alt??0)
+   wash.step(t,throttle*(1-smooth((f?.agl??f?.alt??0)/11)),r.burst)
    if((a.building||a.truck||f&&f.alt<40)&&t-r.stamp>(world.soft?.34:.12)){r.stamp=t;shadow()}
    if(!o.flight&&!hiddenKite&&(body.visible||crash)&&abs(f?.x||0)<5&&(f?.alt||0)<20){
     const kite=scene.getObjectByName('Kite')

@@ -217,7 +217,7 @@ function runSite(s,h,controls){
  workshops(s,dt,take,true)
  stepFlow(o,dt,take)
  serveOutlets(o,dt,take)
- spaceStep(o,dt,take)
+ spaceStep(o,dt,take,h)
  power.finish()
  supplyState(o);supplyStep(o)
 }
@@ -343,7 +343,7 @@ export function operate(s,h=()=>0,controls){
  workshops(s,dt,take,!graderHold&&!o.refuge)
  starterFlow(s,dt,take)
  stepFlow(o,dt,take)
- spaceStep(o,dt,take)
+ spaceStep(o,dt,take,h)
  if(o.oxygen){const gas=Math.min(Math.max(0,s.target-s.oxygen),o.oxygen);s.oxygen+=gas;o.produced+=gas;o.oxygen-=gas}
  s.gen=gen;s.draw=used;s.throttle=support
  s.battery=Math.max(0,Math.min(s.cap,s.battery+(gen-used)*dt/60))

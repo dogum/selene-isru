@@ -1,6 +1,14 @@
+import {orient,slewTarget,surfaceLevel,touchdown} from './landing-physics.js'
 // Selene flight computer. All distances in metres and times in SI seconds.
 // Polar coordinates on the Moon. Positive pitch is above the local horizon.
 const R=1737400,MU=4.9028e12,G=MU/R**2,C=2*Math.PI*R,DEG=Math.PI/180
+// Keep held controls out of saves. A released key sends no further impulses.
+const sticks=new WeakMap()
+export function setStick(f,x=0,z=0,roll=0){
+ if(f&&(x||z||roll))sticks.set(f,{x:Math.sign(x),z:Math.sign(z),roll:Math.sign(roll)})
+ else if(f)sticks.delete(f)
+}
+
 const THRUST=2100,ISP=426,EXHAUST=ISP*9.80665,ALT=18000,H=.1
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const wrap=x=>x-C*Math.floor(x/C+.5)
@@ -41,7 +49,7 @@ export function spec(design){
 
 export function startFlight(design){
  const d=normalize(design),s=spec(d)
- return {design:d,phase:'ascent',reason:'',why:'',alt:0,x:0,vx:0,vy:0,pitch:90,throttle:1,
+ return {design:d,phase:'ascent',reason:'',why:'',alt:0,x:0,z:0,vx:0,vy:0,vz:0,pitch:90,roll:0,throttle:1,
   t:0,fuel:s.fuel,mass:s.wet,stage:1,peri:-R,apo:0,auto:true,target:0,
   cue:{pitch:90,throttle:1,text:'Straight up. Clear the tower.'},thrust:s.thrust,
   drop:s.drop,upper:s.upper,spin:0,acc:0,ground:0,spent:0,jettisoned:0}
@@ -92,14 +100,40 @@ function orbit(f){
  f.phase='orbit';f.reason='orbit';f.why='Orbit confirmed. The Moon curves away as fast as you fall.'
  f.throttle=f.cue.throttle=0;f.cue.text='Engine cut. Holding orbit.'
 }
-function tick(f,dt){
+function tick(f,dt,terrain){
  const returning=f.phase==='descent'
+ const stick=sticks.get(f)
+ f.vz??=0;f.z??=0;f.roll??=0
+ if(returning&&stick&&f.auto&&f.divert&&f.alt<1200){
+  f.targetX=f.target;f.targetZ??=0
+  slewTarget(f,dt,stick,f.agl??f.alt,0,0,360)
+  f.target=f.targetX
+ }
+ if(returning&&terrain&&f.alt<1300){
+  f.targetY=surfaceLevel(terrain,f.target,f.targetZ||0)
+  f.origin=terrain.origin
+ }
  if(!f.fuel){f.cue.text='Tanks empty. Coasting.';f.cue.throttle=0}
  else if(returning)descent(f)
  else ascent(f)
  if(f.auto){
-  f.pitch=f.slew&&!returning?90:f.cue.pitch
+  const pitch=f.slew&&!returning?90:f.cue.pitch
   f.throttle=f.cue.throttle
+  // A long turn through the braking attitude is an engine-off manoeuvre.
+  // Reject thrust directed away from the commanded acceleration.
+  if(!f.design.offset){
+   orient(f,pitch,f.cue.roll||0,dt)
+   const error=Math.abs(pitch-f.pitch)
+   if(error>35)f.throttle*=clamp((85-error)/50,0,1)
+  }
+ }else if(!f.design.offset){
+  const fine=clamp(.14+Math.max(0,f.agl??f.alt)/95,.14,1)
+  if(stick){
+   if(stick.x)f.commandPitch=clamp((f.commandPitch??f.pitch)-stick.x*21*fine*dt,-90,270)
+   if(stick.roll&&returning&&f.alt<1200)f.commandRoll=clamp((f.commandRoll??f.roll)+stick.roll*18*fine*dt,-35,35)
+   if(stick.z)f.throttle=clamp(f.throttle-stick.z*.58*dt,0,1)
+  }
+  orient(f,f.commandPitch??f.pitch,f.commandRoll??0,dt)
  }
  if(f.design.offset){
   // A misplaced thrust line gives a torque no steering input can cancel.
@@ -112,18 +146,25 @@ function tick(f,dt){
  f.fuel-=burn;f.mass-=burn;f.spent+=burn
  // Explicit midpoint method in a radial and transverse rotating basis.
  const r=R+f.alt,u=f.vx,v=f.vy
- const ax=a*Math.cos(f.pitch*DEG),ay=a*Math.sin(f.pitch*DEG)
+ const thrust=a*Math.cos(f.roll*DEG),az=a*Math.sin(f.roll*DEG)
+ const ax=thrust*Math.cos(f.pitch*DEG),ay=thrust*Math.sin(f.pitch*DEG)
  const rh=r+.5*dt*v,uh=u+.5*dt*(ax-u*v/r),vh=v+.5*dt*(ay+(u*u-MU/r)/r)
  f.t+=dt
  f.x=wrap(f.x+dt*uh*R/rh);f.alt+=vh*dt
+ // Metre-scale crossrange over the terminal survey. The coast and main
+ // braking burn stay in the launch plane.
+ f.z+=dt*(f.vz+.5*dt*az);f.vz+=dt*az
  f.vx+=dt*(ax-uh*vh/rh);f.vy+=dt*(ay+(uh*uh-MU/rh)/rh)
  if(f.drop&&f.fuel<=f.upper+1e-9){
   f.mass-=f.drop;f.jettisoned=f.drop;f.drop=0;f.upper=0;f.stage=2;f.thrust=THRUST
  }
  if(f.fuel<1e-9){f.fuel=0;f.throttle=0}
  conic(f)
- if(f.alt<=0){
-  f.alt=0
+ const floor=returning&&terrain&&f.alt<1300?surfaceLevel(terrain,f.x,f.z):0
+ f.agl=f.alt-floor
+ if(f.agl<=0){
+  f.alt=floor;f.agl=0
+  if(returning&&terrain)f.contact=touchdown(terrain,f.x,f.z)
   if(!returning&&f.t-f.ground<=dt*1.01&&!f.tipAngle){
    f.ground+=dt;f.vx=f.vy=0;f.x=0;f.apo=0;f.peri=-R
    if(f.ground>=4-1e-9)fail(f,'heavy',f.throttle<.999?'The pad won. Open the throttle before release.':'The pad won. Thrust never exceeded weight. Add an engine or shed mass.')
@@ -132,7 +173,8 @@ function tick(f,dt){
   if(f.tipAngle)return fail(f,'tip','Excellent lawn dart. Centre the engine under the stack.')
   if(!returning&&!f.fuel)return fail(f,'short','We ran out of propellant. Add a filled tank or lighten the load.')
   if(!f.design.legs)return fail(f,'crash','No legs. The engine bell is a poor landing foot.')
-  if(Math.abs(f.vy)>3||Math.abs(f.vx)>2||Math.abs(f.pitch-90)>12)
+  if(f.contact?.hazard)return fail(f,'crash',f.contact.hazard+'. Choose clear, level ground for the next approach.')
+  if(Math.abs(f.vy)>3||Math.hypot(f.vx,f.vz)>2||Math.hypot(f.pitch-90,f.roll)>12)
    return fail(f,'crash',!f.fuel?'Dry before touchdown. Carry more propellant for braking.':'Hard impact. Start braking sooner and level over the site.')
   f.phase='landed';f.reason='landed';f.throttle=0;f.why='Contact. Engines off.'
   f.cue.text=f.why;return
@@ -148,12 +190,12 @@ function tick(f,dt){
  }
 }
 export function flightRate(f){
- if(!f.auto&&f.fuel&&!f.coast)return 1
+ if((!f.auto||f.divert&&f.alt<1200||Math.abs(f.pitchRate)>10)&&f.fuel&&!f.coast)return 1
  if(f.coast)return Math.min(240,Math.max(1,f.coast*.8))
  if(!f.fuel&&f.alt>1000)return Math.min(200,20+f.alt/2500)
  return f.alt<100?1:f.alt<1000?2:5
 }
-export function stepFlight(f,dt){
+export function stepFlight(f,dt,terrain){
  if(!(dt>0&&Number.isFinite(dt))||f.phase==='landed'||f.phase==='failed')return f
  if(f.phase==='orbit'||f.coast>0){
   const t=f.coast>0?Math.min(f.coast,dt):dt
@@ -162,7 +204,7 @@ export function stepFlight(f,dt){
  }
  f.acc+=dt
  while(f.acc>=H-1e-10&&f.phase!=='failed'&&f.phase!=='landed'){
-  f.acc-=H;tick(f,H)
+  f.acc-=H;tick(f,H,terrain)
   if(f.phase==='orbit'){
    if(f.acc>0)drift(f,f.acc)
    f.acc=0;break
@@ -182,7 +224,7 @@ function drift(f,t){
  const q=Math.sqrt(1-e*e),dir=Math.sign(f.vx)
  const nu=w=>Math.atan2(q*Math.sin(w),Math.cos(w)-e)
  const r1=a*(1-e*Math.cos(E))
- f.alt=r1-R;f.x=wrap(f.x+dir*R*(nu(E)-nu(E0)))
+ f.alt=r1-R;f.agl=f.alt;f.x=wrap(f.x+dir*R*(nu(E)-nu(E0)))
  f.vx=dir*Math.sqrt(MU*a)*q/r1;f.vy=Math.sqrt(MU*a)*e*Math.sin(E)/r1
  f.t+=t
 }
@@ -190,17 +232,25 @@ function descent(f){
  const r=R+f.alt,g=MU/r**2-f.vx**2/r,a=f.thrust/f.mass
  if(f.terminal||Math.abs(f.vx)<2.5){
   f.terminal=true
-  const err=wrap(f.target-f.x)
-  const horizon=Math.max(1,Math.sqrt(Math.max(0,f.alt)*4))
-  // Reduce crossrange before dropping the last few metres.
-  const down=Math.abs(err)>4&&!f.forecast?0:Math.min(7,.9+Math.max(0,f.alt)*.14)
-  const ax=f.forecast?-f.vx:clamp((err/horizon-f.vx)*1.35,-.4*a,.4*a)
+  const err=wrap(f.target-f.x),cross=(f.targetZ||0)-f.z
+  const above=Math.max(0,f.alt-(f.targetY||0))
+  const horizon=Math.max(1,Math.sqrt(above*4))
+  // A divert spends time and propellant arresting drift. Settle before
+  // dropping through the flare, even for lateral approaches.
+  const far=Math.hypot(err,cross)>4&&!f.forecast
+  const down=far?clamp((above-46)*.18,-2,0):Math.min(7,.9+above*.14)
+  const ax=f.forecast?-f.vx:clamp((clamp(err/horizon,-6,6)-f.vx)*1.35,-.4*a,.4*a)
+  const az=f.forecast?0:clamp((clamp(cross/horizon,-6,6)-f.vz)*.92,-1,1)
+  const ay=g+clamp((-down-f.vy)*1.4,-.8*g,Math.max(0,a-g))
   f.cue.text='Hold upright. Touch down below 3 m/s.'
-  return desired(f,ax,g+clamp((-down-f.vy)*1.4,-.8*g,Math.max(0,a-g)))
+  desired(f,ax,ay)
+  f.cue.roll=Math.atan2(az,Math.hypot(ax,ay))/DEG
+  f.cue.throttle=Math.min(1,Math.hypot(ax,ay,az)/a)
+  return
  }
  const speed=Math.abs(f.vx),brake=Math.min(.90*a,13)
  const t=Math.max(timeLeft(f,speed/.90),speed/13)+1
- const ay=clamp(g+6*(55-f.alt)/t**2-4*f.vy/t,-.88*a,.88*a)
+ const ay=clamp(g+6*(55+(f.targetY||0)-f.alt)/t**2-4*f.vy/t,-.88*a,.88*a)
  const ax=-Math.sign(f.vx)*Math.min(speed*1.5,brake,Math.sqrt(Math.max(0,a*a-ay*ay)))
  f.cue.text='Brake against your motion. Turn upright over the beacon.'
  desired(f,ax,ay)
@@ -211,8 +261,12 @@ function arrival(f,t){
  for(let i=0;i<30000&&test.phase==='descent'&&test.fuel&&!test.terminal;i++)tick(test,H)
  return test
 }
-export function beginLanding(f,target=0){
- if(f.phase!=='orbit'||!f.fuel||!Number.isFinite(target))return false
+export function beginLanding(f,target=0,z=0,terrain){
+ if(f.phase!=='orbit'||!f.fuel||!Number.isFinite(target)||!Number.isFinite(z))return false
+ f.targetZ=z;f.targetY=surfaceLevel(terrain,target,z)
+ if(terrain)f.origin=terrain.origin
+ f.terminal=false;f.divert=false;f.cue.roll=0
+ delete f.commandPitch;delete f.commandRoll
  const r=R+f.alt,a=1/(2/r-(f.vx*f.vx+f.vy*f.vy)/MU)
  const period=2*Math.PI*Math.sqrt(a**3/MU)
  let t=0
@@ -230,12 +284,12 @@ export function beginLanding(f,target=0){
 }
 
 // Fly the actual orbit and selected approach on a private copy before committing crew.
-export function checkReturn(f,target){
+export function checkReturn(f,target,z=0,terrain){
  if(!f.design.legs||f.phase!=='orbit')return false
  const test={...f,cue:{...f.cue},auto:true}
- if(!beginLanding(test,target))return false
+ if(!beginLanding(test,target,z,terrain))return false
  stepFlight(test,test.coast)
- for(let i=0;i<30000&&test.phase==='descent'&&test.fuel;i++)tick(test,H)
+ for(let i=0;i<30000&&test.phase==='descent'&&test.fuel;i++)tick(test,H,terrain)
  return test.phase==='landed'
 }
 
@@ -259,4 +313,16 @@ export function predict(design){
  const result=Object.freeze({outcome,why,canLand,reserve,elapsed,peri,apo})
  forecasts.set(key,result)
  return result
+}
+
+// Release the stick on a private state and fly to contact. No plot
+// interpolation, control changes, or live propellant debits.
+export function projectContact(f,terrain){
+ if(f.phase!=='descent'||f.alt>1200||f.coast)return null
+ const test={...f,cue:{...f.cue}}
+ for(let i=0;i<2400&&test.phase==='descent';i++)tick(test,H,terrain)
+ if(test.phase!=='landed'&&test.phase!=='failed')return null
+ const spot=test.contact||touchdown(terrain,test.x,test.z)
+ return {...spot,speed:Math.hypot(test.vx,test.vz),vy:test.vy,fuel:test.fuel,
+  hazard:spot.hazard||(test.phase==='failed'?test.why:''),eta:test.t-f.t}
 }

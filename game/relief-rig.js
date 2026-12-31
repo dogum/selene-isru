@@ -1,3 +1,4 @@
+import {ejectaCell,ejectaLayers} from './ejecta.js'
 import * as T from 'three'
 import {tileIndex,ticks,trap,bandHeight,elevation,lattice,LIMIT} from './relief.js'
 import {terrainWorks} from './groundworks.js'
@@ -215,7 +216,7 @@ function scatter(root,site,sun,rock,rockN,height,map,vector){
   lightField(s,site,sun,map,vector)
  }
  const dummy=new T.Object3D(),color=new T.Color()
- const layers=[[11,60,.012,.097],[30,18,.045,.29],[95,9,.22,.83]].map(([step,count,lo,span],level)=>{
+ const layers=ejectaLayers.map(([step,count],level)=>{
   const mesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),material,25*count)
   mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;mesh.userData.heroDetail=true
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -228,20 +229,14 @@ function scatter(root,site,sun,rock,rockN,height,map,vector){
    if(!mesh.visible||!moved&&X===cx&&Z===cz&&compact===light)return
    cx=X;cz=Z;compact=light
    let n=0
-   for(let i=X-2;i<=X+2;i++)for(let j=Z-2;j<=Z+2;j++){
-    let state=Math.imul(i+8192,73856093)^Math.imul(j+8192,19349663)^Math.imul(level+1,83492791)^(site==='apollo-17'?413971:386)
-    const rand=()=>((state=Math.imul(state,1664525)+1013904223|0)>>>0)/4294967296
-    for(let k=0;k<count*(light?.36:1);k++){
-     const x=(i+rand())*step,z=(j+rand())*step
-     const size=lo+span*rand()**2
-     dummy.rotation.set(rand()*.46,rand()*Math.PI*2,rand()*.6)
-     dummy.scale.set(size*1.35,size*(.39+rand()*.52),size)
-     color.setScalar(.35+.64*rand())
-     if(Math.max(Math.abs(x),Math.abs(z))>LIMIT||size>.28&&Math.max(Math.abs(x),Math.abs(z))<48||height.road(x,z)>.05)continue
-     dummy.position.set(x,height(x,z)-.23*size,z)
-     dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);mesh.setColorAt(n++,color)
-    }
+   function stone(x,z,size,rx,ry,rz,stretch,tint){
+    dummy.rotation.set(rx,ry,rz)
+    dummy.scale.set(size*1.35,size*stretch,size)
+    color.setScalar(tint)
+    dummy.position.set(x,height(x,z)-.23*size,z)
+    dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);mesh.setColorAt(n++,color)
    }
+   for(let i=X-2;i<=X+2;i++)for(let j=Z-2;j<=Z+2;j++)ejectaCell(site,level,i,j,light,height,stone)
    mesh.count=n;mesh.instanceMatrix.needsUpdate=true
    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
   }

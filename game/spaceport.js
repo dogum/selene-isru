@@ -1,16 +1,24 @@
 // The pad, not the global mission screen, owns its stack, receipts and flight.
 // Commands re-check live stock, interlocks and proof at the point of use.
-import {defaultDesign,normalize,bill,spec,startFlight,stepFlight,flightRate,beginLanding,checkReturn} from './flight.js'
+import {landingChart,touchdown} from './landing-physics.js'
+import {projectContact,setStick,defaultDesign,normalize,bill,spec,startFlight,stepFlight,flightRate,beginLanding,checkReturn} from './flight.js'
 import {tenderStep,deficit,addStock} from './tender.js'
 import {powered} from './flow.js'
 import {meter} from './factory.js'
 import {names,billText} from './recipes.js'
 
+// Runtime terrain follows all grader edits and is never serialized.
+const surveys=new WeakMap()
+export const chartFor=(o,b)=>landingChart(o.moon?.site,b,surveys.get(o),o.layout.items)
+export function aimPoint(o,b){
+ const a=b.ship
+ return touchdown(chartFor(o,b),a.target,a.targetZ||0)
+}
 export const signature=d=>JSON.stringify(normalize(d))
 export const padById=(o,id)=>o?.layout?.items.find(b=>b.kind==='pad'&&b.id===id)
 export function yard(o,b){
  o.space??={proofs:[],craters:[],orbits:0,crewOrbit:0,landings:0,freight:0,exchange:[],reports:0}
- return b.ship??={design:defaultDesign(),progress:0,countdown:null,stand:0,building:false,crew:false,assist:true,practice:false,note:'',target:0}
+ return b.ship??={design:defaultDesign(),progress:0,countdown:null,stand:0,building:false,crew:false,assist:true,practice:false,note:'',target:0,targetZ:0}
 }
 export const proof=(o,d)=>o.space?.proofs.findIndex(v=>signature(v)===signature(d))??-1
 const ready=a=>!a.building&&!a.order&&!a.truck&&!a.flight&&a.countdown==null&&!a.stand
@@ -76,7 +84,11 @@ export function shipOrder(o,id,op,k,v){
   if(a.shuttle)return 'Return service · reusing this stack after touchdown'
   return a.repeat?'Repeat departures armed · uncrewed':'Repeat off'
  }
- if(op==='target'&&Number.isFinite(n)){a.target=Math.max(-180,Math.min(180,Math.round(n)));return ''}
+ if(op==='target'&&Number.isFinite(n)){
+  const limit=o.moon?360:180
+  a[k==='z'&&o.moon?'targetZ':'target']=Math.max(-limit,Math.min(limit,Math.round(n)))
+  return ''
+ }
  if(op==='fire'&&ready(a)&&a.progress===1){
   if(!allowed(o,b))return held
   const q=spec(d),burn=5*q.thrust/(q.isp*9.80665)
@@ -118,17 +130,30 @@ export function shipOrder(o,id,op,k,v){
  }
  if(!f)return 'Check the live manifest'
  if(op==='land'&&f.phase==='orbit'){
-  if(a.crew&&!checkReturn(f,a.target))return 'Insufficient return reserve · crew stays in orbit'
+  const chart=chartFor(o,b),z=a.targetZ||0
+  if(a.crew&&!checkReturn(f,a.target,z,chart))return 'Return unsafe · check braking fuel and landing terrain'
+  setStick(f)
   f.auto=k!=='manual'&&(d.guidance||a.practice)
   if(!f.auto)a.repeat=false
-  return beginLanding(f,a.target)?'Tracking landing zone':'Orbit outside approach corridor'
+  return beginLanding(f,a.target,z,chart)?'Tracking landing zone':'Orbit outside approach corridor'
  }
  if(!['ascent','descent'].includes(f.phase))return 'Flight complete'
  if(op==='fly'){
-  if(k==='auto'&&(d.guidance||a.practice)){f.slew=false;f.auto=true;return 'Director tracking'}
-  if(k==='manual'){f.slew=false;f.auto=false;a.repeat=false;return 'You have control'}
-  if(Number.isFinite(n)&&['pitch','throttle'].includes(k)){
-   a.repeat=false;f.slew=false;f.auto=false;f[k]=k==='pitch'?Math.min(270,Math.max(-90,n)):Math.min(1,Math.max(0,n/100))
+  if(k==='auto'&&(d.guidance||a.practice)){
+   setStick(f);f.slew=false;f.auto=true;f.divert=false
+   delete f.commandPitch;delete f.commandRoll
+   return 'Director tracking'
+  }
+  if(k==='divert'&&o.moon&&f.phase==='descent'&&f.alt<1200&&!f.coast&&(d.guidance||a.practice)){
+   f.divert=true;f.auto=true;a.repeat=false;setStick(f)
+   return 'Move touchdown with WASD · release to hold'
+  }
+  if(k==='manual'){setStick(f);f.slew=false;f.auto=false;f.divert=false;a.repeat=false;return 'You have control'}
+  if(Number.isFinite(n)&&['pitch','roll','throttle'].includes(k)){
+   a.repeat=false;f.slew=false;f.auto=false;f.divert=false
+   if(k==='pitch')f.commandPitch=Math.min(270,Math.max(-90,n))
+   else if(k==='roll'&&f.phase==='descent'&&f.alt<1200)f.commandRoll=Math.min(35,Math.max(-35,n))
+   else if(k==='throttle')f.throttle=Math.min(1,Math.max(0,n/100))
    return ''
   }
  }
@@ -151,20 +176,22 @@ function arrived(o,b,f){
   report(o,a.crew?'Crew in orbit':'Blueprint proven',a.crew?'Look down. We built every light we can see.':'The same stack can now fly on any pad.')
   if(a.repeat&&!a.shuttle)deliver(o,b)
  }else if(f.phase==='landed'){
-  p.landings++;report(o,'Contact confirmed',Math.abs(f.vy).toFixed(2)+' m/s · '+Math.round(f.x)+' m from pad')
+  p.landings++;report(o,'Contact confirmed',Math.abs(f.vy).toFixed(2)+' m/s · '+Math.round(Math.hypot(f.x,f.z||0))+' m from pad')
  }else{
   a.repeat=false
-  if(f.alt<=.1&&f.reason!=='heavy'){
-   const x=b.x+Math.max(-160-b.x,Math.min(160-b.x,f.x)),z=b.z
+  if((f.agl??f.alt)<=.1&&f.reason!=='heavy'){
+   const limit=o.moon?.limit||160
+   const x=Math.max(-limit,Math.min(limit,b.x+f.x)),z=Math.max(-limit,Math.min(limit,b.z+(f.z||0)))
    a.wreck={x,z,salvage:Math.max(1,Math.floor((f.mass-f.fuel-(d.cabin?90:0))/60))}
    p.craters.push({x,z});if(p.craters.length>40)p.craters.shift()
   }
   report(o,'Flight recorder',f.why)
  }
 }
-export function spaceStep(o,dt,take){
+export function spaceStep(o,dt,take,height){
  const p=o.space
  if(!p)return
+ if(o.moon&&height)surveys.set(o,height)
  for(let i=p.exchange.length-1;i>=0;i--){
   const drop=p.exchange[i]
   if((drop.left-=dt)>0)continue
@@ -190,12 +217,17 @@ export function spaceStep(o,dt,take){
    }
    if(['landed','failed'].includes(f.phase))continue
    const was=f.phase
-   stepFlight(f,dt*(was==='orbit'?1:flightRate(f)))
+   const chart=was==='descent'&&o.moon&&f.alt<1350?chartFor(o,b):null
+   stepFlight(f,dt*(was==='orbit'?1:flightRate(f)),chart)
+   if(chart&&f.phase==='descent'&&f.alt<=1200&&(!f.preview||f.t-f.preview.at>.25)){
+    const projection=projectContact(f,chart)
+    if(projection)f.preview={...projection,at:f.t}
+   }
    if(was==='descent'&&f.phase==='orbit'){a.note=f.why;continue}
    if(was!==f.phase)arrived(o,b,f)
    else if(!a.practice&&a.repeat&&f.phase==='orbit'){
     if(!a.shuttle)deliver(o,b)
-    else if(!beginLanding(f,0)){a.repeat=false;a.note='Hold in orbit · check braking reserve'}
+    else if(!beginLanding(f,0,0,chartFor(o,b))){a.repeat=false;a.note='Hold in orbit · check braking reserve'}
    }
    continue
   }
@@ -243,7 +275,10 @@ export function validateSpace(o){
   if(a.truck&&!Object.entries(a.truck.load).every(([k,q])=>Object.hasOwn(names,k)&&Number.isFinite(q)&&q>=0))fail()
   if(a.order&&JSON.stringify(a.order)!==JSON.stringify(bill(a.design)))fail()
   const f=a.flight
+  if(a.target!==undefined&&!Number.isFinite(a.target)||a.targetZ!==undefined&&!Number.isFinite(a.targetZ))fail()
   if(!f)continue
+  for(const k of ['targetZ','targetY','z','vz','roll','pitchRate','rollRate','commandPitch','commandRoll','origin','agl'])
+   if(f[k]!==undefined&&!Number.isFinite(f[k]))fail()
   if(!['ascent','descent','orbit','landed','failed'].includes(f.phase)||![f.x,f.alt,f.vx,f.vy,f.pitch,f.mass,f.fuel,f.t].every(Number.isFinite)||f.mass<=0||f.fuel<0||signature(f.design)!==signature(a.design))fail()
  }
 }
