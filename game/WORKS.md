@@ -18,10 +18,10 @@ point at a route for details. A red warning can still break through.
 Jumping to a place checks the live installations and freight paths before
 placing the camera, including the low crossing at the Machine shop.
 
-## First landing • 3.0
+## Walking Meridian • 3.1
 
-A fresh Meridian has 115 installations of 35 kinds, 109 freight routes and
-113 power cables. The greenhouse at (−21, 14) uses a real water line and
+A fresh Meridian has 117 installations of 35 kinds, 109 freight routes and
+115 power cables. The greenhouse at (−18, 16) uses a real water line and
 power. It supplies the four residents, who eat three times a day and sleep
 during shadow. Select the greenhouse to see its crop and stores. Select
 the habitat or annex to check the bunks and watch the screens at night.
@@ -33,21 +33,47 @@ campaign. Meridian already has a crew, so its residents use the same grow
 cycle and bunk hardware on their original compressed shadow schedule.
 See [LIFE.md](LIFE.md) for the pilot's choices and emergency loop.
 
+## The streets
+
+The common is south of the two homes. The path west of the annex has a sight line to Earth. The north service row supplies air and water, the machine shop follows the foundry on the west, and the launch apron is to the south.
+
+| Measured at reset | 3.0 | 3.1 |
+|---|---:|---:|
+| Central span between outermost machine centres | 170 × 171 m | 206 × 230 m |
+| Physical belt runs | 81 | 75 |
+| Above 3 m | 51 | 0 |
+| Tallest belt, including sockets | 7.60 m | 1.02 m |
+| Ice feeds leaving the cold store | 9 | 3 |
+
+The two additional installations are ordinary conveyor sections. One splits the waterworks feed. The other combines five component streams for the pad. There are 81 logical belt orders and 28 pipe orders. A shared conveyor enforces a single packet spacing across its products. The schedule reserves receiving space before dispatch, including incoming loads on other routes. In-flight parcels keep their item, progress and receipt counters. Each order still pays for its own drive and retains independent controls.
+
+The street survey checks oriented foundations, power and fluid connections, crossing heights and support spacing. **N → Preview tidy routes** shows the old and proposed routes and the number of protected or blocked paths. Applying it never moves buildings. A restored original 3.0 visit offered 105 changes and preserved two shaped paths, including the old long ice trunk.
+
+### Same camera, same clock
+
+Use the [interactive comparison](dist/walks.html) on the game server to slide between versions. These views use the same terrain, camera position, lens and orientation 19 seconds into each save. The capture uses Full graphics, 1280 × 760, with the HUD hidden. [Look toward Earth from the west walk](dist/walks/earth-31.jpg).
+
+| View | 3.0 | 3.1 |
+|---|---|---|
+| Outside the habitat | ![3.0 habitat](dist/walks/home-30.jpg) | ![3.1 habitat](dist/walks/home-31.jpg) |
+| Motor pool | ![3.0 motor pool](dist/walks/yard-30.jpg) | ![3.1 motor pool](dist/walks/yard-31.jpg) |
+| Straight down | ![3.0 overhead](dist/walks/ridge-30.jpg) | ![3.1 overhead](dist/walks/ridge-31.jpg) |
+
 ## The neighbourhoods
 
 | Map stop | Machines and their jobs |
 |---|---|
-| Homes | Habitat (0, 0) and crew annex (−16, 0). Each houses two people, draws heater power and consumes piped water and oxygen. One greenhouse (−21, 14) feeds all four. The research lab (−10, 16) sacrifices a 1 kg soil sample every two minutes and reports ilmenite and concentrate yield for the blend that actually arrived. |
-| High grid | Substation (0, −48), eighteen solar farms in two rows north of it, one set of solar wings, eighteen storage skids and eight surface fission units. The fuel cell (13, −27) covers shortfalls and returns water to the habitat. The survey relay (15, −8) also carries the only feeder to the ice field. |
-| Frost Hollow | Ice bore (960, −10) fills crawler loads. Field solar, ice drill, purifier and field tank form a district on the same feeder. The array in permanent shadow is a powerless tap on the grid. Eight harvesters feed a conveyor (932, −12) and a 924 m trunk back to the ridge. |
-| Waterworks | A water station, water main, heat exchanger, two oxygen plants and a return pipe split ice between drinking water, air and process gases. Four refineries share a cryogenic tank (−7, −32). Three melt and split ice directly. One needs both gases. The pipe (−10, −24) can vent surplus oxygen. The storage rack (−32, −15) collects glass, kits and spare solar cells. |
-| Foundry | Three drills and seven smelters west of the homes. A warehouse (−72, −37) stacks excess slag as fill. A return pipe (−84, −37) and second cryogenic tank (−40, −15) buffer furnace oxygen for the gas refinery. A relief mast on the pipe releases excess oxygen. |
-| Machine shop | One frame press and fifteen assembly cells. The workshop (−22, 31) fabricates kits and receives spare chassis for the second crawler. The test article goes to a teardown cell that returns stages, controls and propellant to the flight line. |
+| Homes | Habitat (0, 0) and crew annex (−20, 0). Each houses two people, draws heater power and consumes piped water and oxygen. One greenhouse (−18, 16) feeds all four. Reyes and Park live here alongside Imani and Costa. |
+| High grid | Substation (0, −62), eighteen solar farms in two rows north of it, one set of solar wings, eighteen storage skids and eight surface fission units. The fuel cell (21, −31) covers shortfalls and returns water to the habitat. The survey relay (24, −10) also carries the only feeder to the ice field. |
+| Frost Hollow | Ice bore (960, −10) fills crawler loads. Field solar, ice drill, purifier and field tank form a district on the same feeder. The array in permanent shadow is a powerless tap on the grid. Eight harvesters feed a conveyor (932, −12) and a long trunk back to the ridge. |
+| Waterworks | A water station, water main, heat exchanger, two oxygen plants and a return pipe split ice between drinking water, air and process gases. Four refineries share a cryogenic tank (1, −42). Three melt and split ice directly. One needs both gases. The pipe (−9, −29) can vent surplus oxygen. The ice manifold (4, −28) supplies seven processors. |
+| Foundry | Three drills and seven smelters west of the homes. The research lab (−113, −18) assays 1 kg samples. A warehouse (−99, −59) stacks excess slag as fill. A return pipe (−114, −59) and second cryogenic tank (−43, −28) buffer furnace oxygen for the gas refinery. A relief mast on the pipe releases excess oxygen. |
+| Machine shop | One frame press and fifteen assembly cells. A rack (−55, 11) stores glass and solar cells. The workshop (−20, 34) fabricates kits and receives spare chassis for the second crawler. The test article goes to a teardown cell that returns stages, controls and propellant to the flight line. |
 | Motor pool | Warehouse (9, 10) freezes tanker water, splits incoming ice and receives imports and trade goods. A separate warehouse (22, 12) holds ice and metal for road freight. |
 | Exchange | Trade depot (60, 50). A belt, truck or hopper can bring 1.2 kg ice for two ingots. The tanker uses the depot’s heat reservoir. |
-| Earth landing | Earth landing site (60, −50). Tern brings controls and seals against standing orders. Separate belts run to the warehouse. |
-| Cargo apron | Eastern Kite pad (11, 81) exchanges ice by air. The cargo hopper is on its first trip when you arrive. |
-| Spaceport | Southern cryogenic tank (−6, 57) feeds both pads and the test article cell. The western pad (−15, 82) has a proven, uncrewed return shuttle. Switch off repeat to take over the pad. |
+| Earth landing | Earth landing site (61, −31). Tern brings controls and seals against standing orders. ORBIT-03 and ORBIT-04 carry them to the warehouse. |
+| Cargo apron | Eastern Kite pad (7, 106) exchanges ice by air. The cargo hopper is on its first trip when you arrive. |
+| Spaceport | Southern cryogenic tank (−26, 91) feeds both pads and the test article cell. The western pad (−51, 109) has a proven, uncrewed return shuttle. Switch off repeat to take over the pad. |
 
 ## The 30 production recipes
 
@@ -58,19 +84,19 @@ press. The branches decide where that batch ends up.
 | Area | Machine | Position and operation |
 |---|---|---|
 | Frost Hollow | Harvester | (942, −12), (902, −31), (944, −34), (1002, −32), (923, −43), (995, −5), (960, −67), (967, 34) harvest ice |
-| Waterworks | Water main | (−10, −14) melt ice |
-| Waterworks | O₂ plants | (−20, −15) split melted ice · (−20, −24) split water |
-| Waterworks | Refineries | (−18, −32), (−32, −43), (−42, −43) ice to propellant · (−28, −32) liquefy gases |
-| Foundry | Drill | (−95, −15), (−110, −32), (−91, −46) dig regolith |
-| Foundry | Smelters | (−84, −15) molten electrolysis · (−84, −25) magnetic separation |
-| Foundry | Smelters | (−72, −25) hydrogen reduction · (−61, −25) cast recovered iron |
-| Foundry | Smelters | (−72, −15) fuse glass · (−61, −15) fuse iron glass · (−51, −15) sinter insulators |
-| Machine shop | Frame press | (−60, 4) press frames |
-| Machine shop | Assembly cells | (−73, 4) cut blanks · (−61, 14) draw wire · (−51, 4) wind iron coils |
-| Machine shop | Assembly cells | (−61, 24) roll plates · (−61, 34) wind servos · (−51, 34) fasteners |
-| Machine shop | Assembly cells | (−40, 14) print solar cells · (−39, 4) print controls · (−51, 24) fire metal seals |
-| Machine shop | Assembly cells | (−40, 24) weld tank sections · (−40, 34) integrate engine · (−39, 44) crawler chassis |
-| Machine shop | Assembly cells | (−28, 44) stack stage · (−18, 44) flight article · (−8, 44) unstack rocket |
+| Waterworks | Water main | (−6, −16) melt ice |
+| Waterworks | O₂ plants | (−19, −16) split melted ice · (−21, −29) split water |
+| Waterworks | Refineries | (−13, −41), (−43, −43), (−56, −43) ice to propellant · (−25, −41) liquefy gases |
+| Foundry | Drill | (−130, −30), (−145, −43), (−133, −59) dig regolith |
+| Foundry | Smelters | (−114, −30) molten electrolysis · (−114, −45) magnetic separation |
+| Foundry | Smelters | (−99, −45) hydrogen reduction · (−85, −45) cast recovered iron |
+| Foundry | Smelters | (−99, −26) fuse glass · (−85, −26) fuse iron glass · (−69, −26) sinter insulators |
+| Machine shop | Frame press | (−60, 12) press frames |
+| Machine shop | Assembly cells | (−113, 10) cut blanks · (−98, 10) draw wire · (−83, 10) wind iron coils |
+| Machine shop | Assembly cells | (−98, 26) roll plates · (−98, 42) wind servos · (−82, 42) fasteners |
+| Machine shop | Assembly cells | (−68, 26) print solar cells · (−53, 26) print controls · (−82, 26) fire metal seals |
+| Machine shop | Assembly cells | (−68, 42) weld tank sections · (−53, 42) integrate engine · (−54, 58) crawler chassis |
+| Machine shop | Assembly cells | (−68, 58) stack stage · (−53, 70) flight article · (−40, 70) unstack rocket |
 
 ## Fleet and flight
 
@@ -78,7 +104,8 @@ press. The branches decide where that batch ends up.
 |---|---|
 | Lunar Cruiser and CLV-1 | Personal transport and prospecting. Drive the ice road. Neither has an unattended delivery route. |
 | CC-01 and CC-02 | Cargo crawlers shuttle between the bore and the freight yard. |
-| ORBIT-01 and ORBIT-02 | Move kits and metal from workshop and warehouse stock. The two expansion slots are spare. |
+| ORBIT-01 and ORBIT-02 | Move kits and metal from workshop and warehouse stock. Two further workers run Earth freight. |
+| ORBIT-03 and ORBIT-04 | Carry controls and seals from Tern to storage. |
 | UT-01 | Trades warehouse ice for ingots and takes filter kits to Frost Hollow. |
 | WT-01 | Fills the thermal jacket from the exchange, then brings 80 L of purified water per trip from the field to the freight berth. |
 | EX-01 | Excavates the borrow pit (115, −139) and feeds the hopper (127, −133). |
@@ -99,10 +126,7 @@ the player.
 ## Keep the outlets moving
 
 At **Foundry → Show me**, choose **Visit O₂ vent**, then **Visit slag
-store**. The mast pulses after the oxygen buffers fill. In the untouched
-visit, the first burst begins 4 min 12 s after reset and releases 12.2 kg
-over seven valve openings. The warehouse starts banking fill about
-18 seconds after reset and reports tonnes on its card. The stack is a ledger at the warehouse, with no
+store**. The mast pulses after the oxygen buffers fill. The warehouse banks fill and reports tonnes on its card. The stack is a ledger at the warehouse, with no
 terrain deformation. Both outlets leave a working reserve.
 
 You can set up the same system on either survey map. Connect the machine
@@ -142,10 +166,12 @@ that interval. The acceptance window runs from hour three to hour four.
 The test subtracts the counters at its start, so earlier work cannot
 cover a later stoppage. It checks deliveries at the receiver, completed
 production, orbital insertions and landings separately. It also checks
-four residents’ full water and oxygen demand, the two crawlers, both
+four residents’ full water and oxygen demand, the two crawlers, all four
 working robots, all four service vehicles, lab work, Earth freight,
 Kite, trade, both waste outlets, the grid and a final save reload.
 It samples the HUD alarm list every ten simulated seconds.
+
+### Historical comparison · 2.9 and 2.9.1
 
 The 2.9 save at `9e646de` reproduced the original stoppage. These
 counts measure new production in each window, from the saved arrival.
@@ -224,13 +250,22 @@ cannot make the plant run. The observation ends at a destination or a changed
 route. It does not persist across saves, tag truck loads or track individual
 atoms inside a ship.
 
-From reset, an immediate ice ride reaches a refinery, turns into propellant
-and reaches a pad within 141 simulation seconds in the test. Ride ore
-from the main drill next to follow it into the furnace and out as metal.
+An immediate ride from the new save reaches the manifold, then the water
+main. The ice melts and arrives at a water splitter. A separate propellant
+ride reaches the launch pad. Ride ore from the main drill to watch it
+enter the furnace and leave as metal.
 Change an order and you may see a different route. At a pad use
 **Flight deck** to switch to the flight controls.
 
 ## Cost to draw
+
+Full-scene WebGL counters from the [matched views](#same-camera-same-clock) include the terrain, vehicles and residents. The motor pool is the one view where the new scene needs more draw calls. These captures used software rendering. To measure frame rate on a physical GPU use the in-game graphics test.
+
+| View | Draw calls 3.0 | Draw calls 3.1 | Triangles 3.0 | Triangles 3.1 |
+|---|---:|---:|---:|---:|
+| Habitat | 219 | 102 | 791,029 | 588,224 |
+| Motor pool | 116 | 137 | 805,919 | 747,496 |
+| Overview | 244 | 200 | 863,005 | 772,657 |
 
 The visit loads a precomputed ordinary save. It avoids running construction
 and setup on the title screen. Leave the close models intact and prioritise

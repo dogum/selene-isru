@@ -1,10 +1,22 @@
 # Selene • From Ice to Orbit
 
-A single-player lunar colony game. Release 3.0.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 3.1.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
 From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css, dist/interact.css, dist/story.css, dist/mouse.css, dist/edge-keys.css and dist/build-bar.css, dist/flight.css or dist/survey.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Walking Meridian · 3.1
+
+Choose **Visit the finished colony**. If it resumes an earlier visit, **Esc → Save** keeps a manual copy, then **M → Restore colony** loads the 3.1 town. The other save slots stay separate. [Compare all three camera positions](dist/walks.html) on the same HTTP server.
+
+- From the habitat, follow the west walk past the annex. **Look toward Earth** on either home's card sets you on the path facing the rim. Inspect a home to find its residents or the utility truck carrying a passenger.
+- **M** still has eleven outposts, each with **Show me**. Follow a stage from the Machine shop through the dispatch conveyor. The five manifests to the western pad use a single moving deck.
+- **B** opens construction. Select an outlet and a destination to preview the survey. Set bends on the ground or use **Raise** and **Bury**. At the same tier, identical automatic belt paths with different products can share a run. A full bin leaves space on the carrier for other products.
+- **N → Preview tidy routes** compares automatic runs in an existing save. **Apply routes** updates them in place. Player bends, height stakes and any runs that cannot be surveyed stay put. **Space** jumps a low belt. Step across low pipes and walk under supported spans.
+- With no work panel open, **Esc** brings up Resume, Save, Settings and Back to title. Save writes your manual slot. Back to title saves your current shift first. **P** is still quick pause. In a flight camera choose **Leave feed** to step away without stopping the mission.
+
+See [the works](WORKS.md) for the layout and test method and [the roster](TRANSIT.md) for road duty.
 
 ## First landing · 3.0
 

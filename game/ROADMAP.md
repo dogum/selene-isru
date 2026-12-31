@@ -57,7 +57,8 @@ Follow [the design rules](DESIGN.md). Work in this order. Each step changes what
 | 7a | The real Moon · 2.8 | Two independent survey starts on NASA terrain. Drive into darkness for ice, or base a metalworks on mare soil. |
 | 7b | Visit Meridian · 2.9 | Drop into a working Connecting ridge colony. Learn in any order and take over its routes. |
 | 7c | First landing · 3.0 | Ride down to real terrain, unload the ships and choose a way through the first night. |
-| 7d | Grow the colony · next | Shape the climb from first morning to orbit with research, an economy and equipment from Earth. |
+| 7d | Walking Meridian · 3.1 | Follow a street, hop a low conveyor, share capacity, watch a resident ride a working truck. |
+| 7e | Grow the colony · next | Shape the climb from first morning to orbit with research, an economy and equipment from Earth. |
 | 8 | The long night | See darkness coming, choose what keeps running and recover at dawn. Make that choice from the actual state of the base. |
 | 9 | Feel and performance | Walk, drive and change scale in a busy colony without losing control or losing sight of the job. Measure frame times on named hardware and protect the quiet. |
 | 10 | Newcomer playthrough | Watch someone play without coaching. Can they state the goal, automate a job, recover a stalled line, fly and explain their next attempt? Record where they needed help. |
@@ -99,7 +100,17 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 3.0 First landing
+## Current release • 3.1 Walking Meridian
+
+The homes face an open common, water and power are behind them, heavy work runs down the west side and ships fly from the southern apron. **M → Restore colony** opens the new layout. Save an old visit manually first if you want both. [Compare the same views](dist/walks.html).
+
+- The same construction survey works in the visit and on player ground. Ground lanes follow turns around oriented footprints. Trench covers, tunnel lips, bridge stringers and piers follow the actual profile. The new Meridian has 75 physical conveyors. No automatic belt exceeds the 1.02 m port height.
+- A single cold-store feed reaches the seven-way waterworks manifold. Mix parts on matching belts, use real porters for small deliveries, and inspect old automatic surveys under **N** before applying a change. Legacy routes with bends remain intact.
+- Roster, work lights and meal breaks use the existing clock. Reyes tends the greenhouse, Park looks after machinery, Imani rides UT-01 and Costa checks the grid. The service fleet has crossing priority and separate shoulders on the long ice run.
+- **Esc** returns to the title through a save-aware pause menu in a visit, on approach, in a camp or in flight. Existing save namespaces and the simulator outside the game are unchanged.
+- **Limits.** The collision model uses oriented casings, clearance heights and moving vehicle envelopes. Individual ladder rungs and small fittings do not have separate contact surfaces. Crew inspections and tool handling are distinct from inventory transfers by ORBIT. Frequent crossings can join up into a longer buried run. Tire marks accumulate while the scene is active and are visual only. Old hand-routed bridges can still be taller than the new limit.
+
+## 3.0 First landing
 
 A new campaign begins with a guided, steerable descent to either real site. Guidance slews through pitch and bank with finite acceleration. Rehearsal and flight use the same attitude dynamics. Final approaches resolve local relief, slope, rocks and structures. See [FLIGHT.md](FLIGHT.md) for the boundary between planar flight and the local landing model.
 

@@ -29,6 +29,7 @@ Take the growing factory from *Factorio*, the feeling of standing inside it from
 7. **Build as many as fit.** I choose where. Explain physical limits like slope and clearance.
 8. **Fun wins over realism.** Keep the numbers honest. Document each shortcut and why it helps.
 9. **Protect old saves.** Open a separate free-play copy. Leave the original untouched. Beyond that, favor the better game.
+10. **Leave room to walk.** Survey a line around buildings before showing its price. A crossing needs clearance, a tunnel or a supported bridge. Keep entrances and traffic lanes open. Check the same routes with boots, vehicles and cameras in a player-built camp and in Meridian.
 
 **Protect** the cinematic lunar light and scale, detailed machines and inventory models, vehicle cameras, third-person walking, the quiet and the long night.
 

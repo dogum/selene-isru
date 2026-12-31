@@ -30,6 +30,7 @@ assert.deepEqual(routeAudit(o),[])
 const read=()=>({
  produced:Object.keys(recipes).map(key=>at[key].made||0),
  freight:lines.map(l=>l.delivered),
+ residents:o.watch.people.map(p=>[p.checks,p.meals,p.naps,p.rides,p.fixes]),
  meals:o.life.meals,crops:o.life.crops,homeRest:at.home.slept||0,annexRest:at.annex.slept||0,
  air:o.consumed,water:o.drunk,shadows:o.cycles,flights:o.space.orbits,returns:o.space.landings,
  kite:o.flights,tern:o.supply.launched,trade:at.trade.trades||0,lab:at.lab.assays||0,
@@ -42,7 +43,8 @@ const check=(a,b)=>{
  const stopped=lines.filter((_,i)=>b.freight[i]-a.freight[i]<1e-6).map(lineName)
  const delta=k=>+(b[k]-a[k]).toFixed(4)
  const trips=b.trips.map((q,i)=>q-a.trips[i])
- return {idle,stopped,trips,recipes:b.produced.length-idle.length,lines:lines.length-stopped.length,
+ const residents=b.residents.map((row,i)=>row.map((v,j)=>v-a.residents[i][j]))
+ return {idle,stopped,trips,residents,recipes:b.produced.length-idle.length,lines:lines.length-stopped.length,
   ...Object.fromEntries(['meals','crops','homeRest','annexRest','air','water','shadows','flights','returns','kite','tern','trade','lab','vent','fill','frozen','received'].map(k=>[k,delta(k)]))}
 }
 const clock=Date.now(),start=read(),alarms=new Set()
@@ -69,6 +71,9 @@ assert.deepEqual(end.idle,[],'Recipe stopped in the last hour')
 assert.deepEqual(end.stopped,[],'Line stopped in the last hour')
 assert.equal(end.recipes,30)
 assert.equal(o.crew,4)
+for(const [i,row] of end.residents.entries()){
+ assert(row.slice(0,3).every(n=>n>0),o.watch.people[i].name+' missed work, meals or rest '+row)
+}
 assert(Math.abs(last.air-start.air-14400*2*crewDemand.oxygen)<1e-6)
 assert(Math.abs(last.water-start.water-14400*2*crewDemand.water)<1e-6)
 assert.deepEqual(grid.filter(l=>l.rate!==1||!powered(o,l.to)).map(lineName),[])

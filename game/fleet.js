@@ -142,8 +142,31 @@ function unloadIce(o,n,kg){
 // parallel lanes can move together. The reservation is derived, never
 // saved, and expires as soon as the final axle leaves the junction.
 const signals=new WeakMap()
+// At the far end all three lanes merge for the culvert and the turn
+// into the field. Queue on the wide shoulders, with room for the front
+// truck to brake. Release on the way home, only after the split. Derive
+// priority from position so a reload never strands a lock at the bore.
+function waitAtMerge(o,v,position){
+ const x=position?.x??v.x
+ if(x<810||x>916||x+(v.stop||0)<884)return false
+ if(position?v.leg!=='out':v.trip?.site!=='field0'||v.leg!=='district')return false
+ const {utility,tanker}=o.motors.units
+ const ahead=(w,u,returning)=>w!==v&&(returning?u>903:
+  u>x||u===x&&(w.kind||'')<(v.kind||''))
+ for(const w of [utility,tanker]){
+  if(w.trip?.site==='field0'&&ahead(w,w.x,w.leg!=='district'))return true
+ }
+ for(let i=0;i<2;i++){
+  const w=i?o.second:o
+  if(!w?.freight||w===v||w.route!==0)continue
+  const p=transit(vehicle(o,i))
+  if(p&&ahead(w,p.x,w.leg==='back'))return true
+ }
+ return false
+}
 export function yieldTraffic(o,v,position){
  if(!o.visit?.avenues||!o.motors)return false
+ if(waitAtMerge(o,v,position))return true
  const h=o.motors.units.hauler
  if(h.mode!=='auto'||h.recharge||h.delay||h.service||Math.abs(h.x-91)>12)return false
  const haul=h.leg==='north'?h.z:-h.z

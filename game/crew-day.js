@@ -107,6 +107,15 @@ function job(o,p,h){
  if(!dispatch(o,p,h,'inspect',corner))rest(o,p)
 }
 function walk(o,p,dt){
+ // Two walkers can sidestep forever in a narrow doorway. Count time
+ // off course even when the last lateral step succeeded. Stagger the
+ // resurvey so one walks around the other instead of mirroring them.
+ if(p.blocked>1.5+p.role*.23){
+  if(!route(o,p,p.goal)){
+   rest(o,p);p.blocked=0
+   return true
+  }
+ }
  const next=p.route[0]
  if(!next)return false
  const dx=next[0]-p.x,dz=next[1]-p.z,d=Math.hypot(dx,dz)
@@ -130,9 +139,6 @@ function walk(o,p,dt){
   return true
  }
  p.blocked+=dt
- if(p.blocked>2){
-  if(!route(o,p,p.goal))rest(o,p)
- }
  return true
 }
 function ride(o,p){

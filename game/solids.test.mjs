@@ -96,4 +96,18 @@ assert(yieldTraffic(o,hauler))
 assert(!yieldTraffic(o,tanker))
 tanker.x=70
 assert(!yieldTraffic(o,hauler))
+// The single approach to Frost Hollow admits one rig. The other two
+// wait on different shoulders even while the leading rig is loading.
+const ut=o.motors.units.utility
+Object.assign(tanker,{trip:{site:'field0'},x:879,z:6.3,stop:8,leg:'district'})
+Object.assign(ut,{trip:{site:'field0'},x:951,z:-18,leg:'home'})
+o.leg='out'
+assert(yieldTraffic(o,tanker))
+assert(yieldTraffic(o,o,{x:885,z:0}))
+assert(!yieldTraffic(o,ut))
+ut.x=902
+assert(!yieldTraffic(o,tanker))
+o.route=0;o.freight=.99;o.leg='back'
+assert(yieldTraffic(o,tanker))
+assert(!yieldTraffic(o,o,{x:913,z:0}))
 console.log('Solid ground · reached all ten central outposts on foot, checked shoulders, moving bodies, steps, vaults and bridge piers.')
