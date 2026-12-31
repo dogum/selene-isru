@@ -311,7 +311,7 @@ export function shift(world,cam,audio,api){
   if(world.campEarly)cam.hideRover(true)
   if(film())document.body.classList.add('landing')
   write();if(o?.camp){if(data.saved)api.notify('Crew log restored · '+terrainSites[o.moon.site].name);return}
-  api.notify(o?.visit?!o.visit.avenues?'Earlier Meridian · Save manually to keep this visit. M opens Restore colony for the latest layout.':'Meridian · M for outposts or restore · Ask for a turn at any machine':o?.moon?terrainSites[o.moon.site].name+' · '+(data.saved?'Survey resumed':'WASD drive · F lights · M map'):data.legacy&&o?.factory?.preRoutes?'Free play · Goods kept in place, slag at West mill. Copied cell recipes. Original protected.':data.legacy&&o?.flow?.migrated?'Free-play copy · '+o.flow.migrated+' lines laid · Ice at Hab 01, kits at workshop. Original preserved.':data.legacy?(data.sim.sandbox?'Free-play copy • Original preserved':'Campaign copy • Original preserved'):data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
+  api.notify(o?.visit?!o.visit.avenues?'Earlier Meridian · N to preview routes. Save manually before M → Restore colony for the new streets.':'Meridian · M for outposts or restore · Ask for a turn at any machine':o?.moon?terrainSites[o.moon.site].name+' · '+(data.saved?'Survey resumed':'WASD drive · F lights · M map'):data.legacy&&o?.factory?.preRoutes?'Free play · Goods kept in place, slag at West mill. Copied cell recipes. Original protected.':data.legacy&&o?.flow?.migrated?'Free-play copy · '+o.flow.migrated+' lines laid · Ice at Hab 01, kits at workshop. Original preserved.':data.legacy?(data.sim.sandbox?'Free-play copy • Original preserved':'Campaign copy • Original preserved'):data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
  }
  function launch(){
   clear()
@@ -1003,7 +1003,7 @@ export function shift(world,cam,audio,api){
  }
  function action(str){
   let [name,arg,port]=str.split('.'),i=Number(arg)
-  if(film()&&name!=='skip'||plan&&!['install','cancel','unpin','direct'].includes(name))return
+  if(film()&&!['skip','title'].includes(name)||plan&&!['install','cancel','unpin','direct'].includes(name))return
   if(o&&name==='resurvey'){
    if(arg==='confirm'){
     const applied=tidyApply(o,surveyPlan)
@@ -1045,6 +1045,7 @@ export function shift(world,cam,audio,api){
    if(name==='catalog')return place('')
    if(['lines','log','economy','arrival'].includes(name)&&str!=='arrival.watch')return localDeck(name)
    if(name==='arrival'&&!receiving(o))return localDeck('arrival')
+   if(name==='desk'&&o.crew)return desk.action(s,'desk','crew')
    if(['jobs','desk','expedition','night','quarry','manage','factory','roverdesk'].includes(name))return action(({factory:'rates',manage:'catalog',night:'grid',desk:'economy',quarry:'civil',roverdesk:'motor'})[name]||'map')
   }
   if(o&&name==='ship'&&(!s.story||s.story.chapter>=8)){if(o.moon)visitor.stop(o,true);return flightUI.deck(arg)}

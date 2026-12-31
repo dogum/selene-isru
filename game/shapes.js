@@ -39,3 +39,11 @@ export function crosses(b,a,x,z,r,height=3.32){
  const C=dv?(-D-v)/dv:-Infinity,E=dv?(D-v)/dv:Infinity
  return max(0,min(A,B),min(C,E))<min(1,max(A,B),max(C,E))
 }
+// The signed distance to a box face also orders points inside the box.
+// A visitor caught by a turning end may always retreat along that face.
+export function clearance(b,x,z){
+ const p=b[4],dx=x-b[0],dz=z-b[1]
+ if(!p)return hypot(dx,dz)-b[2]
+ const u=abs(dx*p.c-dz*p.s)-p.w,v=abs(dx*p.s+dz*p.c)-p.d
+ return max(u,v)<0?max(u,v):hypot(max(0,u),max(0,v))
+}

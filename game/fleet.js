@@ -137,6 +137,39 @@ function unloadIce(o,n,kg){
  }
  o.moon.cache=(o.moon.cache||0)+kg
 }
+// The haul road crosses both service shoulders and the central ice
+// track at x=91. Stop before entering the turning envelope. All three
+// parallel lanes can move together. The reservation is derived, never
+// saved, and expires as soon as the final axle leaves the junction.
+const signals=new WeakMap()
+export function yieldTraffic(o,v,position){
+ if(!o.visit?.avenues||!o.motors)return false
+ const h=o.motors.units.hauler
+ if(h.mode!=='auto'||h.recharge||h.delay||h.service||Math.abs(h.x-91)>12)return false
+ const haul=h.leg==='north'?h.z:-h.z
+ if(haul>42||haul< -14){signals.delete(o);return false}
+ let east=Infinity
+ for(const w of [o.motors.units.utility,o.motors.units.tanker]){
+  if(!w.trip||w.recharge||Math.abs(w.z)>10)continue
+  const d=w.leg==='district'?91-w.x:w.x-91
+  if(d>=-11)east=Math.min(east,d)
+ }
+ for(let i=0;i<2;i++){
+  const w=i?o.second:o
+  if(!w?.freight||w.hold)continue
+  const p=w===v&&position?position:transit(vehicle(o,i))
+  if(!p||Math.abs(p.z)>9)continue
+  const d=w.leg==='back'?p.x-91:91-p.x
+  if(d>=-11)east=Math.min(east,d)
+ }
+ if(east>45){signals.set(o,'haul');return false}
+ const priority=haul<14?'haul':east<12?'ice':signals.get(o)||(haul<east?'haul':'ice')
+ signals.set(o,priority)
+ if(v===h)return priority==='ice'&&haul<16+(h.stop||0)
+ if(priority==='ice'||!position&&!v.trip)return false
+ const d=position?(v.leg==='back'?position.x-91:91-position.x):(v.leg==='district'?91-v.x:v.x-91)
+ return d>0&&d<16+(v.stop||0)
+}
 export function logistics(o,dt,record){
  for(let f of o.sites)if(f.well)pumpBore(o,f,dt*yieldRate(o,f)*(f.bores||1))
  if(o.route<0&&!o.second)return
@@ -161,6 +194,7 @@ export function logistics(o,dt,record){
   }
   const current=vehicle(o,n),p=transit(current),speed=crawlerSpeed(o,n),du=speed*dt/p.length*(o.moon&&o.civil?.roads.length&&o.civil.cells[vertex(Math.round(p.x),Math.round(p.z))]?.[1]>.4?1.34:1)
   if(o.moon&&!k&&!v.detour){
+   if(yieldTraffic(o,v,p))continue
    // Stop at the crossing while a suit, ORBIT or a truck occupies it.
    // The truck can plan around this solid hull. Release without moving
    // the odometer, cargo or turn token while yielding.

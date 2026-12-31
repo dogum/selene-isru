@@ -1,3 +1,4 @@
+import {hits,top} from './shapes.js'
 import {operator,obstructed} from './solids.js'
 import {bootsMouse} from './mouse.js'
 import {clvDrive} from './clv.js'
@@ -48,7 +49,7 @@ export function controls(w,$,audio,notify=()=>{}){
  const over=()=>mode==='overview'
  let throughDock=false
  const free=()=>mode==='suit'&&!locked&&!w.cardOpen&&!w.pickerOpen&&!throughDock
- const mouse=bootsMouse(canvas,free,mouseTurn,notify)
+ const mouse=bootsMouse(canvas,free,mouseTurn,notify,document,()=>w.showMenu?.())
  const {captured}=mouse
  function mouseTurn(dx,dy){
   if(dx||dy)walkingTo=null
@@ -460,6 +461,13 @@ export function controls(w,$,audio,notify=()=>{}){
    }
    if(w.annex&&Math.abs(c.position.x-w.annex.x)<6.3&&Math.abs(c.position.z-w.annex.z)<4.75)
     c.position.y=Math.max(c.position.y,w.annex.y+4)
+   if(w.height.moon){
+    const {x,z}=c.position,ground=w.height(x,z)
+    for(const b of w.obstacles?.()||[]){
+     if(!hits(b,x,z,.3,c.position.y-ground-.24,c.position.y-ground+.24))continue
+     c.position.y=Math.max(c.position.y,ground+top(b,x,z)+.33)
+    }
+   }
    c.lookAt(at);if(c.aspect<1)fov=56
   }else if(w.height.moon){
    film=tourTime??(film+dt)

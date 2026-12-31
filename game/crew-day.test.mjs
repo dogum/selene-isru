@@ -29,6 +29,10 @@ for(let i=0;i<steps;i++){
  watchStep(s,dt,()=>1)
  crewStep(o,dt)
  for(const p of o.watch.people){
+  if(p.task==='truck'&&!p.ride){
+   const bay=[v.dropoff,v.pickup].find(q=>Math.hypot(p.goal.x-q.x,p.goal.z-q.z)<5)
+   assert(bay&&Math.abs(p.goal.z-bay.z)>3,'Wait outside the east–west docking lane')
+  }
   if(p.ride){
    assert.equal(p.ride,'utility')
    assert.equal(v.passenger,p.name)

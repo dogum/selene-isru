@@ -4,10 +4,10 @@ import {bootsMouse} from './mouse.js'
 // Model both async halves of the browser API. An Esc exit looks exactly
 // like a programmatic exit unless the controller remembers the latter.
 const events={},body={dataset:{}},delta=[],notes=[]
-let pending=[],exits=0,blocked=false
+let pending=[],exits=0,blocked=false,menus=0
 const canvas={requestPointerLock(){return new Promise((ok,no)=>pending.push({ok,no}))}}
 const doc={body,addEventListener:(n,f)=>events[n]=f,exitPointerLock(){exits++}}
-const mouse=bootsMouse(canvas,()=>!blocked,(...d)=>delta.push(d),m=>notes.push(m),doc)
+const mouse=bootsMouse(canvas,()=>!blocked,(...d)=>delta.push(d),m=>notes.push(m),doc,()=>menus++)
 const accept=()=>{doc.pointerLockElement=canvas;pending.shift().ok();events.pointerlockchange()}
 const release=()=>{doc.pointerLockElement=null;events.pointerlockchange()}
 const move=()=>events.mousemove({movementX:38,movementY:-7})
@@ -29,6 +29,7 @@ block(false);block(true);release()
 await Promise.resolve();assert.equal(pending.length,0)
 block(false);await Promise.resolve();accept();assert(mouse.looking())
 release() // native Esc
+assert.equal(menus,1)
 mouse.sync();await Promise.resolve()
 assert(!mouse.preferred);assert.equal(pending.length,0)
 tab();pending.shift().no(new Error('cooldown'))
@@ -53,4 +54,5 @@ tab();assert(!mouse.looking());assert.equal(notes.length,2)
 canvas.requestPointerLock=()=>undefined
 tab();events.pointerlockerror();assert(!mouse.preferred);assert.equal(notes.length,3)
 assert(!mouse.key({key:'Tab',shiftKey:true}))
+assert.equal(menus,1,'only a native escape should open the menu')
 console.log('Boots pointer handoffs, held keys, refusal, blur, Esc and late lock grants passed')

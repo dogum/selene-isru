@@ -1,4 +1,4 @@
-import {hits,top} from './shapes.js'
+import {hits,top,clearance as separation} from './shapes.js'
 // Human-scale controls share one set of collision tests in both views.
 // Speed is in metres per real second. Timelapse only affects the colony.
 import {clamp} from './assets.js'
@@ -11,12 +11,12 @@ const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 // Direct paths cost one sweep. Only allocate a search when an obstacle
 // cuts that line. Grid points sit on integer metres to line up with the
 // narrow centre aisle and ramp in either Annex. Keep the exact endpoints.
-export function path(start,goal,block,extra,limit,buckets){
+export function path(start,goal,block,extra,limit){
  const outside=(x,z)=>max(abs(x),abs(z))>limit
  if(outside(goal.x,goal.z)||block(goal.x,goal.z,0,false,extra))return []
  // Local buckets bound the work per sample on a crowded apron.
- const near=buckets||new Map()
- if(!buckets)for(const item of extra){
+ const near=new Map()
+ for(const item of extra){
   const [x,z,d,p]=item,r=p?.annex?12:d+.5
   for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)
    for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++){
@@ -149,17 +149,27 @@ export function boots(w,eye,block,cabin,audio,hero){
   }
   const limit=w.height.moon?.limit??215,steps=ceil(max(abs(mx),abs(mz))/.09)
   const clearance=max(before,hip)
+  // Moving actors may turn in place or be restored almost in contact.
+  // Permit only steps that increase clearance from an existing overlap.
+  let touching
+  const stopped=(x,z)=>{
+   if(!block(x,z,clearance,false,extra))return false
+   touching??=extra.filter(b=>b[4]?.actor&&hits(b,eye.x,eye.z,.27,max(.4,clearance),clearance+1.85))
+   if(!touching.length)return true
+   const rest=extra.filter(b=>!touching.includes(b)||separation(b,x,z)<=separation(b,eye.x,eye.z))
+   return block(x,z,clearance,false,rest)
+  }
   for(let i=0;i<steps;i++){
    const X=clamp(eye.x+mx/steps,-limit,limit),Z=clamp(eye.z+mz/steps,-limit,limit)
-   if(!block(X,Z,clearance,false,extra)){eye.x=X;eye.z=Z;continue}
+   if(!stopped(X,Z)){eye.x=X;eye.z=Z;continue}
    if(waypoint){
     // A new building or parked rover can cut a route after a click.
     const goal=route.at(-1)
     route=++retries>3?[]:path(eye,goal,block,extra,limit);vx=vz=0
     break
    }
-   if(!block(X,eye.z,clearance,false,extra))eye.x=X;else vx=0
-   if(!block(eye.x,Z,clearance,false,extra))eye.z=Z;else vz=0
+   if(!stopped(X,eye.z))eye.x=X;else vx=0
+   if(!stopped(eye.x,Z))eye.z=Z;else vz=0
   }
   if(waypoint&&route[0]===waypoint&&distance(eye,waypoint)<1e-6){
    route.shift()

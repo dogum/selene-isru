@@ -1,4 +1,5 @@
 import {hits} from './shapes.js'
+import {yieldTraffic} from './fleet.js'
 import {movers,sweepGrid} from './solids.js'
 import {streetPlan} from './streets.js'
 // Surface fleet. One custody record per machine. Control changes never move
@@ -428,30 +429,6 @@ function transfer(o,v,record){
 const none={}
 // Priority follows arrival at each end. A held machine releases the loader.
 // A moving truck brakes for the vehicle ahead, including manual takeovers.
-// A single right of way at the intersection of the haul road and the
-// ice road. Reserve before either truck enters braking distance. Release
-// after it clears the junction, even when the vehicle is still in range.
-const rightOfWay=new WeakMap()
-function junction(m,all){
- const queue=[]
- for(const v of all){
-  if(v.mode!=='auto'||v.recharge||v.delay>0||v.service)continue
-  const haul=v.kind==='hauler'
-  if(!haul&&!v.trip)continue
-  const gap=haul?v.z:v.x-91
-  const crossing=haul?Math.abs(v.x-91)<10:Math.abs(v.z)<11
-  if(!crossing||Math.abs(gap)>44)continue
-  const entering=haul?(v.leg==='north'?gap:-gap):(atDistrict(v)?-gap:gap)
-  if(entering< -11)continue
-  queue.push({v,range:Math.abs(gap),entering})
- }
- let lead=queue.find(t=>t.v===rightOfWay.get(m))
- // A hand-off in the junction takes precedence over a later approach.
- if(!lead||lead.range>14&&queue.some(t=>t.range<12))lead=queue.sort((a,b)=>a.range-b.range)[0]
- if(lead)rightOfWay.set(m,lead.v)
- else rightOfWay.delete(m)
- return queue.filter(t=>t!==lead&&t.entering>0&&t.range<16+(t.v.stop||0)).map(t=>t.v)
-}
 function traffic(v,all){
  let limit=Infinity
  const a=Math.cos(v.yaw),b=-Math.sin(v.yaw)
@@ -475,7 +452,6 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
   m.heater=ask>0?ask*take(ask):0;m.heat+=m.heater*.96*dt/60
  }
  const all=Object.values(m.units)
- const yielding=o.visit?.avenues?junction(m,all):[]
  let obstacles
  for(const v of all){
   const dest=destination(v),d=dist(v,dest)
@@ -567,7 +543,7 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
     if(v.blocked)v.hold=blockedBy(v,{x:v.x+Math.cos(v.yaw)*4,z:v.z-Math.sin(v.yaw)*4},motorSpecs[k].r,near)
     if(docked&&!input.throttle)v.hold='E · '+(v.load?'Transfer cargo':'Start loading')
    }else{
-    const limit=yielding.includes(v)?0:traffic(v,all)
+    const limit=yieldTraffic(o,v)?0:traffic(v,all)
     const stopped=autoMotor(v,dt,v.path,h,near,limit,all)
     if(stopped)v.speed=0
     if(limit<1)v.hold='Following traffic'

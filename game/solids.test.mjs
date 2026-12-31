@@ -5,9 +5,10 @@ import {elevation} from './relief.js'
 import {boots} from './boots.js'
 import {shoulder} from './shoulder.js'
 import {annexBodies} from './annex.js'
-import {districtObstacles} from './motor-line.js'
+import {yieldTraffic} from './fleet.js'
+import {districtObstacles,pathFor} from './motor-line.js'
 import {box,hits} from './shapes.js'
-import {solidBodies,obstructed,machineShape,vehicleShape,operator,canMove,walkRoute} from './solids.js'
+import {yardBodies,solidBodies,obstructed,machineShape,vehicleShape,operator,canMove,walkRoute} from './solids.js'
 
 const wing=machineShape({kind:'solar',x:4,z:3,yaw:Math.PI/2})
 assert(hits(wing,5.4,7.69),'Far corner of a rotated array')
@@ -34,6 +35,16 @@ const arm=shoulder({camera:{},height:()=>0},null,obstructed)
 assert.equal(arm.boomRoom({x:0,y:1.65,z:-3},0,0,1,6,[belt]),6)
 assert(arm.boomRoom({x:0,y:.69,z:-3},0,0,1,6,[belt])<2.4)
 
+// A turning truck must not pin the operator against its own hull.
+{
+ const truck=vehicleShape({x:0,z:0,yaw:0,kind:'utility'})
+ const eye={x:0,z:1.39},world={height:()=>0,obstacles:()=>[truck]}
+ const suit=boots(world,eye,obstructed,()=>null,{event(){}})
+ suit.step(.1,0,-.1,false,0,0,false)
+ assert.equal(eye.z,1.39)
+ for(let i=0;i<12;i++)suit.step(.1,0,.1,false,0,0,false)
+ assert(eye.z>3.7)
+}
 const data=freshVisit(),o=data.sim.o
 const height=Object.assign((x,z)=>elevation(o.moon.site,x,z),{moon:o.moon})
 const home={x:data.pos[0],z:data.pos[1]}
@@ -66,4 +77,23 @@ for(const p of posts){
  }
  assert(hits(machineShape(target),eye.x,eye.z,3.5),p.title+' reached the wrong building')
 }
+// A tanker leaving for the mine, a utility returning and an ice
+// crawler can pass. Check the complete straight and both side margins.
+const {hauler,tanker,utility}=o.motors.units
+for(const [v,leg,side] of [[tanker,'district',6.3],[utility,'home',-6.3]]){
+ const trip={site:'field0',...o.region.districts[0].bay}
+ const route=pathFor(o,{...v,leg,trip,mode:'auto'})
+ assert(route.some(p=>p.x===915&&p.z===side))
+ for(let x=53;x<=915;x++){
+  assert(!yardBodies(o).some(b=>hits(b,x,side,3.85,.4,3.33)),'Ice lane obstructed at '+x)
+ }
+}
+// The northbound hauler yields at the junction and resumes once clear.
+o.freight=o.second.freight=0
+Object.assign(hauler,{mode:'auto',leg:'north',x:91,z:15,service:0,recharge:false,delay:0})
+Object.assign(tanker,{trip:{},leg:'home',x:94,z:-6.3,recharge:false})
+assert(yieldTraffic(o,hauler))
+assert(!yieldTraffic(o,tanker))
+tanker.x=70
+assert(!yieldTraffic(o,hauler))
 console.log('Solid ground · reached all ten central outposts on foot, checked shoulders, moving bodies, steps, vaults and bridge piers.')

@@ -236,3 +236,17 @@ function until(s,goal,max=220){
  }
 }
 console.log('Workforce · 4 ORBIT units, 20 deliveries, migration, scheduling, energy, paid service, belt custody, rack rig and dispatch passed.')
+
+{
+ // Surveyed sites use the same dispatch control without the old mission tabs.
+ const s=(await import('./ridge-snapshot.js')).freshVisit().sim
+ let view
+ const desk=commandDesk({show:(_label,_title,html)=>{view=html},btn:id=>id,
+  tile:(...v)=>v.join(' '),row:(...v)=>v.join(' '),metrics:()=>'',hint:v=>v})
+ assert(desk.action(s,'desk','crew'))
+ assert.match(view,/ORBIT-04/)
+ assert.doesNotMatch(view,/desk.mill/)
+ assert(desk.action(s,'detail','3','orders'))
+ assert.match(view,/send.3.seals/)
+ assert.match(view,/send.3.electronics/)
+}

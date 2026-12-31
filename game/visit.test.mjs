@@ -107,7 +107,9 @@ deck.order(base,'rideEnd')
 assert(!trace(base)&&!tracking)
 const ore=base.flow.links.find(e=>e.from===v.ids.dig&&e.to===v.ids.mre)
 const scoop=boardLine(base,ore)
-run(240)
+// Two drills now serve the separator, leaving the main drill to
+// fill this mill. Allow the FIFO tracer to clear a full 1,600 kg bin.
+for(let i=0;i<660&&!scoop.hops.includes('metal');i++)run(1)
 assert(scoop.hops.includes('metal'))
 dropTrace(base)
 console.log('Visit · 11 repeatable lessons, '+Object.keys(v.ids).length+' machine cards, live ice and ore tracking, isolated reset & manual saves passed')

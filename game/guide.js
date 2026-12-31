@@ -47,7 +47,7 @@ const camera=n=>`
   ${n>=7?'<p>Build covers construction and the quarry. Map covers districts, exploration and vehicles. Colony covers power, lines, dispatch, economy, night watch and supplies. Missions holds the log, sorties and saves.</p>':'<p>The gold marker follows the next job. Open the card on that object to use it. Select an alert to find a fault.</p>'}
   <h3>Boots</h3>
   <p>At a gold marker, <kbd>E</kbd> and <kbd>Enter</kbd> both do the marked job. Away from it, Enter locates the job after First Light. E opens the machine in sight or uses the first order on an open card.</p>
-  <p>Click open ground or press <kbd>Tab</kbd> to look with the mouse. Press <kbd>Tab</kbd> again to point. Click a machine or drag to turn. Cards and panels borrow the pointer. Close them to return. Esc releases mouse look. On touch, drag to look. Scroll or pinch between helmet, shoulder and a wide view of your work. <kbd>C</kbd> toggles helmet.</p>
+  <p>Click open ground or press <kbd>Tab</kbd> to look with the mouse. Press <kbd>Tab</kbd> again to point. Click a machine or drag to turn. Cards and panels borrow the pointer. Close them to return. Esc closes the active tool or opens a pause menu with Save, Settings and Back to title. On touch, drag to look. Scroll or pinch between helmet, shoulder and a wide view of your work. <kbd>C</kbd> toggles helmet.</p>
   <p>Move with <kbd>WASD</kbd>, arrows or the stick. Hold <kbd>Shift</kbd> or push the stick to its edge to run. Jump with <kbd>Space</kbd>. Takeoff speed carries you through the arc.</p>
   <h3>Overview</h3>
   <p><kbd>V</kbd> lifts straight up. North stays at the top. Drag or use WASD to pan, Shift to pan faster. Scroll at a machine to zoom there. Click open ground to send your astronaut. Press V again to return and move to take over. The helmet marker in the side controls finds you. <kbd>0</kbd> frames the base.</p>
@@ -181,7 +181,7 @@ const chapters=[
  ['lines','Factory lines',`
   <p>Open Build <kbd>B</kbd> and place a warehouse. Its extra 16.2 kg makes room for six full crawler loads. Add a water main to melt ice into a 6 L reserve. Run a pipe to Hab 01. Pause the line to keep water in storage.</p>
   <h3>Alloy to servo</h3>
-  <p>Crossings lift automatically. Use <kbd>]</kbd> to raise a bend or <kbd>[</kbd> to lower it. Give each assembly cell its own job. Set one to Cut blanks and belt it an ingot. Set the next to Wind servos and feed it both blanks. Check the arrows and use <kbd>R</kbd> to choose cargo before connecting.</p>
+  <p>On the surveyed sites, automatic routes hug the ground and pass under traffic. The amber dashes are below ground. Give each assembly cell its own job. Set one to Cut blanks and belt it an ingot. Set the next to Wind servos and feed it both blanks. Check the arrows and use <kbd>R</kbd> to choose cargo before connecting.</p>
   <p>The press and cutter compete for ingots. Split the mill output or add a second line. A research lab can take the same blanks. Waste recovery unlocks a use for slag, while the hydrogen loop recovers iron. Both consume two blanks.</p>
   <h3>Make it here</h3>
   <p>Colony → Production shows the last minute. Pick a product, then an ingredient to trace it upstream. An amber number means you used more than you made. Follow the warning to a machine. An empty conveyor can mean the harvester needs help.</p>
@@ -236,7 +236,7 @@ const lessons={
   <h3>Press the first frame</h3>
   <p>Send an ORBIT worker for the first ingot. Start the workshop press. Each frame needs one ingot and 30 seconds at full power. The crew gets power first in shadow.</p>
   <h3>Run the line</h3>
-  <p>Choose Belt for solids or Pipe for fluids. Select a machine, click ground for a bend, then choose the other machine. <kbd>R</kbd> cycles cargo. Crossings lift automatically. Use <kbd>]</kbd> to raise a span and <kbd>[</kbd> to lower it. Each bend keeps its own height.</p>
+  <p>Choose Belt for solids or Pipe for fluids. Select a machine, click ground for a bend, then choose the other machine. <kbd>R</kbd> cycles cargo. On surveyed terrain use <kbd>]</kbd> to raise a span on piers or <kbd>[</kbd> to bury it. Each bend keeps its own height. Open Routes with <kbd>N</kbd> and choose Preview tidy routes to compare new paths before applying them. Hand-shaped lines stay put.</p>
   <p>Choose Lay an alloy belt on West mill. Connect the outlet to the workshop inlet. Once three ingots have arrived by belt and three frames are finished, your factory is ready. While the press runs, start the printer and set an assembly cell to Cut blanks. Leave room for another cell beside it. Check Production / min on a machine card for bottlenecks.</p>`],
  5:['build',()=>`
   <h3>Build for flight</h3>
@@ -268,7 +268,7 @@ const lessons={
   <p>Open a Kite pad and choose Ship designer. Rehearse an ascent, then order a stack. Belts and pipes can supply it directly. The tender can also collect parts, deliver lab samples and book time at your working machines.</p>
   <p>Short of ingots? Extend West cut and repeat alloy. Pause the outgoing belt if another line takes all the metal. Keep a district delivering water to Hab 01.</p>
   <p>Launch with ballast. Turn east at 25 m to build sideways speed. Prove the exact stack in orbit before boarding. Hand the first ship to orbital service, build another and launch with crew. Choose Round trip if you want to come home.</p>
-  <p>While flying use A and D to pitch, W and S to throttle, Space to follow the cue, C for cameras and Esc to leave the feed. Transfer alloy in orbit for seals and controls. Keep playing after orbit.</p>`]
+  <p>While flying use A and D to pitch, W and S to throttle, Space to follow the cue, C for cameras and Leave feed to return to the ground. Esc opens the pause menu. Transfer alloy in orbit for seals and controls. Keep playing after orbit.</p>`]
 }
 
 function topicsFor(s,title){

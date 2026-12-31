@@ -1,6 +1,6 @@
 // Only the browser can put Boots into Looking. Remember the player's
 // preference while UI owns the cursor, never infer capture from a request.
-export function bootsMouse(canvas,available,turn,notify,doc=document){
+export function bootsMouse(canvas,available,turn,notify,doc=document,onEscape=()=>{}){
  let wanted=false,request=null,releasing=false,restoreQueued=false
  const captured=()=>doc.pointerLockElement===canvas
  const looking=()=>wanted&&available()&&captured()&&!releasing
@@ -59,9 +59,13 @@ export function bootsMouse(canvas,available,turn,notify,doc=document){
   }else{
    // Esc and other browser-initiated exits are final. Never fight Esc or
    // request capture on the next frame just because a card used to be open.
+   // Browsers may consume the Escape keypress in order to free the
+   // mouse. Treat only an unsolicited, focused exit as the menu key.
+   const escaped=!releasing&&wanted&&available()&&!doc.hidden&&doc.hasFocus?.()!==false
    if(!releasing)wanted=false
    releasing=false
    sync()
+   if(escaped)onEscape()
   }
  })
  doc.addEventListener?.('pointerlockerror',()=>denied(request))

@@ -1,5 +1,6 @@
 // A saved duty roster. Walkers occupy real ground even when the camera is
 // elsewhere. Only the near-field suit rigs are pooled and discarded.
+import {streetPlan} from './streets.js'
 import {argoPad} from './arrival-camp.js'
 import {workerTools} from './robots.js'
 import {catalogue} from './layout.js'
@@ -64,7 +65,16 @@ function truck(o,p){
  if(o.watch.people.some(q=>q!==p&&(q.ride||q.task==='truck')))return false
  if(!v?.repeat||v.trip||v.mode!=='auto'||!v.dropoff||!v.pickup)return false
  const pin=distance(p,v.dropoff)<distance(p,v.pickup)?v.dropoff:v.pickup
- for(const [x,z] of [[3.6,0],[-3.6,0],[0,3.6],[0,-3.6]]){
+ // Wait on the shoulder, outside the swept wheel path. Even
+ // a stopped passenger in front of the bay can prevent docking.
+ const curb=streetPlan(o).filter(q=>q.width>=6).map(({a,b})=>{
+   if(a[0]===pin.x&&a[1]===pin.z)return {x:b[0],z:b[1]}
+   if(b[0]===pin.x&&b[1]===pin.z)return {x:a[0],z:a[1]}
+ }).find(Boolean)
+ const approach=curb||v.path?.filter(q=>distance(q,pin)>1).sort((a,b)=>distance(a,pin)-distance(b,pin))[0]
+   ||(pin===v.pickup?v.dropoff:v.pickup)
+ const dx=approach.x-pin.x,dz=approach.z-pin.z,k=3.9/(Math.hypot(dx,dz)||1)
+ for(const [x,z] of [[-dz*k,dx*k],[dz*k,-dx*k]]){
   const spot={x:pin.x+x,z:pin.z+z}
   if(canMove(o,p,spot.x,spot.z)&&dispatch(o,p,pin,'truck',spot))return true
  }

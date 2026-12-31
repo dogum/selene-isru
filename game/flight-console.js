@@ -91,7 +91,7 @@ export function designer(o,b){
 }
 function overlay(o,b,mode){
  const a=b.ship,f=a.flight,phase=f?.phase,active=phase==='ascent'||phase==='descent',waiting=a.countdown!=null
- const camera=row(...['chase','cab','pad','hab','base'].map((k,i)=>btn('view.'+k,['Chase','Cab','Pad','Hab','Base'][i],mode===k)),btn('deck','Designer'),a.practice&&active?btn('clear','End rehearsal'):'')
+ const camera=row(...['chase','cab','pad','hab','base'].map((k,i)=>btn('view.'+k,['Chase','Cab','Pad','Hab','Base'][i],mode===k)),btn('deck','Designer'),btn('exit','Leave feed'),a.practice&&active?btn('clear','End rehearsal'):'')
  const label=(a.practice?'SIM  /  ':a.crew?'CREW  /  ':'FLIGHT  /  ')+padName(b)
  let title=waiting?'T − '+String(Math.ceil(a.countdown)).padStart(2,'0'):!f?'Pad clear':phase==='orbit'?a.crew?'We made orbit':'Orbit confirmed':phase==='failed'?'Signal lost':phase==='landed'?'Contact':f.coast>0?'Coast':phase==='ascent'?'Ascent':'Approach'
  if(f?.reason==='heavy')title='Still here'
@@ -164,6 +164,7 @@ export function flightConsole({modal,panel,show,close,cam,state,audio,notify,wri
   const [op,k,v]=cmd.split('.')
   if(op==='fly'&&k==='auto'&&b.ship.flight?.slew&&b.ship.flight.alt<25)return
   if(op==='fly')release()
+  if(op==='exit')return exit()
   if(op==='view')return watch(k)
   if(op==='deck')return deck(id)
   if(op==='watch')return watch('chase')

@@ -24,6 +24,14 @@ export function shoulder(w,eye,block){
  }
  // Query the same collision-limited arm before committing a map jump.
  function boomRoom(origin,bx,by,bz,distance,extra){
+  // Thousands of short belt segments can share one yard. Cull the
+  // entire swept arm once, before the fine terrain and clearance probes.
+  if(extra?.length>64){
+   const X=origin.x+bx*distance,Z=origin.z+bz*distance
+   const left=Math.min(origin.x,X)-.45,right=Math.max(origin.x,X)+.45
+   const front=Math.min(origin.z,Z)-.45,back=Math.max(origin.z,Z)+.45
+   extra=extra.filter(b=>b[3]?.annex||b[0]+b[2]>=left&&b[0]-b[2]<=right&&b[1]+b[2]>=front&&b[1]-b[2]<=back)
+  }
   for(let d=.12;d<distance+.14;d+=.14){
    const x=origin.x+bx*d,z=origin.z+bz*d,h=origin.y+by*d-w.height(x,z)
    if(h<.3||block(x,z,h-.16,false,extra,true))return Math.max(0,d-.24)

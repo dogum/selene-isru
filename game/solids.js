@@ -28,6 +28,7 @@ function segment(out,e,a,b){
  for(let i=0;i<n;i++){
   const t=(i+.5)/n,y=h+(end-h)*t
   const shape=box(a[0]+dx*t,a[1]+dz*t,l/n,belt?1.04:e.mode==='pipe'?.5:.2,yaw,y-half,y+half,e.mode,(end-h)/l)
+  shape[4].raised=!belt&&max(h,end)>1.17
   out.push(shape)
  }
 }
@@ -45,7 +46,7 @@ function yard(o){
  }
  const fixed=[...machines,...lines]
  y={lines,machines,fixed,argo:(o.camp?.argo??0)>=20,rev:o.layout?.rev,flow:o.flow?.rev,n:o.buildings?.length,
-  foot:fixed.filter(b=>b[3]!=='power'&&b[3]!=='pipe'&&(!b[4]||b[4].high>.4||b[4].grade)),
+  foot:fixed.filter(b=>b[4].raised||b[3]!=='power'&&b[3]!=='pipe'&&(b[4].high>.4||b[4].grade)),
   player:fixed.filter(b=>!b[3].startsWith('annex '))}
  if(o.camp)y.foot.push(...hulls(o.camp))
  y.routes=new Map()

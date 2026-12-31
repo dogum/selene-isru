@@ -88,6 +88,7 @@ export function commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,worl
  }
  function desk(section='crew'){
   activeSection=section
+  if(o.moon)return show('Surface operations','ORBIT dispatch',workers(),'desk.crew')
   const body={crew:workers,fleet:freight,settle:settlement,mill,port:space}[section]()
   show('Surface operations   /   '+o.crew+' aboard','Dispatch',
     '<div class="dispatchTabs">'+Object.entries(sections).map(([id,t])=>btn('desk.'+id,t,id===section)).join('')+'</div>'+body,'desk.'+section)

@@ -101,7 +101,12 @@ const single=(s,alarm,t)=>{
  assert.equal(issue.actions[0].cmd,relief)
  assert.equal(cards(s).find(p=>p.instance===press.id).cause,issue.id)
  factoryAction(s,issue.actions[0].cmd)
+ // The 2.13 m ground hose admits one packet at a time. Check
+ // drainage and resumed operation before the first pour at 39 s.
  run(s,38)
+ assert.equal(byId(s.o,mill.id).why,'Running')
+ assert(byId(s.o,mill.id).storage.oxygen<400)
+ run(s,1)
  assert(byId(s.o,mill.id).made>0)
  assert(!alarm.poll(cards(s),1000))
  quiet(s)

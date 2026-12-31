@@ -275,6 +275,7 @@ function bind(){
  const openMenu=pauseMenu({cam,colony,setPause,paused:()=>paused,quality:()=>quality,graphics,
   sound:()=>$('sound').classList.contains('active'),toggle:()=>$('sound').click()})
 
+ world.showMenu=()=>{if(!modal.open&&!check&&!bar.active&&!colony.placing)openMenu()}
  cameras=cameraUI(cam,$,setClean)
  $('entry').onclick=()=>eva(true)
  $('pause').onclick=()=>setPause(!paused)
