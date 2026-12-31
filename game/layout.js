@@ -77,6 +77,17 @@ export function initLayout(o){
 export const allBuildings=o=>o?[...(o.layout?.items||[]),...o.buildings]:[]
 export const primary=(o,k)=>(utility.has(k)?o?.buildings:o?.layout?.items)?.find(b=>b.kind===k)
 export const byId=(o,id)=>o?.layout?.items?.find(b=>b.id===id)||o?.buildings?.find(b=>b.id===id)
+// Boots and the shoulder camera share these circles, including during an outpost jump.
+export function placedObstacles(o){
+ return o.layout.items.filter(b=>b.mobile&&b.field==null&&b.kind!=='annex').flatMap(b=>{
+  const {w,d}=catalogue[b.kind],r=Math.min(w,d)*.46,n=Math.ceil(Math.max(w,d)/(2*r))
+  const yaw=b.yaw+(w<d?Math.PI/2:0)
+  return Array.from({length:n},(_,i)=>{
+   const offset=n===1?0:(i/(n-1)-.5)*(Math.max(w,d)-2*r)
+   return [b.x+Math.cos(yaw)*offset,b.z-Math.sin(yaw)*offset,r]
+  })
+ })
+}
 export const available=(s,k)=>!!s?.o&&Object.hasOwn(catalogue,k)&&(!!s.o.moon||!['home','port','exchange'].includes(k))&&(!s.story||s.story.chapter>=catalogue[k].chapter)
 const free=s=>!!(!s.story&&(s.sandbox||s.o.free)&&s.o.layout?.freeBuild)
 const field=(o,p)=>o.sites.findIndex(f=>f.scanned&&Math.hypot(p.x-f.x,p.z-f.z)<=16)

@@ -1,3 +1,4 @@
+import {outletCards,outletOrder,checkOutlets} from './overflow.js'
 import {converted} from './tracer.js'
 import {siteRecipe,meanIlmenite} from './ore.js'
 import {recipes,studies,product,eligible,itemName,billText,qty,names,deliveries} from './recipes.js'
@@ -35,6 +36,14 @@ export function queueRecipe(o,b,run,block){
  const r=process(b,o),a=b.storage
  if(!r)return
  const short=shortage(a,r.inputs),full=Object.entries(r.outputs).find(([k,q])=>roomFor(o,b.id,k)+1e-9<q)
+ // Time the same obstructed outlet, in colony seconds. A trickle draining
+ // the buffer is progress even if a whole batch still won't fit.
+ if(o.moon&&(full||b.obstruction)){
+  if(!full||block||b.off){
+   if(b.obstruction)delete b.obstruction
+  }else if(b.limiting!==full[0]||b.obstruction?.level!==a[full[0]])
+   b.obstruction={since:o.factory.time,level:a[full[0]]}
+ }
  b.limiting=full?.[0]||short||''
  run(b,r.kw,r.time,block||full&&'Full'||short&&'Needs '+short,()=>{
   if(shortage(a,r.inputs))return false
@@ -86,9 +95,10 @@ export function factoryAction(s,str){
  const [cmd,id,t]=str.split('.'),o=s.o,f=o.factory,b=o.layout.items.find(v=>v.id===id)
  if(cmd==='partsOnly'){f.strict=!f.strict;return f.strict?'Use local parts only':'Use kits if short of parts'}
  if(!b||b.starter)return 'Check the machine'
+ if(cmd==='outlet')return outletOrder(o,b,t)
  const r=recipes[t]
  if(cmd==='recipe'&&Object.hasOwn(recipes,t)&&r.kind===b.kind&&eligible(o,r)){
-  if(b.recipe!==t){b.progress=0;b.stalls={};b.samples=0}
+  if(b.recipe!==t){b.progress=0;b.stalls={};b.samples=0;delete b.obstruction}
   b.recipe=t;b.off=false
   if(b.kind==='refinery')o.crack=true
   return r.title+' · '+billText(r.inputs)
@@ -156,6 +166,7 @@ export function factoryCards(s,list){
    p.reason=r.title+' · '+(b.why==='Full'?itemName(b.limiting)+' full. Add an outlet.':p.reason)
    for(const [key,v] of Object.entries(recipes))if(v.kind===b.kind&&eligible(o,v)&&(b.off||key!==product(b)))add(v.title,'recipe.'+id+'.'+key)
   }
+  outletCards(o,b,p)
   if(['bench','assembly'].includes(b.kind)&&b.storage.chassis&&!f.installed.expedition)add('Refit Crawler 02','qualify.'+id+'.expedition')
   if(b.kind==='pad'&&(b.proof>0||b.storage.rocket)){
    p.status=b.proof>0?'Static fire · '+Math.ceil(b.proof)+' s':'Rocket on the stand'
@@ -211,7 +222,8 @@ function calmFeeders(o,by){
   if(share>.25&&b.samples>=20&&!q.alert&&src.b.state==='running'&&attached(o,b.id).some(e=>e.from===b.id&&e.mode!=='power')){
    q.status='Supply limit · '+Math.round(100*share)+'% gap'
    q.reason=p.name+' spends '+Math.round(100*share)+'% of its time empty. Add a second source or redirect a line.'
-   q.alert=true;q.incidentKey='supply'
+   // Survey sites keep utilization on the card. Preserve campaign cues.
+   if(!o.moon){q.alert=true;q.incidentKey='supply'}
   }
  }
 }
@@ -230,11 +242,17 @@ export function captureGas(o){
 export function checkFactory(o){
  const f=o.factory
  if(!f)return
+ if(o.kitePad!==undefined&&typeof o.kitePad!=='string'||o.region?.freezer!==undefined&&typeof o.region.freezer!=='string')throw Error('Invalid freight destination')
+ for(const k of ['nextPickup','nextCollection'])if(f[k]!==undefined&&(!Number.isFinite(f[k])||f[k]<0||f[k]>o.t+30.001))throw Error('Invalid collection time')
  const valid=(a,dict=names)=>a&&typeof a==='object'&&Object.entries(a).every(([k,v])=>Object.hasOwn(dict,k)&&Number.isFinite(v)&&v>=0)
  if(f.version!==1||!Number.isSafeInteger(f.reels)||f.reels<0||!Number.isFinite(f.time)||!valid(f.used)||!valid(f.made)||!valid(f.installed,deliveries)||!Array.isArray(f.samples)||f.samples.length>65||
   f.samples.some(x=>!Number.isFinite(x.t)||!valid(x.u)||!valid(x.m))||
   Object.entries(f.research).some(([k,v])=>!Object.hasOwn(studies,k)||v!==true))throw Error('Invalid production ledger')
  for(const b of o.layout.items){
+  if(b.obstruction&&(!Number.isFinite(b.obstruction.since)||b.obstruction.since<0||b.obstruction.since>f.time||
+     !Number.isFinite(b.obstruction.level)||b.obstruction.level<0))throw Error('Invalid outlet history')
+  if(b.nextKite!==undefined&&(b.kind!=='pad'||!Number.isFinite(b.nextKite)||b.nextKite<0||b.nextKite>o.t+900.001))throw Error('Invalid Kite schedule')
+  checkOutlets(o,b)
   if(b.proof!=null&&(!Number.isFinite(b.proof)||b.proof<0||b.proof>5||b.kind!=='pad'))throw Error('Invalid stand')
   if(b.assaying!=null&&(typeof b.assaying!=='boolean'||b.kind!=='lab'||!o.moon)||
    b.result!=null&&(!Number.isFinite(b.result)||b.result<0||b.result>100||!Number.isSafeInteger(b.assays)||!Number.isFinite(b.nextTest)))throw Error('Invalid assay')

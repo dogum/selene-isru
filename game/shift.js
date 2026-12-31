@@ -26,7 +26,7 @@ import {routeRig} from './route-rig.js'
 import {editLink,initFlow,links} from './flow.js'
 import {carryOrder} from './carry.js'
 import {layoutRig} from './layout-rig.js'
-import {allBuildings as allSiteBuildings,catalogue,initLayout,primary,layoutOrder,byId,endGroup} from './layout.js'
+import {allBuildings as allSiteBuildings,catalogue,placedObstacles,initLayout,primary,layoutOrder,byId,endGroup} from './layout.js'
 import {lineAction,worksAt,works,worksBodies,monitorWorks} from './works.js'
 import {worksRig,beltPose} from './works-rig.js'
 import {authorityAction,powerObstacles} from './authority.js'
@@ -226,7 +226,7 @@ export function shift(world,cam,audio,api){
  }})
  const motors=motorDesk({world,cam,modal,api:{...api,civil:()=>action('civil')},show,close,write,audio})
  const desk=commandDesk({show,btn,tile,row,hint,metrics,chart,close,cam,world,write,api,audio})
- const visitor=visitDeck({cam,world,routes,close,notify:api.notify,write,release:()=>{if(motors.active)motors.releaseSeat()}})
+ const visitor=visitDeck({cam,world,routes,close,cards:()=>stations(s,cam,world),notify:api.notify,write,release:()=>{if(motors.active)motors.releaseSeat()}})
  function clear(){
   if(o?.moon)visitor.stop(o)
   flightUI.exit()
@@ -274,14 +274,7 @@ export function shift(world,cam,audio,api){
   const placed=()=>{
    if(o.layout.rev!==lastLayout){
     lastLayout=o.layout.rev
-    blocks=o.layout.items.filter(b=>b.mobile&&b.field==null&&b.kind!=='annex').flatMap(b=>{
-     const {w,d}=catalogue[b.kind],r=Math.min(w,d)*.46,n=Math.ceil(Math.max(w,d)/(2*r))
-     const yaw=b.yaw+(w<d?Math.PI/2:0)
-     return Array.from({length:n},(_,i)=>{
-      const offset=n===1?0:(i/(n-1)-.5)*(Math.max(w,d)-2*r)
-      return [b.x+Math.cos(yaw)*offset,b.z-Math.sin(yaw)*offset,r]
-     })
-    })
+    blocks=placedObstacles(o)
    }
    return blocks
   }
@@ -301,7 +294,7 @@ export function shift(world,cam,audio,api){
   cam.restoreRover(data.rover)
   cam.restore(data,!!o?.crew)
   if(film())document.body.classList.add('landing')
-  write();api.notify(o?.visit?'Meridian · M for outposts or restore · Ask for a turn at any machine':o?.moon?terrainSites[o.moon.site].name+' · '+(data.saved?'Survey resumed':'WASD drive · F lights · M map'):data.legacy&&o?.factory?.preRoutes?'Free play · Goods kept in place, slag at West mill. Copied cell recipes. Original protected.':data.legacy&&o?.flow?.migrated?'Free-play copy · '+o.flow.migrated+' lines laid · Ice at Hab 01, kits at workshop. Original preserved.':data.legacy?(data.sim.sandbox?'Free-play copy • Original preserved':'Campaign copy • Original preserved'):data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
+  write();api.notify(o?.visit?!o.visit.ids.westDrill?'Earlier Meridian · Save manually to keep this visit. M opens Restore colony for 2.9.1.':'Meridian 2.9.1 · M for outposts or restore · Ask for a turn at any machine':o?.moon?terrainSites[o.moon.site].name+' · '+(data.saved?'Survey resumed':'WASD drive · F lights · M map'):data.legacy&&o?.factory?.preRoutes?'Free play · Goods kept in place, slag at West mill. Copied cell recipes. Original protected.':data.legacy&&o?.flow?.migrated?'Free-play copy · '+o.flow.migrated+' lines laid · Ice at Hab 01, kits at workshop. Original preserved.':data.legacy?(data.sim.sandbox?'Free-play copy • Original preserved':'Campaign copy • Original preserved'):data.saved?'Shift restored':'Open colony • M for districts · O for Fleet')
  }
  function launch(){
   clear()
@@ -996,7 +989,7 @@ export function shift(world,cam,audio,api){
   }
   if(o&&name==='ship'&&(!s.story||s.story.chapter>=8)){if(o.moon)visitor.stop(o,true);return flightUI.deck(arg)}
   if(o&&name==='prospect'){close();api.notify(prospect(s,arg,cam));write();return}
-  if(o&&['recipe','study','project','selectRecipe','qualify','partsOnly'].includes(name)){api.notify(factoryAction(s,str));write();return}
+  if(o&&['recipe','study','project','selectRecipe','qualify','partsOnly','outlet'].includes(name)){api.notify(factoryAction(s,str));write();return}
   if(o&&str.startsWith('carry:')&&!(s.story?.chapter<3)){
    api.notify(carryOrder(s,str,cam));write();return
   }
@@ -1008,7 +1001,7 @@ export function shift(world,cam,audio,api){
    if(!e&&port!=='mend')return
    if(o.visit&&e)visitor.worked(o,str)
    const msg=editLink(o,arg,port)
-   api.notify(msg||({mend:'Route restored',toggle:e?.paused?'Line isolated · cargo held':'Line live',upgrade:'Line upgraded',remove:'Line recovered · cargo returned'})[port])
+   api.notify(msg||({mend:'Route restored',toggle:e?.paused?'Line isolated · cargo held':'Line live',priority:e?.priority?'Three turns per split':'Sharing equally',upgrade:'Line upgraded',remove:'Line recovered · cargo returned'})[port])
    write();return
   }
   if(!allowed(s,name))return

@@ -63,6 +63,7 @@ export function sendKite(o,b){
  const e=o.layout.items.filter(n=>n.kind==='exchange').sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z))[0]
  b.storage.ice=Math.max(0,b.storage.ice-1.2);b.storage.propellant-=9
  o.layout.launch=b.id
+ b.nextKite=o.t+900
  meter(o,kiteLoad,{});o.spent+=9
  o.flight={local:true,id:'feed',t:0,ice:1.2,origin:{id:b.id,x:b.x,z:b.z,stop:{id:e.id,x:e.x,z:e.z}}}
  return ''
@@ -158,6 +159,12 @@ export function industryStep(s,dt,take,enabled,record){
   }
  }
  o.fabricatorKW=0;o.refineryKW=o.authority?.yard?(o.authority.yardKW||0):0
+ // One local airframe. A missed slot waits for the same live interlocks
+ // as a manual flight, without building up a backlog of departures.
+ if(o.moon&&o.kitePad&&!o.flight&&!o.refuge&&!o.noLink){
+  const pad=o.layout.items.find(b=>b.id===o.kitePad&&b.kind==='pad')
+  if(pad&&!(pad.nextKite>o.t)&&!sendKite(o,pad))record(o,'Kite departed','Ice for the exchange')
+ }
  if(!o.flight&&o.repeatFlight&&!o.refuge&&launch(o,o.repeatFlight)){
   record(o,'Kite • Automatic departure',manifests[o.repeatFlight][0]+' manifest dispatched.')
  }

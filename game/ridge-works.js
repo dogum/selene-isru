@@ -105,11 +105,27 @@ export function buildWorks(s){
  build('fieldTank',989,-14)
  build('cut',942,-12,'miner',Math.PI)
  build('belt',932,-12,'belt',Math.PI)
+ // The shop has two dedicated prospecting drills and the cryogenic
+ // plant has parallel skids. Work the deeper benches on the same claims.
+ build('westDrill',-110,-32,'drill')
+ build('northDrill',-91,-46,'drill')
+ for(const [i,x,z] of [[1,923,-43],[2,995,-5],[3,960,-67],[4,967,34]]){
+  build('ice'+i,x,z,'miner',Math.PI)
+ }
+ build('liquid1',-32,-43,'refinery')
+ build('liquid2',-42,-43,'refinery')
+ for(let i=0;i<6;i++)build('eastFarm'+i,12+i%3*10,-69-20*Math.floor(i/3),'farm')
+ for(let i=0;i<4;i++)build('baseLoad'+i,-60-i*14,-57,'reactor')
+ for(let i=0;i<6;i++)build('bank'+i,13+5*i,-45,'battery')
  // Remove incidental near-neighbour couplers before laying the engineered
  // electrical tree. A user moving these machines gets standard snapping.
  build('cuts',902,-31,'miner',Math.PI)
  build('northCut',944,-34,'miner',Math.PI)
  build('eastCut',1002,-32,'miner',Math.PI)
+ for(const b of Object.values(at))if(b.kind==='miner'||b.kind==='drill')factoryAction(s,'outlet.'+b.id+'.deep')
+ for(const key of ['pipe','oxygenBank'])factoryAction(s,'outlet.'+ids[key]+'.vent')
+ factoryAction(s,'outlet.'+ids.tailings+'.stack')
+ for(const key of ['pad','bench','rack','warehouse','freight'])factoryAction(s,'outlet.'+ids[key]+'.export')
  for(const l of [...links(o)])editLink(o,l.id,'remove')
  // Short service lines within each camp. There is deliberately only one
  // long feeder to Frost Hollow. Leave the transfer road clear to its south.
@@ -137,20 +153,28 @@ export function buildWorks(s){
  branch('fieldSolar',b=>b.x>=500)
  v.feeder=wire('relay','fieldSolar',[[110,-9],[785,-10],[944,-6]]).id
  const feed=(from,item,...targets)=>{for(const to of targets)join(from,to,item,2)}
+ const prefer=(src,dst,item)=>{
+  const e=links(o).find(l=>l.from===ids[src]&&l.to===ids[dst]&&l.item===item)
+  editLink(o,e.id,'priority')
+ }
  feed('cut','ice','belt')
  feed('northCut','ice','belt')
  feed('eastCut','ice','belt')
  feed('cuts','ice','belt')
+ for(let i=1;i<=4;i++)feed('ice'+i,'ice','belt')
  v.trunk=join('belt','warehouse','ice',3,[[916,-12],[80,-12],[39,10]]).id
  feed('warehouse','ice','water','melt','electrolysis','thermal','fuel','kite')
+ feed('warehouse','ice','liquid1','liquid2')
+ feed('liquid1','propellant','fuelTank')
+ feed('liquid2','propellant','fuelTank')
  feed('water','water','home')
  feed('melt','water','waterSplit')
  feed('thermal','water','annex')
  feed('electrolysis','oxygen','pipe')
  feed('pipe','oxygen','home')
- feed('electrolysis','hydrogen','reduce')
+ feed('electrolysis','hydrogen','reduce','blend')
  feed('waterSplit','hydrogen','blend')
- feed('waterSplit','oxygen','blend','home','annex')
+ feed('waterSplit','oxygen','blend','home','annex','pipe')
  feed('blend','propellant','fuelTank')
  feed('fuel','propellant','fuelTank')
  feed('fuelTank','propellant','cell','ready')
@@ -160,12 +184,14 @@ export function buildWorks(s){
  // High-temperature processes. A small hydrogen line lets the foundry
  // recover the last iron fraction, but separation is slow on polar soil.
  feed('dig','soil','mre','sort','lab')
+ feed('westDrill','soil','sort')
+ feed('northDrill','soil','sort')
  factoryAction(s,'study.'+ids.lab+'.assay')
  feed('mre','metal','split','frame')
  feed('mre','oxygen','oxygenBank')
  feed('oxygenBank','oxygen','silo')
  feed('silo','oxygen','blend')
- feed('mre','slag','ceramic','glass')
+ feed('mre','slag','ceramic','glass','tailings')
  feed('sort','slag','tint','tailings')
  feed('sort','concentrate','reduce','tint')
  feed('reduce','iron','cast','ironWire')
@@ -178,7 +204,7 @@ export function buildWorks(s){
  feed('ironWire','wire','engine')
  feed('wire','wire','panels','engine','electronics')
  feed('split','blanks','wire','drive','kits','plates')
- feed('kits','kits','rack')
+ feed('kits','kits','rack','bench')
  feed('plates','plates','seals','section','panels')
  feed('panels','panels','rack')
  feed('seals','seals','engine','section')
@@ -196,9 +222,18 @@ export function buildWorks(s){
  feed('earth','electronics','warehouse')
  feed('earth','seals','warehouse')
  feed('warehouse','ice','trade')
+ feed('warehouse','metal','split')
  feed('trade','metal','warehouse')
  feed('kite','metal','warehouse')
 
+ prefer('sort','reduce','concentrate')
+ prefer('reduce','cast','iron')
+ prefer('mre','split','metal')
+ prefer('split','drive','blanks')
+ prefer('ready','pad','propellant')
+ prefer('stage','rocket','stage')
+ prefer('drive','engine','drives')
+ prefer('electrolysis','blend','hydrogen')
  // The visitor inherits a running shift, including last month's fuel, ore
  // and partly completed lots. Nothing is granted again as the plant runs.
  const stock=(key,manifest)=>{

@@ -7,6 +7,10 @@ import {stock,change,kitsNeeded,fieldItem,createDistrict,districtAction,district
 import {bookTrip,tripBlocked,motorOrder} from './motor-line.js'
 import {running} from './circuits.js'
 import {room} from './fleet.js'
+import {roomFor,transfer} from './flow.js'
+import {byBerth} from './community.js'
+import {meter} from './factory.js'
+import {availableStock} from './factory-cost.js'
 
 export function region(o){
  if(o.region)return o.region
@@ -38,7 +42,7 @@ export function holdReason(o,j){
  const k=j.kind,blocked=tripBlocked(o,k)
  if(blocked)return blocked
  if(k==='utility'){
-  if(o.parts<j.amount)return 'Make or request '+(j.amount-o.parts)+' more kits'
+  if(o.parts<j.amount&&(!o.moon||availableStock(o,'kits')<j.amount))return 'Make or request '+(j.amount-o.parts)+' more kits'
   if(p.preference==='earth'&&o.supply?.rack?.some(a=>a.via==='utility'))return 'Earth pickup first'
  }else{
   if(stock(p.hub,'water')+j.amount>hubCapacity(p)+1e-6)return 'Free space at Hab'
@@ -159,6 +163,21 @@ function drawWater(o,dt,take){
  const p=o.region,w=stock(p.hub,'water')
  p.kw=0
  if(!w||p.mode==='reserve')return
+ if(o.moon){
+  // A surveyed base has no shared ice bin. Freeze the truck's water
+  // at the selected warehouse on the berth, using that building's bus.
+  if(!p.freezer)return
+  const b=o.layout.items.find(t=>t.id===p.freezer)
+  if(!b||b.off||!byBerth(p,b))return
+  const q=Math.min(.05*dt,w,roomFor(o,b.id,'ice'))
+  if(q<=1e-10)return
+  const ask=3*q/(.05*dt),fraction=take(ask,b.id),n=fraction*q
+  if(!n||!change(p.hub,'water',-n))return
+  transfer(o,b.id,'ice',n)
+  meter(o,{water:n},{ice:n})
+  p.kw=ask*fraction;p.feed+=n;p.drained+=n
+  return
+ }
  const drink=running(o,'water')&&o.water<2.7
  if(!drink&&p.mode!=='plant')return
  const q=drink?Math.min(.035*dt,2.7-o.water,w):Math.min(.08*dt,Math.max(0,room(o)-2.7),w)

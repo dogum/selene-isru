@@ -6,6 +6,7 @@ import {meter} from './factory.js'
 import {roomFor,transfer,attached} from './flow.js'
 
 const dwelling=b=>b.kind==='home'||b.kind==='annex'
+export const byBerth=(p,b)=>!!p&&b.kind==='warehouse'&&Math.hypot(b.x-p.hub.x,b.z-p.hub.z)<=28
 export function tradeIce(o,b,kg){
  if(!o?.moon||b?.kind!=='exchange'||!o.layout.items.includes(b)||!(kg>=1.2-1e-8))return 0
  b.received=(b.received||0)+1
@@ -103,6 +104,15 @@ function packCabin(o,b){
 export function communityOrder(o,str){
  const [,id,cmd]=str.split('.'),b=o?.layout?.items?.find(a=>a.id===id)
  if(!o?.moon||!b)return 'Site changed'
+ if(b.kind==='pad'&&cmd==='kite'){
+  o.kitePad=o.kitePad===id?'':id
+  return o.kitePad?'Repeat Kite here every 15 min when stocked':'Kite repeat off · current trip will finish'
+ }
+ if(cmd==='freeze'&&byBerth(o.region,b)){
+  const p=o.region
+  p.freezer=p.freezer===id?'':id
+  return p.freezer?'Freeze tanker water here · 3 kW at 3 kg/min':'Tanker water stays at the freight berth'
+ }
  if(dwelling(b)){
   if(cmd==='pack')return packCabin(o,b)
   if(cmd==='rescue'){
@@ -134,7 +144,14 @@ export function communityOrder(o,str){
 export function communityCard(o,b,p){
  const cmd=(label,key)=>({label,cmd:'local.'+b.id+'.'+key})
  const q=b.storage
- if(dwelling(b)){
+ if(b.kind==='pad'){
+  const repeat=o.kitePad===b.id
+  p.actions.push(cmd(repeat?'Stop Kite repeat':'Repeat Kite · 15 min','kite'))
+  if(repeat)p.details+=' · Kite repeat · '+(b.nextKite>o.t?'next slot in '+Math.ceil(b.nextKite-o.t)+' s':'waiting for a clear, stocked pad')
+ }else if(byBerth(o.region,b)){
+  const active=o.region.freezer===b.id
+  p.actions.push(cmd(active?'Hold tanker water':'Freeze tanker water','freeze'))
+ }else if(dwelling(b)){
   p.status=b.why||'Checking life support'
   p.alert=!b.off&&!!b.why&&b.why!=='Two aboard'
   p.state=b.state||'idle'
@@ -151,7 +168,8 @@ export function communityCard(o,b,p){
  }else if(b.kind==='port'){
   const s=o.supply||{queue:[],rack:[],rules:{}},f=s.flight?.port===b.id?s.flight:null,eta=f?Math.ceil(f.arrival-o.t):null
   const pending=s.queue.filter(a=>a.port===b.id).length
-  const full=s.rack.some(a=>a.port===b.id)
+  // The flight puts pods on the apron one tick before automatic intake.
+  const full=s.rack.some(a=>a.port===b.id&&a.id!=='stores'&&roomFor(o,b.id,a.id==='spares'?'kits':goods[a.id].key)<goods[a.id].n)
   p.alert=!!(pending&&o.noLink||full)
   p.state=p.alert?'waiting':f||pending?'running':'idle'
   p.status=full?'Pod waiting · clear the rack':f?eta>0?'Tern lands in '+eta+' s':f.unloaded?'Tern departing':'Tern unloading':pending?o.noLink?'Power a relay':pending+' booked · gate in '+Math.max(0,Math.ceil(s.gate-o.t))+' s':'Ready for Tern'

@@ -19,6 +19,7 @@ import {makeSubstation,makeSolarFarm,makeFission} from './authority-rig.js'
 import {cutRig} from './cut-rig.js'
 import {weld} from './frontier.js'
 import {makeLab,makeFuelTank,makeProofArticle,makeProofJet} from './factory-rig.js'
+import {reliefValves} from './vent-rig.js'
 import {waterCourse} from './elevation.js'
 import {channels,path} from './circuits.js'
 
@@ -253,6 +254,7 @@ export function layoutRig(world){
  const bright=new T.MeshBasicMaterial({toneMapped:false})
  const glass=new T.MeshBasicMaterial({transparent:true,opacity:.13,depthWrite:false,toneMapped:false})
  const tint=new T.MeshPhongMaterial({transparent:true,opacity:.35,depthWrite:false,toneMapped:false,shininess:32})
+ const outlets=reliefValves(layer,batch)
  const status=batch(layer,'Service lights',unit,new T.MeshBasicMaterial({toneMapped:false}),false)
  const piers=batch(layer,'Levelling jacks',unit,new T.MeshStandardMaterial({color:0x454b53,metalness:.45}))
  const wires=batch(layer,'Supply lines',new T.CylinderGeometry(1,1,1,6),new T.MeshStandardMaterial({roughness:.86}),false)
@@ -508,6 +510,7 @@ export function layoutRig(world){
    const light=b.rate>0?0x6bfad3:b.state==='full'?0x90cbff:0xff9041
    if(item.light!==light){item.light=light;lightChanged=true}
   }
+  outlets(instances.values(),o?.t||0)
   scanner.finish()
   if(relink){
    for(const {b} of instances.values())if(leads.has(b.kind))for(const k of channels(b))if(!routed||k!=='dc')conduit(b,k,o)

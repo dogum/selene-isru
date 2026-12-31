@@ -1,6 +1,7 @@
 // A vehicle can carry only one regional job. The physical loader changes
 // its stage after a successful transfer, never while held or in transit.
 import {stock,change} from './districts.js'
+import {pay} from './factory-cost.js'
 
 export function transferTrip(o,v,stage){
  const a=v.trip,p=o.region,d=p?.districts.find(x=>x.id===a?.site)
@@ -10,8 +11,10 @@ export function transferTrip(o,v,stage){
   if(water){
    if(stock(d,'water')+1e-7<n||!change(d,'water',-n))return 'Waiting for field water'
   }else{
-   if(o.parts<n)return 'Make or request '+(n-o.parts)+' more kits'
-   o.parts-=n
+   if(!o.moon||!pay(o,{kits:n})){
+    if(o.parts<n)return 'Make or request '+(n-o.parts)+' more kits'
+    o.parts-=n
+   }
   }
   a.loadedAt=o.t
   return ''

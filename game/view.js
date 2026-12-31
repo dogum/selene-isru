@@ -495,7 +495,7 @@ export function controls(w,$,audio,notify=()=>{}){
  }
  return {spawn,walkNear,cancelWalk(){feet.cancel();walkingTo=null},deferLook(){throughDock=true},get hiking(){return !!feet.destination},endSurvey,photo,exitPhoto,syncPointer:mouse.sync,get wantsLook(){return mouse.preferred},get freeLook(){return free()},restore,snapshot,get mouseLocked(){return mouse.looking()},
  get destination(){return feet.destination},get overviewSpan(){return map.span},setCenter:enterMap,ground:map.ground,
- get framing(){return over()?map.centerPoint:getPosition()},get transitioning(){return transition>0},invite,changePerspective,ascend,lift,get inAnnex(){return insideCabin()},get thirdPerson(){return lens.third&&!insideCabin()&&!feet.onDeck},
+ boomRoom:lens.boomRoom,get framing(){return over()?map.centerPoint:getPosition()},get transitioning(){return transition>0},invite,changePerspective,ascend,lift,get inAnnex(){return insideCabin()},get thirdPerson(){return lens.third&&!insideCabin()&&!feet.onDeck},
  get droneHeight(){return c.position.y-w.height(c.position.x,c.position.z)},
  get heading(){if(over())return 0;return ((Math.round(-az*180/PI)%360)+360)%360},
  remoteRover(dt){cruiser.run(dt,0,0,false,true)},get roverInput(){return roverInput},

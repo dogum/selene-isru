@@ -2,6 +2,8 @@
 // read only: migration and commissioning belong to the shift, never the HUD.
 import {geologyCards} from './geology.js'
 import {factoryCards} from './factory.js'
+import {diagnose,removedLines} from './faults.js'
+import {availableStock} from './factory-cost.js'
 import {attached,ports,nodes,links,powered,pathOf,slots} from './flow.js'
 import {carryActions} from './carry.js'
 import {channels,connected,online,measure,path,socket,setLine,reseat,running} from './circuits.js'
@@ -305,7 +307,8 @@ export function stations(s,cam,world){
   if(crew===4&&!o.refuge&&cam?.inAnnex){member('Imani',p.x-3.31,p.z-1,2);member('Costa',p.x+3.31,p.z-1,3)}
  }
  for(const b of o.bots||[]){
-  const fault=b.dust>=1&&!b.service,starved=b.status==='Waiting for ingots',wait=/Waiting|Route|obstruct|charge|power/i.test(b.status)
+  const scheduled=o.moon&&b.autoService&&(b.mode!=='dock'||o.parts>2||b.dust>=1&&availableStock(o,'kits')>=1)
+  const fault=b.dust>=1&&!b.service&&!scheduled,starved=b.status==='Waiting for ingots',wait=/Waiting|Route|obstruct|charge|power/i.test(b.status)
   const id='orbit'+(b.id+1)
   add(b.name,b.name,'dispatch',b,[1.05,1.05,2.05],fault?broken:b.rolling||b.kw?run:wait?hold:idle,
    fault?'Service due':b.status||'Ready',fault?'Clean the joints at the berth. Service consumes one kit.':
@@ -327,7 +330,17 @@ export function stations(s,cam,world){
   const fault=v.recharge&&!m.charger,empty=v.charge<.003,charging=v.recharge&&/^Charging/.test(v.hold)
   const why=fault?'The charger is isolated. Restore it to refill this pack.':empty?'The traction pack is empty. Request a charge.':
    v.hold||((busy?'Heading for ':'Next stop · ')+targetName(v))
-  const alert=fault||empty&&!charging||/blocked|offline|grid|empty bin|pallet/i.test(v.hold)
+  // Opposing drivers may stop while the local planner works out a pass.
+  // Keep both positions on the cards. Escalate a sustained standoff once,
+  // at the first vehicle to stop. Fixed obstacles keep the shorter timer.
+  const other=o.moon&&busy&&v.jammed>0&&Object.values(m.units).find(w=>w!==v&&
+   (w.mode==='auto'||w.mode==='park')&&v.hold?.startsWith('Blocked · '+types[w.kind][0]+' at ')&&
+   w.hold?.startsWith('Blocked · '+id+' at '))
+  const blocked=other?v.jammed>=60&&(v.jammed>other.jammed||v.jammed===other.jammed&&id<types[other.kind][0]):
+   v.jammed>15&&/blocked/i.test(v.hold)
+  const alert=fault||empty&&!charging||(o.moon?
+   blocked||/loading arms|charger offline/i.test(v.hold):
+   /blocked|offline|grid|empty bin|pallet/i.test(v.hold))
   const dispatch=busy?motor('Hold',k,'hold'):motor(v.mode==='hold'?'Resume':'Dispatch',k)
   const repair=fault?motor('Restore charger',k,'charger'):empty&&!v.recharge?motor('Recharge',k,'charge'):
    /offline/i.test(v.hold)?relay||powerFix:/grid/i.test(v.hold)?powerFix:/empty bin/i.test(v.hold)?motor('Start excavator','digger'):
@@ -346,7 +359,7 @@ export function stations(s,cam,world){
    block||'Running between '+o.sites[v.route].name+(o.moon?' and the freight berth.':' and Hab 01.'),
    f(v.pending,2)+' kg aboard · '+(v.loads||0)+' delivered',
    [block.includes('Store full')&&!o.order&&press,block.includes('offline')&&(relay||powerFix),act(v.hold?'Resume':'Hold','crawler:'+n+':'+(v.hold?'run':'hold')),watch(id),enter(id)],
-   /offline|Store full/.test(block))
+   o.moon?/blocked/i.test(block):/offline|Store full/.test(block))
  }
  if(q){
   const step=q.job||next(q),stall=q.paused||q.hold,empty=!step
@@ -495,10 +508,12 @@ export function stations(s,cam,world){
  }
  const region=o.region
  const field=(i,label,key)=>action(label,'field.'+i+'.'+key)
+ const kitComing=d=>m?.units.utility?.trip?.site===d.id||o.moon&&region.queue.some(j=>j.site===d.id&&j.kind==='utility'&&
+  (o.parts>=j.amount||availableStock(o,'kits')>=j.amount))
  function equipment(d,a,orders,isHub){
   const k=a.kind
   if(a.state==='planned'||!fieldNames[k])return
-  const down=a.state==='fault',work=a.state==='active'||!!a.kw,assembling=a.state==='building'
+  const down=a.state==='fault'&&!(o.moon&&(d.ticket===a.id||d.maintenance&&kitComing(d))),work=a.state==='active'||!!a.kw,assembling=a.state==='building'
   const filled=Object.keys(a.capacity).some(key=>a.storage[key]&&a.storage[key]>=a.capacity[key]-1e-6)
   const storage=Object.entries(a.storage).map(([k,n])=>f(n)+' '+({ice:'kg ice',water:'L',charge:'kWh',kits:'kits',blocks:'blocks',jacket:'L'}[k]||k))
   const state=down?broken:work||assembling?run:filled?full:!isHub&&d.issue?hold:idle
@@ -519,9 +534,9 @@ export function stations(s,cam,world){
  if(o.moon||o.buildings.some(b=>b.kind==='relay'))for(const [i,p] of o.sites.entries()){
   const d=region?.districts[i],started=d&&['building','running','paused','depleted'].includes(d.status)
   const id='field'+i,orders=[],lowKit=d?.issue==='kits'
-  const inbound=d&&m?.units.utility?.trip?.site===d.id
+  const inbound=d&&kitComing(d)
   const collecting=d&&m?.units.tanker?.trip?.site===d.id
-  const trouble=!!d?.issue&&!(d.issue==='kits'&&inbound||d.issue==='full'&&collecting||d.issue==='service'&&d.ticket)
+  const trouble=!!d?.issue&&!(d.issue==='kits'&&inbound||d.issue==='full'&&(o.moon||collecting)||d.issue==='service'&&(d.ticket||o.moon&&d.maintenance))
   if(o.moon&&!started){
    const kind=o.moon.site==='apollo-17'?'drill':'miner'
    const q=sampleAt(o,p.x,p.z,kind),distance=Math.hypot(r.x-p.x,r.z-p.z)
@@ -574,7 +589,10 @@ export function stations(s,cam,world){
   }
  }
  instanceCards(s,list,cam)
- if(o.moon)addRidgeActions(o,list)
+ if(o.moon){
+  addRidgeActions(o,list)
+  if(o.flow)diagnose(o,list)
+ }
  else markSortie(s,cam,list)
  // A held control is a discrete order. Avoid duplicate actions when two
  // remedies point to the same backup pack or charge controller.
@@ -786,6 +804,7 @@ function instanceCards(s,list,cam){
 
 function networkCards(s,list,cam){
  const o=s.o,targets=new Map(),by=new Map(nodes(o).map(n=>[n.id,n])),seq={},totals={}
+ const removed=o.moon&&removedLines(o)
  const chapter=s.story?.chapter||8
  for(const n of by.values())totals[n.kind]=(totals[n.kind]||0)+1
  for(const p of list){
@@ -798,7 +817,7 @@ function networkCards(s,list,cam){
   const a=p.actions,copy=a.filter(v=>/^(copy|remove)\./.test(v.cmd))
   p.actions=a.filter(v=>!copy.includes(v))
   const pin=ports(n),cables=lines.filter(e=>e.mode==='power')
-  const down=lines.find(e=>e.paused&&e.mode!=='power')||(!powered(o,id)&&cables.find(e=>e.paused))
+  const down=lines.find(e=>e.paused&&!e.shelter&&e.mode!=='power')||(!powered(o,id)&&cables.find(e=>e.paused))
   const district=o.moon&&b?.field!=null&&o.region?.districts[b.field]
   const outage=district?district.issue==='power':o.moon&&['home','port','exchange','annex'].includes(n.kind)?false:id!=='cut'&&(!powered(o,id)||o.moon&&b?.why==='No power')
   const missing=(plant||o.moon&&n.kind==='water')&&b.state===hold&&/^Needs /.test(b.why)
@@ -822,7 +841,7 @@ function networkCards(s,list,cam){
    }
    if(b.state===full){
     p.reason='Output full. Check the next inlet or add an outlet.'
-    p.alert=!!lines.find(e=>e.mode!=='power'&&e.why==='Full')
+    if(!o.moon)p.alert=lines.some(e=>e.mode!=='power'&&e.why==='Full')
    }
    const cause=Object.entries(b.stalls||{}).sort((a,b)=>b[1]-a[1])[0]
    if(cause&&b.samples>=20){
@@ -833,7 +852,7 @@ function networkCards(s,list,cam){
    }
    if(missing){
     const src=lines.find(e=>e.mode!=='power'&&e.to===id&&b.why.endsWith(e.item))
-    p.alert=true;p.incidentKey=b.why
+    if(!o.moon){p.alert=true;p.incidentKey=b.why}
     p.reason=src?b.why+'. '+src.id+' from '+by.get(src.from).name+' · '+src.why.toLowerCase()+'.':b.why+' at the inlet. Carry a load or connect a supply.'
    }
   }
@@ -857,10 +876,10 @@ function networkCards(s,list,cam){
    if(outage&&mode==='power'||!outage&&missing&&pin.some(v=>v.mode===mode&&v.side==='in'))p.actions.unshift(tool)
    else p.actions.push(tool)
   }
-  const cut=o.flow.breaks?.find(e=>(e.from===id||e.to===id)&&
+  const cut=o.moon?removed.get(id):o.flow.breaks?.find(e=>(e.from===id||e.to===id)&&
    !lines.some(l=>l.item===e.item&&(e.from===id?l.from===id:l.to===id)))
-  if(cut&&!down&&!outage){
-   p.state=hold;p.status='Missing '+cut.item+' '+cut.mode;p.alert=true
+  if(cut&&!down&&(!outage||cut.mode==='power')){
+   p.state=hold;p.status=cut.mode==='power'?'Missing power cable':'Missing '+cut.item+' '+cut.mode;p.alert=true
    p.reason=(cut.from===id?'Output to ':'Input from ')+by.get(cut.from===id?cut.to:cut.from)?.name+' was removed. Cargo was returned.'
    p.actions.unshift(action('Restore '+cut.mode,'edit.'+cut.id+'.mend'))
   }
@@ -880,10 +899,12 @@ function networkCards(s,list,cam){
   const why=e.paused?'Disconnected':e.why,off=why==='No power'||e.paused
   const status=why==='Moving'?pct(e.packets.length/slots(e))+' full':why
   const actions=[action(e.paused?'Reconnect':cable?'Isolate':'Pause','edit.'+e.id+'.toggle')]
+  if(o.moon&&!cable)actions.push(action(e.priority?'Share equally':'Give 3 turns','edit.'+e.id+'.priority'))
   if(!cable&&e.tier<3)actions.push(action('Upgrade · Mk '+(e.tier+1),'edit.'+e.id+'.upgrade'))
   actions.push(focus(a.name,a.id),focus(b.name,b.id),action('Recover line','edit.'+e.id+'.remove'))
+  const fault=o.moon?e.paused&&!e.shelter:off||why==='Full'
   list.push({id:'line'+e.id,name:name+' '+e.id,icon:cable?'bolt':'lines',x,z,w:.58,d:.58,h:1.1,
-   state:off?broken:why==='Full'?full:why?.startsWith('Waiting')?hold:run,status,alert:off||why==='Full',
+   state:off&&fault?broken:why==='Full'?full:off||why?.startsWith('Waiting')?hold:run,status,alert:fault,
    reason:a.name+(cable?' ↔ ':' → ')+b.name+' · '+e.item,
    details:f(e.length,1)+' m'+(cable?'':' · Mk '+e.tier+' · '+f(e.sent-e.delivered,3)+' on line · '+f(e.delivered,3)+' delivered'),
    actions,path,parent:a.id,rise:((path[m][2]??1)+(path[m+1][2]??1))/2})

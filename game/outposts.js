@@ -63,7 +63,9 @@ export function lessonTask(o,cam){
  if(!p){
   const spot=nearest(o,x,z)
   if(!spot)return task('Free exploration','Rebuild the neighbourhood or restore the original shift.','renew','Restore colony')
-  return task(spot.title+'   /   '+spot.job,spot.key==='home'?'Step outside. Take a machine or follow a load. M jumps to any outpost.':'Ask the crew for a turn, or take over any machine.','teach.'+spot.key,'Show me')
+  const hint=cam.mode==='overview'?'Select a place, machine or line to inspect it. Use Pick nearby where routes overlap.':
+   spot.key==='home'?'Step outside. Take a machine or follow a load. M jumps to any outpost.':'Ask the crew for a turn, or take over any machine.'
+  return task(spot.title+'   /   '+spot.job,hint,'teach.'+spot.key,'Show me')
  }
  const k=p.key,b=host(o,k),e=fix(o,p)
  const issue=()=>task(p.title,'The original equipment is gone. Keep building or restore this visit.','map','Outposts','renew','Restore colony')
@@ -124,6 +126,12 @@ export function lessonTask(o,cam){
    if(!l)return issue()
    const batch=siteRecipe(o,recipes.mre,b.soilGrade)
    if(l.paused)return play(q('soil')+' kg in the furnace. Below '+batch.inputs.soil.toFixed(1)+' kg it cannot pour another ingot.',toggle(l),'Reconnect')
+   const vent=byId(o,v.ids.oxygenBank),bank=byId(o,v.ids.tailings)
+   if(vent?.overflow?.vent!==undefined&&bank?.overflow?.stack!==undefined){
+    if(a.view==='oxygenBank')return play('The pipe keeps 24 kg. Excess O₂ escapes in pulses after the downstream tank fills. Vented '+(vent.released?.oxygen||0).toFixed(1)+' kg.','outletView.tailings','Visit slag store')
+    if(a.view==='tailings')return play('The warehouse keeps 240 kg of slag. The stacker has banked '+((bank.released?.slag||0)/1000).toFixed(2)+' t as fill.','outletView.mre','Back to furnace')
+    if(!a.view&&!a.step)return play('Each ingot frees '+batch.outputs.oxygen.toFixed(1)+' kg of O₂. Visit the relief pipe and the slag store before testing the ore supply.','outletView.oxygenBank','Visit O₂ vent')
+   }
    if(!a.step)return play('Stop the drill belt. The furnace can keep working through its buffer.',toggle(l),'Isolate ore')
    return ride(l,'One pour makes an ingot, '+batch.outputs.oxygen.toFixed(1)+' kg oxygen and slag. All three need room.','Ride the ore')
   }
@@ -189,7 +197,7 @@ export function postGrid(o){
  const active=o.visit.lesson?.key
  const lanes=[[links(o).find(l=>l.id===o.visit.trunk),'Ice'],[link(o,'dig','mre'),'Soil'],[link(o,'mre','frame'),'Ingot'],[link(o,'stage','pad'),'Stage']]
  const rides=lanes.filter(([l])=>l).map(([l,title])=>'<button data-do="ride.'+l.id+'" title="'+(l.packets.length?'Ride a live load':'Board the next load')+'">'+title+'</button>').join('')
- return '<div class="outpost-heading"><strong>Connecting ridge</strong><button data-do="renew">Restore colony</button></div>'+(rides?'<div class="ride-strip"><strong>Ride</strong>'+rides+'</div>':'')+'<div class="outposts">'+posts.map((p,i)=>{
+ return '<div class="outpost-heading"><strong>Meridian · '+(o.visit.ids.westDrill?'2.9.1':'2.9')+'</strong><button data-do="renew">Restore colony</button></div>'+(rides?'<div class="ride-strip"><strong>Ride</strong>'+rides+'</div>':'')+'<div class="outposts">'+posts.map((p,i)=>{
   const b=host(o,p.key)
   return '<button data-do="jumpPost.'+p.key+'" '+(!b?'disabled':'')+' aria-pressed="'+(p.key===active)+'"><small>'+String(i+1).padStart(2,'0')+' &nbsp; '+(b?p.job:'Dismantled')+'</small><b>'+p.title+'</b></button>'
  }).join('')+'</div>'

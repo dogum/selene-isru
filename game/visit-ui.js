@@ -4,6 +4,7 @@ import {postGrid,host,post,nearest,showMe,traceTask,lessonTask} from './outposts
 import {boardLine,trace,dropTrace,rider} from './tracer.js'
 import {itemName} from './recipes.js'
 import {localHold} from './industry.js'
+import {approach} from './approach.js'
 
 export function addRidgeActions(o,list){
  const units=new Map(allBuildings(o).map(b=>[b.id,b]))
@@ -17,6 +18,10 @@ export function addRidgeActions(o,list){
   const add=(at,label,cmd)=>p.actions.splice(at,0,{cmd,label})
   if(line&&line.mode!=='power')add(1,'Ride '+itemName(line.item).toLowerCase(),'ride.'+line.id)
   if(!b)continue
+  if(b.kind==='warehouse'&&o.region?.freezer===b.id){
+   const {received,drained,feed,kw=0}=o.region
+   p.details='Tanker water · '+Math.round(received-drained)+' L at berth · '+kw.toFixed(1)+' kW · '+feed.toFixed(1)+' kg frozen · '+p.details
+  }
   if(b.kind==='pad'){
    const kite=o.flight?.origin?.id===b.id
    if(kite)add(0,'Follow Kite','kiteCam')
@@ -34,7 +39,7 @@ export function addRidgeActions(o,list){
   }
  }
 }
-export function visitDeck({cam,world,routes,close,notify,write,release}){
+export function visitDeck({cam,world,routes,close,notify,write,release,cards}){
  let passenger
  function watch(){
   const info=rider(passenger)
@@ -48,43 +53,16 @@ export function visitDeck({cam,world,routes,close,notify,write,release}){
   if(world.camera?.userData)world.camera.userData.cargoLamp=false
   dropTrace(o);passenger=null
  }
- function jump(o,k){
-  const b=host(o,k)
+ function jump(o,k,view){
+  const b=view?byId(o,o.visit.ids[view]):host(o,k)
   if(!b)return notify('Machine removed · Restore colony on the map')
-  // Prefer the front quarter. Keep both boots and the shoulder camera in
-  // the same aisle, even when the visitor has rebuilt a neighbour.
-  const car=cam.rover,parking=k==='warehouse'&&car&&Math.hypot(car.x-b.x,car.z-b.z)<14
-  const aim=parking?car:b,{w,d,h}=catalogue[b.kind],big=b.kind==='pad'
-  const radius=parking?6:Math.max(w,d)*.5+(big?7:3.6)
-  const lens=Math.min(5,cam.snapshot?.().range??4)
-  const obstacles=[...(world.obstacles?.()||[]),[8,18.5,1.7]]
-  if(car)obstacles.push([car.x,car.z,car.vehicle==='clv'?2.7:4.35])
-  for(const v of Object.values(o.motors?.units||{}))obstacles.push([v.x,v.z,4])
-  for(const v of o.bots||[])obstacles.push([v.x,v.z,.65])
-  const ground=world.height
-  let best
-  for(const delta of [0,-1.2,2,4])for(let i=0;i<32;i++){
-   const a=i*Math.PI/16,r=radius+delta,x=aim.x+Math.sin(a)*r,z=aim.z+Math.cos(a)*r
-   if(Math.max(Math.abs(x),Math.abs(z))>o.moon.limit||nearest(o,x,z)?.key!==k)continue
-   const yaw=a+Math.atan2(Math.min(1.3,lens*.32),r)
-   const sx=Math.sin(yaw),cz=Math.cos(yaw)
-   let clear=0
-   for(let q=0;q<=lens+.1;q+=.25){
-    const X=x+q*(sx+.32*cz),Z=z+q*(cz-.32*sx)
-    if(obstacles.some(([u,v,R])=>(X-u)**2+(Z-v)**2<(R+.66)**2))break
-    clear+=.25
-   }
-   if(!clear)continue
-   const score=clear*5+Math.cos(a-(parking?1.2:.4))-.24*Math.abs(delta)
-   if(!best||score>best.score)best={score,x,z,yaw,r}
-  }
-  if(!best)return notify('No clear approach · Move a machine or use Overview')
-  const {x,z,yaw,r}=best
-  const target=parking?1.5:big?3.9:Math.min(2.6,h*.44)
-  const look=Math.atan2(ground(aim.x,aim.z)+target-ground(x,z)-1.67,r)+.16*Math.min(1,lens/4)
+  const spot=approach(o,k,b,{world,cam,cards:cards?.(),tracks:routes?.tracks?.(o)})
+  if(!spot)return notify('No clear approach · Move a machine or use Overview')
+  const {x,z,yaw,look}=spot
   release();close();stop(o)
   cam.suitAt(x,z,yaw,look)
-  o.visit.lesson=null
+  if(view)o.visit.lesson.view=view
+  else o.visit.lesson=null
   notify(post(k).title+' · '+post(k).job)
  }
  function order(o,name,id){
@@ -100,6 +78,9 @@ export function visitDeck({cam,world,routes,close,notify,write,release}){
    return true
   }
   if(!o.visit)return false
+  if(name==='outletView'&&o.visit.lesson?.key==='mre'&&['oxygenBank','tailings','mre'].includes(id)){
+   jump(o,'mre',id);return true
+  }
   if(name==='jumpPost'){jump(o,id);return true}
   if(name==='teach'&&post(id)){
    release();close();stop(o,true)
@@ -130,7 +111,7 @@ export function visitDeck({cam,world,routes,close,notify,write,release}){
    return true
   }
   if(!o.visit)return false
-  const p=post(o.visit.lesson?.key),b=p&&host(o,p.key)
+  const p=post(o.visit.lesson?.key),b=p&&(byId(o,o.visit.ids[o.visit.lesson.view])||host(o,p.key))
   txt('episode','Meridian   /   Connecting ridge')
   txt('goal',p?.title||'Working colony')
   txt('status',o.crew+' crew  ·  '+(o.space?.orbits||0)+' orbits  ·  '+(o.space?.landings||0)+' returns')

@@ -61,11 +61,11 @@ function pool(parent,name,geom,mat,shadow=false){
   let group
   for(let i=0;i<size;i++){
    const a=i*16,x=matrix[a+12],y=matrix[a+13],z=matrix[a+14]
-   if(!group||(x-group.center.x)**2+(y-group.center.y)**2+(z-group.center.z)**2>16**2){
+   if(!group||(x-group.center.x)**2+(y-group.center.y)**2+(z-group.center.z)**2>7**2){
     group=new T.Sphere(new T.Vector3(x,y,z),0);group.start=i;spans.push(group)
    }
    const half=.5*Math.hypot(matrix[a+8],matrix[a+9],matrix[a+10])
-   group.radius=Math.max(group.radius,Math.hypot(x-group.center.x,y-group.center.y,z-group.center.z)+half+2)
+   group.radius=Math.max(group.radius,Math.hypot(x-group.center.x,y-group.center.y,z-group.center.z)+half+4)
    group.end=i+1
   }
   baked={matrix,colors,spans}
@@ -76,7 +76,9 @@ function pool(parent,name,geom,mat,shadow=false){
   let used=0
   for(const g of spans){
    const d=eye.distanceTo(g.center)-g.radius
-   if(d>maxRange||d>36&&!frustum.intersectsSphere(g))continue
+   // Only solid decks cast shadows. The four metre pad includes
+   // camera drift between visibility updates and the width of a line.
+   if(d>maxRange||d>(shadow?36:5)&&!frustum.intersectsSphere(g))continue
    mesh.instanceMatrix.array.set(matrix.subarray(g.start*16,g.end*16),used*16)
    mesh.instanceColor.array.set(colors.subarray(g.start*3,g.end*3),used*3)
    used+=g.end-g.start
@@ -200,6 +202,12 @@ export function routeRig(world){
  const spot={}
  const look=new T.Frustum(),view=new T.Matrix4(),eye=new T.Vector3(),rotation=new T.Quaternion()
  const projection=new T.Matrix4()
+ const moving=new T.Sphere(new T.Vector3(),5)
+ function inFrame(p){
+  if(!cached.lens)return true
+  moving.center.set(p.x,p.y,p.z)
+  return look.intersectsSphere(moving)
+ }
  function visibility(){
   if(!cached.o.visit||!camera.isPerspectiveCamera)return
   if(cached.lens&&eye.distanceToSquared(camera.position)<3**2&&Math.abs(rotation.dot(camera.quaternion))>.99975&&projection.equals(camera.projectionMatrix))return
@@ -366,26 +374,35 @@ export function routeRig(world){
    arrows(guide,0xffffff,x+.5*dx,y+.5*dy+.23,z+.5*dz,yaw+(aim.reverse?Math.PI:0),1.28)
   }
  }
+ // A map jump can reuse all draped spans, including the ones culled
+ // from this frame. Never reuse spans after edits or grading.
+ function tracks(o){
+  if(cached&&cached.o===o&&cached.rev===o.flow.rev&&cached.build===o.layout?.rev&&
+    cached.grade===o.civil?.rev&&cached.count===links(o).length)return cached.tracks
+ }
  function update(o){
   if(!o?.flow){if(cached)clear();return}
   const list=links(o)
-  if(cached?.o!==o||cached.rev!==o.flow.rev||cached.build!==o.layout?.rev||cached.grade!==o.civil?.rev||cached.count!==list.length)bake(o,list)
+  if(!tracks(o))bake(o,list)
   visibility()
   let n=0
   for(const l of list){
    const track=cached.tracks.get(l.id)
    if(!track?.length)continue
-   const p=sample(track,.5,spot)
-   const bad=l.paused||['Disconnected','No power','Full','Switched off'].includes(l.why)
-   const c=bad?0xff7355:l.packets?.length||l.rate>0?0x77ffe1:0xa5aeb5
-   signal(c,p.x,p.y+.17,p.z,bad?.39:.23,.065,.12,p.yaw)
-   if(l.paused)signal(c,p.x,p.y+.17,p.z,.095,.08,.39,p.yaw)
+   const bad=o.moon?l.paused&&!l.shelter:l.paused||['Disconnected','No power','Full','Switched off'].includes(l.why)
+   const p=sample(track,o.moon&&bad&&l.length>100?1:.5,spot)
+   const c=bad?0xff7355:l.why==='Full'?0x90cbff:l.rate||!o.moon&&l.packets?.length?0x77ffe1:0xa5aeb5
+   if(inFrame(p)){
+    signal(c,p.x,p.y+.17,p.z,bad?.39:.23,.065,.12,p.yaw)
+    if(l.paused)signal(c,p.x,p.y+.17,p.z,.095,.08,.39,p.yaw)
+   }
    let limit=1
    const advance=l.paused?0:(l.rate||0)*(o.flow.tick||0)*lanespeed(l)/l.length
    for(const packet of l.packets||[]){
     const u=Math.min(limit,packet.u+advance)
     limit=Math.max(0,u-1/slots(l))
-    freight(l,sample(track,u,spot))
+    const pos=sample(track,u,spot)
+    if(inFrame(pos))freight(l,pos)
     n++
    }
   }
@@ -411,5 +428,5 @@ export function routeRig(world){
    at=Math.max(0,u-1/slots(line))
   }
  }
- return {update,clear,locate,ghost:p=>{pose=p}}
+ return {update,clear,locate,tracks,ghost:p=>{pose=p}}
 }

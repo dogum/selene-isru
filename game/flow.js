@@ -158,7 +158,13 @@ export function connect(o,from,to,mode,item='',tier=1,points=[],dry=false,syncin
  const fee=syncing?'':chargeLine(o,e,tier)
  if(fee){f.next--;return fee}
  f.links.push(e);f.rev++
- if(f.breaks)f.breaks=f.breaks.filter(d=>!(d.from===from&&d.to===to&&d.item===item))
+ if(f.breaks)f.breaks=f.breaks.filter(d=>{
+  if(d.item!==item||!(d.from===from&&d.to===to||mode==='power'&&d.to===from&&d.from===to))return true
+  // A rebuilt line has a fresh ID. Keep the visit's lesson and ride
+  // attached to the physical connection when the player restores it.
+  if(o.visit)for(const key of ['feeder','trunk'])if(o.visit[key]===d.id)o.visit[key]=e.id
+  return false
+ })
  if(mode==='power'&&!syncing&&!o.moon){
   const unit=from==='hub'?b.b:to==='hub'?a.b:null
   const was=unit&&online(unit)
@@ -189,12 +195,15 @@ export function editLink(o,id,cmd){
  if(cmd==='mend'){
   const old=f.breaks?.find(l=>l.id===id)
   if(!old)return 'Line already changed'
-  return connect(o,old.from,old.to,old.mode,old.item,old.tier,old.points)
+  const err=connect(o,old.from,old.to,old.mode,old.item,old.tier,old.points)
+  if(!err&&old.priority)editLink(o,links(o).at(-1).id,'priority')
+  return err
  }
  if(!e)return 'Line missing'
  const unit=e.dc?graph(o).by.get(e.from==='hub'?e.to:e.from)?.b:null
  const was=unit&&online(unit)
  if(cmd==='toggle')e.paused=!e.paused
+ else if(cmd==='priority'&&e.mode!=='power'&&o.moon){e.priority=!e.priority;e.turns=0}
  else if(cmd==='upgrade'&&e.tier<3&&e.mode!=='power'){
   const err=chargeLine(o,e,e.tier+1,e.tier)
   if(err)return err
@@ -203,9 +212,11 @@ export function editLink(o,id,cmd){
  else if(cmd==='remove'){
   if(e.receipt&&!e.remount){repay(o,e.receipt);delete e.receipt}
   refund(o,e);f.links.splice(f.links.indexOf(e),1)
-  if(e.mode!=='power'&&e.sent>0){
+  // Keep a repair point for commissioned lunar cables and empty inlets,
+  // excluding provisional couplers removed before the first exchange.
+  if(e.sent>0||o.moon&&e.why!=='Ready'){
    const cuts=f.breaks??=[]
-   cuts.push({id:e.id,from:e.from,to:e.to,mode:e.mode,item:e.item,tier:e.tier,points:e.points})
+   cuts.push({id:e.id,from:e.from,to:e.to,mode:e.mode,item:e.item,tier:e.tier,points:e.points,...(e.priority&&{priority:true})})
    if(cuts.length>64)cuts.shift()
   }
  }
@@ -408,12 +419,16 @@ export function stepFlow(o,dt,take=()=>1){
  f.drive=f.demand=0
  const list=f.links,N=list.length
  const seen=g.seen??=new Set()
+ // A short, empty branch needs one motor tick to start. A long branch
+ // with packets in flight must not steal its turn on every sparse arrival.
+ const waking=g.waking??=new Set()
+ waking.clear()
  seen.clear()
  for(let i=0;i<N;i++){
   const e=list[(i+f.turn)%N],{item,mode,from,to,packets:q}=e
   e.rate=0
   let power=duty
-  if(o.moon&&mode!=='power'){power=Math.min(1,(e.paid||0)*10);e.paid=e.load=0}
+  if(o.moon&&mode!=='power'){if(!e.load)waking.add(e);power=Math.min(1,(e.paid||0)*10);e.paid=e.load=0}
   if(e.paused){e.why='Disconnected';continue}
   if(mode==='power'){e.why=g.live.has(from)?'Connected':'No power';e.rate=Number(e.why==='Connected');continue}
   const a=g.by.get(from),b=g.by.get(to)
@@ -467,12 +482,27 @@ export function stepFlow(o,dt,take=()=>1){
   if(seen.has('>'+key))continue
   const out=attached(o,from)
   let start=out.findIndex(l=>l.id===f.cursor?.[key])
-  for(let j=1;j<=out.length;j++){
+  // A priority outlet gets a burst of at most three packets. A full
+  // branch yields immediately. Never duplicate a packet or bank turns.
+  const repeat=out[start]?.priority&&out[start].turns<3
+  for(let j=repeat?0:1;j<=out.length;j++){
    const l=out[(start+j)%out.length]
-   if(l.from!==from||l.item!==item||!l.rate||l.why==='Full'||l.packets.length>=slots(l)||l.packets.length&&l.packets.at(-1).u<1/slots(l)-1e-9)continue
+   if(l.from!==from||l.item!==item||l.why==='Full'||l.packets.length>=slots(l)||l.packets.length&&l.packets.at(-1).u<1/slots(l)-1e-9)continue
    if(stock(o,from,item)<1e-10)break
    const dest=g.by.get(l.to)
+   // A scheduled local hopper stages at most two departures. Leave
+   // surplus fuel in the shared network for the orbital launch pad.
+   if(o.moon&&l.to===o.kitePad&&(item==='ice'||item==='propellant')){
+    // A player can order an orbital stack at the same pad. Staging
+    // two cargo flights must never starve an accepted ship order.
+    const ceiling=item==='ice'?2.4:Math.max(18,dest.b.ship?.order?.propellant||0)
+    if(stock(o,l.to,item)+l.packets.reduce((a,p)=>a+p.qty,0)>=ceiling-1e-8)continue
+   }
    if(dest.kind==='lab'&&stock(o,l.to,item)+l.packets.length>=labNeed(dest.b,item))continue
+   if(!l.rate){
+    if(waking.has(l)&&(l.load||l.why.startsWith('Waiting for ')))break
+    continue
+   }
    let size=dest.kind==='lab'&&item==='soil'?Math.min(1,1-stock(o,l.to,item)):batchSize(item)
    if(dest.kind==='pad'&&from==='hub'&&item==='propellant'){
     const pad=dest.b.ship
@@ -481,7 +511,9 @@ export function stepFlow(o,dt,take=()=>1){
     if(size<=1e-8)continue
    }
    const qty=-transfer(o,from,item,-size)
-   if(qty){l.sent+=qty;l.packets.push(o.moon&&item==='soil'?{u:0,qty,grade:g.by.get(from).b.soilGrade}:{u:0,qty});if(o.moon)sent(o,l,l.packets.at(-1));l.why='Moving';(f.cursor??={})[key]=l.id}
+   if(qty){
+    if(l.priority)l.turns=j===0?l.turns+1:1
+    l.sent+=qty;l.packets.push(o.moon&&item==='soil'?{u:0,qty,grade:g.by.get(from).b.soilGrade}:{u:0,qty});if(o.moon)sent(o,l,l.packets.at(-1));l.why='Moving';(f.cursor??={})[key]=l.id}
    break
   }
   seen.add('>'+key)
@@ -508,6 +540,7 @@ export function validateFlow(o){
  }
  for(const e of f.links){
   const a=g.by.get(e.from),b=g.by.get(e.to)
+  if(e.priority!==undefined&&(typeof e.priority!=='boolean'||!Number.isInteger(e.turns)||e.turns<0||e.turns>3))throw Error('Invalid split')
   if(o.moon&&(!Number.isFinite(e.paid??0)||!Number.isFinite(e.load??0)||e.paid<0||e.load<0))throw Error('Invalid drive')
   if(!a||!b||a===b||!/^L\d+$/.test(e.id)||seen.has(e.id)||+e.id.slice(1)>=f.next||![1,2,3].includes(e.tier)||
     !ports(a).some(p=>p.mode===e.mode&&p.side!=='in'&&p.items.includes(e.item))||!ports(b).some(p=>p.mode===e.mode&&p.side!=='out'&&p.items.includes(e.item))||

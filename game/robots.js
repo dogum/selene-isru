@@ -3,6 +3,8 @@
 import {helm} from './helm.js'
 import {progress,trips,deliver} from './sorties.js'
 import {gaps,socket,reseat} from './circuits.js'
+import {pay} from './factory-cost.js'
+import {roomFor} from './flow.js'
 export const dock=[8,18.5,1.48],extension=[10.8,18.5,1.48],capacity=2200
 export const maxUnits=4,serviceTime=12,serviceDistance=640
 const berth=i=>{
@@ -56,10 +58,15 @@ export function tune(o,i,key,value){
  }
  return false
 }
-export function service(o,i){
+export function service(o,i,reserve=0){
  const b=bots(o)[i]
- if(!o.crew||!b||b.mode!=='dock'||b.service||!b.dust||o.parts<1)return false
- o.parts--;b.service=serviceTime;b.kw=0;b.status='Service queued'
+ if(!o.crew||!b||b.mode!=='dock'||b.service||!b.dust)return false
+ // Prefer a local replacement seal over the finite expedition kit bag.
+ if(!o.moon||!pay(o,{kits:1})){
+  if(o.parts<=reserve)return false
+  o.parts--
+ }
+ b.service=serviceTime;b.kw=0;b.status='Service queued'
  return true
 }
 export function claimed(o,i){
@@ -222,7 +229,16 @@ export function finishPorter(o,b,success){
  b.mode='home';b.ticket='';b.path=b.back;b.status=b.carry?'Return with '+b.item:'Returning'
 }
 
+const marker=n=>[n.x,n.z,n.kind==='warehouse'?'Warehouse':n.kind==='press'?'Frame press':'Workshop',(n.r||3)+2]
 function launch(o,b,job=b.job){
+ // A belt may have beaten a scheduled worker to the last input slot.
+ // Retry the original handoff with the same goods, never a new pickup.
+ if(o.moon&&b.parcel&&b.carry){
+  const {item,dst,amount}=b.parcel
+  const target=o.layout.items.find(n=>n.id===dst)
+  if(target&&roomFor(o,dst,item)>=amount)dispatchPorter(o,null,marker(target),item,b)
+  return
+ }
  // A shift can change duties on every return. Lower priority tasks can
  // still run when the preferred path is blocked or too long for the pack.
  if(job==='auto'){
@@ -243,7 +259,6 @@ function launch(o,b,job=b.job){
   const move=duty(o,job)
   if(!move){b.status='Check '+job+' stock and space';return}
   const {src,dst,item}=move
-  const marker=n=>[n.x,n.z,n.kind==='warehouse'?'Warehouse':n.kind==='press'?'Frame press':'Workshop',(n.r||3)+2]
   const result=dispatchPorter(o,marker(src),marker(dst),item,null,b)
   if(typeof result==='string'){b.status=result;return}
   b.parcel={src:src.id,dst:dst.id,item}
@@ -341,7 +356,7 @@ export function robotStep(s,dt,take,enabled,record=()=>{}){
   if(pilot?.step(s,b,dt,record))continue
   if(b.mode==='dock'){
    aim(b,0,dt)
-   if(b.dust>=1&&!b.service&&b.autoService&&o.parts>2)service(o,b.id)
+   if(b.dust>=1&&!b.service&&b.autoService)service(o,b.id,2)
    if(b.service){
     // Service carriage shares the charging contacts. Pay one kit once,
     // then advance only in proportion to power actually delivered.

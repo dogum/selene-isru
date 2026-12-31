@@ -98,7 +98,17 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 2.9 Visit Meridian
+## Current release • 2.9.1 Keep Meridian running
+
+**The visit.** The new layout uses 114 installations of the same 34 kinds, 108 freight routes and 112 power connections. Older visits keep their layout. Make a manual save before using **M → Restore colony** to get the new one. The next campaign remains ahead.
+
+**Keep pouring.** Visit the Foundry’s oxygen mast and slag store. Industrial outlets, fixed reserves, surplus collection through the exchange, weighted freight splits and deeper cuts work on both survey sites. Field water comes back by tanker to a warehouse freezer. Filter deliveries, porter jobs, excavation and local Kite flights have follow-on work. The shuttle still waits on propellant. Recovered iron comes in slow batches. Deposits and borrow faces run down.
+
+**Read the colony.** The overview starts with places. Select a machine or a route for detail. The arrival camera checks the live routes before choosing a position. A cut feeder raises one warning at Frost Hollow. Waiting for a load stays quiet. A persistent blockage with demand leads back to the offending outlet.
+
+**Release check.** The fourth unattended hour saw all 30 recipes produce, all 108 routes deliver and two shuttles reach orbit and land. Eleven round trips completed in four hours. See [the measured intervals and limits](WORKS.md#the-unattended-check) and [fleet operations](TRANSIT.md). The scene test covers 59 viewpoints, including the two outlet stops. Browser rendering and frame rate remain unverified.
+
+## 2.9 Visit Meridian
 
 **Two ways to play.** The original campaign stays in place until its replacement. The second title choice opens a separate live save with eleven outposts. Bare ridge and valley starts, original Open colony and protected saves remain accessible. Reset on the map restores only the visit. Every new feature needs a working example here in the same release.
 

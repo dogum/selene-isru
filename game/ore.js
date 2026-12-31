@@ -18,7 +18,7 @@ export function moonFields(o){
   [[120,10,'North Massif'],[-110,-66,'Mare Shelf'],[175,145,'Basalt Spur']]
  return points.map(([x,z,name])=>({x,z,name,grade:0,scanned:false,stock:0}))
 }
-function probe(o,x,z,kind,layer=o.moon.layer||'surface'){
+function probe(o,x,z,kind,layer=o.moon.layer||'surface',deep=false){
  const site=o.moon.site,ice=kind==='miner',seed=o.geology.seed
  const near=o.sites?.find(f=>(x-f.x)**2+(z-f.z)**2<=16**2)
  const j=Math.round((near?.x??x)/40),k=Math.round((near?.z??z)/40)
@@ -34,10 +34,13 @@ function probe(o,x,z,kind,layer=o.moon.layer||'surface'){
  const predicted=base+(rnd(1)*2-1)*delta
  const low=quant(clamp(predicted-delta,min,max)),high=quant(clamp(predicted+delta,min,max))
  const grade=quant(low+(high-low)*rnd(2))
- const loads=ice?grade?Math.round(1200*grade/5.6):0:Math.round(260+rnd(4)*340)
+ const face=ice?grade?Math.round(1200*grade/5.6):0:Math.round(260+rnd(4)*340)
+ // One shared extraction ledger. A long-reach cutter can follow the
+ // same lode below the surface. Bare tools still stop at the first bench.
+ const loads=face*(deep?16:1)
  const left=loads-(o.geology.used[key]||0)
  const speed=ice?grade/5.6:.86+.26*rnd(3)
- return {key,kind,grade,loads,left,speed,low,high,surveyed:level>0,drilled:level===2,
+ return {key,kind,grade,loads,face,deep:deep&&left<=loads-face,left,speed,low,high,surveyed:level>0,drilled:level===2,
   why:!loads?(polar(o)?'Dry ground · find permanent shadow':'Dry mare · no ice'):left<=0?'Seam exhausted':''}
 }
 export function assay(o,x,z,kind='miner'){
@@ -70,7 +73,7 @@ export function surveyAt(o,x,z,kind='miner'){
  return assayText(o,x,z,kind)
 }
 export function localDeposit(o,b){
- const p=probe(o,b.x,b.z,b.kind)
+ const p=probe(o,b.x,b.z,b.kind,undefined,b.overflow?.deep)
  // The first cutting cycle gives the actual composition. Equipment
  // heading into a dry square returns a dry core before announcing it.
  if(!p.loads&&!p.drilled)return {...p,speed:1,why:''}
@@ -104,7 +107,7 @@ export function checkProbes(o){
  const decode=key=>{
   const match=/^([^:]+):(miner|drill):(-?\d+):(-?\d+)$/.exec(key)
   if(!match||match[1]!==o.moon.layer||Math.abs(+match[3])>31||Math.abs(+match[4])>31)throw Error('Invalid sample cell')
-  return probe(o,+match[3]*40,+match[4]*40,match[2],match[1])
+  return probe(o,+match[3]*40,+match[4]*40,match[2],match[1],true)
  }
  for(const [key,level] of Object.entries(g.probes||{})){
   decode(key)

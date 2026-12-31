@@ -2,6 +2,7 @@
 // commission a machine, create a district, advance a clock or change a save.
 import {baseHeight,clearSight,statusText,flag,nearbyUnits} from './surface.js'
 import {Vector3} from 'three'
+import {posts,host} from './outposts.js'
 import {icon} from './icons.js'
 import {annexSite} from './annex.js'
 import {powerSites} from './authority.js'
@@ -43,6 +44,7 @@ export function landmarks(s,cam,ppm){
   const gap=Math.hypot(cam.destination.x-x,cam.destination.z-z)
   add('goal',Math.ceil(gap)+' m','nav',cam.destination,99,.2)
  }
+ if(o?.visit&&cam.mode==='overview')return list
  const first=!o&&s.started&&!s.won&&!s.lost
  const hopper=first&&s.bin>=5&&!s.builtB?'Needs belt':''
  const air=first&&s.tank>=.159&&!s.builtP?'Needs pipe':o?.airCall&&s.buffer===0&&!s.split&&!s.tank?'Needs ice':''
@@ -308,11 +310,21 @@ export function fieldLabels(sim,cam,field,ppm,camera,height){
    priority:130,interactive:false,fault:false,objective:action,warning:action}]
  }
  const list=drive?[]:landmarks(sim,cam,boots?30:ppm)
+ // The visit is a town map. A place label selects its actual host, while
+ // every machine and route remains pickable in the scene and card selector.
+ const town=sim.o?.visit&&cam.mode==='overview'
+ const names=town&&new Map()
+ if(town)for(const p of posts){
+  const b=host(sim.o,p.key)
+  if(b&&!names.has(b.id))names.set(b.id,p.title)
+ }
  const points=[],mark=new Map(list.map(p=>[p.id,p])),v=new Vector3(),minor=[]
  if(!boots)for(const p of list)if(p.id==='you'||p.id==='goal')points.push(p)
  for(const a of field.items){
   if(a.id===field.selected&&!a.sortie||drive&&!a.objective)continue
   const match=mark.get(a.id),fault=flag(a),aimed=a.id===field.target
+  const place=town&&names.get(a.instance)
+  if(town&&!place&&!fault&&!aimed&&!a.objective)continue
   const cross=a.path||a.id==='pipe'||a.id==='belt'
   if((boots||drive)&&!aimed&&!a.objective){
    const reach=fault?28:cross?7:15
@@ -323,6 +335,15 @@ export function fieldLabels(sim,cam,field,ppm,camera,height){
   const target=a.sortie||a
   const data={id:a.id,name:target.name,symbol:a.icon,x:target.x,z:target.z,r:match?.r||Math.min(2.7,a.w*.42),
    priority,interactive:!drive,state:a.state,fault,aimed,status:a.status,objective:a.objective}
+  if(town){
+   if(place&&!fault&&!aimed&&!a.objective){
+    data.priority=80
+    data.name=place
+   }
+   if(a.objective||fault||aimed)data.warning=a.objective||statusText(a)
+   points.push(data)
+   continue
+  }
   if(boots||drive){
    const distance=camera.position.distanceTo(v.set(a.x,baseHeight(a,height)+a.h*.8,a.z))
    if(!a.objective){

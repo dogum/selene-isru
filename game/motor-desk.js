@@ -39,6 +39,7 @@ const tip={
  utility:'Collect a sealed ice pallet at Hab 01, exchange it for four construction kits at North and bring them home. A rover or Kite can claim the same stock.'
 }
 const localTip={
+ digger:'Each bucket cuts 400 L. Follow the moving face across the 36 m borrow pit and unload at the hopper. A protected cut stops the order.',
  tanker:'Load 400 L at the exchange reservoir. Unload at the freight berth. Solar surplus heats the jacket to carry homes through the night.',
  utility:'Pick up 1.2 kg ice at the warehouse, swap it for two ingots at the exchange and bring them back.',
  hauler:'Collect up to 2 m³ at the hopper and tip it into the grading bank at the freight berth. Run EX-01 to keep the hopper supplied.',

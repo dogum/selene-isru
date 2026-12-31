@@ -115,7 +115,7 @@ export function workshops(s,dt,take,enabled){
     const pilot=o.moon&&operator(o,'miner')
     if(pilot&&b===localMiner(o)&&(!pilot.work||pilot.brake)){status(b,0,0,'Hold E to cut');break}
     const deposit=ore(o,b),ice=b.kind==='miner',item=ice?'ice':'soil',kg=ice?.045:40
-    run(b,ice?5.5:6,(ice?4:6)/deposit.speed,block||deposit.why||roomFor(o,b.id,item)<kg-1e-8&&'Full',()=>{
+    run(b,(ice?5.5:6)+(deposit.deep?2:0),(ice?4:6)/deposit.speed,block||deposit.why||roomFor(o,b.id,item)<kg-1e-8&&'Full',()=>{
      if(!extract(o,b,kg))return false
      a[item]=(a[item]||0)+kg;meter(o,{},{[item]:kg})
     })

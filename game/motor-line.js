@@ -22,6 +22,13 @@ export const bays={
  bin:{x:127,z:-133,name:'Soil hopper'}
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+// The surveyed pit extends west and north of its first cut. Sweep a
+// finite 36 m square in 3 m bites. Ten buckets per face keep the floor
+// shallow enough for the loaded return across earlier cuts.
+function cutFace(m){
+ const i=Math.min(143,Math.floor(m.dug/4000)),row=Math.floor(i/12),col=row%2?11-i%12:i%12
+ return {x:bays.pit.x-3*col,z:bays.pit.z-3*row,name:'Borrow pit · '+(i+1)}
+}
 const cap=k=>types[k][3]
 const make=k=>{
  const [, , , ,size,[x,z]]=types[k]
@@ -54,6 +61,7 @@ export function serviceBays(o){
  const pins={...bays,home:{...bays.home,name:'Freight berth'},north:pin(exchange,'Exchange',10,0),
   ballast:pin(exchange,'Heat reservoir',11,Math.PI/2),store:pin(store,'Warehouse',10,0)}
  if(m)for(const v of Object.values(m.units)){
+  if(v.kind==='digger')pins.pit=v.face=cutFace(m)
   const north=v.kind==='utility'?pins.north:v.kind==='tanker'?pins.ballast:{...pins.bin,z:pins.bin.z+9}
   const home=v.kind==='utility'?pins.store:pins.home
   const changed=(a,b)=>a?.id!==b?.id||a?.x!==b?.x||a?.z!==b?.z
@@ -95,7 +103,8 @@ export function tripBlocked(o,k){
  if(v.pod)return 'Collecting Earth cargo'
  if(v.goods||v.load||v.service)return 'Moving cargo'
  if(v.mode==='manual')return 'Driver aboard'
- if(v.mode==='auto'&&v.hold!=='Seal an ice pallet')return 'On assignment'
+ // A repeating local UT may take a filter order between exchange runs.
+ if(v.mode==='auto'&&v.hold!=='Seal an ice pallet'&&!(o.moon&&k==='utility'&&v.repeat&&v.leg==='home'))return 'On assignment'
  if(v.mode==='hold'&&v.savedMode)return 'Resume convoy'
  return ''
 }
@@ -105,7 +114,7 @@ export function bookTrip(o,k,job){
  if(!d||d.name!==job.name||d.bay.x!==job.x||d.bay.z!==job.z)return false
  const m=motorState(o),v=m.units[k]
  if(Object.values(m.units).some(w=>w.trip?.id===job.id))return false
- Object.assign(v,{trip:{...job,kind:k,stage:'load',placed:o.t},leg:k==='utility'?'home':'district',path:[],
+ Object.assign(v,{trip:{...job,kind:k,stage:'load',placed:o.t,resume:!!(o.moon&&k==='utility'&&v.repeat&&v.mode==='auto')},leg:k==='utility'?'home':'district',path:[],
   legIndex:0,delay:0,ticket:0,queue:0,service:0,tool:0,finished:false,repeat:false})
  return motorOrder(o,k,'dispatch')
 }
@@ -123,6 +132,7 @@ export function loadText(v){
 export const targetName=v=>v.local?destination(v).name+(v.mode==='park'?'':v.trip?' · '+v.trip.stage:v.load?' · Deliver':' · Load'):v.trip?(atDistrict(v)?v.trip.name:'Hab 01')+' • '+
  ({load:'Collect',unload:'Unload',return:'Return'}[v.trip.stage]):v.kind==='utility'&&v.leg==='home'&&!v.goods?'Hab 01 • Collect':v.kind==='digger'&&v.leg==='pit'?'Borrow pit':v.mode==='park'?'Motor pool':bays[v.leg].name
 export const destination=v=>v.mode==='park'?{x:types[v.kind][5][0],z:types[v.kind][5][1],name:'Motor pool'}:atDistrict(v)?v.trip:
+ v.leg==='pit'&&v.face?v.face:
  v.local&&v.leg==='north'?v.pickup||{...bays.home,name:'Build an exchange'}:
  v.local&&v.leg==='home'&&!v.trip?v.dropoff||{...bays.home,name:'Build a warehouse'}:
  v.local&&v.leg==='home'?{...bays.home,name:'Freight berth'}:bays[v.leg]
@@ -286,13 +296,16 @@ function transfer(o,v,record){
   }else{
    label=a.name+' • '+(k==='utility'?'Service truck returned':loadText(v)+(o.moon?' to the freight berth':' to Hab 01'))
    v.load=0;v.leg=k==='utility'?'home':'north'
+   if(a.resume)v.repeat=true
    delete v.trip;finish=true
   }
  }else if(k==='digger'){
   if(end==='pit'){
-   const n=extractSoil(o,bays.pit.x,bays.pit.z,400)
+   const pit=destination(v)
+   const n=o.moon&&m.dug>=576000?0:extractSoil(o,pit.x,pit.z,400)
    if(!n){v.hold='Pit exhausted or reserved';v.mode='hold';return false}
    m.dug+=n;v.load=n/400;v.leg='bin'
+   if(o.moon&&m.dug%4000===0&&m.dug<576000)serviceBays(o).pit=v.face=cutFace(m)
   }else{
    m.soil+=Math.round(v.load*400);v.load=0;v.leg='pit';finish=true;label='Bucket delivered to hopper'
   }

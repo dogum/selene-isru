@@ -5,6 +5,8 @@ import {bank,design,schedule,civilStep} from './civil.js'
 import {elevation} from './relief.js'
 import {assign,tune} from './robots.js'
 import {direct} from './fleet.js'
+import {communityOrder} from './community.js'
+import {regionCommand} from './region.js'
 
 export function startTransit(s){
  const o=s.o,c=bank(o),h=(x,z)=>elevation(o.moon.site,x,z)
@@ -13,6 +15,13 @@ export function startTransit(s){
  if(!schedule(o,road))throw Error(road.error||'Could not order road')
  for(let i=0;i<30000&&c.jobs.length;i++)civilStep(o,.25,()=>1,true,()=>{})
  if(!c.roads.length)throw Error('Unfinished freight lane')
+ const {warehouse,kite}=o.visit.ids
+ communityOrder(o,'local.'+warehouse+'.freeze')
+ communityOrder(o,'local.'+kite+'.kite')
+ for(const cmd of ['auto','service']){
+  const error=regionCommand(o,0,cmd)
+  if(error)throw Error(error)
+ }
  for(const [n,item] of ['kits','metal'].entries()){
   if(!direct(o,n,0)||!assign(o,n,item))throw Error('Failed dispatch '+n)
   tune(o,n,'autoService',true)

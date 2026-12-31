@@ -47,7 +47,7 @@ function endBench(complete){
  let p95=sorted[Math.floor(sorted.length*.95)]
  let description=mean>=50?'Smooth on this device.':mean>=25?'Playable, with some slow frames.':'Heavy rendering load. Try a smaller window or a faster GPU.'
  let r=world.renderer
- const trial=['Selene 2.9',sim.o?.visit?'Meridian':surveySites[sim.o?.moon?.site]?.name||'Original site',quality,r.domElement.width+' × '+r.domElement.height,mean.toFixed(1)+' fps','p95 '+p95.toFixed(1)+' ms',sorted.length+' frames',speed+'× clock',b.draws+' peak draws',Math.round(b.triangles/1000)+'k peak triangles'].join(' · ')
+ const trial=['Selene 2.9.1',sim.o?.visit?'Meridian':surveySites[sim.o?.moon?.site]?.name||'Original site',quality,r.domElement.width+' × '+r.domElement.height,mean.toFixed(1)+' fps','p95 '+p95.toFixed(1)+' ms',sorted.length+' frames',speed+'× clock',b.draws+' peak draws',Math.round(b.triangles/1000)+'k peak triangles'].join(' · ')
  $('panel').innerHTML=`<div class="eyebrow">Flyby complete</div><h2>${mean.toFixed(1)} fps</h2>
  <p>${description}</p><p>${sorted.length} measured frames at ${r.domElement.width} × ${r.domElement.height} pixels.<br>95% of frame intervals were under ${p95.toFixed(1)} ms.</p>
  <p>Six camera passes, with the current simulation speed and resolution. The first two seconds are warm-up.</p><textarea id="trialReadout" readonly rows="3" aria-label="Graphics comparison" onclick="this.select()">${trial}</textarea><div class="row"><button class="primary" id="resume">Return to site</button></div>`

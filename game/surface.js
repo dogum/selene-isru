@@ -89,13 +89,15 @@ export function alerts(){
  let active=null,until=0
  function poll(items,now,excluded){
   const reports=items.filter(p=>p.alert||p.state==='broken')
-  const faults=reports.filter(p=>!p.parent||!reports.some(q=>q.id===p.parent))
+  const faults=reports.filter(p=>p.persistent||!p.parent||!reports.some(q=>q.id===p.parent))
   for(const [id,v] of seen)if(!faults.some(p=>p.id===id&&(p.incidentKey||p.status)===v))seen.delete(id)
-  if(active&&(!seen.has(active)||now>until||excluded===active))active=null
-  if(!active){
-   const next=faults.find(p=>!seen.has(p.id)&&p.id!==excluded)
-   if(next){active=next.id;until=now+8500;seen.set(next.id,next.incidentKey||next.status)}
-  }
+  const fresh=p=>!seen.has(p.id)&&p.id!==excluded
+  const next=faults.find(p=>p.persistent&&fresh(p))||faults.find(fresh)
+  // A severed feeder stays visible until inspected or fixed. Yield to
+  // additional incidents after the usual reading interval.
+  if(active&&(!seen.has(active)||excluded===active||now>until&&
+    (next||!faults.find(p=>p.id===active)?.persistent)))active=null
+  if(!active&&next){active=next.id;until=now+8500;seen.set(next.id,next.incidentKey||next.status)}
   return faults.find(p=>p.id===active)
  }
  return {poll,dismiss(){active=null},reset(){active=null;seen.clear()}}

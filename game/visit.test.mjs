@@ -36,6 +36,14 @@ for(const p of posts){
  }
 }
 assert(!post('bogus'))
+deck.order(o,'teach','mre')
+for(const key of ['oxygenBank','tailings','mre']){
+ assert.equal(deck.current(o).id,'outletView.'+key)
+ assert(deck.order(o,'outletView',key))
+ assert.equal(o.visit.lesson.view,key)
+}
+assert.equal(deck.current(o).label,'Isolate ore')
+deck.order(o,'leaveJob')
 for(const item of ['Ice','Soil','Ingot','Stage'])assert(locations(o).includes('>'+item+'</button>'))
 const units=stations(s,cam,{height:h})
 assert(!units.some(p=>/Hab 01|North Depot|Faraday/.test(JSON.stringify(p))))
@@ -95,4 +103,4 @@ const scoop=boardLine(base,ore)
 run(240)
 assert(scoop.hops.includes('metal'))
 dropTrace(base)
-console.log('Visit · 11 repeatable lessons, 90 machine cards, live ice and ore tracking, isolated reset & manual saves passed')
+console.log('Visit · 11 repeatable lessons, '+Object.keys(v.ids).length+' machine cards, live ice and ore tracking, isolated reset & manual saves passed')

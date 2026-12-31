@@ -190,6 +190,7 @@ export function rescue(s){
 }
 import {bindCircuit} from './circuits.js'
 import {starterFlow} from './starter-flow.js'
+import {serveOutlets} from './overflow.js'
 import {spaceStep} from './spaceport.js'
 import {starterOn,stepFlow,powered} from './flow.js'
 import {carryStep} from './carry.js'
@@ -215,6 +216,7 @@ function runSite(s,h,controls){
  regionStep(o,dt,take,record,s.shade,survey)
  workshops(s,dt,take,true)
  stepFlow(o,dt,take)
+ serveOutlets(o,dt,take)
  spaceStep(o,dt,take)
  power.finish()
  supplyState(o);supplyStep(o)

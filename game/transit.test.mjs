@@ -16,11 +16,88 @@ import {linkTake,linkRelease} from './crew-link.js'
 import {take,release,legacyPose} from './takeover.js'
 import {stations} from './stations.js'
 import {chassis} from './rover.js'
+import {regionStep,checkRegion} from './region.js'
+import {communityOrder} from './community.js'
+import {industryStep,sendKite} from './industry.js'
+import {snapshot,validate} from './saves.js'
+import {byId} from './layout.js'
+import {transfer,stepFlow} from './flow.js'
+import {shipOrder} from './spaceport.js'
 
 const s=newSite('connecting-ridge',626),{o}=s
 const works=buildWorks(s)
 startTransit(s)
 const power=()=>1,log=()=>{}
+{
+ // While ORBIT is walking, a belt fills the last press slot. Return
+ // loaded, wait at the rack and retry without taking a second ingot.
+ const retry=structuredClone(s),a=retry.o,b=a.bots[1]
+ const source=byId(a,works.freight.id),press=byId(a,works.frame.id)
+ const run=until=>{
+  for(let n=0;n<4000&&!until();n++){robotStep(retry,.1,power,true,log);carryStep(retry)}
+  assert(until(),b.status)
+ }
+ const start=source.storage.metal
+ run(()=>b.mode==='drop')
+ assert.equal(source.storage.metal,start-1)
+ transfer(a,press.id,'metal',8)
+ run(()=>b.mode==='dock')
+ assert.equal(b.parcel.amount,1)
+ assert.equal(b.done,0)
+ transfer(a,press.id,'metal',-1)
+ run(()=>b.done===1)
+ assert.equal(press.storage.metal,8)
+ assert.equal(source.storage.metal,start-1)
+}
+{
+ // The automatic route must pay for a real flight, wait for both fuel
+ // and cargo, and remember its chosen pad even while a save is closed.
+ const first=structuredClone(s),padID=works.kite.id
+ const pad=byId(first.o,padID)
+ assert.equal(first.o.kitePad,padID)
+ assert.equal(sendKite(first.o,pad),'')
+ const data=snapshot(first,{mode:'suit',rover:{x:16,z:0},getPosition:()=>[0,8]},-1)
+ const saved=validate(data).sim,a=saved.o,b=byId(a,padID)
+ const step=()=>{a.t++;industryStep(saved,1,power,true,log)}
+ for(let n=0;n<68;n++)step()
+ assert.equal(a.flights,1)
+ assert.equal(b.storage.metal,2)
+ assert.equal(a.flight,null)
+ for(let n=68;n<900;n++)step()
+ assert.equal(a.flight,null,'Empty pad must wait for ice')
+ assert.equal(transfer(a,padID,'ice',1.2),1.2)
+ step()
+ assert.equal(a.flight.origin.id,padID)
+ assert.equal(a.spent,18)
+ assert.equal(b.storage.propellant,0)
+ assert.equal(b.storage.ice,0)
+ const cancel='local.'+padID+'.kite'
+ assert.match(communityOrder(a,cancel),/off/)
+ for(let n=0;n<68;n++)step()
+ assert.equal(a.flights,2)
+ assert.equal(b.storage.metal,4)
+ assert.equal(transfer(a,padID,'ice',1.2),1.2)
+ a.t+=900;step()
+ assert.equal(a.flight,null)
+ assert.match(communityOrder(a,cancel),/Repeat/)
+ step()
+ assert.equal(a.flight,null,'Fuel interlock')
+ assert.equal(transfer(a,padID,'propellant',9),9)
+ step()
+ assert.equal(a.flight.origin.id,padID)
+}
+{
+ // A single pad can handle the regular hopper and still fill a larger
+ // orbital order. It only draws beyond the Kite reserve on demand.
+ const copy=structuredClone(s),a=copy.o,b=byId(a,works.kite.id)
+ const flow=()=>{for(let i=0;i<250;i++)stepFlow(a,.1)}
+ flow()
+ assert.equal(b.storage.propellant,18)
+ shipOrder(a,b.id,'stack','local')
+ assert(b.ship.order.propellant>18)
+ flow()
+ assert(b.storage.propellant>18)
+}
 const base=Object.assign((x,z)=>elevation(o.moon.site,x,z),{grid:ticks})
 const height=Object.assign(terrainWorks(base),{moon:o.moon,route:()=>o.civil.route})
 height.bindCivil(o.civil)
@@ -62,14 +139,38 @@ for(const b of o.layout.items.filter(b=>b.kind==='miner')){
  m.minerId=b.id
  assert.equal(legacyPose(o,'miner',height).x,b.x)
 }
-for(let i=0;i<14000;i++){
+const p=o.region,d=p.districts[0],spares=o.parts
+assert.equal(p.freezer,works.warehouse.id)
+assert(p.lanes[d.id].auto&&d.maintenance)
+d.gridKW=24
+for(let i=0;i<18000;i++){
+ o.t+=.1
  logistics(o,.1,log)
  robotStep(s,.1,power,true,log)
  carryStep(s)
  civilStep(o,.1,power,true,log)
  motorStep(o,height,.1,power,true,log,{},20)
+ regionStep(o,.1,power,log,0,log)
 }
-checkCivil(o.civil);checkMotors(o)
+checkCivil(o.civil);checkMotors(o);checkRegion(o)
+assert(m.dug>18000&&m.units.digger.face.x!==115,'Move to a real new face')
+assert(p.received>=80&&p.sent>=1&&d.repairs>=1,'Collect field water and service the filter')
+assert.equal(o.parts,spares,'Use locally fabricated kits first')
+assert(m.units.utility.repeat||m.units.utility.trip?.resume,'Resume pallet service after field duty')
+const freeze='local.'+p.freezer+'.freeze',before=p.feed
+assert(before>0)
+assert.match(communityOrder(o,freeze),/stays/)
+assert.equal(transfer(o,works.warehouse.id,'ice',-1),-1)
+const ice=works.warehouse.storage.ice
+regionStep(o,.1,power,log,0,log)
+assert.equal(p.feed,before)
+assert.match(communityOrder(o,freeze),/Freeze/)
+regionStep(o,.1,()=>0,log,0,log)
+assert.equal(p.feed,before,'No power, no freezing')
+regionStep(o,.1,power,log,0,log)
+assert(Math.abs(p.feed-before-.005)<1e-8)
+assert(Math.abs(works.warehouse.storage.ice-ice-.005)<1e-8)
+checkRegion(o)
 assert(o.civil.done>=2)
 for(const v of Object.values(m.units))assert(v.cycles>0,v.kind+' '+v.hold)
 for(const b of o.bots)assert(b.done>0,b.status)

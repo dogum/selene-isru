@@ -8,7 +8,7 @@
 
 **Visit the finished colony.** I walk out of an airlock into one possible future. Every line runs on the same rules as my own base. I learn at the machines, in any order, as often as I like. I can ride with a load, take over a vehicle, cut power or crash a ship. No score or loss. One action restores the working colony. Keep bare terrain available for experiments.
 
-**Release rule.** Give every new machine, recipe, vehicle, ship and system a working home in the finished colony in the same release. Show how to use it there. Test the unattended colony through several nights and record anything still without a job.
+**Release rule.** Give every new machine, recipe, vehicle, ship and system a working home in the finished colony in the same release. Show how to use it there. Run the unattended visit for several hours. Check fresh production, deliveries, road traffic and returning ships in the last hour. Record anything still without a job. Break a real connection and verify that the warning points to the repair.
 
 ## Dig → refine → build → launch
 
