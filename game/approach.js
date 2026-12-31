@@ -1,3 +1,4 @@
+import {hits} from './shapes.js'
 // Plan a clear first view without changing movement or collision rules.
 // Check current decks, including any the visitor has added or moved.
 import {Box3,Ray,Vector3} from 'three'
@@ -31,7 +32,7 @@ function nearbyDecks(o,aim,reach,height,tracks){
 }
 
 export function approach(o,k,b,{world,cam,cards=[],tracks}){
- const car=cam.rover,parking=k==='warehouse'&&car&&Math.hypot(car.x-b.x,car.z-b.z)<14
+ const car=cam.rover,parking=k==='warehouse'&&car&&Math.hypot(car.x-b.x,car.z-b.z)<30
  const aim=parking?car:b,{w,d,h}=catalogue[b.kind],big=b.kind==='pad'
  const vent=b.kind==='pipe'&&b.overflow?.vent!==undefined
  const radius=parking?6:Math.max(w,d)*.5+(big?7:vent?5:3.6)
@@ -65,7 +66,7 @@ export function approach(o,k,b,{world,cam,cards=[],tracks}){
   const dx=sx*cos+side*cz,dz=cz*cos-side*sx,dy=-Math.sin(pitch)
   // A rebuilt neighbour may limit the boom. Keep a shorter view as a
   // fallback only when the full shoulder view no longer fits anywhere.
-  if(obstacles.some(([p,t,R])=>(x-p)**2+(z-t)**2<(R+.66)**2))continue
+  if(obstacles.some(body=>hits(body,x,z,.66)))continue
   const clear=cam.boomRoom?.({x,y,z},dx,dy,dz,lens,fixed)??lens
   const framing=clear*5+Math.cos(a-(parking?1.2:.4))-.24*Math.abs(delta)
   if(best&&framing<=best.score||nearest(o,x,z)?.key!==k)continue

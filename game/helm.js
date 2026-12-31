@@ -1,3 +1,4 @@
+import {hits} from './shapes.js'
 // Never serialize a pressed key. The detour, cargo and return path live on the
 // vehicle itself, so loading a shift without a driver resumes the route.
 export const drivers=new WeakMap(),harvesters=new WeakMap()
@@ -22,7 +23,9 @@ export function wheel(p,k,dt,loaded,obstacles,top){
  if(!k.brake)p.yaw+=k.steer*1.18*dt*(p.speed<-.05?-1:1)/(1+.4*Math.abs(p.speed))
  p.yaw=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw))
  const d=p.speed*dt,x=p.x+d*Math.cos(p.yaw),z=p.z-d*Math.sin(p.yaw)
- k.blocked=Math.max(Math.abs(x),Math.abs(z))>(h.moon?.limit??169)||obstacles.some(([a,b,r])=>{
+ k.blocked=Math.max(Math.abs(x),Math.abs(z))>(h.moon?.limit??169)||obstacles.some(body=>{
+  const [a,b,r]=body
+  if(body[4])return hits(body,x,z,2.09,.4,2.24)&&(a-p.x)*(x-p.x)+(b-p.z)*(z-p.z)>0
   const next=(x-a)**2+(z-b)**2
   return next<(r+1.34)**2&&next<(p.x-a)**2+(p.z-b)**2
  })

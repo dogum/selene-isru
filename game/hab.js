@@ -308,17 +308,17 @@ export function makeHab(){
  let opened=0,last=0;
  const daylight=new T.Color(0x101a25), warm=new T.Color(0xffcc81), warmLamp=new T.Color(0xffdea5),
        coldLamp=new T.Color(0xacdbff);
- function update(t,progress,online){
+ function update(t,progress,online,night=1){
     const delta=Math.min(.2,Math.max(0,t-last));last=t;
     opened=T.MathUtils.clamp(opened+(online?1:-1)*delta*.51,0,1);
     hatch.rotation.y=-1.374*opened*opened*(3-2*opened);
     dish.rotation.y=.782+Math.sin(t*.08)*.587;
-    const p=T.MathUtils.clamp(progress,0,1),light=online?1:.01+.093*p;
+    const p=T.MathUtils.clamp(progress,0,1),light=online?.15+.85*night:.01+.093*p;
     cabin.color.copy(daylight).lerp(warm,light);
     cabin.emissive.copy(warm).multiplyScalar(1.73*light);
-    lights.emissive.copy(warmLamp).multiplyScalar(online?3.8:.012+p*.21);
+    lights.emissive.copy(warmLamp).multiplyScalar(online?.18+3.62*night:.012+p*.21);
     lights.color.copy(daylight).lerp(coldLamp,online?1:.147+p*.201);
-    glass.emissive.copy(warm).multiplyScalar(online?.796:p*.014);
+    glass.emissive.copy(warm).multiplyScalar(online?.796*light:p*.014);
     screen.emissive.copy(coldLamp).multiplyScalar(online?.87:.023*p);
     signal.emissive.setHex(online?0x6bfcad:0xff7f18).multiplyScalar(online?2.43:.943+.663*Math.sin(6*t));
     beacon.emissive.setHex(0xff4d22).multiplyScalar((t%1.72)<.241?6:.12);

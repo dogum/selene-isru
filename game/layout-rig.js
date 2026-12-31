@@ -1,6 +1,7 @@
 // A single art source per type. Near copies share the fabrication meshes
 // and textures. Distant copies share one draw call, including their paint.
 import * as T from 'three'
+import {skyAt} from './site-clock.js'
 import {catalogue,allBuildings} from './layout.js'
 import {moved} from './layout-site.js'
 import {makeMiner} from './miner.js'
@@ -24,11 +25,24 @@ import {reliefValves} from './vent-rig.js'
 import {waterCourse} from './elevation.js'
 import {channels,path} from './circuits.js'
 
+// The floodlight support sits within the machine's solid footprint.
+// Two shared draws cover the entire site, including the pools on the soil.
+const litBays=new Set(['warehouse','lab','greenhouse','assembly','press','smelter','plant','refinery','miner','exchange','water','port','bench'])
+function workPool(){
+ const size=32,rgba=new Uint8Array(size*size*4)
+ for(let i=0;i<size*size;i++){
+  const d=Math.hypot(i%size-15.5,Math.floor(i/size)-15.5)/15.5
+  rgba.set([255,255,255,Math.round(93*Math.max(0,1-d*d)**3)],i*4)
+ }
+ const map=new T.DataTexture(rgba,size,size)
+ map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true
+ return new T.MeshBasicMaterial({map,transparent:true,toneMapped:false,depthWrite:false,blending:T.AdditiveBlending})
+}
 const hardware={
  home:()=>{
   const {root,update}=makeHab()
   berthScreens(root)
-  return {root,update:(t,rate)=>update(t,rate,rate>0)}
+  return {root,update:(t,rate,night)=>update(t,rate,rate>0,night)}
  },
  greenhouse:makeGarden,port:makeLandingPort,exchange:makeExchange,
  lab:makeLab,fuelTank:makeFuelTank,
@@ -277,7 +291,33 @@ export function layoutRig(world){
  const wires=batch(layer,'Supply lines',new T.CylinderGeometry(1,1,1,6),new T.MeshStandardMaterial({roughness:.86}),false)
  const scanner=batch(layer,'Assembly',unit,new T.MeshBasicMaterial({color:0x8effec,transparent:true,opacity:.42,depthWrite:false}),false)
  const matrix=new T.Matrix4(),color=new T.Color(),obj=new T.Object3D()
- let preview,dirty=true,routed=false,serviceRev
+ const lamps=batch(layer,'Bay lights',unit,new T.MeshBasicMaterial({toneMapped:false}),false)
+ const pools=batch(layer,'Light on soil',new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),workPool(),false)
+ let preview,dirty=true,routed=false,serviceRev,previousNight=-1
+ function flood(item,rebuild,night){
+  const {b,matrix:pose}=item
+  if(!litBays.has(b.kind))return
+  const {w,d}=catalogue[b.kind],u=-w*.423,v=d*.448
+  if(rebuild){
+   // Cast the foot to surveyed grade, including the height of the jacks.
+   vector.set(u,0,v).applyMatrix4(pose)
+   const low=height(vector.x,vector.z)-vector.y-.08
+   matrix.makeScale(.071,2.77-low,.071).setPosition(u,(2.77+low)*.5,v)
+   piers.push(matrix.premultiply(pose))
+   matrix.makeScale(.641,.184,.264).setPosition(u,2.82,v)
+   piers.push(matrix.premultiply(pose))
+   vector.set(u,0,v+1.04).applyMatrix4(pose)
+   const {x,z}=vector
+   const dx=height(x+.5,z)-height(x-.5,z),dz=height(x,z+.5)-height(x,z-.5)
+   item.pool=new T.Matrix4().makeBasis(new T.Vector3(4,4*dx,0),new T.Vector3(0,1,0),new T.Vector3(0,4*dz,4))
+   item.pool.setPosition(x,height(x,z)+.042,z)
+  }
+  if(!night||b.off||b.state==='power'||b.why==='No power')return
+  color.setHex(b.kind==='greenhouse'?0xffdc9b:0xcde9ff)
+  matrix.makeScale(.555,.109,.035).setPosition(u,2.803,v+.132)
+  lamps.push(matrix.premultiply(pose),color.multiplyScalar(night))
+  pools.push(item.pool,color)
+ }
  // Separate batches let one pad ignite while its neighbours stay cold.
  // Stock and the saved proof timer are the only inputs, including in pause.
  let stands,jet,poseKey=''
@@ -412,6 +452,7 @@ export function layoutRig(world){
  const view=new T.Frustum(),lens=new T.Matrix4(),bounds=new T.Sphere()
  function update(o,t=o?.t||0){
   const items=o?allBuildings(o):[]
+  const night=o?.moon?Math.round((1-skyAt(o.moon.site,o.t||0,o).sun)*16)/16:0
   proofStands(items)
   const current=now(),close=[]
   let lightChanged=false
@@ -510,11 +551,13 @@ export function layoutRig(world){
      dirty=true
     }
     const rate=b.rate||0
-    if(b.kind==='exchange')base.animate(t,rate,b)
+    if(b.kind==='home')base.animate(t,rate,o.moon?night:1)
+    else if(b.kind==='exchange')base.animate(t,rate,b)
     else if(rate&&base.animate&&base.last!==t){base.animate(t,rate);base.last=t}
     item.full.root.rotation.y=b.yaw||0
     item.full.root.position.set(b.x,y+lift,b.z)
-    const sleeping=b.kind==='home'&&o.life?.asleep&&(!o.camp||o.life.bed===b.id)?Math.min(o.crew,b.bunks?4:2):0
+    const sleeping=b.kind!=='home'?0:o.watch?o.watch.people.filter(p=>p.home===b.id&&p.inside&&p.status==='Sleeping').length+
+     Number(o.camp&&o.life.asleep&&o.life.bed===b.id||false):o.life?.asleep&&(!o.camp||o.life.bed===b.id)?Math.min(o.crew,b.bunks?4:2):0
     item.full.pose(t,b.kind==='exchange'?1:rate,b.progress,sleeping)
     if(b.kind==='annex'){
      cycleLock(b,item.full.locks,world.operator)
@@ -537,15 +580,17 @@ export function layoutRig(world){
   // A flickering service lamp needs one color upload, not a new
   // skyline, terrain samples for every footing and a shadow pass.
   const rebuild=dirty||motion||relink
-  if(!rebuild&&!lightChanged)return
+  if(!rebuild&&!lightChanged&&night===previousNight)return
+  previousNight=night
   for(const item of instances.values()){
    if(rebuild)arrange(item)
+   if(o?.moon)flood(item,rebuild,night)
    const {b,base,light}=item
    vector.set(0,base.top+.067,0).applyMatrix4(item.matrix)
    matrix.makeScale(.19,.12,.19).setPosition(vector)
    status.push(matrix,color.setHex(light))
   }
-  status.finish()
+  status.finish();lamps.finish();pools.finish()
   if(!rebuild)return
   for(const base of library.values())base.batch?.finish()
   piers.finish()

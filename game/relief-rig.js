@@ -1,3 +1,4 @@
+import {streetFinish,streetShader} from './street-finish.js'
 import {ejectaCell,ejectaLayers} from './ejecta.js'
 import * as T from 'three'
 import {tileIndex,ticks,trap,bandHeight,elevation,lattice,LIMIT} from './relief.js'
@@ -172,10 +173,11 @@ function lightField(shader,site,sun,map,vector){
    reflectedLight.indirectDiffuse*=skylight;
    reflectedLight.indirectSpecular*=skylight;`)
 }
-function soilFinish(site,sun,normal,detail,tracks,map,vector){
+function soilFinish(site,sun,normal,detail,tracks,map,vector,street){
  const m=new T.MeshStandardMaterial({color:site==='apollo-17'?0xc2bdba:0xe1e1e3,map:detail,normalMap:normal,normalScale:new T.Vector2(.88,.88),roughness:1})
  m.customProgramCacheKey=()=>site+'/regolith'
  m.onBeforeCompile=s=>{
+  if(street){s.uniforms.streetMap={value:street.texture};s.fragmentShader='uniform sampler2D streetMap;\n'+s.fragmentShader}
   s.vertexShader='attribute vec4 civil;attribute vec2 chainage;varying vec3 localP;varying vec4 bedState;varying vec2 trackUV;\n'+s.vertexShader
    .replace('#include <begin_vertex>','#include <begin_vertex>\nlocalP=position;bedState=civil;trackUV=chainage;')
   s.fragmentShader='varying vec4 bedState;varying vec2 trackUV;\n'+s.fragmentShader
@@ -195,6 +197,7 @@ function soilFinish(site,sun,normal,detail,tracks,map,vector){
     float nearField=1.;
     float farMix=0.;
     ${tracks}
+    ${street?streetShader:''}
     `)
    .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps
     .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1. - .65 * bedState.y);'))
@@ -249,7 +252,8 @@ export function reliefSurface(site,maps,sun,tracks,vector){
  root.name='Survey · '+site
  const [,normal,detail,rock,rockN]=maps
  const map=solarAtlas(site)
- const finish=soilFinish(site,sun,normal,detail,tracks,map,vector)
+ const street=streetFinish()
+ const finish=soilFinish(site,sun,normal,detail,tracks,map,vector,street)
  const n=ticks.length,measured=lattice(site)
  const survey=new T.PlaneGeometry(LIMIT*2,LIMIT*2,n-1,n-1)
  const {position,uv}=survey.attributes
@@ -281,5 +285,5 @@ export function reliefSurface(site,maps,sun,tracks,vector){
   terrain(cam,soft);ejecta(cam,soft,moved);moved=false
  }
  cull({position:{x:0,y:0,z:0}},false)
- return {root,height,cull}
+ return {root,height,cull,street}
 }

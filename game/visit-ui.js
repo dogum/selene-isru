@@ -33,6 +33,8 @@ export function addRidgeActions(o,list){
   }
   const outgoing=loaded.get(b.id)
   if(outgoing)add(1,'Ride '+itemName(outgoing.item).toLowerCase(),'ride.'+outgoing.id)
+  if(o.visit?.avenues&&['home','annex'].includes(b.kind))
+   add(2,'Look toward Earth','earthWalk')
   if(o.visit){
    const spot=nearest(o,b.x,b.z)
    if(spot)add(outgoing?2:1,'Show me · '+spot.title,'teach.'+spot.key)
@@ -80,6 +82,15 @@ export function visitDeck({cam,world,routes,close,notify,write,release,cards}){
   if(!o.visit)return false
   if(name==='outletView'&&o.visit.lesson?.key==='mre'&&['oxygenBank','tailings','mre'].includes(id)){
    jump(o,'mre',id);return true
+  }
+  if(name==='earthWalk'&&o.visit.avenues){
+   release();close();stop(o)
+   // The footpath just west of the annex faces the gap between the
+   // high grid and the foundry. Use the normal collision-aware dismount.
+   cam.suitAt(-29,9,.637,.012,true)
+   o.visit.lesson=null
+   notify('West walk · Earth over the far rim')
+   return true
   }
   if(name==='jumpPost'){jump(o,id);return true}
   if(name==='teach'&&post(id)){

@@ -4,6 +4,7 @@ import {nodes,ports,links,connect,editLink} from './flow.js'
 import {bindCircuit} from './circuits.js'
 import {itemName,product,recipes,studies} from './recipes.js'
 import {level,survey} from './elevation.js'
+import {conveyorGroups} from './shared-lane.js'
 import {catalogue} from './layout.js'
 
 export const lines={
@@ -122,6 +123,19 @@ function matching(option,byId){
  const lab=dst.kind==='lab'&&studies[dst.b?.study]
  return (output?.[item]?2:0)+(input?.[item]?2:0)+(lab?.need?.[item]?3:0)
 }
+// Raise or bury the middle of the *surveyed* path. Straight-line
+// quarter points can fall inside a machine bypassed by a detour.
+function spanStakes(deck,rise){
+ const d=[0]
+ for(let i=1;i<deck.length;i++)d.push(d.at(-1)+Math.hypot(deck[i][0]-deck[i-1][0],deck[i][1]-deck[i-1][1]))
+ return [.25,.75].map(t=>{
+  const target=t*d.at(-1)
+  let i=1
+  while(i<deck.length-1&&d[i]<target)i++
+  const a=deck[i-1],b=deck[i],u=(target-d[i-1])/(d[i]-d[i-1]||1)
+  return [a[0]+u*(b[0]-a[0]),a[1]+u*(b[1]-a[1]),rise]
+ })
+}
 export function routeUI({world,cam,state,colony,project,notify,audio,feedback}){
  let mode,source,firstSide,suggested,order=0,tier=1,lift=0,stakes=[],history=[],cached,focus=null
  function reset(){
@@ -150,7 +164,7 @@ export function routeUI({world,cam,state,colony,project,notify,audio,feedback}){
   if(!picked&&p&&lift)p={...p,rise:level[mode]+lift}
   const b=picked?.b,port=picked?.port||b?.taps.find(p=>p.side!=='in')||b?.taps[0]
   let desc=from?from.name+' · Choose the other machine or click ground for a bend':'Choose a machine at either end'
-  let action='Start',error='',item='',existing,pair,options=[],length=0
+  let action='Start',error='',item='',existing,pair,options=[],length=0,below=false
   let start=from?.taps.find(p=>p.side===(firstSide||'out'))||from?.taps[0],end=port||p,mark=port||b||p,note=b?.name||''
   if(guided){
    action='Choose end'
@@ -199,29 +213,52 @@ export function routeUI({world,cam,state,colony,project,notify,audio,feedback}){
     }
    }
   }
-  // Each stake stores its own signed offset. A height selected for a
-  // straight run adds two stakes so the sockets stay at their own height.
-  let via=stakes
-  if(from&&end&&lift&&!stakes.length&&(b||guided)){
-   via=[.25,.75].map(t=>[start.x+(end.x-start.x)*t,start.z+(end.z-start.z)*t,level[mode]+lift])
+  const reverse=!!pair?.reverse,target=guided?dest.id:b?.id
+  const plan=raw=>survey(o,mode,reverse?target:source,reverse?source:target,reverse?raw.slice().reverse():raw)
+  let via=stakes,shared=false
+  if(from&&start&&end&&lift&&!existing&&!stakes.length&&(b||guided)){
+   const ends=[position(start),position(end)]
+   const key=JSON.stringify([o.civil?.rev,source,target,reverse,lift,ends])
+   if(cached.span!==key){
+    cached.span=key
+    const pins=spanStakes(plan(ends).deck,level[mode]+lift)
+    cached.pins=reverse?pins.reverse():pins
+   }
+   via=cached.pins
   }
-  const reverse=!!pair?.reverse,points=reverse?via.slice().reverse():via
+  const points=reverse?via.slice().reverse():via
   let path=[start,...via.map(at),end].filter(Boolean),peak=0
   if(existing){
    length=existing.length
    const original=existing.deck||[position(pair.a),...existing.points,position(pair.b)]
    path=(reverse?original.slice().reverse():original).map(at)
   }else if(start&&end&&path.length>1){
-   const target=guided?dest.id:b?.id
    if(pair)error=connect(o,pair.a.node,pair.b.node,mode,item,tier,points,true)
    const raw=path.map(position)
-   const profile=survey(o,mode,reverse?target:source,reverse?source:target,reverse?raw.reverse():raw)
-   path=(reverse?profile.deck.reverse():profile.deck).map(at)
+   const key=JSON.stringify([o.civil?.rev,source,target,reverse,raw])
+   if(cached.key!==key){
+    cached.key=key
+    cached.profile=plan(raw)
+   }
+   const profile=cached.profile
+   path=(reverse?profile.deck.slice().reverse():profile.deck).map(at)
+   if(pair)error||=profile.error
+   below=profile.deck.some(p=>p[2]<0)
    length=profile.length;peak=profile.peak
+   if(pair&&!error&&lift&&!stakes.length&&(lift<0?!below:peak<1.2))error='Leave room for the ramps'
+   if(pair&&!error&&mode==='belt'){
+    const from=pair.a.node,to=pair.b.node
+    const mates=links(o).filter(l=>l.from===from&&l.to===to&&l.mode===mode)
+    if(mates.length){
+     const candidate={from,to,tier,mode,deck:profile.deck,grounded:true}
+     shared=conveyorGroups([...mates,candidate]).members.has(candidate)
+     if(shared){action='Join belt';note='Mixed belt · '+name(item);desc+=' · Shared capacity'}
+    }
+   }
   }
-  const info=from&&end?' · '+length.toFixed(1)+' m'+(peak>1.2?' · Bridge '+peak.toFixed(1)+' m':''):''
+  const info=from&&end?' · '+length.toFixed(1)+' m'+(peak>1.2?' · Bridge '+peak.toFixed(1)+' m':'')+(below?mode==='belt'?' · Tunnel':' · Trench':''):''
   world.routeAim={list,mode,start,end,source,hover:b?.id,reverse,path,bad:!!error,existing:existing?.id,suggested}
-  focus={from,b,p,pair,existing,error,points,guided,side:port?.side}
+  focus={from,b,p,pair,existing,error,points,guided,shared,side:port?.side}
   feedback({mark,note:(error||note)+info,desc,error,action,existing,from,options,tier,mode,lift,
    material:item&&name(item),back:stakes.length?'Undo bend':from?'New start':history.length?'Undo line':''})
  }
@@ -237,7 +274,8 @@ export function routeUI({world,cam,state,colony,project,notify,audio,feedback}){
    changed(msg)
   }
   if(key==='lower'||key==='raise'){
-   lift=Math.min(18,Math.max(0,lift+(key==='raise'?1.5:-1.5)))
+   const step=mode==='belt'?3:1.5
+   lift=key==='raise'?(lift<0?0:Math.min(3,lift+step)):(lift>0?lift-step:-1.5)
    audio?.event('select')
    return
   }
@@ -268,7 +306,7 @@ export function routeUI({world,cam,state,colony,project,notify,audio,feedback}){
   const added=links(o).find(l=>l.mode===mode&&l.from===a.node&&l.to===out.node&&(mode==='power'||l.item===item))
   if(added)history.push(added.id)
   stakes=[];order=0;lift=0;suggested=null
-  changed(name(item)+' connected · '+from.name+' pinned for another line')
+  changed(name(item)+(focus.shared?' joined the mixed belt · ':' connected · ')+from.name+' pinned for another line')
  }
  return {start,reset,update,command}
 }

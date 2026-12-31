@@ -1,3 +1,4 @@
+import {conveyorGroups,advanceLane,entryClear} from './shared-lane.js'
 // Stores have exactly one address. Quantities are kg or litres, except
 // discrete shop goods. The original ledger fields are the contents of
 // three named stores so existing orders cannot spend goods in transit.
@@ -72,7 +73,7 @@ function graph(o){
   live.add('hub')
   for(const id of live)for(const e of adj.get(id)||empty)if(e.mode==='power'&&!e.paused)live.add(id===e.from?e.to:e.from)
  }
- g={fieldCount,islands,bus,list,by,adj,live,starter,f,rev:f?.rev,build:l?.rev,n:o.buildings.length}
+ g={lanes:conveyorGroups(links(o)),fieldCount,islands,bus,list,by,adj,live,starter,f,rev:f?.rev,build:l?.rev,n:o.buildings.length}
  cache.set(o,g)
  return g
 }
@@ -154,7 +155,8 @@ export function connect(o,from,to,mode,item='',tier=1,points=[],dry=false,syncin
  const path=pathOf(o,e)
  for(let i=1;i<path.length;i++)e.length+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1])
  e.length=Math.max(.2,e.length)
- fitLine(o,e)
+ const problem=fitLine(o,e)
+ if(problem){f.next--;return problem}
  const fee=syncing?'':chargeLine(o,e,tier)
  if(fee){f.next--;return fee}
  f.links.push(e);f.rev++
@@ -327,7 +329,7 @@ export function attachBuilding(s,b){
  if(!o.flow)return
  o.factory.installing=true
  try{couple(s,b)}finally{delete o.factory.installing}
- fitNetwork(o)
+ fitNetwork(o,b)
 }
 function couple(s,b){
  const o=s.o
@@ -453,8 +455,12 @@ export function stepFlow(o,dt,take=()=>1){
   e.rate=r
   let u=1
   const du=r*.1*lanespeed(e)/e.length
-  for(const p of q){p.u=Math.min(u,p.u+du);u=Math.max(0,p.u-1/count)}
+  if(!g.lanes.members.has(e))for(const p of q){p.u=Math.min(u,p.u+du);u=Math.max(0,p.u-1/count)}
   e.why=q.length?'Moving':'Ready'
+ }
+ for(const lane of g.lanes.groups.values()){
+  const e=lane[0]
+  advanceLane(lane,slots(e),.1*lanespeed(e)/e.length)
  }
  // All leading packets are now at their paid positions. When several
  // arrive at once, take the next eligible feeder after the last receipt.
@@ -479,7 +485,7 @@ export function stepFlow(o,dt,take=()=>1){
  }
  // Each outlet keeps its own cursor. Unrelated lines cannot bias a split.
  for(let i=0;i<N;i++){
-  const e=list[i]
+  const e=list[g.lanes.groups.size?(i+f.turn)%N:i]
   if(!e.rate||e.mode==='power'||e.why==='Full')continue
   const {item,from}=e,key=from+item
   if(seen.has('>'+key))continue
@@ -491,6 +497,7 @@ export function stepFlow(o,dt,take=()=>1){
   for(let j=repeat?0:1;j<=out.length;j++){
    const l=out[(start+j)%out.length]
    if(l.from!==from||l.item!==item||l.why==='Full'||l.packets.length>=slots(l)||l.packets.length&&l.packets.at(-1).u<1/slots(l)-1e-9)continue
+   if(!entryClear(g.lanes.members.get(l),slots(l)))continue
    if(stock(o,from,item)<1e-10)break
    const dest=g.by.get(l.to)
    // A scheduled local hopper stages at most two departures. Leave
@@ -512,6 +519,15 @@ export function stepFlow(o,dt,take=()=>1){
     if(!pad?.order||pad.dispatch)continue
     size=Math.min(size,o.fuel-9,pad.order.propellant-stock(o,l.to,item)-l.packets.reduce((a,p)=>a+p.qty,0))
     if(size<=1e-8)continue
+   }
+   // On a mixed trunk, never strand the next product behind a load
+   // for an already-full bin. Count *all* its inbound consignments.
+   if(g.lanes.members.has(l)){
+    let open=roomFor(o,l.to,item)
+    for(const leg of attached(o,l.to))if(leg.to===l.to&&leg.item===item)
+     for(const p of leg.packets)open-=p.qty
+    size=Math.min(size,open)
+    if(size<(whole.has(item)?1:1e-8))continue
    }
    const qty=-transfer(o,from,item,-size)
    if(qty){

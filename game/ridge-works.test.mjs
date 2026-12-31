@@ -16,7 +16,7 @@ import {powered,editLink} from './flow.js'
 import {factoryAction} from './factory.js'
 
 const fresh=newSite('connecting-ridge',626)
-const cam={mode:'walk',getPosition:()=>[0,8],rover:{x:15,z:17}}
+const cam={mode:'walk',getPosition:()=>[0,8],rover:{x:-8,z:30}}
 const data=buildWorks(fresh)
 const seen=new Set(Object.values(data).map(b=>b.kind))
 assert.deepEqual(Object.keys(catalogue).filter(k=>!seen.has(k)),[],'New machines need a home')

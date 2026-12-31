@@ -107,10 +107,12 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   const upgrade=existing&&mode!=='power'&&existing.tier<3
   const fee=linePrice(state().o,mode,upgrade?existing.tier+1:tier,existing?.tier)
   text(stock,existing?(upgrade?'Upgrade · '+fee:'Installed'):fee)
-  show(buttons.lower,!existing&&!!lift)
-  show(buttons.raise,!existing)
-  buttonLabel('raise',lift?'↑ +'+lift+' m':'↑ Auto')
-  buttons.raise.title='Raise the next bend or span by 1.5 m. Crossings rise automatically.'
+  show(buttons.lower,!existing&&lift>=0)
+  show(buttons.raise,!existing&&lift<3)
+  buttonLabel('lower',lift>0?'↓ Lower':'↓ Bury')
+  buttonLabel('raise',lift<0?'↑ Auto':lift?'↑ +'+lift+' m':'↑ Raise')
+  buttons.lower.title='Bury this bend or span. Amber dashes show the underground part.'
+  buttons.raise.title='Lift this bend or span onto piers. Automatic routes pass under traffic.'
   label(mark,note,!!error)
   buttons.place.classList.toggle('blocked',!!error)
   buttonLabel('place',action)

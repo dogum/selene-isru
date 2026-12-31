@@ -1,6 +1,8 @@
 // Open the exact visit shipped in dist. No player commands, inventory
 // injections, mocked power, enlarged time steps or discarded nights.
 import assert from 'node:assert/strict'
+import {routeAudit} from './elevation.js'
+import {conveyorGroups} from './shared-lane.js'
 import {freshVisit} from './ridge-snapshot.js'
 import {validate,snapshot} from './saves.js'
 import {elevation,ticks} from './relief.js'
@@ -21,6 +23,10 @@ const at=Object.fromEntries(Object.entries(o.visit.ids).map(([key,id])=>[key,byI
 const names=Object.fromEntries(Object.entries(o.visit.ids).map(([key,id])=>[id,key]))
 const lines=o.flow.links.filter(l=>l.mode!=='power'),grid=o.flow.links.filter(l=>l.mode==='power')
 const lineName=l=>l.id+' '+names[l.from]+' → '+names[l.to]+' / '+l.item
+const belts=lines.filter(e=>e.mode==='belt')
+const mixed=conveyorGroups(belts)
+console.log('Street survey',routeAudit(o),'·',belts.length-mixed.members.size+mixed.groups.size,'conveyors')
+assert.deepEqual(routeAudit(o),[])
 const read=()=>({
  produced:Object.keys(recipes).map(key=>at[key].made||0),
  freight:lines.map(l=>l.delivered),
@@ -53,6 +59,7 @@ for(let quarter=1;quarter<=16;quarter++){
   }
  }
  const now=read(),q=check(last,now)
+ if(quarter===1||quarter%4===0)console.log('Fleet',q.trips,'·',o.bots.map(b=>b.status),'·',o.watch.people.map(p=>p.name+' '+p.checks+'/'+p.rides+'/'+p.meals+'/'+p.naps))
  console.log(quarter*15+' min',q.recipes+' recipes',q.lines+' deliveries',q.flights+' orbits',q.returns+' returned',q.idle,q.stopped,'elapsed',Math.round((Date.now()-clock)/1000))
  last=now
 }

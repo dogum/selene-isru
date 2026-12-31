@@ -1,6 +1,7 @@
 // Authoritative geometry and build transactions. Positions are metres in
 // world space. Instance IDs survive sorting, demolition and save migration.
 import {startLife} from './life.js'
+import {sealsPort} from './elevation.js'
 import {campCheck,campAvailable,campPlaced,campRemoved} from './camp-kit.js'
 import {shortage,pay,repay,buildingBill} from './factory-cost.js'
 import {initFlow,attachBuilding,removeLinks,removalHold} from './flow.js'
@@ -139,6 +140,7 @@ function blocked(s,p,cam,height){
    if(!Number.isFinite(dy)||dy>.48+.055*Math.max(c.w,c.d))return 'Rough ground'
   }
  }
+ if(o.flow&&sealsPort(o,p))return 'Leave a lane beside the connected socket'
  return ''
 }
 export function inspect(s,p,cam,height){

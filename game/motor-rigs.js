@@ -94,7 +94,26 @@ function pressureCab(base,x,y,z,d,small,k){
  const accent=d.c
  B(body,charcoal,0,.057,0,1.56,.13,2*w+.04,.045)
  B(body,snow,0,.385,0,1.48,.647,2*w,.09)
- B(body,black,-.063,.993,0,1.317,.85,2*w-.04,.079)
+ // A working passenger seat behind the service truck's side glazing.
+ // It follows the suspension, including the sprung frame on slopes.
+ let passenger,pane
+ if(d.id==='UT-01'){
+  B(body,black,-.063,.993,-.415,1.317,.85,.95,.079)
+  B(body,black,-.574,.993,.43,.295,.85,.87,.036)
+  B(body,charcoal,-.195,.988,.49,.114,.588,.488,.048)
+  B(body,black,.496,.726,.446,.192,.192,.861,.017)
+  pane=glass.clone();pane.transparent=true;pane.opacity=.42;pane.depthWrite=false
+  passenger=group(body,'UT-01 • passenger')
+  B(passenger,snow,.038,.761,.49,.348,.338,.558,.087)
+  k.add(passenger,snow,.074,1.057,.49,new T.SphereGeometry(.221,16,10))
+  k.add(passenger,0xd69d4a,.178,1.059,.49,new T.SphereGeometry(.162,14,8).scale(1,.81,1.22))
+  C(passenger,0x60ceff,.073,1.204,.49,.177,.045,'y',14,lamps)
+  C(passenger,steel,.012,1.037,.493,.077,.453,'z')
+  for(const z of [.284,.703]){
+   rail(passenger,snow,.071,[.062,.819,z],[.317,.758,z])
+   B(passenger,alloy,.344,.758,z,.094,.129,.12,.021)
+  }
+ }else B(body,black,-.063,.993,0,1.317,.85,2*w-.04,.079)
  B(body,ink,.603,1.004,0,.04,.7,1.89*w,0,.132,0,glass)
  B(body,steel,.627,.758,0,.046,.02,1.79*w,0,.132)
  B(body,black,-.04,1.408,0,1.567,.123,2*w+.087,.047)
@@ -107,7 +126,7 @@ function pressureCab(base,x,y,z,d,small,k){
  for(const i of [-1,0,1])B(body,black,.628,1.016,i*.913*w,.048,.746,.054,0,.132)
  const lights=group(body,'Driving lights')
  for(const s of sides){
-  B(body,ink,-.037,1.047,s*(w-.012),1.027,.56,.047,.016,0,0,glass)
+  B(body,ink,-.037,1.047,s*(w-.012),1.027,.56,.047,.016,0,0,s>0&&pane||glass)
   B(body,alloy,-.23,1.046,s*(w+.016),.028,.61,.015)
   B(body,snow,.586,1.035,s*(w-.034),.094,.82,.086,0,.129)
   B(body,snow,-.672,.942,s*(w-.029),.157,.968,.118)
@@ -141,7 +160,7 @@ function pressureCab(base,x,y,z,d,small,k){
  C(body,black,-.611,1.626,.74*w,.037,.208)
  const beacon=group(body,'Beacon')
  C(beacon,0xffad34,-.611,1.773,.74*w,.053,.103,'y',12,lamps)
- return {lights,beacon}
+ return {lights,beacon,passenger}
 }
 
 function wheel(p,s,R,k){
@@ -677,6 +696,7 @@ export function makeMotorRig(kind){
   }
   if(far.visible)return
   implement(clamp(tool),clamp(load),v)
+  if(cab.passenger)cab.passenger.visible=!!v.passenger
   cab.lights.visible=!!lights
   cab.beacon.visible=(abs(speed)>.02||tool>.01)&&now%1<.55
   // Evaluate both ram eyes through their own moving links in rig-local space.

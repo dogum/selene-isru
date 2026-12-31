@@ -20,7 +20,7 @@ if(blocked)throw Error(blocked)
 const ground=(x,z)=>elevation(o.moon.site,x,z)
 for(let i=0;i<Math.round(19/STEP);i++)operate(s,ground)
 const boots=[-.6,8]
-const cam={mode:'suit',rover:{x:15,z:17,speed:0,yaw:0,lamps:false,km:0},
+const cam={mode:'suit',rover:{x:-8,z:30,speed:0,yaw:0,lamps:false,km:0},
  getPosition:()=>boots,snapshot:()=>({view:'suit',boots,range:4.1,az:.15,look:.18})}
 const data=JSON.parse(snapshot(s,cam,-1))
 data.saved=0

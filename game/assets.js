@@ -251,6 +251,7 @@ export function surface(buffer,maps){
  Object.defineProperty(height,'refined',{get:()=>active.refined})
  Object.defineProperty(height,'focus',{set:v=>{active.focus=v}})
  Object.defineProperty(height,'patch',{get:()=>active.patch})
+ height.streetWear=o=>display?.street?.update(o)
  height.select=moon=>{
   if(height.moon===moon)return
   if(display)display.root.visible=false

@@ -1,31 +1,98 @@
-// The pair outside each pressurised home share the existing EVA skeleton.
-// Only suit up the inspection team within walking distance of the camera.
-// Their route stays inside the footprint, on either side of the stairs.
+import {streetDetail} from './rig-lod.js'
+// Match the pilot's EVA rig. Positions, footsteps and work belong to the
+// simulation, not a cutscene. Pool suits only for the crew within sight.
+import * as T from 'three'
+import {crewColour} from './crew-day.js'
+
+const {sin,cos,atan2,max,min}=Math
+const cube=new T.BoxGeometry(),paint=new T.MeshStandardMaterial({metalness:.29,roughness:.45})
+const stripe=new T.CylinderGeometry(.221,.218,.059,16)
+function toolbox(){
+ const box=new T.InstancedMesh(cube,paint,9),obj=new T.Object3D()
+ let i=0
+ function rail(x,y,z,w,h,d,c){
+  obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.updateMatrix()
+  box.setMatrixAt(i,obj.matrix);box.setColorAt(i++,new T.Color(c))
+ }
+ rail(0,0,0,.265,.25,.472,0x353940)
+ rail(0,0,0,.273,.181,.485,0xf6b844)
+ rail(0,.153,0,.038,.034,.216,0x353940)
+ for(const s of [-1,1]){
+  rail(0,.125,.1*s,.032,.076,.023,0x252a31)
+  rail(0,.01,.143*s,.282,.245,.042,0x676975)
+  rail(-.15,.07,.143*s,.02,.076,.027,0xdbdddf)
+ }
+ box.name='Field tool case'
+ return box
+}
 export function watchCrew(scene,camera,height,suit){
  const pool=[]
  function technician(){
   const body=suit.clone()
+  const detail=streetDetail(body,.044)
   const [,helmet,left,armL,right,armR]=body.children.filter(x=>x.isGroup)
-  const limbs=[[1,left,armL],[-1,right,armR]].map(([side,leg,arm])=>
-   ({side,leg,shin:leg.children[0],arm,fore:arm.children[0]}))
+  const limbs=[[1,left,armL],[-1,right,armR]].map(([side,leg,arm])=>{
+   const shin=leg.children[0]
+   return {side,leg,shin,foot:shin.children[0],arm,fore:arm.children[0]}
+  })
+  const band=new T.Mesh(stripe,new T.MeshStandardMaterial({emissiveIntensity:.43}))
+  band.position.set(.016,.285,0)
+  helmet.add(band)
+  const tools=toolbox()
+  body.add(tools)
   body.name='Habitat • exterior watch'
   scene.add(body)
-  const pose=(home,side,t)=>{
-   const phase=t*.52+side*1.95
-   const pace=Math.sin(phase),step=Math.sin(3.95*t+side)*pace
-   const u=side<0?-4.02-1.04*Math.cos(phase):2.84-1.74*Math.cos(phase)
-   const y=home.yaw||0,c=Math.cos(y),s=Math.sin(y),v=3.43
-   const x=home.x+c*u+s*v,z=home.z-s*u+c*v
-   const stop=Math.max(0,1-2.5*Math.abs(pace))
-   body.position.set(x,height(x,z)+.164+.048*Math.abs(step),z)
-   // Local forward is -X. Face the piping for the wrist check.
-   body.rotation.set(0,y-Math.PI*.5*(1+Math.tanh(5*pace)),.068*stop)
-   helmet.rotation.set(0,.24*Math.sin(1.4*t),.39*stop)
-   for(const {side,leg,shin,arm,fore} of limbs){
-    leg.rotation.z=side*step*.45
-    shin.rotation.z=Math.max(0,-side*Math.cos(t*3.95+side))*.42*Math.abs(pace)
-    arm.rotation.set(-side*.102,0,-.07-side*step*.31-stop*.59)
-    fore.rotation.z=-.34-stop*.69
+  let last,phase=0,yaw=0,walk=0,bend=0,prev,greet=-30
+  function pose(p,o){
+   const t=o.t,q=o.watch.elapsed
+   const dt=prev===p?min(.2,max(0,t-last)):.2
+   if(prev!==p){yaw=p.yaw;phase=p.stride;walk=p.walk;bend=0;greet=-30}
+   prev=p;last=t
+   yaw+=atan2(sin(p.yaw-yaw),cos(p.yaw-yaw))*min(1,dt*9)
+   walk+=(p.walk-walk)*min(1,dt*10)
+   const work=!p.task&&p.checks&&p.until>t&&p.status!=='Starting rounds'
+   bend+=(Number(!!work)-bend)*min(1,dt*4)
+   // Interpolate the last collision-tested step. Extrapolating the
+   // next one cuts across a machine when a route turns.
+   const blend=p.walk*max(0,1-q*10)
+   const x=p.x+((p.fromX??p.x)-p.x)*blend,z=p.z+((p.fromZ??p.z)-p.z)*blend
+   phase+=max(0,p.stride-phase)*min(1,dt*16)
+   const swing=sin(phase),lean=.073*walk+.218*bend
+   const ground=height(x,z),rise=.164-.052*walk*swing*swing-.145*bend
+   const sway=.012*(1-walk)*sin(1.8*t+p.role)
+   body.position.set(x+sway*sin(yaw),ground+rise,z+sway*cos(yaw))
+   body.rotation.set(.029*swing*walk,yaw,lean,'YXZ')
+   const c=camera.position
+   detail(c.distanceTo(body.position)/(camera.zoom||1))
+   const toward=atan2(c.z-p.z,p.x-c.x)-yaw
+   const angle=atan2(sin(toward),cos(toward))
+   const near=(c.x-p.x)**2+(c.z-p.z)**2<4.9**2&&Math.abs(c.y-ground)<3.2&&Math.abs(angle)<1.19
+   if(near&&t-greet>24&&walk>.65)greet=t
+   const wave=max(0,min(1,(t-greet)*3.5,(1.8-t+greet)*3.5))
+   helmet.rotation.set(0,near?.49*angle:.17*sin(1.4*t+p.role),.34*bend+.048*sin(t*2))
+   band.material.color.setHex(crewColour(p));band.material.emissive.copy(band.material.color)
+   const carry=(p.role===1||p.role===3||p.role===0&&p.task==='return')&&!p.inside
+   tools.visible=carry
+   tools.position.set(-.429-.16*bend,1.001-.04*bend,.018)
+   tools.rotation.z=-lean
+   for(const {side,leg,shin,foot,arm,fore} of limbs){
+    // Two links, .46 m thigh and .44 m shin, match the player's stride.
+    const sweep=side*swing*walk,forward=.344*sweep
+    const lift=.164*max(0,-side*cos(phase))**2*walk
+    const lateral=leg.position.z
+    const dh=height(x+cos(yaw)*forward+sin(yaw)*lateral,z-sin(yaw)*forward+cos(yaw)*lateral)-ground
+    const down=max(.37,min(.899,.88+rise-.157-dh-lift))
+    const knee=Math.acos(max(-1,min(1,(forward**2+down**2-.46**2-.44**2)/(.92*.44))))
+    const thigh=atan2(forward,down)-atan2(.44*sin(knee),.46+.44*cos(knee))
+    leg.rotation.set(-side*.038,0,thigh-lean)
+    shin.rotation.z=knee
+    foot.rotation.z=-thigh-knee+lift*.74
+    arm.rotation.set(-side*.14,0,carry?-.53:.07-.43*sweep-bend*(.64+.22*side*sin(t*4)))
+    fore.rotation.z=carry?-.99:-.43-.21*walk-bend*.67
+    if(!carry&&side===-1){
+     arm.rotation.z-=wave*1.91
+     fore.rotation.z-=wave*(.39+.25*sin(9*t))
+    }
    }
    body.visible=true
   }
@@ -33,15 +100,12 @@ export function watchCrew(scene,camera,height,suit){
  }
  return o=>{
   let used=0
-  if(o?.moon)for(const b of o.layout.items){
-   if(b.kind!=='home'||b.off)continue
-   const c=camera.position
-   if((b.x-c.x)**2+(b.z-c.z)**2>28*28||Math.abs(c.y-height(b.x,b.z))>16)continue
-   for(const side of [-1,1]){
-    const tech=pool[used]??=technician()
-    tech.pose(b,side,o.t)
-    used++
-   }
+  const c=camera.position
+  for(const p of o?.watch?.people||[]){
+   if(p.inside||p.ride||(p.x-c.x)**2+(p.z-c.z)**2>49*49||Math.abs(c.y-height(p.x,p.z))>25)continue
+   const tech=pool[used]??=technician()
+   tech.pose(p,o)
+   used++
   }
   for(let i=used;i<pool.length;i++)pool[i].body.visible=false
  }

@@ -1,10 +1,11 @@
+import {operator,obstructed} from './solids.js'
 import {bootsMouse} from './mouse.js'
 import {clvDrive} from './clv.js'
 import {boots} from './boots.js'
 import {shoulder} from './shoulder.js'
 import {overview} from './overview.js'
 import {surveyPass} from './survey-pass.js'
-import {inCabin,cabinBlock} from './annex.js'
+import {inCabin} from './annex.js'
 import {walker} from './hero.js'
 import * as T from 'three'
 import {clamp,smooth} from './assets.js'
@@ -251,18 +252,9 @@ export function controls(w,$,audio,notify=()=>{}){
   const next=clamp(r*Math.exp(amount),3.3,295)
   rangeLag+=r-next;r=next
  }
- function block(x,z,h,all=false,extra=w.obstacles?.()){
-  if(!w.campEarly&&cruiser.inside(x,z))return true
-  // A long camera boom samples the same crowded yard many times. Skip
-  // distant bodies before doing the complete circle or deck test.
-  for(let i=0;i<(extra?.length||0);i++){
-   const b=extra[i]
-   if(b[3]?.annex){if(cabinBlock(b[3],x,z))return true;continue}
-   const dx=x-b[0],r=b[2]+.23
-   if(Math.abs(dx)>=r)continue
-   const dz=z-b[1]
-   if(dx*dx+dz*dz<r*r)return true
-  }
+ function block(x,z,h,all=false,extra=w.obstacles?.(),camera=false){
+  if(!w.campEarly&&h<(cruiser===light?2.95:4.1)&&cruiser.inside(x,z))return true
+  if(obstructed(x,z,h,all,extra,camera))return true
   if(w.height.moon)return false
   return fixtures.some(([cx,cz,l,d,y],i)=>Math.abs(cx-x)<l&&Math.abs(cz-z)<d&&h<y&&(all||i!==7&&i!==8||w.objects[i-4].root.visible))
  }
@@ -416,6 +408,7 @@ export function controls(w,$,audio,notify=()=>{}){
  ]
  let roverInput=false
  function update(dt,tourTime=null,paused=false){
+  operator(w.colony,mode==='suit'||over()?eye:null,rover)
   if(c.userData)c.userData.suit=mode==='suit'
   let x=panX+Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),z=panY+Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'))
   roverInput=mode==='drive'&&(Math.abs(x)>.035||Math.abs(z)>.035||keys.has(' '))

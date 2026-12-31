@@ -1,3 +1,4 @@
+import {hits,top} from './shapes.js'
 // CLV-1 Polar mobility study. See baking/pack-clv.py for source identification,
 // seated pose, batch layout and LOD generation. All coordinates are metres.
 import * as T from 'three'
@@ -242,7 +243,7 @@ export function clvDrive(w){
    const f=i*.1,x=s.x+(eye.x-s.x)*f,z=s.z+(eye.z-s.z)*f
    let h=height(x,z)+.46
    if(abs(x)<25&&abs(z)<20)for(const [bx,bz,l,d,H] of plant)if(abs(x-bx)<l+.48&&abs(z-bz)<d+.48)h=max(h,H+.6)
-   for(const [bx,bz,R] of extra)if(hypot(x-bx,z-bz)<R+.4)h=max(h,height(x,z)+5)
+   for(const b of extra)if(hits(b,x,z,.4,0,Infinity))h=max(h,height(x,z)+top(b,x,z)+.4)
    floor=max(floor,pivot+(h-pivot)/f)
   }
   lift=max(0,floor-eye.y,lift*Math.exp(-dt*4.4))

@@ -1,3 +1,6 @@
+import {hits} from './shapes.js'
+import {movers,sweepGrid} from './solids.js'
+import {streetPlan} from './streets.js'
 // Surface fleet. One custody record per machine. Control changes never move
 // inventory. Plant time is compressed, wheel speed and steering use SI seconds.
 import {stock,roomFor,transfer as moveStock} from './flow.js'
@@ -53,17 +56,17 @@ export function serviceBays(o){
   for(const t of [0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,Math.PI]){
    const x=b.x+Math.round(dist*Math.sin(a+t)),z=b.z+Math.round(dist*Math.cos(a+t))
    if(Math.max(Math.abs(x),Math.abs(z))>o.moon.limit)continue
-   if(obstacles.some(([u,v,r])=>Math.hypot(x-u,z-v)<r+3.1))continue
+   if(obstacles.some(b=>hits(b,x,z,3.1,.4,3.32)))continue
    return {x,z,name:label,id:b.id}
   }
   return null
  }
- const pins={...bays,home:{...bays.home,name:'Freight berth'},north:pin(exchange,'Exchange',10,0),
+ const pins={...bays,home:{...bays.home,name:'Freight berth',...(o.visit?.avenues?{z:13}:{})},north:pin(exchange,'Exchange',10,0),
   ballast:pin(exchange,'Heat reservoir',11,Math.PI/2),store:pin(store,'Warehouse',10,0)}
  if(m)for(const v of Object.values(m.units)){
   if(v.kind==='digger')pins.pit=v.face=cutFace(m)
   const north=v.kind==='utility'?pins.north:v.kind==='tanker'?pins.ballast:{...pins.bin,z:pins.bin.z+9}
-  const home=v.kind==='utility'?pins.store:pins.home
+  const home=v.kind==='utility'?pins.store:v.kind==='hauler'&&o.visit?.avenues?{x:42,z:22,name:'Grading berth'}:pins.home
   const changed=(a,b)=>a?.id!==b?.id||a?.x!==b?.x||a?.z!==b?.z
   if(!v.trip&&(changed(v.pickup,north)||changed(v.dropoff,home)))v.path=[]
   v.pickup=north
@@ -190,16 +193,64 @@ export function motorOrder(o,k,cmd){
  }
  return false
 }
+// Route on the marked carriageways between the closest junctions.
+// Do not persist the network in the save. A trip retains only its turns.
+function onStreets(o,v,end){
+ const links=streetPlan(o).filter(t=>t.width>=6&&!(v.kind==='tanker'&&t.a[1]===22&&t.b[1]===22))
+ if(!links.length||v.kind==='digger'||v.mode==='park')return [end]
+ const pins=new Map()
+ for(const road of links)for(const [x,z] of [road.a,road.b])pins.set(x+','+z,{x,z,adj:[],cost:Infinity})
+ for(const p of [v.pickup,v.dropoff]){
+  if(p)pins.set(p.x+','+p.z,{x:p.x,z:p.z,adj:[],cost:Infinity})
+ }
+ const nodes=[...pins.values()]
+ for(const {a:[x,z],b:[u,w]} of links){
+  const lane=nodes.filter(p=>(p.x-x)*(p.x-u)<=0&&(p.z-z)*(p.z-w)<=0)
+   .sort((a,b)=>a.x-b.x||a.z-b.z)
+  for(let i=1;i<lane.length;i++){lane[i-1].adj.push(lane[i]);lane[i].adj.push(lane[i-1])}
+ }
+ const closest=p=>nodes.reduce((a,b)=>dist(a,p)<dist(b,p)?a:b)
+ const start=closest(v),last=closest(end)
+ if(dist(start,v)>18||dist(last,end)>10)return [end]
+ start.cost=0
+ for(let q=nodes.slice();q.length;){
+  q.sort((a,b)=>b.cost-a.cost)
+  const a=q.pop()
+  if(a===last||a.cost===Infinity)break
+  for(const b of a.adj){
+   const d=a.cost+dist(a,b)
+   if(d<b.cost){b.cost=d;b.prev=a}
+  }
+ }
+ if(!last.prev)return [end]
+ const road=[end]
+ for(let p=last;p;p=p.prev){
+  if(dist(p,road[0])<1||p===start&&dist(v,p)<3)continue
+  if(p.prev){
+   const next=road[0]
+   if((next.x-p.x)*(p.z-p.prev.z)===(next.z-p.z)*(p.x-p.prev.x))continue
+  }
+  road.unshift({x:p.x,z:p.z})
+ }
+ return road
+}
 export function pathFor(o,v){
  const end=destination(v)
  if(v.trip){
   const lane=o.civil?.route
   if(o.moon&&lane?.length&&dist(v.trip,lane.at(-1))<50){
-   return [...(atDistrict(v)?lane:lane.slice().reverse()),end]
+   // Keep the graded centre free for the slower crawler. Run on
+   // opposite shoulders until the narrow turn into Frost Hollow.
+   const side=atDistrict(v)?6.3:-6.3
+   const run=o.visit?.avenues&&v.trip.site==='field0'?
+    [{x:32,z:13},{x:53,z:13},{x:53,z:side},
+     ...lane.filter(p=>p.x>53&&p.x<915).map(p=>({x:p.x,z:p.z+side})),
+     {x:915,z:side},{x:930,z:0},{x:948,z:0},{x:951,z:-18}]:lane
+   return [...(atDistrict(v)?run:run.slice().reverse()),end]
   }
   return [end]
  }
- if(o.moon)return [end]
+ if(o.moon)return onStreets(o,v,end)
  const road=o.civil?.route||routes(2)
  if(v.kind==='digger'||v.mode==='park'||v.leg==='home'&&!v.goods&&v.kind==='utility')return [end]
  // Separate the approach and departure ends of the north loading loop.
@@ -235,6 +286,10 @@ export function districtObstacles(o){
 export function motorObstacles(o){
  const a=o.moon?districtObstacles(o):[...depotObstacles,...powerObstacles(o),...districtObstacles(o)]
  if(o.layout){
+  if(o.moon){
+   const sweep=sweepGrid(o),districts=a.slice()
+   a.sweep=(x,z,u,v)=>sweep(x,z,u,v).concat(districts)
+  }
   a.push(...machineDisks(o))
  }else{
   a.push(...o.buildings.map(p=>[p.x,p.z,p.kind==='solar'?3.1:2]))
@@ -373,6 +428,30 @@ function transfer(o,v,record){
 const none={}
 // Priority follows arrival at each end. A held machine releases the loader.
 // A moving truck brakes for the vehicle ahead, including manual takeovers.
+// A single right of way at the intersection of the haul road and the
+// ice road. Reserve before either truck enters braking distance. Release
+// after it clears the junction, even when the vehicle is still in range.
+const rightOfWay=new WeakMap()
+function junction(m,all){
+ const queue=[]
+ for(const v of all){
+  if(v.mode!=='auto'||v.recharge||v.delay>0||v.service)continue
+  const haul=v.kind==='hauler'
+  if(!haul&&!v.trip)continue
+  const gap=haul?v.z:v.x-91
+  const crossing=haul?Math.abs(v.x-91)<10:Math.abs(v.z)<11
+  if(!crossing||Math.abs(gap)>44)continue
+  const entering=haul?(v.leg==='north'?gap:-gap):(atDistrict(v)?-gap:gap)
+  if(entering< -11)continue
+  queue.push({v,range:Math.abs(gap),entering})
+ }
+ let lead=queue.find(t=>t.v===rightOfWay.get(m))
+ // A hand-off in the junction takes precedence over a later approach.
+ if(!lead||lead.range>14&&queue.some(t=>t.range<12))lead=queue.sort((a,b)=>a.range-b.range)[0]
+ if(lead)rightOfWay.set(m,lead.v)
+ else rightOfWay.delete(m)
+ return queue.filter(t=>t!==lead&&t.entering>0&&t.range<16+(t.v.stop||0)).map(t=>t.v)
+}
 function traffic(v,all){
  let limit=Infinity
  const a=Math.cos(v.yaw),b=-Math.sin(v.yaw)
@@ -396,6 +475,7 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
   m.heater=ask>0?ask*take(ask):0;m.heat+=m.heater*.96*dt/60
  }
  const all=Object.values(m.units)
+ const yielding=o.visit?.avenues?junction(m,all):[]
  let obstacles
  for(const v of all){
   const dest=destination(v),d=dist(v,dest)
@@ -428,7 +508,7 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
    v.hold=loadingHold(o,v);v.speed=0;continue
   }
   if(auto&&(o.noLink||o.refuge)){v.hold=o.noLink?'Relay offline':'Crew sheltering';v.speed=0;continue}
-  if(v.charge<.002||auto&&v.charge/v.size<.15)v.recharge=true
+  if(v.charge<.002||auto&&v.charge/v.size<.15&&!(o.visit?.avenues&&Math.hypot(v.x-91,v.z)<20))v.recharge=true
   if(v.recharge){
    v.speed=0
    if(!m.charger||!enabled||socket){v.hold=!m.charger?'Charger offline':!enabled?'Grid reserve':'Charger occupied';continue}
@@ -457,7 +537,7 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
    if(v.service>=1)transfer(o,v,record)
   }else{
    if(park&&docked){v.mode='idle';v.speed=0;v.path=[];v.hold='';continue}
-   obstacles??=motorObstacles(o)
+   obstacles??=o.moon?districtObstacles(o):motorObstacles(o)
    // A district run crosses the motor pool and often shares the other
    // truck's outbound route. Check the real footprint of parked units and
    // any approaching truck on opposing legs, including near the berth.
@@ -472,13 +552,22 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
      w.mode==='idle'||w.mode==='hold'||dist(v,w)<19
     ))near.push([w.x,w.z,motorSpecs[w.kind].r,types[w.kind][0]])
    }
-   if(o.moon)near.moon=o.moon
+   if(o.moon){
+    near.moon=o.moon
+    if(k==='digger')near=Object.assign(near.slice(),{moon:o.moon})
+    near.sweep=sweepGrid(o)
+    for(const b of movers(o,true)){
+     const actor=b[4].actor
+     if(all.includes(actor)||Math.abs(b[0]-v.x)>16||Math.abs(b[1]-v.z)>16)continue
+     near.push(b)
+    }
+   }
    if(manual){
     driveMotor(v,dt,input.throttle||0,input.steer||0,!!input.brake,h,near)
     if(v.blocked)v.hold=blockedBy(v,{x:v.x+Math.cos(v.yaw)*4,z:v.z-Math.sin(v.yaw)*4},motorSpecs[k].r,near)
     if(docked&&!input.throttle)v.hold='E · '+(v.load?'Transfer cargo':'Start loading')
    }else{
-    const limit=traffic(v,all)
+    const limit=yielding.includes(v)?0:traffic(v,all)
     const stopped=autoMotor(v,dt,v.path,h,near,limit,all)
     if(stopped)v.speed=0
     if(limit<1)v.hold='Following traffic'

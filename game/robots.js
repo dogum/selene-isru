@@ -1,3 +1,4 @@
+import {walkRoute,canMove} from './solids.js'
 // ORBIT surface workers. Distance in metres, packs in Wh. One second of
 // play is one plant minute, the same conversion used by the main grid.
 import {helm} from './helm.js'
@@ -80,12 +81,12 @@ export function claimed(o,i){
 // Pick from the actual plant and store, retaining these IDs until dropoff.
 // The ordinary porter code handles physical withdrawal and delivery.
 function duty(o,item){
- const found=kind=>o.layout.items.filter(b=>b.kind===kind&&Math.max(Math.abs(b.x),Math.abs(b.z))<=64)
+ const found=kind=>o.layout.items.filter(b=>b.kind===kind)
  const pair=(kind,resource,limit)=>found(kind).find(b=>limit?(b.storage[resource]||0)<limit:
   b.storage[resource]>=1+o.bots.filter(t=>t.parcel?.src===b.id&&t.mode==='pick'&&t.parcel.item===resource).length)
  const depot=o.motors?.units.utility?.dropoff?.id
  const store=amount=>!amount&&found('warehouse').find(b=>b.id===depot&&b.storage[item]>=1)||pair('warehouse',item,amount)
- const [src,dst]=item==='kits'?[pair('bench',item),store(80)]:[store(),pair('press',item,8)]
+ const [src,dst]=item==='electronics'||item==='seals'?[pair('port',item),found('warehouse').find(b=>b.id===depot&&roomFor(o,b.id,item)>=1)||found('warehouse').find(b=>roomFor(o,b.id,item)>=1)]:item==='kits'?[pair('bench',item),store(80)]:[store(),pair('press',item,8)]
  return src&&dst?{src,dst,item}:null
 }
 export function orders(o,i){
@@ -98,6 +99,9 @@ export function orders(o,i){
   {id:'patrol',label:'Line patrol',detail:'Reseat released cables and pipes on call',disabled:b.job==='patrol'},
   o.moon?{id:'kits',label:'Move kits',detail:'Workshop → warehouse',disabled:b.job==='kits'}:{id:'kits',label:'Unload Argo',detail:o.kitsLeft+' kits left · repeat to workshop',disabled:!o.kitsLeft||b.job==='kits'},
   {id:'metal',label:'Haul ingots',detail:o.moon?'Warehouse → frame press':'West cut → workshop · 20 kg per run',disabled:b.job==='metal'},
+  ...(o.moon&&o.layout.items.some(v=>v.kind==='port')?['electronics','seals'].map(item=>({
+   id:item,label:item==='electronics'?'Collect controls':'Collect seals',detail:'Earth landing site → warehouse',disabled:b.job===item
+  })):[]),
   {id:'auto',label:'Auto shift',detail:'Follow the work plan',disabled:b.job==='auto'},
   {id:'recall',label:'Recall',detail:b.carry?'Finish delivery, then dock':'Cancel order and dock',disabled:!b.job}
  ]
@@ -126,6 +130,7 @@ const walls=[[-13,0,5.1,2.6],[0,0,3.6,3],[12,0,4.6,3.5],[10,4,1.5,1.2],
  [-12.5,3.7,1.4,1],[15,4.8,.9,1.2],[2.33,2.44,1,.9],[-7,-4.7,.9,1.1],[-3.8,-5.1,.9,1.1],[14,-5.5,.9,1.1],
  [-9,18,3.8,2.5],[6.7,12.9,3.95,2.96],[dock[0],dock[1]-.28,1.6,1.05],[extension[0],extension[1]-.28,1.6,1.05],[30,-23,5.6,5.4],[-55,-12,2.1,10]]
 function navigation(o,porter=false){
+ if(o.moon)return (a,b)=>walkRoute(o,{x:a[0],z:a[1]},{x:b[0],z:b[1]},.4)
  const width=129,size=width*width,at=(x,z)=>(z+64)*width+x+64
  const wall=new Uint8Array(size)
  const extra=porter||o.moon?(o.layout?.items||[]).filter(b=>!b.starter).map(b=>[b.x,b.z,(b.r||2)+.2]):[]
@@ -237,7 +242,7 @@ export function finishPorter(o,b,success){
  b.mode='home';b.ticket='';b.path=b.back;b.status=b.carry?'Return with '+b.item:'Returning'
 }
 
-const marker=n=>[n.x,n.z,n.kind==='warehouse'?'Warehouse':n.kind==='press'?'Frame press':'Workshop',(n.r||3)+2]
+const marker=n=>[n.x,n.z,n.kind==='port'?'Earth landing site':n.kind==='warehouse'?'Warehouse':n.kind==='press'?'Frame press':'Workshop',(n.r||3)+2]
 function launch(o,b,job=b.job){
  // A belt may have beaten a scheduled worker to the last input slot.
  // Retry the original handoff with the same goods, never a new pickup.
@@ -263,7 +268,7 @@ function launch(o,b,job=b.job){
   return
  }
  if(o.moon&&job!=='patrol'){
-  if(b.parcel||!['metal','kits'].includes(job))return
+  if(b.parcel||!['metal','kits','electronics','seals'].includes(job))return
   const move=duty(o,job)
   if(!move){b.status='Check '+job+' stock and space';return}
   const {src,dst,item}=move
@@ -409,6 +414,19 @@ export function robotStep(s,dt,take,enabled,record=()=>{}){
   b.wh-=used;b.usedWh+=used
   if(b.path.length){
    const [x,z]=b.path[0],dx=x-b.x,dz=z-b.z,d=Math.hypot(dx,dz),step=Math.min(d,speed(b.carry)*dt)
+   if(o.moon&&d&&!canMove(o,b,b.x+dx*step/d,b.z+dz*step/d,.38)){
+    // A live obstruction can move after dispatch. Hold the parcel, keep
+    // the last dock waypoint and replan only after yielding a beat.
+    b.standby=(b.standby||0)+dt
+    if(b.standby>=.45){
+     const [x,z]=b.path.at(-1),next=walkRoute(o,b,{x,z},.4,true)
+     if(next&&Math.hypot(x-next.at(-1)[0],z-next.at(-1)[1])<.1)b.path=next
+     b.standby=-1
+    }
+    b.wh+=used;b.usedWh-=used
+    continue
+   }
+   b.standby=0
    wear(o,b,step,record)
    // Reverse onto the contact plate with the pack towards the rack.
    const docking=b.mode==='home'&&b.path.length===1&&d<1.95

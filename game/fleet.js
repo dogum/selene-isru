@@ -1,3 +1,5 @@
+import {movers,sweepGrid} from './solids.js'
+import {hits} from './shapes.js'
 import {pumpBore} from './geology.js'
 import {transfer as deliver} from './flow.js'
 import {helm,wheel,clamp,retrace} from './helm.js'
@@ -61,7 +63,7 @@ export function direct(o,n,i){
 // Transit, the rig and the saved cargo all read this one physical path.
 function survey(o,v,n){
  const f=o.sites[v.route],back=v.leg==='back',start=!v.freight&&!back
- const key=[o.layout.rev,o.buildings.length,v.route,v.via?.x,v.via?.z,...(o.moon?[o.civil?.done,JSON.stringify(o.civil?.route)]:[])].join('/')
+ const key=[o.layout.rev,o.flow?.rev,o.buildings.length,v.route,v.via?.x,v.via?.z,...(o.moon?[JSON.stringify(o.civil?.route)]:[])].join('/')
  if(v.roadBlock?.key===key)return v.roadBlock.message
  if(v.lane?.key===key&&(!v.lane.partial||!start&&v.lane.partial===v.leg))return ''
  const obstacles=machineDisks(o),current=vehicle(o,n),old=legs(current)
@@ -70,7 +72,7 @@ function survey(o,v,n){
  const end=well?crawlerDock(o,{...current,lane:null}):{x:f.x,z:f.z+6}
  const road=o.moon&&o.civil?.route
  const useRoad=road?.length&&!v.via&&Math.hypot(f.x-road.at(-1).x,f.z-road.at(-1).z)<45
- const pins=useRoad?road:[bend,...(v.via?[v.via]:[])]
+ const pins=useRoad?o.visit?.avenues?[{x:16,z:22},{x:16,z:3},...road]:road:[bend,...(v.via?[v.via]:[])]
  const p=transit(current),path=[{x:p.x,z:p.z}]
  // Find the front of the untravelled section using the saved arclength.
  const retained=[]
@@ -90,7 +92,11 @@ function survey(o,v,n){
   done=span
  }
  const goal=back?dock:end
- const stops=start?[...pins,goal]:[goal]
+ // A new building can force a resurvey mid-trip. Rejoin the remaining
+ // road pins instead of cutting across the motor pool on the way home.
+ const onward=back?pins.slice().reverse():pins
+ const remaining=o.visit?.avenues&&useRoad?onward.filter(b=>back?b.x<p.x:b.x>p.x):[]
+ const stops=[...(start?pins:remaining),goal]
  for(const pin of stops){
   const at=path.at(-1)
   if(distance(at,pin)<1e-6)continue
@@ -154,11 +160,20 @@ export function logistics(o,dt,record){
    if(v.wait)continue
   }
   const current=vehicle(o,n),p=transit(current),speed=crawlerSpeed(o,n),du=speed*dt/p.length*(o.moon&&o.civil?.roads.length&&o.civil.cells[vertex(Math.round(p.x),Math.round(p.z))]?.[1]>.4?1.34:1)
+  if(o.moon&&!k&&!v.detour){
+   // Stop at the crossing while a suit, ORBIT or a truck occupies it.
+   // The truck can plan around this solid hull. Release without moving
+   // the odometer, cargo or turn token while yielding.
+   const ahead=dt*speed*1.34,dx=Math.sin(p.yaw)*ahead,dz=Math.cos(p.yaw)*ahead
+   if(movers(o,true,false).some(b=>hits(b,p.x+dx,p.z+dz,2.09,.4,2.24)&&
+      (b[0]-p.x)*dx+(b[1]-p.z)*dz>0))continue
+  }
   if(k){
    const car=v.detour??={x:p.x,z:p.z,yaw:p.yaw-Math.PI/2,travel:0,speed:0,reversed:v.leg==='back'}
    delete car.rejoin;delete v.roadBlock
    if(!k.obstacles||k.count!==o.buildings.length||k.rev!==o.layout?.rev){k.obstacles=obstructions(o);k.count=o.buildings.length;k.rev=o.layout?.rev}
-   wheel(car,k,dt,(v.pending||0)/2.7,k.obstacles,3.9)
+   const road=o.moon?[...sweepGrid(o)(car.x,car.z),...movers(o,true).filter(b=>b[4]?.actor!==v)]:k.obstacles
+   wheel(car,k,dt,(v.pending||0)/2.7,road,3.9)
    // A nonzero progress marker keeps the return slot reserved off course.
    const course=legs(current),dock=crawlerDock(o,current)
    if(!start||Math.abs(car.speed)>.001){

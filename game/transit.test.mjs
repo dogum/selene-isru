@@ -142,6 +142,9 @@ for(const b of o.layout.items.filter(b=>b.kind==='miner')){
 const p=o.region,d=p.districts[0],spares=o.parts
 assert.equal(p.freezer,works.warehouse.id)
 assert(p.lanes[d.id].auto&&d.maintenance)
+// This drive-only fixture has no supply clock. Stage a real shipment
+// at Tern so both porters can withdraw cargo and make a complete trip.
+for(const item of ['electronics','seals'])assert.equal(transfer(o,works.earth.id,item,2),2)
 d.gridKW=24
 for(let i=0;i<18000;i++){
  o.t+=.1

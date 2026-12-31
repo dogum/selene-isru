@@ -7,7 +7,7 @@ import {nodes,ports,links,pathOf,slots,lanespeed} from './flow.js'
 const paint={power:0xffb747,pipe:0x76cdff,belt:0x7afbd0}
 const mineral={ice:0xd3f6ff,soil:0xa18777,metal:0xe3d6bb,frames:0xfdb048,kits:0xff9729,blanks:0xc5c4ce,drives:0xe27429,oxygen:0x9ce9ff,water:0x29beef,propellant:0xc7a2ff,slag:0x8e817c,hydrogen:0xb8a1f5,panels:0x39538e,electronics:0x50c0a9,glass:0x91b7c7,iron:0xb7b9c3,wire:0xe28142,section:0xc5cbd5,engine:0xf6e6d7,seals:0xdca66d,plates:0xb8d1e5,chassis:0xffad38,ceramic:0xe6dfd6,concentrate:0x4c4b56,stage:0xcacfd4,rocket:0xfcf8ee}
 const iron=0x535960,rubber=0x262932,trim=0xc7c9c9,safety=0xe68c20
-import {level} from './elevation.js'
+import {level,postsOf} from './elevation.js'
 import {tileIndex,ticks,LIMIT} from './relief.js'
 const box=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,8,1,false).rotateX(Math.PI/2)
 const rock=new T.DodecahedronGeometry(.5,0)
@@ -224,6 +224,16 @@ export function routeRig(world){
   const sx=Math.cos(yaw),sz=-Math.sin(yaw)
   for(const i of [-1,1])draw(c,x+sx*i*r*.092,y,z+sz*i*r*.092,r*.065,r*.035,r*.29,yaw-i*.76)
  }
+ // Piers and sockets hold the rail at grade even in the low-detail
+ // view. A flared shoe and transverse cap distinguish the trestles.
+ function mounts(o,l){
+  for(const [x,z,rise] of postsOf(o,l)){
+   const high=rise>1.17,y=height(x,z),h=rise-(l.mode==='belt'?.19:.09)
+   solid(iron,x,y+h/2-.04,z,.22,h+.08,.22)
+   solid(rubber,x,y+.052,z,high?.62:.39,.104,high?.62:.39)
+   if(high)solid(safety,x,y+h-.075,z,.47,.15,.47)
+  }
+ }
  function deck(shape,l,light){
   const mode=l.mode,tier=l.tier||1
   for(const a of shape.sections){
@@ -231,6 +241,28 @@ export function routeRig(world){
    const xx=x+.5*dx,yy=y+.5*dy,zz=z+.5*dz
    const nx=dz/step,nz=-dx/step
    const rise=y-height(x,z),raised=rise>1.17
+   const end=y+dy-height(x+dx,z+dz)
+   if(rise<0||end<0){
+    // A dark sill, steel cheeks and a luminous lip mark both portals.
+    // Utility crossings get a flush cover following the local terrain.
+    if(mode==='belt'&&((rise<0)!==(end<0))){
+     const t=rise/(rise-end),u=x+dx*t,v=z+dz*t,h=height(u,v)
+     solid(rubber,u,h+.025,v,1.21,.072,.79,yaw)
+     for(const d of [-.57,.57]){
+      solid(iron,u+nx*d,h+.096,v+nz*d,.14,.21,.97,yaw)
+      marks(safety,u+nx*d,h+.21,v+nz*d,.115,.035,.57,yaw)
+     }
+     marks(paint.belt,u+dx/step*(rise<0?-.29:.29),h+.073,v+dz/step*(rise<0?-.29:.29),1.04,.026,.065,yaw)
+    }
+    if(rise<=0&&end<=0){
+     if(mode!=='belt'){
+      const ground=dy+rise-end,grade=-Math.atan2(ground,step)
+      solid(0x53595d,xx,yy-(rise+end)*.5+.017,zz,mode==='pipe'?.52:.32,.058,Math.hypot(step,ground)+.015,yaw,grade)
+      marks(paint[mode],x,y-rise+.057,z,.22,.018,.041,yaw,grade)
+     }
+     continue
+    }
+   }
    // A continuous pair of stringers spans the obstruction, with short
    // landing piers at grade. No posts through the road or moving freight.
    if(raised){
@@ -254,10 +286,7 @@ export function routeRig(world){
       solid(0x4a5059,x+dx*t,y+dy*t+.009,z+dz*t,.8,.02,.036,yaw,pitch)
      }
      solid(safety,x,y-.17,z,.94,.108,.21,yaw)
-     if(!raised&&rise>.24){
-      solid(iron,x,y-rise*.5-.088,z,.18,rise-.18,.18,yaw)
-      solid(rubber,x,y-rise+.052,z,.69,.103,.31,yaw)
-     }
+
     }
     arrows(marks,0xc5e7e9,xx,yy+.045,zz,yaw,.86)
    }else if(mode==='power'){
@@ -305,7 +334,7 @@ export function routeRig(world){
   const machines=nodes(o).map(b=>({b,taps:ports(b)}))
   const taps=new Map(machines.map(({b,taps})=>[b.id,taps]))
   for(const {b,taps} of machines)for(const p of taps)terminal(b,p,marks)
-  const tracks=new Map()
+  const tracks=new Map(),built=new Set()
   const routes=height.routes
   routes?.clear()
   const light=world.soft||list.reduce((acc,l)=>acc+l.length,0)>900
@@ -318,7 +347,10 @@ export function routeRig(world){
    const shape=profile(path,l.mode,height)
    if(routes)for(const t of shape.sections)routes.add(tileIndex(t.x+t.dx*.5,t.z+t.dz*.5))
    tracks.set(l.id,shape)
-   deck(shape,l,light)
+   // Identical feeds can carry several materials. Bake a single
+   // physical deck, leaving the parcels on their own simulation clocks.
+   const key=l.mode+JSON.stringify(path)
+   if(!built.has(key)){built.add(key);mounts(o,l);deck(shape,l,light)}
   }
   cached={o,rev:o.flow.rev,build:o.layout?.rev,grade:o.civil?.rev,tracks,machines,count:list.length}
   solid.end();round.end();marks.end()
@@ -370,8 +402,10 @@ export function routeRig(world){
   if(!aim.start||!aim.end)return
   const path=profile(aim.path,aim.mode,height)
   for(const {x,y,z,dx,dy,dz,span,yaw,pitch} of path.sections){
-   guide(c,x+.5*dx,y+.5*dy+.15,z+.5*dz,aim.mode==='belt'?.43:.147,.093,.83*span,yaw,pitch)
-   arrows(guide,0xffffff,x+.5*dx,y+.5*dy+.23,z+.5*dz,yaw+(aim.reverse?Math.PI:0),1.28)
+   const u=x+.5*dx,v=z+.5*dz,h=height(u,v),buried=y+.5*dy<h
+   const top=Math.max(y+.5*dy,h)
+   guide(buried?0xffbd52:c,u,top+.15,v,aim.mode==='belt'?.43:.147,.093,(buried?.52:.83)*span,yaw,buried?0:pitch)
+   arrows(guide,0xffffff,u,top+.23,v,yaw+(aim.reverse?Math.PI:0),1.28)
   }
  }
  // A map jump can reuse all draped spans, including the ones culled

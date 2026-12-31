@@ -4,7 +4,8 @@ import * as T from 'three'
 import {freshVisit} from './ridge-snapshot.js'
 import {visitDeck} from './visit-ui.js'
 import {posts,host,nearest} from './outposts.js'
-import {byId,placedObstacles,catalogue} from './layout.js'
+import {solidBodies} from './solids.js'
+import {byId,catalogue} from './layout.js'
 import {annexBodies,annexRig} from './annex.js'
 import {districtObstacles} from './motor-line.js'
 import {expedition} from './assets.js'
@@ -37,7 +38,7 @@ globalThis.matchMedia=()=>({matches:false})
 const inputs={stage:{},pad:{firstElementChild:{style:{}}}}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(56,1407/871,.07,7200)
 scene.add(crew.car)
-const obstacles=[...placedObstacles(o),...districtObstacles(o),...annexBodies(o),...o.buildings.map(b=>[b.x,b.z,2.6])]
+const obstacles=[...solidBodies(o),...districtObstacles(o),...annexBodies(o)]
 const world={scene,camera,height,crew,renderer:{shadowMap:{}},obstacles:()=>obstacles}
 const routes=routeRig(world),buildings=layoutRig(world),annex=annexRig(world)
 const cam=controls(world,k=>inputs[k],{event:idle})

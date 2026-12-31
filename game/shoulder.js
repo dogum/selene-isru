@@ -26,7 +26,7 @@ export function shoulder(w,eye,block){
  function boomRoom(origin,bx,by,bz,distance,extra){
   for(let d=.12;d<distance+.14;d+=.14){
    const x=origin.x+bx*d,z=origin.z+bz*d,h=origin.y+by*d-w.height(x,z)
-   if(h<.3||block(x,z,h-.16,false,extra))return Math.max(0,d-.24)
+   if(h<.3||block(x,z,h-.16,false,extra,true))return Math.max(0,d-.24)
   }
   return distance
  }

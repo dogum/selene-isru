@@ -1,3 +1,5 @@
+import {hits,crosses} from './shapes.js'
+import {yardBodies} from './solids.js'
 // Four surface drives share the same manual and supervised control law.
 // All units SI. +X is forward, positive yaw steers toward -Z. Power is
 // electrical draw in kW. Mass and speed ratings are gameplay assumptions.
@@ -38,9 +40,11 @@ function clear(a,x,z,r,obs){
    if(max(0,min(A,B),min(C,D))<min(1,max(A,B),max(C,D)))return false
   }
  }
- for(const [px,pz,rad] of obs){
-  const dx=px-a.x,dz=pz-a.z,rr=r+rad
+ const local=obs.sweep?.(a.x,a.z,x,z)
+ for(let i=0;i<obs.length+(local?.length||0);i++){
+  const b=i<obs.length?obs[i]:local[i-obs.length],dx=b[0]-a.x,dz=b[1]-a.z,rr=r+b[2]
   if(abs(dx)>rr+abs(u)||abs(dz)>rr+abs(w))continue
+  if(b[4]){if(crosses(b,a,x,z,r))return false;continue}
   const dot=dx*u+dz*w
   if(dot<=0)continue
   const t=min(1,dot/ll)
@@ -50,7 +54,8 @@ function clear(a,x,z,r,obs){
 }
 function free(p,r,obs){
  if(max(abs(p.x),abs(p.z))>(obs.moon?.limit??LIMIT))return false
- for(const [x,z,s] of obs)if((x-p.x)**2+(z-p.z)**2<(r+s)**2)return false
+ for(const b of obs)if(hits(b,p.x,p.z,r,.4,3.32))return false
+ if(obs.sweep)for(const b of obs.sweep(p.x,p.z))if(hits(b,p.x,p.z,r,.4,3.32))return false
  if(!obs.moon)for(const [x,z,u,w] of plant)if(abs(p.x-x)<u+r&&abs(p.z-z)<w+r)return false
  return true
 }
@@ -286,6 +291,7 @@ export function autoMotor(v,dt,points,h,obstacles=[],speedLimit=Infinity,fleet=n
 // with each disk so a driver can find an obstruction from the other side
 // of the colony. Only the first three fields participate in collision tests.
 export function machineDisks(o){
+ if(o.moon)return Object.assign(yardBodies(o).slice(),{moon:o.moon})
  const disks=[...(o.layout?.items||[]),...(o.buildings||[])].filter(b=>!b.starter).map(b=>[
   b.x,b.z,b.r||({pad:6,annex:7,refinery:4,well:3,solar:4.7,farm:8.5})[b.kind]||2.6,
   b.kind+' '+b.id
@@ -296,7 +302,7 @@ export function machineDisks(o){
 export function blockedBy(v,target,r,obs){
  const u=target.x-v.x,w=target.z-v.z,d=u*u+w*w||1
  let best=Infinity,name=''
- for(const [x,z,s,label] of obs){
+ for(const [x,z,s,label] of obs.sweep?[...obs,...obs.sweep(v.x,v.z,target.x,target.z)]:obs){
   const t=bound(((x-v.x)*u+(z-v.z)*w)/d,0,1)
   const gap=hypot(v.x+u*t-x,v.z+w*t-z)-r-s
   if(gap>.85)continue

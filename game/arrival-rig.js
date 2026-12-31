@@ -218,7 +218,10 @@ export function landingRig(scene,camera,height,crew,c){
    if(!argo)argo=makeArrival(root,height,crew,{...argoPad,party:3})
    const t=c.argo<28?c.argo*.5:c.argo-14
    argo.update(t,o.t)
-   if(t>=26)crewWatch(argo,o,height,camera)
+   if(t>=26){
+    if(o.watch?.people.length)for(const {body} of argo.walkers)body.visible=false
+    else crewWatch(argo,o,height,camera)
+   }
   }
  }
  return {update,cargo,root,get pilot(){return pilot},get argo(){return argo},

@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict'
+import {freshVisit} from './ridge-snapshot.js'
+import {posts,host} from './outposts.js'
+import {elevation} from './relief.js'
+import {boots} from './boots.js'
+import {shoulder} from './shoulder.js'
+import {annexBodies} from './annex.js'
+import {districtObstacles} from './motor-line.js'
+import {box,hits} from './shapes.js'
+import {solidBodies,obstructed,machineShape,vehicleShape,operator,canMove,walkRoute} from './solids.js'
+
+const wing=machineShape({kind:'solar',x:4,z:3,yaw:Math.PI/2})
+assert(hits(wing,5.4,7.69),'Far corner of a rotated array')
+assert(!hits(wing,5.7,3),'Outside the rotated wing, inside the old bounding circle')
+const belt=box(0,0,8,1.04,0,.55,.87,'belt')
+const pipe=box(0,0,8,.5,0,.097,.377,'pipe')
+const bridge=box(0,0,8,1.04,0,3.55,3.87,'belt')
+const post=box(0,0,.22,.22,0,0,3.55,'support')
+function cross(line,hop=false){
+ const eye={x:0,z:-3},world={height:()=>0,obstacles:()=>line}
+ const feet=boots(world,eye,obstructed,()=>null,{event(){}})
+ for(let i=0;i<160;i++){
+  if(hop&&i===10)feet.jump()
+  feet.step(1/60,0,1/60,false,0,0,false)
+ }
+ return eye.z
+}
+assert(cross([pipe])>2)
+assert(cross([bridge])>2)
+assert(cross([bridge,post])<0)
+assert(cross([belt])<0)
+assert(cross([belt],true)>2)
+const arm=shoulder({camera:{},height:()=>0},null,obstructed)
+assert.equal(arm.boomRoom({x:0,y:1.65,z:-3},0,0,1,6,[belt]),6)
+assert(arm.boomRoom({x:0,y:.69,z:-3},0,0,1,6,[belt])<2.4)
+
+const data=freshVisit(),o=data.sim.o
+const height=Object.assign((x,z)=>elevation(o.moon.site,x,z),{moon:o.moon})
+const home={x:data.pos[0],z:data.pos[1]}
+operator(o,null,data.rover)
+const bodies=[...solidBodies(o),...districtObstacles(o),...annexBodies(o),vehicleShape(data.rover)]
+const cabin=()=>bodies.find(q=>q[3]?.annex)?.[3]
+for(const b of bodies.filter(b=>b[4]?.actor)){
+ assert(obstructed(b[0],b[1],0,false,bodies),'Missing collision with '+b[3])
+}
+operator(o,home,data.rover)
+assert(!canMove(o,{x:home.x+1,z:home.z},home.x,home.z),'A worker must yield to the visitor')
+operator(o,null,data.rover)
+
+// Walk the physical survey with the same acceleration, substeps, body
+// widths, jump rules and blockage checks as the live suit. All moving
+// traffic stays frozen at arrival, so the route must avoid the whole fleet.
+for(const p of posts){
+ if(p.key==='cut')continue
+ const target=host(o,p.key),eye={...home}
+ const plan=walkRoute(o,eye,target,.33,true)
+ assert(plan?.length,p.title+' has no clear approach')
+ const control=boots({height,obstacles:()=>bodies},eye,obstructed,cabin,{event(){}})
+ for(const [x,z] of plan){
+  assert(control.send(x,z),p.title+' unreachable waypoint '+x+','+z)
+  for(let i=0;control.destination&&i<2000;i++){
+   control.step(1/15,0,0,false,0,0,false)
+   assert(!obstructed(eye.x,eye.z,control.hip,false,bodies),p.title+' penetrated a solid')
+  }
+  assert(Math.hypot(x-eye.x,z-eye.z)<.01,p.title+' route interrupted')
+ }
+ assert(hits(machineShape(target),eye.x,eye.z,3.5),p.title+' reached the wrong building')
+}
+console.log('Solid ground · reached all ten central outposts on foot, checked shoulders, moving bodies, steps, vaults and bridge piers.')

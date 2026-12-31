@@ -7,7 +7,8 @@ import {manifest,cases,carried,aboard,caseNames,early,hulls} from './camp-kit.js
 import {startLife,lifeOrder} from './life.js'
 import {unit,bots,workerTools} from './robots.js'
 import {path} from './boots.js'
-import {placedObstacles} from './layout.js'
+import {yardBodies,canMove} from './solids.js'
+import {hits} from './shapes.js'
 
 export function firstLanding(site,skip=false,seed){
  const s=newSite(site,seed),o=s.o,c=o.camp=newArrival(site)
@@ -69,9 +70,9 @@ export function campOrder(o,action){
   if(o.bots.length>=2)return 'Both workers are on duty'
   const b=unit(o.bots.length)
   // Step off beside the hatch, clear of the pilot and any nearby kit.
-  const walls=[...hulls(c),...placedObstacles(o),...o.buildings.map(a=>[a.x,a.z,2.6]),[feet.x,feet.z,.8]]
+  const walls=[...yardBodies(o),[feet.x,feet.z,.8]]
   const spot=[0,1.35,-1.35,2.7,-2.7].map(dx=>({x:bay.x+dx,z:bay.z+6.6}))
-   .find(p=>!block(p.x,p.z,0,false,walls))
+   .find(p=>!block(p.x,p.z,0,false,walls)&&canMove(o,p,p.x,p.z,.38))
   if(!spot)return 'Clear a space in front of the hatch for ORBIT'
   Object.assign(b,spot,{escort:true,greeting:2.25,status:'With you',mode:'escort',
    yaw:Math.atan2(feet.x-spot.x,feet.z-spot.z)})
@@ -88,7 +89,7 @@ export function campOrder(o,action){
  p.taken=true;p.carrier='suit'
  return caseNames[p.kind]+' · carry it to a clear spot and open Build'
 }
-const block=(x,z,h,all,walls)=>walls.some(([a,b,r])=>(a-x)**2+(b-z)**2<(r+.23)**2)
+const block=(x,z,h,all,walls)=>walls.some(b=>hits(b,x,z,.38))
 function follow(o,b,dt){
  const c=o.camp,goHome=!early(o)&&!b.carry
  const [x,z]=workerTools.berth(b.id,o),goal=goHome?{x,z}:c.feet
@@ -103,12 +104,13 @@ function follow(o,b,dt){
  b.rethink=(b.rethink||0)-dt
  if(b.rethink<=0||b.rev!==o.layout.rev||b.returning!==goHome){
   b.rethink=.75;b.rev=o.layout.rev;b.returning=goHome
-  const walls=[...hulls(c),...placedObstacles(o),...o.buildings.map(a=>[a.x,a.z,2.6])]
+  const walls=[...yardBodies(o)]
   b.trail=path(b,goal,block,walls,o.moon.limit)
  }
  const dest=b.trail?.[0]
  if(!dest||b.wh<=0)return
  const bearing=Math.atan2(dest.x-b.x,dest.z-b.z),step=Math.min(gap(b,dest),dt*(b.carry?2.65:3.05))
+ if(!canMove(o,b,b.x+Math.sin(bearing)*step,b.z+Math.cos(bearing)*step,.38)){b.rethink=0;return}
  b.yaw=bearing;b.walk+=step;b.metres+=step;b.rolling=true
  b.x+=Math.sin(bearing)*step;b.z+=Math.cos(bearing)*step
  b.wh-=step*.12;b.usedWh+=step*.12

@@ -189,7 +189,8 @@ export async function setup(canvas){
  function draw(t,s,now){
   lamp.visible=false
   const o=s.o
-  updateWatch(o?.camp?null:o)
+  if(o?.moon)height.streetWear(o)
+  updateWatch(o)
   const film=o&&o.landing>=0&&o.landing<26
   let car=(clv.visible?clv:crew.car).position,far=car.x*car.x+car.z*car.z>1550&&camera.position.distanceTo(car)<36
   if(o){

@@ -1,3 +1,4 @@
+import {canMove} from './solids.js'
 // ORBIT remote hands. Keep the ordinary work ticket, berth and saved path.
 // Only live operator input sits outside the save, so restoring or exiting
 // resumes the real delivery with no duplicate reservation or phantom pickup.
@@ -12,12 +13,11 @@ const flat=()=>0
 // Mirror the dispatcher's clearance envelopes. A robot can walk out of its
 // own charging cradle on its central aisle and reverse back onto the contacts.
 function open(o,b,x,z){
- if(Math.max(Math.abs(x),Math.abs(z))>63.5)return false
+ if(Math.max(Math.abs(x),Math.abs(z))>(o.moon?.limit||63.5))return false
+ if(o.moon)return canMove(o,b,x,z,.38)
  const [X,Z]=berth(b.id,o)
  if(Math.abs(x-X)<.46&&z>=Z-.01&&z<Z+1.61)return true
- if(o.moon){
-  if(o.layout.items.some(p=>Math.hypot(x-p.x,z-p.z)<(p.r||2)+.1))return false
- }else for(const [u,v,r,d=r] of walls)if(Math.abs(x-u)<=r-.19&&Math.abs(z-v)<=d-.19)return false
+ for(const [u,v,r,d=r] of walls)if(Math.abs(x-u)<=r-.19&&Math.abs(z-v)<=d-.19)return false
  return !o.buildings.some(p=>{
   const r=p.kind==='solar'?1.7:p.kind==='water'?2.35:2
   return Math.abs(x-p.x)<=r-.19&&Math.abs(z-p.z)<=r-.19

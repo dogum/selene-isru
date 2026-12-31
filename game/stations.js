@@ -1,3 +1,4 @@
+import {crewCards} from './crew-day.js'
 import {campCards} from './camp-ui.js'
 // The same physical record drives picking, labels, alarms and cards. Queries
 // read only: migration and commissioning belong to the shift, never the HUD.
@@ -596,6 +597,7 @@ export function stations(s,cam,world){
  }
  else markSortie(s,cam,list)
  if(o.camp)campCards(o,list,cam,add)
+ if(o.watch)crewCards(o,add,list)
  // A held control is a discrete order. Avoid duplicate actions when two
  // remedies point to the same backup pack or charge controller.
  return list.map(p=>{

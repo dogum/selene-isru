@@ -1,3 +1,4 @@
+import {crewStep} from './crew-day.js'
 // A resident, a delivery and a sale each belong to one physical place.
 import {watchStep,lifeOrder,lifeCard,campCrew} from './life.js'
 import {goods,request,receiving,restock,setFloor,supplyState} from './supply.js'
@@ -49,6 +50,7 @@ export function communityStep(s,dt,take,heat){
  const o=s.o,m=o.moon
  if(o.camp&&o.life){
   campCrew(s,dt,take,heat)
+  crewStep(o,dt)
   for(const b of o.layout.items)if(b.kind==='exchange')exchangeStep(o,b)
   return
  }
@@ -89,6 +91,7 @@ export function communityStep(s,dt,take,heat){
  o.waterCap=Math.max(12*homes+pair.water*suits,o.water)
  if(usedAir||usedWater)meter(o,{oxygen:usedAir,water:usedWater},{})
  watchStep(s,dt,take)
+ crewStep(o,dt)
 }
 function packCabin(o,b){
  const pack=o.moon.reserves

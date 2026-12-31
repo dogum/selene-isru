@@ -1,3 +1,4 @@
+import {hits,top,crosses} from './shapes.js'
 import {north} from './depot.js'
 import {depot} from './fleet.js'
 import {cockpit} from './cabin.js'
@@ -14,7 +15,7 @@ function hit(x,z,r,extra){
  if(!extra.moon&&abs(x)<25&&abs(z)<20){
   for(const [a,b,w,d] of plant)if(max(abs(x-a)-w,0)**2+max(abs(z-b)-d,0)**2 < r*r)return true
  }
- for(const [a,b,s] of extra)if((x-a)**2+(z-b)**2<(r+s)**2)return true
+ for(const b of extra.sweep?.(x,z)||extra)if(hits(b,x,z,r,.4,4.05))return true
  return false
 }
 function blocked(x,z,a,extra){
@@ -38,8 +39,12 @@ function course(s,g,extra,pin=false){
    const d=hypot(dx,dz),stop=max(0,d-(pin?.2:4.85+(g.stand||0)))
    if(!stop)return true
    const u=dx/d,v=dz/d
-   for(const [x,z,size] of extra){
-    const px=x-a.x,pz=z-a.z
+   for(const body of extra.sweep?.(a.x,a.z,b.x,b.z)||extra){
+    if(body[4]){
+     if(crosses(body,a,a.x+u*stop,a.z+v*stop,3.82+margin,4.05))return false
+     continue
+    }
+    const [x,z,size]=body,px=x-a.x,pz=z-a.z
     const along=px*u+pz*v
     if(along<=0)continue
     const r=3.82+margin+size,t=min(stop,along)
@@ -132,7 +137,7 @@ export function chassis(height,topSpeed=8.5){
  function step(dt,pedal,turn,brake,extra=[]){
   if(height.moon){
    if(lastExtra!==extra||working?.moon!==height.moon){
-    lastExtra=extra;working=Object.assign(extra.slice(),{moon:height.moon})
+    lastExtra=extra;working=Object.assign(extra.slice(),{moon:height.moon,sweep:extra.sweep})
    }
    extra=working
   }
@@ -363,7 +368,7 @@ export function expeditionDrive(w){
    const f=k/8,x=s.x+(eye.x-s.x)*f,z=s.z+(eye.z-s.z)*f
    let h=height(x,z)+.68
    if(!height.moon&&abs(x)<25&&abs(z)<20)for(const [bx,bz,l,d,H] of plant)if(abs(x-bx)<l+.6&&abs(z-bz)<d+.6)h=max(h,H+.6)
-   for(const [bx,bz,R] of extra)if(hypot(x-bx,z-bz)<R+.4)h=max(h,height(x,z)+5)
+   for(const b of extra)if(hits(b,x,z,.4,0,Infinity))h=max(h,height(x,z)+top(b,x,z)+.4)
    floor=max(floor,y+2.8+(h-y-2.8)/f)
   }
   // Lift over obstacles immediately, settle back to the target smoothly.

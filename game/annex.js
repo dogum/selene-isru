@@ -112,7 +112,9 @@ function instrument(side){
    for(let i=0;i<4;i++){
     const y=133+i*64,on=i<(o.crew||0)
     text(['01  REYES','02  PARK','03  IMANI','04  COSTA'][i],42,y,32)
-    text(on?'ON SHIFT':'STANDBY',417,y,32,on?green:amber)
+    const p=o.watch?.people[i]
+    const duty=p?.ride?'IN TRUCK':p?.inside?p.status.toUpperCase():p?.job.toUpperCase()
+    text(duty||(on?'ON SHIFT':'STANDBY'),417,y,duty?.length>9?24:32,on?green:amber)
     g.fillStyle=on?green:'#445565';g.fillRect(690,y-15,30,30)
    }
   }else{
@@ -395,16 +397,20 @@ export function annexRig(w){
   const {root,team,lighting}=active,{hatches,boards}=root.devices
   const dx=w.camera.position.x-p.x,dz=w.camera.position.z-p.z
   const near=dx*dx+dz*dz<24*24
-  lighting.visible=near
+  lighting.visible=near&&!p.off
+  for(const lamp of lighting.children)lamp.intensity=o.moon?(o.shadow?9:3.7):6.8
   if(near&&Math.abs(time-shadowTime)>(w.soft?.48:.159)){
    w.renderer.shadowMap.needsUpdate=true
    shadowTime=time
   }
-  const key=[o.crew,o.refuge,(o.water??0).toFixed(1)].join()
+  const key=[o.crew,o.refuge,(o.water??0).toFixed(1),o.watch?.people.map(p=>p.inside?p.status:p.ride)].join()
   if(key!==readout){for(const draw of boards)draw(o);readout=key}
   cycleLock(p,hatches,w.operator)
   for(const {side,rig,head,left,lArm,right,rArm} of team){
-   rig.visible=!!(o.crew>=4&&near&&!o.refuge)
+   const index=side<0?0:1
+   const resident=o.watch?.people.filter(q=>q.home===p.id)[index]
+   const awake=o.watch?resident?.inside&&resident.status!=='Sleeping':o.crew>=4
+   rig.visible=!!(awake&&near&&!o.refuge&&!p.off)
    if(!rig.visible)continue
    const t=time+side*2.724
    // A technician alternates between the console and the central aisle.

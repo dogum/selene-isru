@@ -1,3 +1,4 @@
+import {hits,top} from './shapes.js'
 import {revealed} from './scenery.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -185,6 +186,7 @@ export function motorVision(world){
    // Lift the chase camera above the pit lip, hopper or a passing truck.
    // Solve clearance along the line of sight and ease down after a crest.
    let rise=0
+   const solids=world.obstacles?.()||[]
    for(let i=2;i<=10;i++){
     const t=i/10,x=piv.x+t*(camera.position.x-piv.x),z=piv.z+t*(camera.position.z-piv.z)
     let floor=h(x,z)+.9
@@ -193,6 +195,10 @@ export function motorVision(world){
      floor=Math.max(floor,h(bin.x-3.5,bin.z+4.8)+3.25)
     for(const [other,q] of Object.entries(m.units))if(id!==other&&(x-q.x)**2+(z-q.z)**2<9)
      floor=Math.max(floor,h(q.x,q.z)+rigs[other].height+.75)
+    for(const b of solids){
+     if((b[4]?.actor&&Math.hypot(b[0]-p.x,b[1]-p.z)<.2)||!hits(b,x,z,.44,0,Infinity))continue
+     floor=Math.max(floor,h(x,z)+top(b,x,z)+.38)
+    }
     rise=Math.max(rise,piv.y+(floor-piv.y)/t-camera.position.y)
    }
    lift=Math.max(Math.min(8,rise),lift*Math.exp(-dt*3.8))

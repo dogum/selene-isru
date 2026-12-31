@@ -164,8 +164,13 @@ export function lessonTask(o,cam){
     return play((w.delay[pod.uid]||w.kg+'/'+w.limit+' kg booked')+' · next window in '+Math.ceil(s.gate-o.t)+' s.','arrival.watch','Track Tern')
    }
    if(s.flight&&!s.flight.unloaded&&s.flight.items.some(mine))
-    return play(s.flight.down?'Touchdown. Watch the cargo doors before the belts start.':'Controls inbound. '+Math.ceil(s.flight.arrival-o.t)+' s to touchdown.','arrival.watch','Watch landing')
+    return play(s.flight.down?'Touchdown. Watch the cargo doors open.':'Controls inbound. '+Math.ceil(s.flight.arrival-o.t)+' s to touchdown.','arrival.watch','Watch landing')
    if(s.rack.some(mine))return inspect('Pod held. Clear the controls rack or connect an outlet.')
+   if(v.avenues){
+    const robot=o.bots.find(t=>t.job==='electronics'||t.parcel?.item==='electronics')
+    return robot?play('Controls landed. '+robot.name+' carries them to storage, one at a time.','locate.'+robot.name,'Find '+robot.name):
+      inspect('The controls have landed. Assign a worker to collect them or pick up a case here.')
+   }
    return ride(link(o,'earth','warehouse','electronics'),'Follow controls from the landing site to reserve storage. A full store stalls unloading.','Follow controls')
   }
   case 'kite':{
@@ -195,9 +200,9 @@ export function lessonTask(o,cam){
 
 export function postGrid(o){
  const active=o.visit.lesson?.key
- const lanes=[[links(o).find(l=>l.id===o.visit.trunk),'Ice'],[link(o,'dig','mre'),'Soil'],[link(o,'mre','frame'),'Ingot'],[link(o,'stage','pad'),'Stage']]
+ const lanes=[[links(o).find(l=>l.id===o.visit.trunk),'Ice'],[link(o,'dig','mre'),'Soil'],[link(o,'mre','frame'),'Ingot'],[link(o,'stage','pad')||link(o,'stage','dispatch'),'Stage']]
  const rides=lanes.filter(([l])=>l).map(([l,title])=>'<button data-do="ride.'+l.id+'" title="'+(l.packets.length?'Ride a live load':'Board the next load')+'">'+title+'</button>').join('')
- return '<div class="outpost-heading"><strong>Meridian · '+(o.visit.ids.garden?'3.0':o.visit.ids.westDrill?'2.9.1':'2.9')+'</strong><button data-do="renew">Restore colony</button></div>'+(rides?'<div class="ride-strip"><strong>Ride</strong>'+rides+'</div>':'')+'<div class="outposts">'+posts.map((p,i)=>{
+ return '<div class="outpost-heading"><strong>Meridian · '+(o.visit.avenues?'3.1':o.visit.ids.garden?'3.0':o.visit.ids.westDrill?'2.9.1':'2.9')+'</strong><button data-do="renew">Restore colony</button></div>'+(rides?'<div class="ride-strip"><strong>Ride</strong>'+rides+'</div>':'')+'<div class="outposts">'+posts.map((p,i)=>{
   const b=host(o,p.key)
   return '<button data-do="jumpPost.'+p.key+'" '+(!b?'disabled':'')+' aria-pressed="'+(p.key===active)+'"><small>'+String(i+1).padStart(2,'0')+' &nbsp; '+(b?p.job:'Dismantled')+'</small><b>'+p.title+'</b></button>'
  }).join('')+'</div>'

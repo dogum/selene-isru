@@ -1,3 +1,4 @@
+import {streetDetail} from './rig-lod.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -303,6 +304,11 @@ export function makeDock(first=0,ground=null){
 // bearing and gait visible without rendering every joint and fingertip.
 function fieldUnit(index){
  const near=makeDroid(index),root=new T.LOD(),far=new T.Group()
+ const detail=streetDetail(near.root,.041)
+ root.update=function(camera){
+  T.LOD.prototype.update.call(this,camera)
+  if(near.root.visible)detail(camera.position.distanceTo(this.position)/camera.zoom)
+ }
  const {box,finish}=tooling(),accent=accents[index],feet=[],arms=[]
  const torso=limb(far,0,.914),load=limb(torso,0,.15,.33)
  box(torso,iron,0,.16,0,.29,.37,.22)

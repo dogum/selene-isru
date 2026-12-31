@@ -98,7 +98,7 @@ export function walker(w){
  function reset(az){
   yaw=az-PI/2;phase=blend=flex=shadow=air=bound=bank=0
  }
- function pose(dt,x,z,dx,dz,az,pitch,hip,velocity,landed,visible){
+ function pose(dt,x,z,dx,dz,az,pitch,hip,velocity,landed,visible,perch=0){
   show(visible)
   const ground=height(x,z),dist=hypot(dx,dz),speed=dt?dist/dt:0
   sample.visible=!!w.sample;load.visible=!!w.caseKind
@@ -122,7 +122,7 @@ export function walker(w){
   const lean=(.075+bound*(.094-.042*float))*walk+flex*.88
   const rise=(.139-.066*float+bound*(.171*float-.067))*walk+.151*(1-walk)-flex
   const u=cos(yaw),v=sin(yaw)
-  body.position.set(x,ground+hip+rise,z)
+  body.position.set(x,ground+hip+perch+rise,z)
   body.rotation.set((.026*swing+.16*bank)*walk,yaw,lean,'YXZ')
   head.rotation.set(0,clamp(angle(az-PI/2-yaw),-.64,.64)*.54,clamp(-pitch*.45-lean,-.53,.56))
   for(const {side,leg,shin,foot,arm,fore} of limbs){
@@ -145,7 +145,7 @@ export function walker(w){
     prints.stamp(X-u*.04,Z+v*.04,yaw)
    }
   }
-  if(visible)prints.shade(x,z,hip+.12*bound*float*walk)
+  if(visible)prints.shade(x,z,hip+perch+.12*bound*float*walk)
   if(airborne||blend>.02||flex>.01)shadow=Math.min(shadow,w.soft?.3:.071)
   if(visible&&(shadow-=dt)<=0){
    w.renderer.shadowMap.needsUpdate=true
