@@ -209,7 +209,7 @@ export function routeRig(world){
   return look.intersectsSphere(moving)
  }
  function visibility(){
-  if(!cached.o.visit||!camera.isPerspectiveCamera)return
+  if(!cached.o.moon||!camera.isPerspectiveCamera)return
   if(cached.lens&&eye.distanceToSquared(camera.position)<3**2&&Math.abs(rotation.dot(camera.quaternion))>.99975&&projection.equals(camera.projectionMatrix))return
   camera.updateMatrixWorld()
   cached.lens=true
@@ -354,7 +354,7 @@ export function routeRig(world){
   }
   cached={o,rev:o.flow.rev,build:o.layout?.rev,grade:o.civil?.rev,tracks,machines,count:list.length}
   solid.end();round.end();marks.end()
-  for(const pool of [solid,round,marks])pool.freeze(o.visit)
+  for(const pool of [solid,round,marks])pool.freeze(o.moon)
   if(world.renderer?.shadowMap)world.renderer.shadowMap.needsUpdate=true
  }
  function freight(l,p){
@@ -363,6 +363,7 @@ export function routeRig(world){
   if(l.mode==='pipe'){signal(c,x,y+.198,z,.105,.059,.48,yaw,pitch);return}
   const near=(camera.position.x-x)**2+(camera.position.y-y)**2+(camera.position.z-z)**2<42**2
   if(l.item==='soil'||l.item==='ice'||l.item==='slag'||l.item==='concentrate'){
+   if(!near&&cached.lens){cargo(c,x,y+.167,z,.46,.31,.48,yaw,pitch);return}
    ore(c,x,y+.196,z,.52,.392,.59,yaw,pitch)
    if(near)for(const d of [-.164,.164])ore(c,x+d*Math.cos(yaw),y+.131,z-d*Math.sin(yaw),.291,.251,.41,yaw+.73,pitch)
   }else if(near&&['wire','seals','drives','section','engine','stage','rocket'].includes(l.item)){

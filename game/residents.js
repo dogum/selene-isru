@@ -43,15 +43,21 @@ export function watchCrew(scene,camera,height,suit){
   body.name='Habitat • exterior watch'
   scene.add(body)
   let last,phase=0,yaw=0,walk=0,bend=0,prev,greet=-30
-  function pose(p,o){
+  function pose(p,o,ship){
    const t=o.t,q=o.watch.elapsed
    const dt=prev===p?min(.2,max(0,t-last)):.2
    if(prev!==p){yaw=p.yaw;phase=p.stride;walk=p.walk;bend=0;greet=-30}
    prev=p;last=t
-   yaw+=atan2(sin(p.yaw-yaw),cos(p.yaw-yaw))*min(1,dt*9)
+   // Interrupt the inspection pose, never the scheduled task or route.
+   // Walkers follow with their helmets while a stationary technician
+   // sets the tools down and turns from the waist. A storm has priority.
+   const turn=ship?atan2(ship.z-p.z,p.x-ship.x)-p.yaw:0
+   const watch=ship?ship.attention:0
+   const face=p.yaw+watch*(p.walk?.21:1)*atan2(sin(turn),cos(turn))
+   yaw+=atan2(sin(face-yaw),cos(face-yaw))*min(1,dt*8)
    walk+=(p.walk-walk)*min(1,dt*10)
    const work=!p.task&&p.checks&&p.until>t&&p.status!=='Starting rounds'
-   bend+=(Number(!!work)-bend)*min(1,dt*4)
+   bend+=(Number(!!work)*(1-watch)-bend)*min(1,dt*4)
    // Interpolate the last collision-tested step. Extrapolating the
    // next one cuts across a machine when a route turns.
    const blend=p.walk*max(0,1-q*10)
@@ -68,12 +74,16 @@ export function watchCrew(scene,camera,height,suit){
    const angle=atan2(sin(toward),cos(toward))
    const near=(c.x-p.x)**2+(c.z-p.z)**2<4.9**2&&Math.abs(c.y-ground)<3.2&&Math.abs(angle)<1.19
    if(near&&t-greet>24&&walk>.65)greet=t
-   const wave=max(0,min(1,(t-greet)*3.5,(1.8-t+greet)*3.5))
-   helmet.rotation.set(0,near?.49*angle:.17*sin(1.4*t+p.role),.34*bend+.048*sin(t*2))
+   const wave=(1-watch)*max(0,min(1,(t-greet)*3.5,(1.8-t+greet)*3.5))
+   const bearing=turn+p.yaw-yaw
+   const pitch=ship?min(.94,max(-.2,atan2(ship.y-ground-1.63,Math.hypot(ship.x-x,ship.z-z)))):0
+   helmet.rotation.set(0,(1-watch)*(near?.49*angle:.17*sin(1.4*t+p.role))+
+    watch*max(-.82,min(.82,atan2(sin(bearing),cos(bearing)))),
+    .34*bend+.048*sin(t*2)*(1-watch)-pitch*watch)
    band.material.color.setHex(crewColour(p));band.material.emissive.copy(band.material.color)
    const carry=(p.role===1||p.role===3||p.role===0&&p.task==='return')&&!p.inside
    tools.visible=carry
-   tools.position.set(-.429-.16*bend,1.001-.04*bend,.018)
+   tools.position.set(-.429-.16*bend+.092*watch,.999-.04*bend-.126*watch,.018)
    tools.rotation.z=-lean
    for(const {side,leg,shin,foot,arm,fore} of limbs){
     // Two links, .46 m thigh and .44 m shin, match the player's stride.
@@ -89,6 +99,11 @@ export function watchCrew(scene,camera,height,suit){
     foot.rotation.z=-thigh-knee+lift*.74
     arm.rotation.set(-side*.14,0,carry?-.53:.07-.43*sweep-bend*(.64+.22*side*sin(t*4)))
     fore.rotation.z=carry?-.99:-.43-.21*walk-bend*.67
+    if(side===-1&&!p.walk){
+     // Raise the free glove to the visor at ignition.
+     arm.rotation.z+=watch*(-1.53-arm.rotation.z)
+     fore.rotation.z+=watch*(-1.09-fore.rotation.z)
+    }
     if(!carry&&side===-1){
      arm.rotation.z-=wave*1.91
      fore.rotation.z-=wave*(.39+.25*sin(9*t))
@@ -101,10 +116,21 @@ export function watchCrew(scene,camera,height,suit){
  return o=>{
   let used=0
   const c=camera.position
+  let ship
+  if(o?.watch?.people?.length&&!o.storm?.recall)for(const b of o.layout?.items||[]){
+   const a=b.ship,f=a?.flight
+   if(!a||a.practice)continue
+   if(f?.phase==='ascent'&&f.alt<480||a.countdown!=null&&a.countdown<1.25){
+    const lift=f?.alt??0
+    ship={x:b.x+(f?.x||0),z:b.z+(f?.z||0),y:height(b.x,b.z)+4.8+lift,
+     attention:min(1,1.25-(a.countdown||0),(480-lift)/260)}
+    break
+   }
+  }
   for(const p of o?.watch?.people||[]){
    if(p.inside||p.ride||(p.x-c.x)**2+(p.z-c.z)**2>49*49||Math.abs(c.y-height(p.x,p.z))>25)continue
    const tech=pool[used]??=technician()
-   tech.pose(p,o)
+   tech.pose(p,o,ship)
    used++
   }
   for(let i=used;i<pool.length;i++)pool[i].body.visible=false

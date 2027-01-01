@@ -121,3 +121,60 @@ end()
 rig.update(null,100)
 assert.equal(get('Impact scar'),undefined)
 console.log('Launch rig • independent pads, assembly, stage separation, cameras, orbit, impact and cleanup')
+
+// Keep the deck in view as the flight clears 25 m. Check the whole
+// camera handoff in both orientations rather than a single frame.
+for(const ratio of [1.61,.56]){
+ const optic=new T.PerspectiveCamera(42,ratio,.1,7200),room=new T.Scene(),surface={scene:room,camera:optic,height:()=>0}
+ const feed=launchRig(surface)
+ for(const design of [normalize({cabin:false,legs:false,tanks:2,fuel:110}),normalize({}),normalize({engines:4,tanks:12})]){
+  const flight=startFlight(design)
+  const site={id:'p',kind:'pad',x:0,z:0,ship:{design,progress:1,flight}}
+  const sim={buildings:[{kind:'home',x:30,z:80,rate:1},{kind:'home',x:15,z:-42,off:true}],layout:{items:[site]}}
+  for(let i=0;i<400&&flight.alt<175;i++){
+   feed.update(sim,i/10,'p','pad')
+   const body=room.getObjectByName('Selene • orbital stack')
+   const above=body.localToWorld(new T.Vector3(0,design.tanks*.45+(design.cabin?3.2:2),0))
+   for(const point of [body.position.clone(),above]){
+    point.project(optic)
+    assert(Math.abs(point.y)<.9&&Math.abs(point.x)<.86,'Stack left the frame at '+flight.alt)
+   }
+   if(flight.alt<25){
+    const deck=new T.Vector3(0,1.595,0).project(optic)
+    assert(Math.abs(deck.x)<1&&Math.abs(deck.y)<1,'Deck left before tower clearance')
+    const sheet=room.getObjectByName('Pad ejecta • ballistic sheet')
+    assert(sheet.visible&&sheet.geometry.drawRange.count>0)
+    assert(Math.abs(sheet.material.uniforms.age.value-flight.t)<1e-6)
+   }
+   feed.restore()
+   stepFlight(flight,.1)
+  }
+  if(design.cabin)continue
+  while(flight.phase==='ascent')stepFlight(flight,1)
+  feed.update(sim,40,'p','chase')
+  const lamps=room.getObjectByName('Orbital pass • settlement lights')
+  assert(lamps.visible)
+  assert.equal(lamps.geometry.drawRange.count,2,'Switched-off lights should disappear from orbit')
+  const town=new T.Vector3().fromBufferAttribute(lamps.geometry.attributes.position,0)
+  town.add(optic.position).project(optic)
+  assert(Math.abs(town.x)<.9&&Math.abs(town.y)<.8)
+  feed.restore()
+  stepFlight(flight,160)
+  feed.update(sim,200,'p','chase')
+  assert(!lamps.visible,'Lights behind the horizon must disappear')
+  feed.restore()
+  // Temporary impulse in the operator camera is restored exactly.
+  site.ship.flight=startFlight(design)
+  optic.userData.suit=true
+  const neutral=optic.quaternion.clone()
+  feed.update(sim,1,'','')
+  assert(!neutral.equals(optic.quaternion))
+  feed.restore()
+  assert(neutral.equals(optic.quaternion))
+  surface.reducedMotion=true
+  feed.update(sim,1,'','')
+  assert(neutral.equals(optic.quaternion))
+  feed.restore()
+ }
+}
+console.log('Pad boom • deck clearance, ballistic sheet, suit vibration and optical horizon')

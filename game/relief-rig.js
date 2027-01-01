@@ -165,7 +165,7 @@ function lightField(shader,site,sun,map,vector){
   'smoothstep('+trap.core+'.0,'+trap.rim+'.0,length(localP.xz-vec2('+trap.x+'.0,'+trap.z+'.0)))':'1.0'
  const solar=T.ShaderChunk.lights_fragment_begin.replace(
   'getDirectionalLightInfo( directionalLight, directLight );',
-  'getDirectionalLightInfo( directionalLight, directLight );\n directLight.color=vec3(1.,.89,.76)*(.14+4.6*mastSun*sunAccess)*insolation;')
+  'getDirectionalLightInfo( directionalLight, directLight );\n directLight.color=vec3(1.,.89,.76)*(.35+.12*(1.-mastSun)+4.39*mastSun*sunAccess)*insolation;')
  shader.fragmentShader='varying float sunAccess;varying vec3 localP;uniform float mastSun;\n'+shader.fragmentShader
   .replace('#include <lights_fragment_begin>','float insolation='+angle+';\n'+solar)
   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
@@ -184,11 +184,22 @@ function soilFinish(site,sun,normal,detail,tracks,map,vector,street){
    .replace('#include <map_fragment>',`
     vec2 tiled=localP.xz*vec2(.134,-.134);
     float viewRange=distance(localP,cameraPosition);
-    vec3 fineColor=texture2D(map,tiled).rgb;
+    // Two independent rotations and a low-frequency continuous warp.
+    // Keep the surveyed heights, tyre coordinates and near normal map.
+    vec2 q=localP.xz*.019;
+    vec2 drift=vec2(sin(q.x+1.4*q.y)+.52*sin(3.7*q.y),
+      sin(q.y-1.8*q.x)+.61*cos(q.x*4.1));
+    float blend=smoothstep(7.,72.,viewRange);
+    vec2 loose=tiled+drift*.43*blend;
+    vec3 fineColor=texture2D(map,loose).rgb;
     vec3 weights=vec3(.32,.42,.26);
     vec2 broad=mat2(.8,.6,-.6,.8)*tiled*.283+vec2(.27,.53);
-    float low=dot(texture2D(map,broad*.141).rgb,weights)-.18;
-    float bed=dot(texture2D(map,broad).rgb,weights)-.18;
+    float low=dot(texture2D(map,broad*.141+.109*drift).rgb,weights)-.18;
+    float bed=dot(texture2D(map,broad+.38*drift).rgb,weights)-.18;
+    vec2 crossBed=mat2(.51,-.86,.86,.51)*broad*.672+drift*.128;
+    float broken=dot(texture2D(map,crossBed).rgb,weights)-.18;
+    bed=mix(bed,broken,.48+.34*sin(1.8*q.x+drift.y));
+    low+=.48*(dot(texture2D(map,crossBed*.087-.09*drift).rgb,weights)-.18);
     float grain=dot(fineColor,weights)-.18;
     float sand=dot(texture2D(map,tiled*5.3).rgb,weights)-.18;
     float tone=.166+1.16*grain+1.52*bed+1.06*low;
@@ -200,7 +211,7 @@ function soilFinish(site,sun,normal,detail,tracks,map,vector,street){
     ${street?streetShader:''}
     `)
    .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps
-    .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1. - .65 * bedState.y);'))
+    .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ((1. - .65 * bedState.y)*(1. - .83*blend));'))
    .replace('#include <opaque_fragment>',`
     outgoingLight+=diffuseColor.rgb*insolation*mix(.006,.033,mastSun);
     #include <opaque_fragment>`)
@@ -225,14 +236,17 @@ function scatter(root,site,sun,rock,rockN,height,map,vector){
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.name='Ejecta '+(level+1)
   root.add(mesh)
-  let cx,cz,compact
+  let cx,cz,compact,far
   return (eye,light,moved)=>{
    const X=Math.floor(eye.x/step),Z=Math.floor(eye.z/step)
-   mesh.visible=Math.abs(eye.y-height(eye.x,eye.z))<step*4
-   if(!mesh.visible||!moved&&X===cx&&Z===cz&&compact===light)return
-   cx=X;cz=Z;compact=light
+   const altitude=Math.abs(eye.y-height(eye.x,eye.z)),high=altitude>step*1.7
+   mesh.visible=altitude<step*4
+   if(!mesh.visible||!moved&&X===cx&&Z===cz&&compact===light&&high===far)return
+   cx=X;cz=Z;compact=light;far=high
    let n=0
    function stone(x,z,size,rx,ry,rz,stretch,tint){
+    // Cull subpixel gravel, never touchdown hazards.
+    if(level<2&&size<.28&&size*550<(high?altitude:Math.hypot(eye.x-x,eye.z-z))*(light?1.6:.88))return
     dummy.rotation.set(rx,ry,rz)
     dummy.scale.set(size*1.35,size*stretch,size)
     color.setScalar(tint)

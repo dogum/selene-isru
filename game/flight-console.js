@@ -1,4 +1,5 @@
 import {orbitChart} from './orbit-chart.js'
+import {flightPatch} from './launch-light.js'
 import {spec,bill,predict,flightRate,setStick} from './flight.js'
 import {yard,editable,shipOrder,proof,padById,aimPoint,launchGate} from './spaceport.js'
 import {billText,itemName,qty} from './recipes.js'
@@ -105,10 +106,11 @@ function achievement(o,b){
   '<svg viewBox="0 0 90 90" aria-hidden="true" fill="none">'+
   '<circle cx="45" cy="45" r="40" stroke="#abcce27d" stroke-dasharray="1 4.236"/>'+
   '<circle cx="45" cy="45" r="26" fill="#122032" stroke="#89cde4"/>'+
-  '<path fill="#cdf2ff" d="M31 23a26 26 0 1 0 35 37A29 29 0 0 1 31 23"/>'+
+  '<path fill="#34546a" d="M31 23a26 26 0 1 0 35 37A29 29 0 0 1 31 23"/>'+flightPatch(o,b)+
   '<ellipse cx="45" cy="45" rx="46" ry="14" transform="rotate(-34 45 45)" stroke="#ffbe59" stroke-width="2" pathLength="1"/>'+
   '<circle cx="82" cy="19" r="4" fill="#ffbe59"/><path d="M44 34v14m-7-7h14" stroke="#fff" stroke-width="1.5"/></svg>'+
-  '<div>'+tag(from)+'<strong>'+title+'</strong><span>'+record+'</span></div></aside>'
+  '<div>'+tag(from)+'<strong>'+title+'</strong><span>'+record+'</span>'+
+  (crew?'<span>“See those lights? We made those.”</span>':'')+'</div></aside>'
 }
 export function overlay(o,b,mode,chart=true,approach=false){
  const a=b.ship,f=a.flight,phase=f?.phase,active=phase==='ascent'||phase==='descent',waiting=a.countdown!=null

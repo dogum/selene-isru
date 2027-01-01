@@ -2,6 +2,7 @@
 // Nothing in this file advances time or changes pad stock or flight state.
 import * as T from 'three'
 import {weld} from './frontier.js'
+import {groundLights,padDust} from './launch-light.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {clamp,smooth} from './assets.js'
 const {min,max,cos,sin,PI,hypot,abs}=Math, tau=2*PI, V=T.Vector3
@@ -330,7 +331,7 @@ function orbitalLimb(scene){
     if(a<=0.||a*a<b)discard;
     float t=b/(a+sqrt(a*a-b));
     vec3 p=d*t;
-    float distanceFromBase=length(p.xz+foot.xz);
+    float distanceFromBase=max(length(p.xz+foot.xz),H-210.);
     if(distanceFromBase<235.)discard;
     vec3 up=normalize(vec3(p.x,radius+H+p.y,p.z));
     vec2 m=vec2(foot.x+atan(up.x,up.y)*radius,foot.z+asin(up.z)*radius);
@@ -360,6 +361,7 @@ function orbitalLimb(scene){
    }`})
  const m=new T.Mesh(new T.PlaneGeometry(2,2),mat);m.name='Moon • horizon'
  m.frustumCulled=false;m.renderOrder=-9;scene.add(m)
+ m.userData.lights=groundLights(m)
  return m
 }
 // The flight deck is camera mounted, so sightlines still use the actual
@@ -419,19 +421,26 @@ function flash(){
   fragmentShader:`uniform float power;varying vec2 r;
    void main(){
     float x=length(r);
-    gl_FragColor=vec4(.42,.72,1.,power*max(0.,(1.-x)*(1.-x)/(1.+6.*x)));
+    float spokes=.16*cos(16.*atan(r.x,r.y))+1.;
+    float flash=2.2*pow(1.-min(1.,x),3.)+.29*(1.-x)*spokes;
+    gl_FragColor=vec4(.48,.76,1.,power*max(0.,flash));
    }`}))
  root.add(patch)
  const vectors=new Float32Array(360*3),geom=new T.BufferGeometry()
  geom.setAttribute('position',new T.BufferAttribute(vectors,3))
  const spray=new T.Points(geom,new T.PointsMaterial({color:0xdacebd,transparent:true,depthWrite:false,opacity:.35,size:.047}))
  spray.frustumCulled=false;root.add(spray)
- return {root,step(t,power,impactAge){
+ let ejecta
+ return {root,step(t,power,impactAge,age,sheet,world){
   const hit=impactAge<3.1
-  root.visible=hit||power>.005
+  root.visible=hit||power>.005||sheet>.002
   if(!root.visible)return
-  patch.material.uniforms.power.value=hit?4*max(0,1-impactAge):power
-  patch.scale.setScalar(hit?1+impactAge*.73:1)
+  // Keep the thin plume of dislodged grains on its original trajectory
+  // as the vehicle leaves the deck. No attached cloud goes up with it.
+  if(sheet>.002&&!ejecta)ejecta=padDust(root)
+  ejecta?.(age,sheet,world)
+  patch.material.uniforms.power.value=hit?4*max(0,1-impactAge):power*(1.3+1.2*(1-smooth(age)))
+  patch.scale.setScalar(hit?1+impactAge*.73:1.14)
   spray.material.opacity=hit?.85*(1-impactAge/3.1):.48*power
   for(let i=0;i<vectors.length/3;i++){
    const angle=2.3999632*i,u=(i*.13671)%1
@@ -523,14 +532,14 @@ function frameDock(c,mode){
  else m.elements[8]=(r?.width?(w-r.left)/w:min(.46,max(405/w,.31)))*.91
  c.projectionMatrixInverse.copy(m).invert()
 }
-function trackingCamera(world,r,mode,t,limb,deck){
+function trackingCamera(world,r,mode,t,limb,deck,o){
  const {camera:c,height}=world,{b,ship}=r,a=b.ship,f=r.sample,d=a.design
  const angry=r.burst<3.1,alt=f?.agl??f?.alt??0,pitch=(f?.pitch??90)*PI/180,roll=(f?.roll||0)*PI/180
  const l=ship.height-(f?.stage===2?ship.upperBase:0),pos=ship.root.position
  const axis=new V(cos(pitch)*cos(roll),sin(pitch)*cos(roll),sin(roll)),cab=mode==='cab'&&!r.crash
  const target=r.crash?r.scrap.position.clone().add(new V(0,.55,0)):pos.clone().addScaledVector(axis,l*.49)
  const narrow=clamp((1.13-c.aspect)*1.23),showcase=mode==='design'&&!f
- const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+ const calm=world.reducedMotion??globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
  deck.root.visible=cab;deck.port.visible=false
  if(cab){
   c.position.copy(pos).addScaledVector(axis,l-.689)
@@ -554,14 +563,40 @@ function trackingCamera(world,r,mode,t,limb,deck){
   // Keep the pilot's chosen lens and the same continuous shot into coast.
   const age=!calm&&f?.orbitNumber===1&&f.inserted!=null?f.t-f.inserted:0
   const reveal=smooth(age/4)*smooth((12-age)/6)
-  const heading=(showcase?-.43:-.41-.31*rise+.36*limbShot)+sweep+.18*reveal
-  const elevation=showcase?.159:.108+.624*rise-.676*limbShot+.11*reveal
   c.fov=(showcase?36:42)+narrow*15
+  // Look back along the ground track as the ridge comes into view.
+  // Aim off the engine axis so the ship never eclipses its settlement.
+  const range=f?.x||0
+  const flyby=mode!=='chase'||calm?0:smooth((abs(range)-9000)/72000)*smooth((370000-abs(range))/115000)
+  const toward=Math.sign(range)*(PI/2-Math.atan(min(1,c.aspect*.60)*Math.tan(c.fov*PI/360)))
+  const heading=(showcase?-.43:-.41-.31*rise+.36*limbShot)+sweep+.18*reveal
+  const az=heading+(toward-heading)*flyby
+  const elevation=showcase?.159:.108+.624*rise-.676*limbShot+.105*flyby+.065*reveal
   const dist=(r.crash?10:max(7.58,l*(showcase?2.66:2.26)))*(1+.28*narrow+.17*rise+.35*reveal)
-  const offset=new V(sin(heading)*cos(elevation),sin(elevation),cos(heading)*cos(elevation))
+  const offset=new V(sin(az)*cos(elevation),sin(elevation),cos(az)*cos(elevation))
   c.position.copy(target).addScaledVector(offset,dist)
   if(!showcase&&alt<20&&!r.crash)c.position.y-=min(2.46,l*.46)*(1-rise)
-  if(mode==='pad'||mode==='hab'){
+  if(mode==='pad'&&(!f||f.phase==='ascent')&&!r.crash){
+   // First lens starts beside the mount, climbs ahead of the stack and
+   // keeps the launch circle in the lower frame. Ease into a chase once
+   // the plate is too small to read. No near-vertical telephoto flip.
+   const boom=1-smooth((max(alt,abs(f?.x||0))-26)/112)
+   if(boom>0){
+    const lift=min(alt,62),extension=max(0,l-4.75)
+    const reach=9.2+lift*.056+extension*.68
+    const local=new V(b.x-reach,height(b.x,b.z)+5.64+lift*1.06+extension*.58,b.z+1.4*reach)
+    const deckCentre=new V(b.x,height(b.x,b.z)+1.595,b.z)
+    const nose=pos.clone().addScaledVector(axis,l+.58)
+    const foot=deckCentre.clone().sub(local).normalize()
+    const top=nose.sub(local).normalize()
+    const centre=top.clone().lerp(foot,.556).normalize()
+    const span=top.angleTo(foot)*180/PI
+    const aim=local.clone().addScaledVector(centre,local.distanceTo(target))
+    c.position.lerp(local,boom)
+    c.fov+=(clamp(span*1.19+13+narrow*11,39+narrow*8,78)-c.fov)*boom
+    target.lerp(aim,boom**3)
+   }
+  }else if(mode==='pad'||mode==='hab'){
    // The long lens runs out of reach above the survey. Continue the shot
    // from the vehicle rather than leave the player staring at an empty sky.
    const u=1-smooth((max(alt,abs(f?.x||0))-90)/460)
@@ -601,6 +636,7 @@ function trackingCamera(world,r,mode,t,limb,deck){
   const u=limb.material.uniforms
   u.foot.value.set(b.x+f.x+c.position.x-pos.x,alt+c.position.y-pos.y,c.position.z)
   u.sun.value=(world.scene.environmentIntensity<.4?.24:1)
+  limb.userData.lights(o,u.foot.value,c)
  }
 }
 export function launchRig(world){
@@ -628,7 +664,7 @@ export function launchRig(world){
   intercept.children[0].material.color.setHex(p.hazard?0xff9449:0x69fff1)
   intercept.scale.setScalar(clamp((f.agl??f.alt)*.036,2.9,25))
  }
- let lens=false,limb,deck,hiddenKite
+ let lens=false,limb,deck,hiddenKite,rumble=false
  const shadow=()=>{if(renderer?.shadowMap)renderer.shadowMap.needsUpdate=true}
  function clear(r){
   r.ship?.dispose();dispose(r.root);shadow()
@@ -636,6 +672,10 @@ export function launchRig(world){
  function restore(){
   if(intercept)intercept.visible=false
   if(hiddenKite){hiddenKite.visible=true;hiddenKite=null}
+  if(rumble){
+   camera.quaternion.copy(saved.quaternion);camera.updateMatrixWorld()
+   rumble=false
+  }
   if(!lens)return
   camera.position.copy(saved.position);camera.quaternion.copy(saved.quaternion);camera.fov=saved.fov
   camera.projectionMatrix.copy(saved.projectionMatrix);camera.projectionMatrixInverse.copy(saved.projectionMatrixInverse)
@@ -653,7 +693,7 @@ export function launchRig(world){
    scene.add(m);marks.set(p,m)
   }
   for(const r of records.values())r.active=false
-  let track=null
+  let track=null,vibration=0
   for(const b of pads){
    const a=b.ship
    if(!a)continue
@@ -699,7 +739,16 @@ export function launchRig(world){
     scrap.rotation.y=1.81*min(2,r.burst)
    }
    wash.root.position.copy(crash?scrap.position:body.position);wash.root.position.y+=.03-(r.sample?.agl??r.sample?.alt??0)
-   wash.step(t,throttle*(1-smooth((f?.agl??f?.alt??0)/11)),r.burst)
+   const lift=r.sample?.agl??r.sample?.alt??0
+   const age=f?(f.t+(f.acc||0)):t
+   const padLaunch=f?.phase==='ascent'&&lift<64&&abs(f.x)<9
+   const sheet=padLaunch?throttle*(1-smooth((lift-4)/60)):a.stand?1:0
+   if(padLaunch)wash.root.position.set(b.x,height(b.x,b.z)+1.625,b.z)
+   wash.step(t,throttle*(1-smooth(lift/24)),r.burst,age,sheet,world)
+   if(sheet&&!a.practice&&camera.userData.suit&&!world.reducedMotion){
+    const d=camera.position.distanceTo(wash.root.position)
+    vibration=max(vibration,sheet*(1-smooth(d/86)))
+   }
    if((a.building||a.truck||f&&f.alt<40)&&t-r.stamp>(world.soft?.34:.12)){r.stamp=t;shadow()}
    if(!o.flight&&!hiddenKite&&(body.visible||crash)&&abs(f?.x||0)<5&&(f?.alt||0)<20){
     const kite=scene.getObjectByName('Kite')
@@ -708,11 +757,22 @@ export function launchRig(world){
    if(active)track=r
   }
   for(const [b,r] of records)if(!r.active){clear(r);records.delete(b)}
-  if(!track)return
+  if(!track){
+   // A brief structure-borne tremor in the suit. Rotate only for this
+   // draw so the interaction ray and the boom collision remain stable.
+   if(vibration>.001){
+    rumble=true
+    saved.quaternion.copy(camera.quaternion)
+    camera.rotateX(vibration*(.0023*sin(91*t)+.0014*sin(119*t)))
+    camera.rotateY(vibration*.0017*sin(72*t))
+    camera.updateMatrixWorld()
+   }
+   return
+  }
   saved.copy(camera,false);lens=true
   limb??=orbitalLimb(scene);limb.visible=false
   deck??=cockpit(scene)
-  trackingCamera(world,track,mode,t,limb,deck)
+  trackingCamera(world,track,mode,t,limb,deck,o)
   if(mode==='cab'&&!track.crash)track.ship.root.visible=false
  }
  return {update,restore}

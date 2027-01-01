@@ -67,7 +67,7 @@ export function streetFinish(){
   c.save()
   c.translate(x,z);c.rotate(Math.atan2(q.z-z,q.x-x))
   c.globalCompositeOperation='lighter'
-  c.fillStyle=r>.4?'#002a00':'#001900'
+  c.fillStyle=r>.4?'#002a00':r<.15?'#000900':'#001900'
   for(const side of [-1,1])c.fillRect(0,side*r-(r>.4?.19:.08),length,r>.4?.38:.16)
   c.restore();dirty=true
  }
@@ -79,6 +79,9 @@ export function streetFinish(){
   if(!o||o.t<next)return
   next=o.t+.12
   for(const [id,v] of Object.entries(o.motors?.units||{}))track(id,v,id==='utility'?.94:1.19)
+  // Boots compress the same fines as the crawler. A small mark
+  // becomes a path only with repeated use of the real route.
+  for(const p of o.watch?.people||[])track('crew'+p.name,p.ride||p.inside?null:p,.115)
   for(const b of o.bots||[])track(b.id,b,.19)
   if(o.sites?.length)for(const i of [0,1]){
    const v=vehicle(o,i)
