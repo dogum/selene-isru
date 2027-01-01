@@ -15,13 +15,19 @@ const tmp=new T.Object3D(),color=new T.Color()
 
 // Grow geometrically and keep stable buffers through idle frames.
 function pool(parent,name,geom,mat,shadow=false){
- let mesh,n=0
+ let mesh,n=0,casters=null,shown=0
  function grow(){
   const old=mesh
   mesh=new T.InstancedMesh(geom,mat,old?old.instanceMatrix.count*2:64)
   mesh.name=name
   mesh.frustumCulled=false
   mesh.castShadow=shadow;mesh.receiveShadow=true
+  // The directional light covers a local tile. Submit only the near
+  // prefix in its depth pass. Restore the full view for the colour pass.
+  if(shadow){
+   mesh.onBeforeShadow=()=>{shown=mesh.count;if(casters!=null)mesh.count=casters}
+   mesh.onAfterShadow=()=>{mesh.count=shown}
+  }
   parent.add(mesh)
   if(!old)return
   mesh.instanceMatrix.array.set(old.instanceMatrix.array)
@@ -53,6 +59,7 @@ function pool(parent,name,geom,mat,shadow=false){
  // This costs no extra draws or draping work as the camera moves.
  let baked=null
  put.freeze=visit=>{
+  casters=null
   if(!mesh||!visit){baked=null;return}
   const size=mesh.count
   const matrix=mesh.instanceMatrix.array.slice(0,size*16)
@@ -80,18 +87,28 @@ function pool(parent,name,geom,mat,shadow=false){
   if(!baked)return
   const {matrix,colors,spans}=baked
   let used=0
+  const distant=[]
+  // Preserve high, top-down views by testing horizontal distance only.
+  // The shadow focus is at most 38 m ahead of the lens, the light tile
+  // less than 55 m in radius. Allow additional room for low-angle casts.
   for(const g of spans){
+   if(shadow&&(g.center.x-eye.x)**2+(g.center.z-eye.z)**2>(128+g.radius)**2)distant.push(g)
+   else pack(g)
+  }
+  casters=used
+  for(const g of distant)pack(g)
+  function pack(g){
    const d=eye.distanceTo(g.center)-g.radius
    // Only solid decks cast shadows. The four metre pad includes
    // camera drift between visibility updates and the width of a line.
-   if(d>maxRange||d>(shadow?36:5)&&!frustum.intersectsSphere(g))continue
+   if(d>maxRange||d>(shadow?36:5)&&!frustum.intersectsSphere(g))return
    if(shadow&&d>92){
     for(const i of g.core||[]){
      mesh.instanceMatrix.array.set(matrix.subarray(i*16,i*16+16),used*16)
      mesh.instanceColor.array.set(colors.subarray(i*3,i*3+3),used*3)
      used++
     }
-    continue
+    return
    }
    mesh.instanceMatrix.array.set(matrix.subarray(g.start*16,g.end*16),used*16)
    mesh.instanceColor.array.set(colors.subarray(g.start*3,g.end*3),used*3)

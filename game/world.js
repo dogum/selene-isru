@@ -110,7 +110,7 @@ export async function setup(canvas){
  let [buffer,crew,clv,soil,norm,detail,earth,rock,rockN]=await assets
  const {height,ground}=surface(buffer,[soil,norm,detail,rock,rockN]),sky=skies(scene,earth)
  const {glow,trunks,equipment}=details(scene)
- const lights=nightLights(scene,height)
+ const lights=nightLights(scene,height,id=>world.lampMount?.(id))
  // Quick-release cell at the left-hand nose of the Cruiser
  let battery=new T.Group(),rack=new T.Group();scene.add(battery,rack)
  function crate(m,x,y,z,sx,sy,sz,col,lit=false){
@@ -283,7 +283,13 @@ export async function setup(canvas){
   sky.position.copy(camera.position)
   ground.userData.cull(camera,soft)
   path??=qualitySwitch(scene,ground,renderer)
-  path.update();lights(o,localNight,light.target.position,renderer.domElement.height,now,ultra);renderer.render(scene,camera)
+  path.update();lights(o,localNight,light.target.position,renderer.domElement.height,now,ultra)
+  const suit=world.surveySuit?.(camera.position)
+  // Three clears its counters after shadow submission by default.
+  // Count both passes so the live display and the trial include that work.
+  renderer.info.autoReset=false;renderer.info.reset()
+  renderer.render(scene,camera)
+  if(suit)suit.visible=true
  }
  let cap=2,full=false,ultra=false
  const coarse=globalThis.matchMedia?.('(pointer: coarse)')
@@ -317,5 +323,6 @@ export async function setup(canvas){
   renderer.setDrawingBufferSize(w,h,ratio)
  }
  resize();window.addEventListener('resize',resize)
- return {scene,camera,height,draw,selectSite,economy,software,get ultra(){return ultra},get soft(){return soft},objects,pickRoots,crew,clv,renderer,battery}
+ const world={scene,camera,height,draw,selectSite,economy,software,get ultra(){return ultra},get soft(){return soft},objects,pickRoots,crew,clv,renderer,battery}
+ return world
 }

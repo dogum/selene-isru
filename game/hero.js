@@ -91,6 +91,32 @@ export function walker(w){
  const prints=soles(scene,height)
  let yaw=0,phase=0,blend=0,clock=0,shadow=0,flex=0,air=0,bound=0,bank=0
  scene.add(body);body.visible=false
+ // Beyond the street the 87k-triangle stitched suit occupies a handful
+ // of pixels. Keep the operator's position, colour blocking and shadow.
+ const marker=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),9)
+ marker.name='EVA • survey silhouette';marker.visible=false;marker.castShadow=true
+ let index=0
+ function block(col,x,y,z,a,b,c){
+  marker.setMatrixAt(index,new T.Matrix4().makeScale(a,b,c).setPosition(x,y,z))
+  marker.setColorAt(index++,new T.Color(col))
+ }
+ block(0xeee9df,0,1.2,0,.38,.63,.48)
+ block(0xd9dadb,.25,1.24,0,.24,.65,.44)
+ block(0xe25d37,.25,1.45,0,.28,.063,.45)
+ block(0xeee9df,0,1.7,0,.37,.36,.38)
+ block(0x8a520d,-.17,1.71,0,.1,.21,.32)
+ for(const sign of [-1,1]){
+  block(0xd8d9d7,0,.46,.142*sign,.25,.91,.212)
+  block(0xeee9df,0,1.15,.32*sign,.212,.64,.195)
+ }
+ scene.add(marker)
+ w.surveySuit=eye=>{
+  marker.visible=body.visible&&eye.distanceToSquared(body.position)>78**2
+  if(!marker.visible)return
+  marker.position.copy(body.position);marker.quaternion.copy(body.quaternion)
+  body.visible=false
+  return body
+ }
  function show(on){
   if(!on)prints.hide()
   if(body.visible!==on){body.visible=on;w.renderer.shadowMap.needsUpdate=true}

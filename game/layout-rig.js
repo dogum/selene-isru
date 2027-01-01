@@ -285,6 +285,7 @@ function duplicate(base){
 export function layoutRig(world){
  const {scene,height,camera,renderer}=world
  const library=new Map(),instances=new Map(),assembling=new Map()
+ world.lampMount=id=>instances.get(id)
  const layer=new T.Group()
  layer.name='Player construction';scene.add(layer)
  const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.76,metalness:.19})

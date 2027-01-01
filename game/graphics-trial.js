@@ -32,6 +32,7 @@ export function graphicsTrial(world,cam,colony,liftoff,mode){
  document.body.classList.add('clean','testing')
  colony.trial(data);cam.tour();cam.update(0,0,true)
  const f=startFlight(pad.ship.design)
+ stepFlight(f,.85)
  const samples=[]
  let prev,last,lag=0,done=false,i=-1,phaseTime=0,flightTime=0
  function shot(x,y,z,a,b,d,fov=60){
@@ -85,16 +86,16 @@ export function graphicsTrial(world,cam,colony,liftoff,mode){
   if(done)return
   done=true;banner.hidden=true;$('loading').hidden=true
   const canvas=renderer.domElement
-  const text=['Selene 3.4 · Meridian · Deep winter · '+mode+' · '+canvas.width+' × '+canvas.height+' · '+samples.length+(samples.length===1?' frame':' frames'),
+  const text=['Selene 3.4 · Meridian · Deep winter · '+mode+(world.software?' (software)':'')+' · '+canvas.width+' × '+canvas.height+' · '+samples.length+(samples.length===1?' frame':' frames'),
    stats(samples),...passes.map((p,i)=>p+'   '+stats(samples.filter(a=>a.i===i)))].join('\n')
   const modal=$('modal')
   modal.className='desk summary'
   $('panel').innerHTML='<div class="eyebrow">Selene / Graphics test</div><h2>'+(cancelled?'Test interrupted':'Winter on the ridge')+'</h2>'+
-   (cancelled?'<p>Keep this tab visible during the test.</p>':'<p>Peak draws and triangles per pass. Lower frame times mean steadier motion.</p><textarea id="trialReadout" rows="10" readonly aria-label="Graphics test results"></textarea>')+
+   (cancelled?'<p>Keep this tab visible during the test.</p>':'<p>Peak draws and triangles include the shadow pass. Lower frame times mean steadier motion.</p><textarea id="trialReadout" rows="10" readonly aria-label="Graphics test results"></textarea>')+
    '<div class="row">'+(cancelled?'':'<button id="trialCopy" class="primary">Copy results</button>')+'<button id="again">Run again</button><button id="exitTrial">Return to game</button></div>'
   if(!cancelled){
    const area=$('trialReadout')
-   area.value=text;area.onfocus=()=>area.select()
+   area.value=text;area.onclick=()=>area.select()
    $('trialCopy').onclick=async()=>{
     area.select()
     try{await navigator.clipboard.writeText(text);$('trialCopy').textContent='Copied'}
@@ -107,7 +108,7 @@ export function graphicsTrial(world,cam,colony,liftoff,mode){
    else location.replace(location.pathname)
   }
   modal.oncancel=e=>e.preventDefault()
-  modal.showModal();modal.scrollTop=0
+  modal.showModal();($('trialCopy')||$('again')).focus({preventScroll:true});modal.scrollTop=0
  }
  $('show').onclick=()=>finish(true)
  $('show').querySelector('span').textContent='End test'

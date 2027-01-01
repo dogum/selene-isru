@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070b11">
+<title>Lights on the ridge · Selene 3.4</title>
+<style>
+@font-face{font-family:Space;src:url(type.woff2);font-weight:300 700;font-display:swap}
+@font-face{font-family:Labels;src:url(labels.woff2);font-weight:500 700;font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ice:#9eddec;--warm:#ffd18b;--line:#293443;--muted:#adbbca}
+body{margin:0;background:#070b11;color:#f3f6fa;font:16px/1.5 Space,system-ui,sans-serif}
+main{max-width:1550px;margin:auto;padding:0 clamp(16px,4.2vw,75px) 60px}
+header,footer,.tools,dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{padding:22px 0;border-bottom:1px solid var(--line)}
+a{color:var(--ice);text-underline-offset:4px}
+a:hover{color:white}
+.brand{font:600 14px Labels,sans-serif;letter-spacing:.36em;text-decoration:none;color:white}
+.brand i{display:inline-block;width:16px;height:16px;background:var(--warm);border-radius:50%;margin-right:13px;vertical-align:middle;box-shadow:inset -6px -1px #142334}
+nav{display:flex;gap:24px;font-size:14px}
+h1{margin:34px 0 9px;letter-spacing:-.058em;font-size:clamp(36px,5vw,78px);font-weight:500;line-height:1.1}
+h2{font-weight:500;font-size:clamp(22px,2.2vw,34px);margin:0;letter-spacing:-.03em}
+h2 span,.code,figcaption{font:600 11px Labels,monospace;text-transform:uppercase;letter-spacing:.16em;color:var(--warm)}
+h2 span{display:inline-block;width:46px;vertical-align:middle}
+p{color:var(--muted);max-width:78ch;margin:6px 0 17px}
+article{margin:32px 0 0;border-top:1px solid var(--line);padding:24px 0 4px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0;position:relative}
+img{width:100%;height:auto;display:block;aspect-ratio:1104/658;object-fit:contain}
+figure img{border-radius:6px}
+figcaption{position:absolute;top:10px;left:10px;background:#060b13de;color:#ced6e3;border:1px solid #445063;border-radius:4px;padding:6px 11px}
+figure+figure figcaption{color:var(--ice)}
+button{font:600 13px Labels,sans-serif;border:1px solid #435467;background:#131e2b;color:#dcf2ff;padding:10px 16px;border-radius:5px;cursor:pointer}
+button:hover{background:#21394b}
+:focus-visible{outline:2px solid var(--warm);outline-offset:3px}
+dialog{padding:16px;width:min(96vw,134vh);max-width:1380px;background:#09111a;border:1px solid #354558;border-radius:10px}
+dialog::backdrop{background:#01040af2}
+dialog header{padding:0 0 14px;border:none}
+#stage{position:relative;--value:50%;cursor:ew-resize}
+#stage img+img{position:absolute;inset:0;clip-path:inset(0 0 0 var(--value))}
+#stage:after{content:"";position:absolute;top:0;bottom:0;left:var(--value);width:2px;background:#e5f6ff;pointer-events:none}
+input{width:100%;accent-color:var(--ice);margin:15px 0 0}
+small{color:var(--muted)}
+footer{margin-top:32px;border-top:1px solid var(--line);border-bottom:0}
+@media(max-width:710px){.pair{grid-template-columns:1fr}.tools{align-items:start}.tools button{padding:8px 11px}article p{font-size:14px}h2 span{width:28px}nav{gap:12px}dialog{padding:9px}}
+</style>
+</head>
+<body>
+<main>
+<header><a class="brand" href="./"><i></i>SELENE</a><nav><a href="./">Play 3.4</a><a href="./?trial=full">Run the graphics test ↗</a></nav></header>
+<h1>Lights on the ridge</h1>
+<p>Packet Bay, Connecting Ridge. The same colony and clock in two builds. Open a pair to move the divider and compare the details.</p>
+<section id="pairs" aria-label="Four frames from each build"></section>
+<footer><small>Full detail · 1,104 × 658 · Chromium WebGL 2 · SwiftShader · HUD hidden</small><a href="./?trial=full">Test your own hardware ↗</a></footer>
+</main>
+<dialog aria-labelledby="focus">
+<header><h2 id="focus"></h2><button id="close">Close</button></header>
+<div id="stage"><img alt="Before"><img alt="After"></div>
+<input id="divide" aria-label="Amount of original frame visible" type="range" min="0" max="100" value="50">
+<div class="tools"><button id="old">3.3 only</button><small>Drag to compare</small><button id="new">3.4 only</button></div>
+</dialog>
+<script>
+const data=[
+ ['overview','Deep winter','With reserve released, warm workshops and cool utility lights trace the streets. The line markers follow each bend between powered endpoints.'],
+ ['yard','Outside the habitat','Same door, same grade. Light reaches the pipes, the ground and the crew quarters, while the sky stays black.'],
+ ['pump','The frozen reclaimer','A controlled fault on the same water main in both builds. Ice collects at the joints. On foot, aim at the pump to start the heater.'],
+ ['launch','Clear of the tower','Same pad, Scout and ignition time. At T + 1.9 s the revised pad camera frames the departing ship against the ridge and the sheet of dust.']
+]
+const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
+function move(n){$('divide').value=n;$('stage').style.setProperty('--value',n+'%')}
+for(const [i,[key,title,note]] of data.entries()){
+ const article=document.createElement('article')
+ article.innerHTML='<div class="tools"><h2><span>0'+(i+1)+'</span>'+title+'</h2><button aria-label="Compare '+title+'">Compare ↗</button></div><p>'+note+'</p><div class="pair">'+['before','after'].map((a,j)=>'<figure><img src="feel/'+a+'-'+key+'.webp" alt="'+title+' in Selene 3.'+(j+3)+'"><figcaption>3.'+(j+3)+' / '+a+'</figcaption></figure>').join('')+'</div>'
+ $('pairs').append(article)
+ article.querySelector('button').onclick=()=>{
+  $('focus').textContent=title
+  article.querySelectorAll('img').forEach((img,i)=>{$('stage').children[i].src=img.src;$('stage').children[i].alt=img.alt})
+  move(50);dialog.showModal();$('divide').focus()
+ }
+}
+$('divide').oninput=e=>move(e.target.value)
+$('old').onclick=()=>move(100)
+$('new').onclick=()=>move(0)
+$('close').onclick=()=>dialog.close()
+$('stage').style.touchAction='pan-y'
+$('stage').onpointerdown=e=>{$('stage').setPointerCapture(e.pointerId);drag(e)}
+$('stage').onpointermove=e=>{if($('stage').hasPointerCapture(e.pointerId))drag(e)}
+function drag(e){const b=$('stage').getBoundingClientRect();move(Math.max(0,Math.min(100,100*(e.clientX-b.left)/b.width)))}
+</script>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import {runningLights} from './traffic-light.js'
 import {signX} from './bay-furniture.js'
 import {owns} from './vehicle-access.js'
 import {hits,top} from './shapes.js'
@@ -144,6 +145,7 @@ function consoleRig(scene){
 }
 export function motorVision(world){
  const {scene,height:h,camera}=world,rigs={},up=new V(0,1,0),piv=new V()
+ let traffic
  let stationKey,board,station,hopper,beam,from=null,angle=0,last=0,lift=0
  function hide(){
   if(board)board.root.visible=false
@@ -164,9 +166,15 @@ export function motorVision(world){
    if(!m||!owns(o,k)||!revealed(scene,types[k][0])){if(rigs[k])rigs[k].root.visible=false;continue}
    if(!rigs[k]){rigs[k]=makeMotorRig(k);scene.add(rigs[k].root)}
    const v=m.units[k],rig=rigs[k],internal=k===id&&lens>0
-   rig.root.visible=true;rig.update(v,h,now,camera,internal)
+   const running=o.moon&&o.shadow&&k!==id&&Math.abs(v.speed)>.06
+   rig.root.visible=true;rig.update(running?{...v,lights:true}:v,h,now,camera,internal)
+   if(o.moon&&!internal){
+    traffic??=runningLights(world)
+    traffic.truck(v,rig,o.t,running||v.lights&&k!==id,o.shadow)
+   }
    if(internal){rig.root.visible=false;if(k==='digger')rig.showTool?.()}
   }
+  traffic?.finish()
   if(!p)return hide()
   const key=id+lens,dt=Math.max(0,Math.min(.25,now-last));last=now
   if(from!==key){angle=p.yaw;from=key;lift=0}

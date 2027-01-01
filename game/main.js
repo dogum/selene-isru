@@ -35,6 +35,7 @@ function setPause(newval){
 let colony,cameras,use,edges,bar
 let monitor=false,monitorTimes=[],updateAt=0
 let quality="auto",adjusted=false
+const coarse=window.matchMedia?.('(pointer: coarse)')
 function beginBench(){
  const url=new URL(location.href)
  url.searchParams.set('trial',quality)
@@ -393,9 +394,12 @@ async function start(){
   labels(sim,cam,field)
   bar.update()
   edges.update()
-  if(age>4&&quality==="auto"&&adjusted!==true&&sim.started&&!paused){
-   slow=elapsed>.06?slow+1:Math.max(0,slow-1)
-   if(slow>7){
+  if(age>4&&quality==="auto"&&adjusted!==true&&sim.started&&!freeze){
+   // Ignore an occasional shader hitch. First trim supersampling, then
+   // lower geometry only for sustained misses at native resolution.
+   const target=(coarse?.matches||adjusted==='scaled') ? .036 : .024
+   slow=elapsed>target?slow+1:Math.max(0,slow-1)
+   if(slow>28||slow>7&&elapsed>.2){
     const light=elapsed>.2||adjusted==='scaled'
     world.economy(light);slow=0;adjusted=light?true:'scaled'
     if(light)notify('Light graphics • Change in help')

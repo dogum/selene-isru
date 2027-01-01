@@ -65,3 +65,7 @@ html[data-motion=reduce] *,html[data-motion=reduce] *::before,html[data-motion=r
  transition-duration:0ms!important;scroll-behavior:auto!important
 }
 html[data-motion=reduce] button:active{transform:none}
+/* Leave the radio clear of both the life strip and the command row. */
+@media(min-width:721px) and (max-width:1100px) and (min-height:500px){
+ body.occupied:not(.fl-watch):not(:has(#incident:not([hidden]))) #toast{top:calc(var(--dock-top,60px) + 50px);left:auto;right:var(--edge);transform:none;max-width:39vw;pointer-events:none}
+}

@@ -12,7 +12,7 @@ const workshop=new Set(['smelter','bench','assembly','press','drill','miner','re
 export const litBays=new Set([...workshop,'lab','greenhouse','plant','refinery','exchange','water','port','tower','cell','well','tank','fuelTank','rack'])
 // The lamps and the chart sample the same local breaker. Values are reduced
 // to 32 steps to reject sub-frame noise in the pump controller.
-export function nightLights(scene,height){
+export function nightLights(scene,height,mount=()=>null){
  const rgba=new Uint8Array(side*side*4),map=new T.DataTexture(rgba,side,side)
  map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true
  const origin=new T.Vector3(),field={value:origin},atlas={value:map},screen={value:720}
@@ -80,6 +80,9 @@ export function nightLights(scene,height){
   if(!spec||!l||Math.abs(x-origin.x)>190||Math.abs(z-origin.y)>190)return
   const {w,d}=spec,c=Math.cos(b.yaw||0),s=Math.sin(b.yaw||0)
   const point=(u,v)=>[x+c*u+s*v,z+c*v-s*u]
+  // Read the actual levelled deck. The lamp must meet its housing on
+  // slopes, and the habitat glazing follows its fitted model's transform.
+  const installed=mount(b.id),grade=installed?.y??height(x,z)
   const habitat=kind==='home'||kind==='annex',port=kind==='pad'||kind==='port'
   const col=habitat||kind==='greenhouse'?warm:workshop.has(kind)?amber:cool
   if(port){
@@ -101,8 +104,11 @@ export function nightLights(scene,height){
     }
    }
    if(kind==='home')for(let i=0;i<4;i++){
-    const [a,b]=point(-.17+.84*i,2.23)
-    dot(a,height(x,z)+2.82,b,warm,l,2.6)
+    const model=installed?.base.root.children[0]
+    if(!model)continue
+    const {position:p,scale:k}=model
+    const [a,b]=point(p.x+k.x*(-.17+.84*i),p.z+k.z*2.23)
+    dot(a,grade+p.y+k.y*2.82,b,warm,l,2.6)
    }
    for(const side of [-1,1]){
     const [a,b]=point(side*5.15,0)
@@ -111,7 +117,7 @@ export function nightLights(scene,height){
   }
   if(litBays.has(kind)){
    const [u,v]=point(-.423*w,.448*d+.17)
-   dot(u,height(x,z)+2.807,v,col,1.45*l,6.2)
+   dot(u,grade+2.803,v,col,1.45*l,6.2)
    spot(u,v,4.8,col,.57*l)
    spot(u+.8*c+2.6*s,v-.8*s+2.6*c,8.35,col,.36*l)
    spot(x,z,Math.max(w,d)*.8+2,col,.135*l)
@@ -120,7 +126,7 @@ export function nightLights(scene,height){
   }
   if(kind==='smelter'&&b.rate>0){
    const [a,t]=point(1.97,.128)
-   spot(a,t,6,fire,.85*l);dot(a,height(x,z)+1.06,t,fire,l,5)
+   spot(a,t,6,fire,.85*l);dot(a,grade+1.06,t,fire,l,5)
   }
  }
  function raster(o,devices){
