@@ -6,6 +6,12 @@ A ship that lifts can still fall back. **Climb to clear the ground, then build s
 
 The flight display draws the actual track and the predicted coast if you cut thrust now. Follow the dashed line to its surface intersection. As horizontal speed rises, watch the low point clear the ground. Altitude is exaggerated so you can read the change. Use the flight numbers for precise clearances. The prediction changes with burns and steering.
 
+### First orbit · 3.3
+
+The chart, director, flight proof and designer now use one corridor. As soon as the coast would clear 10 km at the low point and stay below 200 km at the high point, the engine cuts. A safe ellipse counts immediately. The ship settles its remaining pitch and roll at the normal steering limits. Your first mission patch shows the colony call sign, pad, cutoff time in flight seconds and propellant burned. Choose **Plan return** for the landing controls or transfer your ship to orbital service.
+
+The 110 kg probe, with the standard turn at 25 m, now qualifies at T+140.6 s in an 11.58 × 18.00 km orbit with 39.5 kg left. The previous director chased a circular velocity until T+236.5 s. An old save in that interval now receives its flight proof before the next burn.
+
 ## Flying the last stretch
 
 The first lander starts 480 m above the chosen site and 380 m south of camp. Its director aims for a 110-second approach. Moving the cue changes the spot the ship will try to reach. It must tip, accelerate, brake and level again. Leave time to settle. The director can hover for a late correction and keeps the cue clear of parked ships. Contact on a slope or a boulder costs supplies. Everyone still gets out.
@@ -20,9 +26,9 @@ The same cabin, ballast or pilot, guidance and feet fly on all three. One stage,
 
 | Engines | Sections | Propellant | Launch mass | Thrust ÷ weight | Ideal Δv | After insertion | After landing |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 3 | 216 kg | 489.75 kg | 2.64 | 2.43 km/s | 46.1 kg | Runs dry |
-| 1 | 7 | 504 kg | 802.75 kg | 1.61 | 4.13 km/s | 212.6 kg | 35.4 kg |
-| 2 | 8 | 576 kg | 934.33 kg | 2.77 | 4.00 km/s | 252.5 kg | 42.2 kg |
+| 1 | 3 | 216 kg | 489.75 kg | 2.64 | 2.43 km/s | 46.3 kg | Runs dry |
+| 1 | 7 | 504 kg | 802.75 kg | 1.61 | 4.13 km/s | 212.8 kg | 35.7 kg |
+| 2 | 8 | 576 kg | 934.33 kg | 2.77 | 4.00 km/s | 252.8 kg | 42.5 kg |
 
 Why does the heavier two-engine ship get back with more fuel despite having less ideal Δv? It accelerates faster, spending fewer seconds fighting gravity. The seven-section design spends 1.88 km/s reaching orbit. The eight-section twin spends 1.77 km/s.
 
@@ -53,7 +59,7 @@ These are rounded installed masses derived from local recipe inputs. A Tern seal
 - The return planner flies trial braking burns to choose a departure time. The long coast follows Kepler's equation. Powered braking sheds sideways speed, trims the miss and flares over the chosen point. Contact needs feet, at most 3 m/s vertically, 2 m/s laterally and 12° from upright. On surveyed sites the altimeter measures height above local terrain during the last 1,300 m. The level deck extends 4.4 m from the beacon. Elsewhere the landing gear checks the height difference and slope across the footprint, the same seeded boulders seen from the ground and nearby buildings. A slope over 8° or excessive relief can cost the craft even at low speed. The old training ground retains the spherical datum. We omit plume erosion, boil-off and lunar mass concentrations.
 - Flight time can run faster than the colony clock, especially during the coast. Propellant, acceleration and travel use elapsed flight seconds throughout. This keeps an orbital period of about 110 minutes playable without advancing the colony by an entire shift.
 
-Run `node flight.test.mjs` and `node flight-surface.test.mjs` in the game directory. They check held steering, attitude limits, the first descent, projected and actual contact on both surveys, the installed masses independently against the recipes, a vertical burn against the rocket equation, three different launch failures, delayed pitch-over, manual steering, save and resume, stage separation, a full orbital period, missed braking and selected landings.
+Run `node insertion.test.mjs`, `node flight.test.mjs` and `node flight-surface.test.mjs` in the game directory. They check held steering, attitude limits, the first descent, projected and actual contact on both surveys, the installed masses independently against the recipes, a vertical burn against the rocket equation, three different launch failures, delayed pitch-over, manual steering, save and resume, stage separation, a full orbital period, missed braking and selected landings.
 
 ## The pad ledger and the shortcuts
 

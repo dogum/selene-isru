@@ -550,10 +550,14 @@ function trackingCamera(world,r,mode,t,limb,deck){
   const rise=smooth(alt/40),limbShot=smooth((alt-170)/570)
   const explosion=angry?.049*(1-r.burst/3.1):0,shake=calm?0:explosion+.018*r.thrust*(1-rise)
   const sweep=showcase||calm?0:.12*sin(t*.147)
-  const heading=(showcase?-.43:-.41-.31*rise+.36*limbShot)+sweep
-  const elevation=showcase?.159:.108+.624*rise-.676*limbShot
+  // Ease back after the first real cutoff, revealing the curved horizon.
+  // Keep the pilot's chosen lens and the same continuous shot into coast.
+  const age=!calm&&f?.orbitNumber===1&&f.inserted!=null?f.t-f.inserted:0
+  const reveal=smooth(age/4)*smooth((12-age)/6)
+  const heading=(showcase?-.43:-.41-.31*rise+.36*limbShot)+sweep+.18*reveal
+  const elevation=showcase?.159:.108+.624*rise-.676*limbShot+.11*reveal
   c.fov=(showcase?36:42)+narrow*15
-  const dist=(r.crash?10:max(7.58,l*(showcase?2.66:2.26)))*(1+.28*narrow+.17*rise)
+  const dist=(r.crash?10:max(7.58,l*(showcase?2.66:2.26)))*(1+.28*narrow+.17*rise+.35*reveal)
   const offset=new V(sin(heading)*cos(elevation),sin(elevation),cos(heading)*cos(elevation))
   c.position.copy(target).addScaledVector(offset,dist)
   if(!showcase&&alt<20&&!r.crash)c.position.y-=min(2.46,l*.46)*(1-rise)

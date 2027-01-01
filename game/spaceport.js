@@ -1,5 +1,6 @@
 // The pad, not the global mission screen, owns its stack, receipts and flight.
 // Commands re-check live stock, interlocks and proof at the point of use.
+import {throwDust} from './storms.js'
 import {recordTrack,trackLimit} from './orbit-chart.js'
 import {landingChart,touchdown} from './landing-physics.js'
 import {hulls} from './camp-kit.js'
@@ -193,12 +194,16 @@ function arrived(o,b,f){
  const a=b.ship,p=o.space,d=a.design
  if(a.practice)return
  if(f.phase==='orbit'){
-  p.orbits++
+  f.orbitNumber=++p.orbits
   if(proof(o,d)<0)p.proofs.push({...d})
   if(a.crew)p.crewOrbit++
-  report(o,a.crew?'Crew in orbit':'Blueprint proven',a.crew?'Look down. We built every light we can see.':'The same stack can now fly on any pad.')
+  const first=p.orbits===1,home=o.growth?.name||o.moon?.settlement
+  const result=first?(home?home+' · ':'')+Math.round(f.peri/100)/10+' × '+Math.round(f.apo/100)/10+' km · '+f.fuel.toFixed(1)+' kg left':
+   a.crew?'Look down. We built every light we can see.':'The same stack can now fly on any pad.'
+  report(o,first?'First orbit':a.crew?'Crew in orbit':'Blueprint proven',result)
   if(a.repeat&&!a.shuttle)deliver(o,b)
  }else if(f.phase==='landed'){
+  if(!f.contact?.pad&&Math.hypot(f.x,f.z||0)>4.4)throwDust(o,b.x+f.x,b.z+(f.z||0))
   p.landings++;report(o,'Contact confirmed',Math.abs(f.vy).toFixed(2)+' m/s · '+Math.round(Math.hypot(f.x,f.z||0))+' m from pad')
  }else{
   a.repeat=false
@@ -251,7 +256,7 @@ export function spaceStep(o,dt,take,height){
     if(projection)f.preview=projection
     else delete f.preview
    }
-   if(was==='descent'&&f.phase==='orbit'){a.note=f.why;continue}
+   if(was==='descent'&&f.phase==='orbit'){delete f.inserted;a.note=f.why;continue}
    if(was!==f.phase)arrived(o,b,f)
    else if(!a.practice&&a.repeat&&f.phase==='orbit'){
     if(!a.shuttle)deliver(o,b)
@@ -307,7 +312,7 @@ export function validateSpace(o){
   if(!f)continue
   if(f.track!==undefined&&(!Array.isArray(f.track)||!f.track.length||f.track.length>trackLimit||
    !f.track.every(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))))fail()
-  for(const k of ['targetZ','targetY','z','vz','roll','pitchRate','rollRate','commandPitch','commandRoll','origin','agl'])
+  for(const k of ['targetZ','targetY','z','vz','roll','pitchRate','rollRate','commandPitch','commandRoll','origin','agl','inserted','orbitNumber'])
    if(f[k]!==undefined&&!Number.isFinite(f[k]))fail()
   if(!['ascent','descent','orbit','landed','failed'].includes(f.phase)||![f.x,f.alt,f.vx,f.vy,f.pitch,f.mass,f.fuel,f.t].every(Number.isFinite)||f.mass<=0||f.fuel<0||signature(f.design)!==signature(a.design))fail()
  }

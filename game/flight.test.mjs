@@ -55,9 +55,10 @@ assert(short.vy<-30&&short.fuel===0&&short.x>5000)
 
 const first=launch(one)
 assert.equal(first.phase,'orbit')
-assert(first.peri>17000&&first.apo<19000)
+assert(first.peri>=10000&&first.peri<12000&&first.apo>17900&&first.apo<18100)
 assert(first.fuel>46&&first.fuel<47)
-near(first.vx,Math.sqrt(mu/(R+first.alt)),.05)
+// Cutoff is on the first safe ellipse. Its speed follows vis-viva.
+near(Math.hypot(first.vx,first.vy),Math.sqrt(mu*(2/(R+first.alt)-1/(R+(first.peri+first.apo)*.5))))
 assert.equal(predict(one).canLand,false)
 const a=R+(first.peri+first.apo)*.5,period=2*Math.PI*Math.sqrt(a**3/mu)
 const around=clone(first)

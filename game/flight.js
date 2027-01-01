@@ -55,6 +55,9 @@ export function startFlight(design){
   cue:{pitch:90,throttle:1,text:'Straight up. Clear the tower.'},thrust:s.thrust,
   drop:s.drop,upper:s.upper,spin:0,acc:0,ground:0,spent:0,jettisoned:0}
 }
+// One corridor for the map, rehearsals, flight proofs and the return check.
+// Evaluate the free trajectory. An oval inside this band is a valid orbit.
+export const safeOrbit=(peri,apo)=>peri>=10000&&apo<200000
 function conic(f){
  const r=R+f.alt,p=(r*f.vx)**2/MU
  const e=Math.hypot(p/r-1,r*f.vx*f.vy/MU)
@@ -98,6 +101,7 @@ function fail(f,reason,why){
  f.cue.text=why
 }
 function orbit(f){
+ if(f.phase==='ascent')f.inserted=f.t
  f.phase='orbit';f.reason='orbit';f.why='Orbit confirmed. The Moon curves away as fast as you fall.'
  f.throttle=f.cue.throttle=0;f.cue.text='Engine cut. Holding orbit.'
 }
@@ -181,11 +185,11 @@ function tick(f,dt,terrain){
   f.cue.text=f.why;return
  }
  if(f.phase==='ascent'){
-  if(f.peri>=10000&&f.apo<200000&&(!f.auto||!f.fuel||Math.abs(f.vy)<.01&&Math.abs(f.vx-Math.sqrt(MU/(R+ALT)))<.01))orbit(f)
+  if(safeOrbit(f.peri,f.apo))orbit(f)
   else if(f.apo>=1e12&&f.vy>0&&!f.fuel)fail(f,'escape','Escape speed. Shut down earlier to stay near the Moon.')
   else if(!f.fuel&&f.peri>0)fail(f,'short','The low point is still below the safe orbit. Add propellant or climb earlier.')
  }else if(returning&&!f.fuel&&f.peri>0){
-  if(f.peri>=10000&&f.apo<200000){
+  if(safeOrbit(f.peri,f.apo)){
    orbit(f);f.why='Too little propellant to deorbit. Still circling.'
   }else fail(f,'short','Braking fuel ran out before descent. Fit another tank.')
  }
@@ -198,6 +202,12 @@ export function flightRate(f){
 }
 export function stepFlight(f,dt,terrain){
  if(!(dt>0&&Number.isFinite(dt))||f.phase==='landed'||f.phase==='failed')return f
+ // A 3.2 flight can already be coasting in a closed orbit while its
+ // director hunts for circular speed. Accept that trajectory before firing.
+ if(f.phase==='ascent'&&f.alt>=10000&&safeOrbit(f.peri,f.apo)){
+  conic(f)
+  if(safeOrbit(f.peri,f.apo)){orbit(f);dt+=f.acc;f.acc=0}
+ }
  if(f.phase==='orbit'||f.coast>0){
   const t=f.coast>0?Math.min(f.coast,dt):dt
   drift(f,t);dt-=t
@@ -216,7 +226,18 @@ export function stepFlight(f,dt,terrain){
 
 // Exact Kepler drift. Ground track is a signed arc from the launch pad.
 // This keeps the far side of a 6,600-second coast cheap to fast-forward.
+// Stop residual rotation at the director's normal acceleration limits.
+// Integrate analytically so a long coast and a series of short frames agree.
+function damp(f,axis,t,accel){
+ const k=axis+'Rate',v=f[k]
+ if(!v)return
+ const stop=Math.abs(v)/accel
+ const end=t>=stop?0:v-Math.sign(v)*accel*t
+ f[axis]+=(v+end)*.5*Math.min(t,stop)
+ f[k]=end
+}
 function drift(f,t){
+ damp(f,'pitch',t,52);damp(f,'roll',t,40)
  const r=R+f.alt,a=1/(2/r-(f.vx*f.vx+f.vy*f.vy)/MU)
  const sin=r*f.vy/Math.sqrt(MU*a),cos=1-r/a,e=Math.hypot(sin,cos)
  const E0=Math.atan2(sin,cos),mean=E0-sin+t*Math.sqrt(MU/a**3)

@@ -93,7 +93,24 @@ export function designer(o,b){
  if(editable(a)&&o.space.proofs.length)html+=tag('Proven blueprints')+row(...o.space.proofs.map((v,i)=>btn('plan.'+i,'#'+(i+1)+' · '+v.fuel+' kg'+(v.cabin?' · cabin':''))))
  return html+'</section>'
 }
-export function overlay(o,b,mode,chart=true){
+// Use the flight that earned the record, even if another pad flies later.
+// The patch stays over the sky, leaving the ship and the controls in view.
+function achievement(o,b){
+ const {flight:f,crew}=b.ship
+ const colony=o.growth?.name||o.moon?.settlement||(o.visit?'Meridian':'Selene')
+ const title=f.orbitNumber===1?'First orbit':crew?'Crew in orbit':'Orbit confirmed'
+ const from=escaped(colony)+' &nbsp;/&nbsp; '+padName(b)
+ const record='T+'+f.inserted.toFixed(1)+' s &nbsp;·&nbsp; '+f.spent.toFixed(1)+' kg burned'
+ return '<aside class="fl-insertion" role="status">'+
+  '<svg viewBox="0 0 90 90" aria-hidden="true" fill="none">'+
+  '<circle cx="45" cy="45" r="40" stroke="#abcce27d" stroke-dasharray="1 4.236"/>'+
+  '<circle cx="45" cy="45" r="26" fill="#122032" stroke="#89cde4"/>'+
+  '<path fill="#cdf2ff" d="M31 23a26 26 0 1 0 35 37A29 29 0 0 1 31 23"/>'+
+  '<ellipse cx="45" cy="45" rx="46" ry="14" transform="rotate(-34 45 45)" stroke="#ffbe59" stroke-width="2" pathLength="1"/>'+
+  '<circle cx="82" cy="19" r="4" fill="#ffbe59"/><path d="M44 34v14m-7-7h14" stroke="#fff" stroke-width="1.5"/></svg>'+
+  '<div>'+tag(from)+'<strong>'+title+'</strong><span>'+record+'</span></div></aside>'
+}
+export function overlay(o,b,mode,chart=true,approach=false){
  const a=b.ship,f=a.flight,phase=f?.phase,active=phase==='ascent'||phase==='descent',waiting=a.countdown!=null
  const camera=row(...['chase','cab','pad','hab','base'].map((k,i)=>btn('view.'+k,['Chase','Cab','Pad','Hab','Base'][i],mode===k)),btn('deck','Designer'),btn('exit','Leave feed'),a.practice&&active?btn('clear','End rehearsal'):'')
  const label=(a.practice?'SIM  /  ':a.crew?'CREW  /  ':'FLIGHT  /  ')+padName(b)
@@ -116,11 +133,19 @@ export function overlay(o,b,mode,chart=true){
    (final?slider('Bank','roll',Math.round(f.commandRoll??f.roll??0),-35,35,'°'):'')+
    slider('Throttle','throttle',Math.round(f.throttle*100),0,100,'%')
  }else if(f){
-  if(phase==='orbit')controls+=landing(a,o,b)+(!a.practice?row(btn('release','Transfer to orbit & clear pad')):'')
+  if(phase==='orbit'){
+   const home=!!a.design.legs&&predict(a.design).canLand
+   if(approach)controls+=landing(a,o,b)
+   else if(!a.practice&&!a.crew)controls+=tag(!a.design.legs?'Orbital service · No landing legs':home?'Return available':'Check braking fuel before return')
+   controls+=row(btn('approach',approach?'Close approach':'Plan return',!approach&&(home||a.practice||a.crew)),
+    !a.practice?btn('release','Transfer to orbit & clear pad',!approach&&!home&&!a.crew):'')
+  }
   if(a.practice)controls+=row(btn('clear','Back to designer',true))
   else if(phase!=='orbit')controls+=row(btn('reclaim',a.wreck?'Salvage '+a.wreck.salvage+' ingots':'Recover stack',true))
  }
- return '<div class="fl-eyes">'+tag(label)+'<strong>'+title+'</strong><span>'+escaped(voice)+'</span></div><div class="fl-panel">'+
+ const eyes=phase==='orbit'&&f.orbitNumber&&f.inserted!=null&&mode!=='base'?
+  achievement(o,b):'<div class="fl-eyes">'+tag(label)+'<strong>'+title+'</strong><span>'+escaped(voice)+'</span></div>'
+ return eyes+'<div class="fl-panel">'+
  (f?stats([phase==='descent'&&f.alt<1200?'Clearance':'Altitude',f.alt<1200?small(f.agl??f.alt)+' m':km(f.alt)],['Vertical',small(f.vy)+' m/s'],[phase==='descent'&&f.alt<1200?'Drift':'East',small(phase==='descent'&&f.alt<1200?Math.hypot(f.vx,f.vz||0):f.vx)+' m/s'])+fuelGauge(f.fuel,a.design.fuel)+row(tag('Fuel '+small(f.fuel)+' kg'),tag('S'+f.stage+' · '+Math.round(f.pitch)+'° / '+Math.round(f.throttle*100)+'%'),tag('T+'+Math.floor(f.t)+' · '+(active?Math.round(flightRate(f)):1)+'×')):'')+
  controls+camera+'</div>'+
  (f&&mode!=='base'?'<div class="fl-course'+(chart?'':' fl-folded')+'">'+
@@ -131,7 +156,7 @@ export function flightConsole({modal,panel,show,close,cam,state,audio,notify,wri
  let id='',view='',heard='',mark=-1,lastFrame=-1,seen,heat=0
  let chart=!window.matchMedia?.('(max-height:560px), (max-width:650px)')?.matches
  const held=new Set(),touches=new Map()
- let activeStick
+ let activeStick,planning
  function signal(){
   if(!activeStick)return
   const q=k=>Number(held.has(k)||Array.from(touches.values()).includes(k))
@@ -172,6 +197,7 @@ export function flightConsole({modal,panel,show,close,cam,state,audio,notify,wri
   const [op,k,v]=cmd.split('.')
   if(op==='fly'&&k==='auto'&&b.ship.flight?.slew&&b.ship.flight.alt<25)return
   if(op==='fly')release()
+  if(op==='approach'){planning=b.ship.flight===planning?null:b.ship.flight;lastFrame=-1;return}
   if(op==='map'){chart=!chart;lastFrame=-1;return}
   if(op==='exit')return exit()
   if(op==='view')return watch(k)
@@ -229,8 +255,9 @@ export function flightConsole({modal,panel,show,close,cam,state,audio,notify,wri
   const aiming=!!(a&&live())
   document.body.classList.toggle('fl-watch',!!view&&view!=='base')
   document.body.classList.toggle('fl-blueprint',aiming)
+  if(planning&&(!view||planning!==a?.flight||planning.phase!=='orbit'))planning=null
   if(view&&now-lastFrame>.05){
-   patch(hud,overlay(o,b,view,chart));syncRanges(hud);lastFrame=now
+   patch(hud,overlay(o,b,view,chart,!!planning));syncRanges(hud);lastFrame=now
   }
   if(!a){heat=0;return}
   const f=a.flight,sound=a.countdown!=null?Math.ceil(a.countdown):f?.phase||''

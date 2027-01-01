@@ -1,6 +1,6 @@
 // The simulator's x is distance along the reference sphere. Longitude zero
 // is the pad. Positive (eastward) motion runs clockwise from twelve o'clock.
-import {R,MU} from './flight.js'
+import {R,MU,safeOrbit} from './flight.js'
 const TAU=Math.PI*2,wrap=a=>a-TAU*Math.floor(a/TAU)
 const clamp=n=>Math.max(-1,Math.min(1,n))
 const point=(x,h)=>[x,h]
@@ -54,7 +54,7 @@ export function coastPath(f){
  }
  const range=R*span*dir
  points.push(point(f.x+range,impact?0:closed?h:h+R))
- return {points,low,high,range,impact,closed,escape,safe:closed&&low>=10000&&high<200000}
+ return {points,low,high,range,impact,closed,escape,safe:closed&&safeOrbit(low,high)}
 }
 
 const fmt=v=>v.toFixed(1)
@@ -99,7 +99,7 @@ export function orbitChart(f){
   '<path d="'+path(q.points,([x,h])=>[4+104*(x-f.x)/(q.range||1),30-26*h/Math.max(1,q.high===Infinity?f.alt:q.high)])+'" stroke="'+cut+'" stroke-width="1.6" fill="none"/>'+
   cross([q.range?108:4,30])+'</svg>':''
  const range=km(Math.abs(q.range))+(Math.abs(q.range)<1?'':q.range<0?' W':' E')
- const heading=end?'Ground track':'If engines cut'
+ const heading=end?'Ground track':f.phase==='orbit'?'Coasting':'If engines cut'
  const details=end?stat('Downrange',km(Math.abs(f.x))):q.impact?stat('To impact',range)+chart:
   stat('Low point',km(q.low))
  return '<div class="fl-chart" role="img" aria-label="'+heading+' · '+predicted+(q.impact&&!end?' in '+range:'')+'">'+
