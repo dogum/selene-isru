@@ -1,3 +1,4 @@
+import {prefersReduced} from './controls-profile.js'
 import {waterCourse} from './elevation.js'
 import {revealed} from './scenery.js'
 import {channels,connected,online,mast,socket} from './circuits.js'
@@ -750,7 +751,7 @@ export function makeInfrastructure(scene,height){
  // Lower new frames onto their fixed shoes, independent of sim time.
  const pending=new WeakSet()
  function anchor(b){
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)pending.add(b)
+  if(!prefersReduced())pending.add(b)
  }
  let part=null,plan='',survey='',cables=null
  function ghost(kind,x,z,yaw=0,valid=true){

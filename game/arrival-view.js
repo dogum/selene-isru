@@ -1,3 +1,4 @@
+import {displayKey,movementKeys,controllerActive,revision} from './controls-profile.js'
 // Only campaign arrivals own the camera. As soon as both boots have
 // touched down, the ordinary EVA controller receives the exact same pose.
 import {approachStep,skipApproach,exitPose} from './arrival-camp.js'
@@ -34,16 +35,16 @@ const markup=`
 <section id="avExit" hidden>
  <small id="avResult"></small>
  <button id="avClimb" type="button"><kbd>E</kbd><span>Climb down</span></button>
- <span>Hold S to descend · W to climb back</span>
+ <span id="avLadder"></span>
 </section>
 <small id="avPaused" hidden>Paused</small>`
 
 function radio(f,down){
  if(f.forecast.hazard)return f.forecast.hazard+' · steer for clear ground'
  if(f.manual&&!down&&f.agl<49)return 'The landing camera looks straight down between your feet.'
- if(f.manual)return 'Steer with WASD or drag the radar. Guidance handles the burn.'
+ if(f.manual)return 'Steer with '+movementKeys()+' or drag the radar. Guidance handles the burn.'
  if(f.t<8)return 'Three freight ships report safe landings.'
- if(f.t<17)return 'The ring marks your landing site. You can steer it with WASD.'
+ if(f.t<17)return 'The ring marks your landing site. You can steer it with '+movementKeys()+'.'
  if(f.agl<6)return 'Stand by for contact.'
  if(f.agl<31)return 'Landing gear down and locked.'
  if(f.t>60&&f.t<68)return 'Your supplies are waiting in the three numbered holds.'
@@ -163,6 +164,7 @@ export function arrivalView(world,cam,audio,paused=()=>false){
    }
   }
  }
+ let shortcuts=-1
  function update(s){
   const o=s?.o,c=o?.camp
   if(c!==current){
@@ -179,6 +181,13 @@ export function arrivalView(world,cam,audio,paused=()=>false){
    return
   }
   if(!root)mount()
+  if(shortcuts!==revision){
+   shortcuts=revision
+   for(const [id,k] of [['Stick','G'],['Lens','C'],['Climb','E']])
+    $(id).querySelector('kbd').textContent=displayKey(k,'arrival')
+   text('Ladder',controllerActive?'Left stick · down to descend, up to climb':
+    'Hold '+displayKey('S','arrival')+' to descend · '+displayKey('W','arrival')+' to climb back')
+  }
   root.hidden=false;document.body.classList.add('arriving')
   if(operator)operator.visible=false
   if(paused())clear()

@@ -2,7 +2,7 @@
 // changes. Cargo positions are sampled from the sim, including on bends and
 // stopped lines. No frame timer, duplicate particle queue or per-item meshes.
 import * as T from 'three'
-import {nodes,ports,links,pathOf,slots,lanespeed} from './flow.js'
+import {heldFreight,nodes,ports,links,pathOf,slots,lanespeed} from './flow.js'
 
 const paint={power:0xffb747,pipe:0x76cdff,belt:0x7afbd0}
 const mineral={ice:0xd3f6ff,soil:0xa18777,metal:0xe3d6bb,frames:0xfdb048,kits:0xff9729,blanks:0xc5c4ce,drives:0xe27429,oxygen:0x9ce9ff,water:0x29beef,propellant:0xc7a2ff,slag:0x8e817c,hydrogen:0xb8a1f5,panels:0x39538e,electronics:0x50c0a9,glass:0x91b7c7,iron:0xb7b9c3,wire:0xe28142,section:0xc5cbd5,engine:0xf6e6d7,seals:0xdca66d,plates:0xb8d1e5,chassis:0xffad38,ceramic:0xe6dfd6,concentrate:0x4c4b56,stage:0xcacfd4,rocket:0xfcf8ee}
@@ -67,6 +67,12 @@ function pool(parent,name,geom,mat,shadow=false){
    const half=.5*Math.hypot(matrix[a+8],matrix[a+9],matrix[a+10])
    group.radius=Math.max(group.radius,Math.hypot(x-group.center.x,y-group.center.y,z-group.center.z)+half+4)
    group.end=i+1
+   // A trunk can be kilometres long and point straight into the lens.
+   // At distance retain the deck, trench and upright piers but omit
+   // centimetre-wide clips, runners and the painted tracer.
+   const width=Math.hypot(matrix[a],matrix[a+1],matrix[a+2])
+   const clip=width<.25&&width>.21&&half<.1&&Math.abs(matrix[a+5])<.12
+   if(shadow&&width>=.13&&!clip)(group.core??=[]).push(i)
   }
   baked={matrix,colors,spans}
  }
@@ -79,6 +85,14 @@ function pool(parent,name,geom,mat,shadow=false){
    // Only solid decks cast shadows. The four metre pad includes
    // camera drift between visibility updates and the width of a line.
    if(d>maxRange||d>(shadow?36:5)&&!frustum.intersectsSphere(g))continue
+   if(shadow&&d>92){
+    for(const i of g.core||[]){
+     mesh.instanceMatrix.array.set(matrix.subarray(i*16,i*16+16),used*16)
+     mesh.instanceColor.array.set(colors.subarray(i*3,i*3+3),used*3)
+     used++
+    }
+    continue
+   }
    mesh.instanceMatrix.array.set(matrix.subarray(g.start*16,g.end*16),used*16)
    mesh.instanceColor.array.set(colors.subarray(g.start*3,g.end*3),used*3)
    used+=g.end-g.start
@@ -424,7 +438,7 @@ export function routeRig(world){
   for(const l of list){
    const track=cached.tracks.get(l.id)
    if(!track?.length)continue
-   const bad=o.moon?l.paused&&!l.shelter:l.paused||['Disconnected','No power','Full','Switched off'].includes(l.why)
+   const bad=!heldFreight(l)&&!l.breaker&&(o.moon?l.paused&&!l.shelter:l.paused||['Disconnected','No power','Full','Switched off'].includes(l.why))
    const p=sample(track,o.moon&&bad&&l.length>100?1:.5,spot)
    const c=bad?0xff7355:l.why==='Full'?0x90cbff:l.rate||!o.moon&&l.packets?.length?0x77ffe1:0xa5aeb5
    if(inFrame(p)){

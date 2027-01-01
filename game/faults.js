@@ -1,7 +1,7 @@
 // The clock and custody live in the sim. Diagnosis is a read-only projection
 // of the live graph onto the same cards used by the reticle and map.
 import {priorityOf} from './island-power.js'
-import {attached,busOf,links,nodes,powered,roomFor} from './flow.js'
+import {heldFreight,attached,busOf,links,nodes,powered,roomFor} from './flow.js'
 import {fluids,itemName,recipes,product} from './recipes.js'
 
 // A rerouted supply or a redundant wire must not leave a stale repair tag.
@@ -65,6 +65,7 @@ export function diagnose(o,list){
  // a fault. A normal cut in the line editor is still a repair incident.
  const held=new Map()
  for(const e of links(o))if(e.paused&&!e.shelter){
+  if(heldFreight(e))continue
   if(!e.breaker){broken(e,false);continue}
   const p=cards.get('line'+e.id)
   if(p)Object.assign(p,{alert:false,status:'Breaker open',state:'idle'})
@@ -120,6 +121,7 @@ export function diagnose(o,list){
    first(p,'powerunit.'+id)
   }
   if(b.state!=='full'||!b.obstruction||o.factory.time-b.obstruction.since<60)continue
+  if(attached(o,id).some(e=>e.from===id&&e.item===item&&heldFreight(e)))continue
   const bill=recipes[product(b)]?.outputs
   if(!bill||!Object.keys(bill).some(k=>k!==item&&!(b.storage[k]>1e-8)&&attached(o,id).some(e=>e.from===id&&e.item===k&&!e.paused)))continue
   const name=itemName(item),mode=fluids.includes(item)?'pipe':'belt'

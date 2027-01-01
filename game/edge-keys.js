@@ -1,3 +1,4 @@
+import {displayKey,revision} from './controls-profile.js'
 // Boots HUD. Keep the key next to the live button, and invoke that same
 // button so changing objectives and failed placement checks still apply.
 const controls={
@@ -11,11 +12,14 @@ const extra=['speed','sound','guide','incident','photo']
 function mark(button,key){
  if(!key){
   delete button.dataset.edgeKey
+  delete button.dataset.logicalKey
   button.removeAttribute('aria-keyshortcuts')
   return
  }
+ button.dataset.logicalKey=key
+ key=displayKey(key)
  button.dataset.edgeKey=key==='Escape'?'Esc':key
- button.setAttribute('aria-keyshortcuts',key)
+ button.setAttribute('aria-keyshortcuts',displayKey(button.dataset.logicalKey,'keyboard'))
 }
 
 export function edgeKeys({cam,colony,modal}){
@@ -24,7 +28,7 @@ export function edgeKeys({cam,colony,modal}){
  const enabled=()=>!coarse.matches&&!colony.atTitle&&!colony.motorActive&&!colony.film()&&
   (cam.mode==='suit'||colony.placing)
  const actions=$('actions')
- let active=false,inDock=false,buttons=[],clicked=null
+ let observed=-1,active=false,inDock=false,buttons=[],clicked=null
  // A keyboard-focused control owns Enter. A HUD button that retained focus
  // after a mouse click should not steal the next objective's shortcut.
  document.addEventListener('focusin',e=>{
@@ -32,7 +36,8 @@ export function edgeKeys({cam,colony,modal}){
  })
  function update(){
   const on=enabled()
-  if(active!==on||inDock!==modal.open){
+  if(observed!==revision||active!==on||inDock!==modal.open){
+   observed=revision
    active=on;inDock=modal.open
    // Inside a panel only the existing dock shortcuts and Pause remain active.
    for(const [id,label] of Object.entries(controls))mark($(id),on&&(!inDock||id==='pause')&&label)
@@ -62,7 +67,7 @@ export function edgeKeys({cam,colony,modal}){
   if(!['Enter','5','6','7','8','/','[','F'].includes(k))return false
   update()
   const id=extra.find(id=>controls[id]===k)
-  const b=id?$(id):buttons.find(b=>b.dataset.edgeKey===k)
+  const b=id?$(id):buttons.find(b=>b.dataset.logicalKey===k)
   if(!b||b.disabled||!b.getClientRects().length||getComputedStyle(b).visibility!=='visible')return false
   e.preventDefault()
   b.click()

@@ -35,6 +35,12 @@ const arm=shoulder({camera:{},height:()=>0},null,obstructed)
 assert.equal(arm.boomRoom({x:0,y:1.65,z:-3},0,0,1,6,[belt]),6)
 assert(arm.boomRoom({x:0,y:.69,z:-3},0,0,1,6,[belt])<2.4)
 
+assert(arm.boomRoom({x:0,y:1.34,z:-3},0,0,1,6,[belt])<2.4,'Keep the lens out of loaded cargo')
+assert(arm.boomRoom({x:0,y:3.26,z:-3},0,0,1,6,[bridge])<2.4,'Keep the lens below return rollers')
+assert(arm.boomRoom({x:.39,y:2,z:-3},0,0,1,6,[post])<3,'Keep the near plane off a pier')
+const wall=box(0,0,4,.1,Math.PI/4,0,5,'wall')
+assert(arm.boomRoom({x:0,y:2,z:-3},0,0,1,6,[wall])<2.6,'Even a thin diagonal wall must stow the arm')
+
 // A turning truck must not pin the operator against its own hull.
 {
  const truck=vehicleShape({x:0,z:0,yaw:0,kind:'utility'})

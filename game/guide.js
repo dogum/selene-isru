@@ -1,3 +1,4 @@
+import {displayKey,movementKeys} from './controls-profile.js'
 import {icon} from './icons.js'
 import {chapters as story} from './campaign.js'
 
@@ -53,7 +54,7 @@ function overview(s,title=false){
 const building=`
   <h3>Build where you stand</h3>
   <p>Open the bar with <kbd>B</kbd>. Choose a category and a machine. Walk the ghost into position in Boots, or point at the ground in Overview. <kbd>R</kbd> rotates it and <kbd>X</kbd> toggles the grid. Click or press <kbd>E</kbd> to place. The same plan stays in your hand.</p>
-  <p>In Overview, hold <kbd>Shift</kbd> and drag a row. Release to build every clear spot. Obstructions leave gaps in the row. <kbd>Q</kbd> copies a machine. <kbd>Delete</kbd> selects removal for a full refund. <kbd>U</kbd> undoes the latest order, including a whole row.</p>
+  <p>In Overview, hold Shift and drag a row. Release to build every clear spot. Obstructions leave gaps in the row. <kbd>Q</kbd> copies a machine. <kbd>Delete</kbd> selects removal for a full refund. <kbd>U</kbd> undoes the latest order, including a whole row.</p>
   <p>Want a suggestion? Press <kbd>Y</kbd> to find a clear patch. In Boots, follow the site marker. If the ground is rough and a grader is available, <kbd>G</kbd> sends it to level the site. Close the bar with <kbd>B</kbd>.</p>`
 
 const camera=n=>`
@@ -62,7 +63,7 @@ const camera=n=>`
   ${n>=7?'<p>Build covers construction and the quarry. Map covers districts, exploration and vehicles. Colony covers power, lines, dispatch, economy, night watch and supplies. Missions holds the log, sorties and saves.</p>':'<p>The gold marker follows the next job. Open the card on that object to use it. Select an alert to find a fault.</p>'}
   <h3>Boots</h3>
   <p>At a gold marker, <kbd>E</kbd> and <kbd>Enter</kbd> both do the marked job. Away from it, Enter locates the job after First Light. E opens the machine in sight or uses the first order on an open card.</p>
-  <p>Click open ground or press <kbd>Tab</kbd> to look with the mouse. Press <kbd>Tab</kbd> again to point. Click a machine or drag to turn. Cards and panels borrow the pointer. Close them to return. Esc closes the active tool or opens a pause menu with Save, Settings and Back to title. On touch, drag to look. Scroll or pinch between helmet, shoulder and a wide view of your work. <kbd>C</kbd> toggles helmet.</p>
+  <p>Click open ground or press <kbd>Tab</kbd> to look with the mouse. Press <kbd>Tab</kbd> again to point. Click a machine or drag to turn. Cards and panels borrow the pointer. Close them to return. Esc closes the active tool or opens a pause menu with Save, Settings and Back to title. Settings lets you swap keys, check controller buttons, enlarge text or reduce motion. On touch, drag to look. Scroll or pinch between helmet, shoulder and a wide view of your work. <kbd>C</kbd> toggles helmet.</p>
   <p>Move with <kbd>WASD</kbd>, arrows or the stick. Hold <kbd>Shift</kbd> or push the stick to its edge to run. Jump with <kbd>Space</kbd>. Takeoff speed carries you through the arc.</p>
   <h3>Overview</h3>
   <p><kbd>V</kbd> lifts straight up. North stays at the top. Drag or use WASD to pan, Shift to pan faster. Scroll at a machine to zoom there. Click open ground to send your astronaut. Press V again to return and move to take over. The helmet marker in the side controls finds you. <kbd>0</kbd> frames the base.</p>
@@ -209,9 +210,9 @@ const chapters=[
   <p>Send 4 kWh to each feeder during the same shadow. For a clean test, charge the ridge bank first, stock field ice, leave room in the propellant tanks and switch the fuel cell off. Use the diagram to compare delivered power with cable losses.</p>`],
  ['frame','Graphics & credits',`
   <p>Choose a graphics mode for this session. Auto adapts detail to the device.</p>
-  <div class="fg-actions" role="group" aria-label="Graphics mode"><button id="auto">Auto</button><button id="full">Full detail</button><button id="lean">Light</button></div>
+  <div class="fg-actions" role="group" aria-label="Graphics mode"><button id="auto">Auto</button><button id="full">Full detail</button><button id="ultra">Ultra</button><button id="lean">Light</button></div>
   <h3>Frame timing</h3>
-  <p>Press <kbd>I</kbd> to see live frame times. The graphics test visits six views at the current resolution. Production continues at the selected speed. Switching browser tabs cancels it.</p>
+  <p>Press <kbd>I</kbd> to see live frame times. The test opens a separate copy of Meridian in deep winter. It crosses the yard, drives through traffic and watches a launch. Keep that tab visible for 36 seconds after warm-up, then copy your results.</p>
   <div class="fg-actions"><button id="live">Toggle live frame times</button><button id="runbench">Run 36-second graphics test</button></div>
   <h3>Credits</h3>
   <p>Three.js · Space Grotesk · Lunar Cruiser II and CLV-1 engineering models · Earth from Apollo 17, NASA · Moon 01 and Moon Rock 05 textures, Poly Haven.</p>`]
@@ -331,7 +332,8 @@ export function guideMarkup(s,title=false){
    <div class="fg-topics" role="tablist" aria-label="Guide topics" aria-orientation="vertical">${menu}</div>
    <select aria-label="Guide topic">${topics}</select>
    ${pages}
-  </div>`
+  </div>`.replace(/<kbd>(WASD|Shift|Space|[A-Z0-9])<\/kbd>/g,(_,key)=>
+   '<kbd>'+(key==='WASD'?movementKeys(true):displayKey(key,'keyboard'))+'</kbd>')
 }
 
 export function bindGuide(root){

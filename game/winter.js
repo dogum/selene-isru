@@ -269,6 +269,10 @@ export function serviceCards(o,list){
   const b=index.get(p.instance)
   if(!b)continue
   const add=(cmd,label,urgent=false)=>p.actions[urgent?'unshift':'push']({cmd,label})
+  const field=(cmd,label)=>{
+   p.fieldFix={cmd,label}
+   p.actions.unshift(p.fieldFix)
+  }
   const facts=[]
   if(b.transmission<.995){
    facts.push(Math.round(100*b.transmission)+'% light through dust')
@@ -286,7 +290,8 @@ export function serviceCards(o,list){
     p.status='Drive worn out';p.reason='Service by hand within 12 m or fit a spare kit.'
     p.alert=true;p.incidentKey=b.id+'-service'
    }
-   if(!o.winter.hand)add('winter.hand.'+b.id,'Service by hand',b.stalled)
+   if(!o.winter.hand)field('winter.hand.'+b.id,'Service drive · 45 s')
+   else if(o.winter.hand.id===b.id)p.status='Servicing · '+Math.ceil(o.winter.hand.left)+' s'
    add('winter.care','Service bay')
   }
   if((b.frozen||b.chill>.4)&&!b.stalled&&!p.cause){
@@ -294,7 +299,9 @@ export function serviceCards(o,list){
    p.reason=b.trace?'Heater '+Math.round(100*(b.tracing||0))+'% · check power priority.':
     'Give the heater vital power or allow time to thaw after sunrise.'
    add('winter.heat','Inspect heaters')
-   if(!b.trace)add('winter.trace.'+b.id,'Heat · 0.35 kW',b.frozen)
+   if(!b.trace)field('winter.trace.'+b.id,'Start heater · 0.35 kW')
+   else if((b.tracing||0)<.95&&b.gridPriority!=='vital')field('grid.priority.'+b.id+'.vital','Give heater vital power')
+   else p.status=(b.tracing?'Thawing':'Heater without power')+' · '+Math.round(b.chill*100)+'% cold'
   }
  }
 }

@@ -56,7 +56,7 @@ export function streetFinish(){
  const last=new Map()
  let colony,updated=0,next=0,dirty=false
  function track(k,p,r){
-  if(!p){last.delete(k);return}
+  if(!p||!Number.isFinite(p.x+p.z)){last.delete(k);return}
   const {x,z}=p,q=last.get(k)
   if(Math.max(Math.abs(x),Math.abs(z))>=span/2-2){last.delete(k);return}
   const length=q?Math.hypot(x-q.x,z-q.z):Infinity

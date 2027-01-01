@@ -1,3 +1,4 @@
+import {furniture} from './bay-furniture.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
@@ -39,7 +40,7 @@ const inputs={stage:{},pad:{firstElementChild:{style:{}}}}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(56,1407/871,.07,7200)
 scene.add(crew.car)
 const obstacles=[...solidBodies(o),...districtObstacles(o),...annexBodies(o)]
-const world={scene,camera,height,crew,renderer:{shadowMap:{}},obstacles:()=>obstacles}
+const world={colony:o,scene,camera,height,crew,renderer:{shadowMap:{}},obstacles:()=>obstacles}
 const routes=routeRig(world),buildings=layoutRig(world),annex=annexRig(world)
 const cam=controls(world,k=>inputs[k],{event:idle})
 cam.restoreRover(data.rover)
@@ -119,6 +120,10 @@ function checkVent(b,dist,meshes){
 }
 const outlets=[{key:'mre',view:'oxygenBank',title:'O₂ vent'},{key:'mre',view:'tailings',title:'Slag store'}]
 const configs=[[1407,871,data.camera.range],[390,844,data.camera.range],[1407,871,0],[1407,871,13],[390,844,6]]
+const signs=furniture(o).filter(b=>b[3].startsWith('sign ')).map(([x,z,,,p])=>
+ new T.Box3(new T.Vector3(x-p.w,height(x,z)+p.low,z-p.d),new T.Vector3(x+p.w,height(x,z)+p.high,z+p.d)))
+assert(signs.length>0)
+const board=new T.Vector3()
 let views=0
 for(const [w,h,range] of configs){
  mount(w,h,range)
@@ -130,6 +135,7 @@ for(const [w,h,range] of configs){
    assert.equal(deck.current(o).id,'outletView.'+p.view)
    deck.order(o,'outletView',p.view)
   }else deck.order(o,'jumpPost',p.key)
+  assert(!cam.transitioning,'Do not fly the lens through buildings on a jump')
   settle()
   assert.equal(nearest(o,...cam.getPosition()).key,p.key)
   if(p.view)assert.equal(o.visit.lesson.view,p.view)
@@ -147,6 +153,8 @@ for(const [w,h,range] of configs){
   assert(meshes.length)
   for(let i=-4;i<=4;i++)for(let j=-2;j<=2;j++){
    ray.setFromCamera({x:i*.2,y:j*.32},camera)
+   for(const sign of signs)if(ray.ray.intersectBox(sign,board))
+    assert(camera.position.distanceTo(board)>Math.min(i||j?5:dist,dist-1),p.title+' blocked by a bay sign')
    ray.far=i||j?3:dist
    const hit=ray.intersectObjects(meshes,false)[0]
    assert(!hit,p.title+' blocked by '+hit?.object.name+' at '+hit?.distance+' m')
@@ -166,7 +174,7 @@ for(const [w,h,range] of configs){
  deck.order(o,'leaveJob')
 }
 assert.equal(views,59)
-console.log('Arrivals · 11 outposts × 5 setups + 4 Foundry views, 2,655 foreground rays, clear plume and correct reticle picks')
+console.log('Arrivals · 11 outposts × 5 setups + 4 Foundry views, 2,655 foreground rays against routes and signs, clear plume and correct reticle picks')
 
 // V shows the neighbourhoods at every scale. Opening a card still exposes
 // crossed freight lanes. An isolated feeder must appear on top as one

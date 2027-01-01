@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import {watchCrew} from './residents.js'
+import {flightPatch} from './launch-light.js'
 import {makeShip,launchRig} from './launch-rig.js'
 import {normalize,startFlight,stepFlight} from './flight.js'
 
@@ -154,6 +156,12 @@ for(const ratio of [1.61,.56]){
   feed.update(sim,40,'p','chase')
   const lamps=room.getObjectByName('Orbital pass • settlement lights')
   assert(lamps.visible)
+  assert.match(flightPatch(sim,site),/Home grid/)
+  sim.buildings[0].off=true
+  site.off=true
+  assert.equal(flightPatch(sim,site),'')
+  sim.buildings[0].off=false
+  site.off=false
   assert.equal(lamps.geometry.drawRange.count,2,'Switched-off lights should disappear from orbit')
   const town=new T.Vector3().fromBufferAttribute(lamps.geometry.attributes.position,0)
   town.add(optic.position).project(optic)
@@ -178,3 +186,29 @@ for(const ratio of [1.61,.56]){
  }
 }
 console.log('Pad boom • deck clearance, ballistic sheet, suit vibration and optical horizon')
+
+
+// An inspection pauses visually. Sightlines follow the vehicle. Practice
+// and sheltering leave a worker's schedule and safety poses alone.
+{
+ const room=new T.Scene(),optic=new T.PerspectiveCamera(),suit=new T.Group()
+ for(let i=0;i<6;i++){
+  const joint=new T.Group(),knee=new T.Group()
+  knee.add(new T.Group());joint.add(knee);suit.add(joint)
+ }
+ const crew=watchCrew(room,optic,()=>0,suit)
+ const ship={flight:{phase:'ascent',alt:45,x:1,z:0}}
+ const tech={walk:0,x:0,z:0,stride:0,role:2,yaw:0,checks:1,until:20}
+ const sim={watch:{people:[tech],elapsed:0},t:10,layout:{items:[{x:18,z:8,ship}]}}
+ const stock=JSON.stringify(sim)
+ crew(sim)
+ const helmet=room.children[0].children[1]
+ assert(helmet.rotation.z<-.78)
+ assert.equal(JSON.stringify(sim),stock)
+ sim.storm={recall:true};sim.t+=.25
+ crew(sim)
+ assert(helmet.rotation.z>0)
+ sim.storm.recall=false;ship.practice=true;sim.t+=.25
+ crew(sim)
+ assert(helmet.rotation.z>0)
+}

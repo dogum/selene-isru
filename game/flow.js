@@ -207,7 +207,10 @@ function refund(o,e){
  }
  e.packets=[]
 }
-export function editLink(o,id,cmd){
+// The service switch holds cargo by choice. A cut (including the mine
+// feeder exercise) still needs attention. Earlier belts used Pause too.
+export const heldFreight=e=>e.paused&&(e.mode==='belt'||e.mode==='pipe'&&e.held)
+export function editLink(o,id,cmd,operator=false){
  const f=o.flow,e=links(o).find(l=>l.id===id)
  if(cmd==='mend'){
   const old=f.breaks?.find(l=>l.id===id)
@@ -219,7 +222,11 @@ export function editLink(o,id,cmd){
  if(!e)return 'Line missing'
  const unit=e.dc?graph(o).by.get(e.from==='hub'?e.to:e.from)?.b:null
  const was=unit&&online(unit)
- if(cmd==='toggle'){e.paused=!e.paused;delete e.breaker}
+ if(cmd==='toggle'){
+  e.paused=!e.paused;delete e.breaker
+  if(e.paused&&operator&&e.mode!=='power')e.held=true
+  else delete e.held
+ }
  else if(cmd==='priority'&&e.mode!=='power'&&o.moon){e.priority=!e.priority;e.turns=0}
  else if(cmd==='upgrade'&&e.tier<3&&e.mode!=='power'){
   const err=chargeLine(o,e,e.tier+1,e.tier)

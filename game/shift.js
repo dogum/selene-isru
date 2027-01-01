@@ -121,7 +121,7 @@ export function shift(world,cam,audio,api){
  const watching=()=>o.quarry&&cam.tracking(followCut)
  let service=null,lastCycle=0,lastAlert=0,lastTrip=0
  const write=(slot='auto',loud=false)=>{
-  if(!s?.started)return false
+  if(world.testing||!s?.started)return false
   if(o?.camp)slot=slot==='manual'?'pioneer-manual':'pioneer'
   else if(o?.moon)slot=(o.visit?'visit':o.moon.site)+(slot==='manual'?'-manual':'')
   else if(s.sandbox)slot=slot==='manual'?'freeManual':'free'
@@ -953,7 +953,7 @@ export function shift(world,cam,audio,api){
   if(modal.className==='welcome')cam.invite(world.software?0:now-introTime)
   else if(ceremony){
    const c=world.camera,{x,z}=stackSite
-   const t=reduced.matches?0:Math.min(1,(now-ceremony)/13)
+   const t=(world.reducedMotion??reduced.matches)?0:Math.min(1,(now-ceremony)/13)
    const u=t*t*(3-2*t),a=.46+u*.76,d=(11+u*26)*Math.max(1,.92/c.aspect)
    c.fov=c.aspect<1?56:43
    c.position.set(x+d*Math.sin(a),world.height(x,z)+3.2+u*13,z+d*Math.cos(a))
@@ -1027,7 +1027,7 @@ export function shift(world,cam,audio,api){
  }
  let marketTab='supplies'
  function freight(tab=marketTab){marketTab=tab;show('Landing site   /   Tern','Call Earth',marketPage(o,tab),'market.'+tab)}
- function action(str){
+ function action(str,field=false){
   let [name,arg,port]=str.split('.'),i=Number(arg)
   if(film()&&!['skip','title'].includes(name)||plan&&!['install','cancel','unpin','direct'].includes(name))return
   if(o&&name==='resurvey'){
@@ -1063,6 +1063,7 @@ export function shift(world,cam,audio,api){
   }
   if(o?.moon&&name==='grid'&&arg){
    api.notify(gridOrder(o,str),4);write()
+   if(field===true){audio.event('latch');return}
    return o.growth||o.visit?seasonDesk(arg==='reserve'&&watchTab==='calendar'?'calendar':arg==='priority'&&watchTab==='heat'?'heat':'power'):seasonDesk('power')
   }
   if(o?.moon&&!o.growth&&!o.visit&&name==='winter'&&!early(o))return seasonDesk('power')
@@ -1074,6 +1075,7 @@ export function shift(world,cam,audio,api){
     const [x,z]=cam.getPosition()
     const msg=name==='storm'?stormOrder(o,str):winterOrder(o,str,cam.mode==='suit'?{x,z}:null)
     api.notify(msg,5);write()
+    if(field===true){audio.event('latch');return}
     return seasonDesk(name==='storm'?'weather':arg==='mode'?'calendar':['auto','hand','swap'].includes(arg)?'care':'heat')
    }
    const accept=msg=>{api.notify(msg,4);write()}
@@ -1130,7 +1132,7 @@ export function shift(world,cam,audio,api){
    const e=links(o).find(l=>l.id===arg)
    if(!e&&port!=='mend')return
    if(o.visit&&e)visitor.worked(o,str)
-   const msg=editLink(o,arg,port)
+   const msg=editLink(o,arg,port,true)
    api.notify(msg||({mend:'Route restored',toggle:e?.paused?'Line isolated · cargo held':'Line live',priority:e?.priority?'Three turns per split':'Sharing equally',upgrade:'Line upgraded',remove:'Line recovered · cargo returned'})[port])
    write();return
   }
@@ -1847,7 +1849,7 @@ export function shift(world,cam,audio,api){
   terrain(o.moon?null:o,now);if(!early(o)){drone(owns(o,'crawler')?o:null,now);drone2(owns(o,'crawler2')?vehicle(o,1):null,now)}if(!o.moon)arrival.update(o.landing,now)
   if(o.crew&&!droids)droids=droidRig(world.scene,world.height)
   droids?.(o,now);habitat(o,now);space(o)
-  if(o.flight&&desk.watchingPad()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(o.flight&&desk.watchingPad()&&!(world.reducedMotion??reduced.matches)){
    const t=o.flight.t,apron=padOf(o),p=flightPose(t,world.height,o.flight.trim,apron),c=world.camera
    // A pad-side lens for each burn and a broadside chase at altitude.
    const u=Math.min(t,68-t)
@@ -1859,7 +1861,7 @@ export function shift(world,cam,audio,api){
   if(film())arrival.shot(world.camera,o.landing)
   else {
    if(!early(o))motors.paint(o,now)
-   if(cam.tracking(trackTern)&&!reduced.matches&&!motors.active)shotSupply(world.camera,world.height,o)
+   if(cam.tracking(trackTern)&&!(world.reducedMotion??reduced.matches)&&!motors.active)shotSupply(world.camera,world.height,o)
   }
  }
  function keydown(k){
@@ -1931,7 +1933,7 @@ export function shift(world,cam,audio,api){
   if(startModal&&!s.started){launch();return}
   leaveMenu()
  })
- return {flightUI,pose,close,order:buildOrder,endBatch,preview:blueprint,get finishedShot(){
+ return {trial(data){if(world.testing)restore(data)},flightUI,pose,close,order:buildOrder,endBatch,preview:blueprint,get finishedShot(){
   return !!s?.story&&cam.mode==='orbit'&&(
    desk.watchingPad()&&!s.o?.flight||
    cam.tracking(trackTern)&&(!s.o?.supply?.flight||s.o.supply.flight.unloaded))

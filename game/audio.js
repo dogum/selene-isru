@@ -1,3 +1,4 @@
+import {soundscape} from './soundscape.js'
 // Headset mix. Machinery arrives as filtered vibration through boots and telemetry.
 export function makeAudio(){
   let ctx,out,master,noise,active=false,stepTime=0,clankTime=0,boot=0,suspendTimer;
@@ -28,6 +29,7 @@ export function makeAudio(){
     if(life)src.stop(at+life+.02);
     return {gain:gain.gain,tone};
   }
+  const yard=soundscape(voice);
   function init(){
     const AC=window.AudioContext||window.webkitAudioContext;
     ctx=new AC();
@@ -47,6 +49,10 @@ export function makeAudio(){
       active=!active;clearTimeout(suspendTimer);
       if(active){lastTime=0;lastLanding=-1;sweepStart=-1;ctx.resume().catch(()=>{});event('select')}
       out.gain.setTargetAtTime(active?.67:0,ctx.currentTime,.024);
+      if(!active)yard.update(ctx.currentTime,null,null,false,0,k=>{
+        const n=loops[k]
+        if(n){n.level=0;n.gain.setTargetAtTime(0,ctx.currentTime,.025)}
+      },true);
       if(!active)suspendTimer=setTimeout(()=>{if(!active)ctx.suspend().catch(()=>{})},220);
     }catch{active=false}
     return active;
@@ -111,16 +117,18 @@ export function makeAudio(){
       case 'land':puff(0,475,.64,.31,185);knock(0,.27);stepTime=t+.3;break;
     }
   }
-  function update({rocket=0,walk,moving,grader=0,spindle=0,relayHum=0,carrierLoad=0,stackLoad=0,waterPump=0,dig=0,split=0,belt=0,distMine=12,distPlant=12,paused,landing=-1,drive=0,scanning=false}){
+  function update({o,listener,helmet=false,rocket=0,walk,moving,grader=0,spindle=0,relayHum=0,carrierLoad=0,stackLoad=0,waterPump=0,dig=0,split=0,belt=0,distMine=12,distPlant=12,paused,landing=-1,drive=0,scanning=false}){
     if(!active)return;
     const t=ctx.currentTime;
     const mix=(key,v,hz,q=0)=>{
       // Avoid starting silent oscillators until the feature has been used.
       if(!loops[key]&&(!v||paused))return;
       const node=loops[key]??=voice(q?'noise':'sine',hz,q,0,t);
-      node.gain.setTargetAtTime(paused?0:v,t,.08);
-      if(hz)node.tone.setTargetAtTime(hz,t,.13);
+      const level=paused?0:v;
+      if(node.level!==level){node.level=level;node.gain.setTargetAtTime(level,t,.08)}
+      if(hz&&node.hz!==hz&&(level||node.hz==null)){node.hz=hz;node.tone.setTargetAtTime(hz,t,.13)}
     };
+    yard.update(t,o,listener,helmet,rocket,mix,paused);
     const dt=lastTime>0?Math.min(.2,Math.max(0,t-lastTime)):0;lastTime=t;
     const landingCam=landing>=0&&landing<26,descending=landingCam&&landing<14;
     const cabin=landingCam?.075:Math.abs(drive)>.1?.23:1;
@@ -133,7 +141,7 @@ export function makeAudio(){
     mix('motor',m*.062,54+26*dig+Math.sin(t*3));
     // Contact microphone on the cutter and a telemetry feed from the gearbox.
     mix('cutter',grader*(.092+.039*Math.cos(t*16)),189+40*grader+15*Math.sin(t*4),1.7)
-    mix('traction',grader*.048,66+39*grader+2*Math.sin(t*16))
+    mix('graderDrive',grader*.048,66+39*grader+2*Math.sin(t*16))
     mix('lathe',spindle*(.07+.02*Math.sin(13*t)),163+spindle*120+Math.sin(24*t)*3)
     mix('idler',carrierLoad*(.074+.04*Math.sin(17*t)),775,2)
     mix('substation',relayHum*.052,94+relayHum*12)
@@ -196,8 +204,8 @@ export function makeAudio(){
     }
     if(walk&&moving&&!landingCam&&!movingWheel&&t>=stepTime){
       boot^=1;stepTime=t+.48+boot*.042;
-      voice('noise',780+boot*140,1.06,.27,t,.27,.016,218);
-      voice('sine',95+boot*8,0,.115,t,.17,.012,49);
+      voice('noise',helmet?352+boot*62:780+boot*140,1.06,helmet?.188:.27,t,.27,.016,helmet?115:218);
+      voice('sine',95+boot*8,0,helmet?.166:.115,t,.17,.012,49);
     }
     if(m>.02&&t>=clankTime){
       clankTime=t+.39/Math.max(.15,dig);

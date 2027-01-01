@@ -194,7 +194,7 @@ export function boots(w,eye,block,cabin,audio,hero){
   onDeck=inside||floor!==ground
   moving=travel>.0001&&!hip
   if(moving)bob+=travel*4.3
-  eye.y=1.67+floor+hip+perch+(moving?sin(bob)*.014:0)
+  eye.y=1.67+floor+hip+perch+(moving&&!w.reducedMotion?sin(bob)*.014:0)
   if(onDeck)hero?.show(false)
   else{
    const aim=waypoint&&travel?Math.atan2(-x,-z):az

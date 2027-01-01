@@ -1,3 +1,4 @@
+import {displayKey,movementKeys,controllerActive} from './controls-profile.js'
 import {orbitChart} from './orbit-chart.js'
 import {flightPatch} from './launch-light.js'
 import {spec,bill,predict,flightRate,setStick} from './flight.js'
@@ -27,7 +28,7 @@ const axes=p=>small(Math.abs(p.x))+' m '+(p.x<0?'W':'E')+' · '+small(Math.abs(p
 const projected=p=>'<p'+(p.hazard?' class="fl-bad"':'')+'>'+axes(p)+' · '+(p.pad?'Landing deck':small(p.slope)+'° slope')+(p.hazard?' · '+escaped(p.hazard):'')+'</p>'
 const padAim=(o,b)=>slider('East / west','target',b.ship.target,-360,360,' m',1)+
  slider('South / north','targetZ',b.ship.targetZ||0,-360,360,' m',1)+projected(aimPoint(o,b))+
- '<p>Positive is east or south. Centre both axes to use the pad. Hold WASD on final to move the landing point.</p>'
+ '<p>Positive is east or south. Centre both axes to use the pad. Hold '+movementKeys()+' on final to move the landing point.</p>'
 const landing=(a,o,b)=>tag('Low '+km(a.flight.peri)+' · high '+km(a.flight.apo))+
  (!predict(a.design).canLand||a.flight.fuel+1<predict(a.design).reserve?
  '<p class="fl-bad">Return at risk. '+(!a.design.legs?'No legs.':'Check braking fuel.')+(a.practice?' Try it here without risking the ship.':' Transfer in orbit to keep the ship in service.')+'</p>':'')+
@@ -122,18 +123,21 @@ export function overlay(o,b,mode,chart=true,approach=false){
  let controls=''
  if(waiting)controls=row(btn('abort','Hold count'))
  if(active){
-  if(f.slew)controls+=row(btn('fly.auto',f.alt<25?'Hold vertical · turn at 25 m':'Space  ·  Turn east now',true))
+  if(f.slew)controls+=row(btn('fly.auto',f.alt<25?'Hold vertical · turn at 25 m':displayKey('Space','flight')+'  ·  Turn east now',true))
   controls+=row(btn('fly.manual','Manual',!f.auto),!f.slew&&(a.design.guidance||a.practice)?btn('fly.auto','Track cue',f.auto):'',tag('Cue '+Math.round(f.cue.pitch)+'° · '+Math.round(f.cue.throttle*100)+'%'))
   const final=!!o.moon&&phase==='descent'&&!f.coast&&f.alt<1200
   if(final){
    if(f.preview)controls+=projected(f.preview)+tag('Contact in '+small(f.preview.eta)+' s · '+small(f.preview.vy)+' m/s vertical')
-   if(f.auto)controls+=tag('WASD · move touchdown · release to hold')+row(...['a','w','s','d'].map((k,i)=>
+   if(f.auto)controls+=tag(movementKeys()+' · move touchdown · release to hold')+row(...['a','w','s','d'].map((k,i)=>
     '<button type="button" data-nudge="'+k+'" style="touch-action:none">'+['← West','↑ North','↓ South','→ East'][i]+'</button>'))
   }
-  if(!f.auto)controls+=tag('A / D pitch · W / S throttle'+(final?' · Q / E bank':''))+
+  if(!f.auto){
+   const pair=(a,b)=>displayKey(a,'flight')+' / '+displayKey(b,'flight')
+   controls+=tag((controllerActive?'Left stick · pitch & throttle':pair('A','D')+' pitch · '+pair('W','S')+' throttle')+(final?' · '+pair('Q','E')+' bank':''))+
    slider('Pitch','pitch',Math.round(f.commandPitch??f.pitch),-90,270,'°')+
    (final?slider('Bank','roll',Math.round(f.commandRoll??f.roll??0),-35,35,'°'):'')+
    slider('Throttle','throttle',Math.round(f.throttle*100),0,100,'%')
+  }
  }else if(f){
   if(phase==='orbit'){
    const home=!!a.design.legs&&predict(a.design).canLand

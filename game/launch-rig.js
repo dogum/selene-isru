@@ -567,7 +567,7 @@ function trackingCamera(world,r,mode,t,limb,deck,o){
   // Look back along the ground track as the ridge comes into view.
   // Aim off the engine axis so the ship never eclipses its settlement.
   const range=f?.x||0
-  const flyby=mode!=='chase'||calm?0:smooth((abs(range)-9000)/72000)*smooth((370000-abs(range))/115000)
+  const flyby=showcase||calm?0:smooth((abs(range)-9000)/72000)*smooth((370000-abs(range))/115000)
   const toward=Math.sign(range)*(PI/2-Math.atan(min(1,c.aspect*.60)*Math.tan(c.fov*PI/360)))
   const heading=(showcase?-.43:-.41-.31*rise+.36*limbShot)+sweep+.18*reveal
   const az=heading+(toward-heading)*flyby

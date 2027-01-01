@@ -63,6 +63,7 @@ export function visitDeck({cam,world,routes,close,notify,write,release,cards}){
   const {x,z,yaw,look}=spot
   release();close();stop(o)
   cam.suitAt(x,z,yaw,look)
+  cam.finishJump?.()
   if(view)o.visit.lesson.view=view
   else o.visit.lesson=null
   notify(post(k).title+' · '+post(k).job)

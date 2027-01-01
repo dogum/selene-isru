@@ -1,6 +1,8 @@
 // A single art source per type. Near copies share the fabrication meshes
 // and textures. Distant copies share one draw call, including their paint.
 import * as T from 'three'
+import {lampPower} from './light-level.js'
+import {litBays} from './city-lights.js'
 import {skyAt} from './site-clock.js'
 import {catalogue,allBuildings} from './layout.js'
 import {moved} from './layout-site.js'
@@ -25,10 +27,11 @@ import {masonryRig,stacker,stacked} from './masonry-rig.js'
 import {reliefValves} from './vent-rig.js'
 import {waterCourse} from './elevation.js'
 import {channels,path} from './circuits.js'
+import {framePress,pressStroke,storageHoist,outfit} from './fabrication.js'
+import {finishMachine,serviceProps} from './machine-finish.js'
 
 // The floodlight support sits within the machine's solid footprint.
 // Two shared draws cover the entire site, including the pools on the soil.
-const litBays=new Set(['warehouse','lab','greenhouse','assembly','press','smelter','plant','refinery','miner','exchange','water','port','bench'])
 function workPool(){
  const size=32,rgba=new Uint8Array(size*size*4)
  for(let i=0;i<size*size;i++){
@@ -52,9 +55,9 @@ const hardware={
  refinery:()=>makeRefinery(),pad:makePad,annex:()=>makeAnnex(),
  warehouse:()=>worksModule('warehouse'),assembly:()=>worksModule('assembly'),
  tank:()=>worksModule('tank'),cell:makeStack,tower:makeSubstation,
- farm:makeSolarFarm,reactor:makeFission,rack:()=>fieldModule('rack'),
+ farm:makeSolarFarm,reactor:makeFission,rack:()=>storageHoist(fieldModule('rack')),
  thermal:()=>fieldModule('cassette'),drill:()=>fieldModule('drill'),
- press:()=>utilityModel('bench'),
+ press:framePress,
  smelter
 }
 const leads=new Set(['solar','battery','water','relay'])
@@ -80,7 +83,7 @@ function smelter(){
   const x=1.29*s
   box(iron,[x,2,-1.73],[.21,3.68,.31])
   for(let i=0;i<9;i++)box(0x8c949e,[x,1.42+i*.197,-1.73],[.44,.071,1.36])
-  strut(iron,[x,.33,-1.73],[x,2.09,-.36],.084)
+  strut(iron,[x,2.09,-1.73],[x,.33,-.36],.084)
   strut(copper,[x,3.83,-1.73],[.86*s,3.83,-1.73],.064)
   box(ceramic,[x,3.33,-1.73],[.32,.54,.48])
  }
@@ -108,7 +111,7 @@ function template(kind,bin=false){
   model.position.set(-x,-bounds.min.y,-z).multiplyScalar(scale)
  }
  root.updateMatrixWorld(true)
- return {root,animate:rig.update,top:new T.Box3().setFromObject(root,true).max.y}
+ return {kind,bin,root,animate:rig.update,top:new T.Box3().setFromObject(root,true).max.y}
 }
 
 // Cluster tiny fittings in model space, retaining the original positions
@@ -235,15 +238,18 @@ function duplicate(base){
    if(m!==root&&(m.isGroup||m.isInstancedMesh))pairs.push([original,m])
   })
  }
+ const fittings=!base.bin?outfit(base,root):null
  const locks=root.children[0].children.filter(m=>m.name==='Pressure hatch')
  const rotor=root.getObjectByName('auger')??root.getObjectByName('azimuth')
  const ram=root.getObjectByName('frame press')
  const leaves=root.getObjectByName('Hydroponic leaves')
  const lamps=leaves&&root.getObjectByName('Garden lamps')
  const screens=root.children[0].children.filter(m=>m.name.startsWith('Bunk screens'))
- const y=ram?.position.y
+ const y=ram?.position.y,travel=base.kind==='press'?.62:.38
  let last
- return {root,locks,pose(t,rate,progress,sleeping){
+ return {root,locks,finish:finishMachine(root,base.kind,base.top),pose(t,rate,progress,sleeping,b,o){
+  fittings?.(b,t,o)
+  if(ram)ram.position.y=y-(rate?travel*pressStroke(t):0)
   if(leaves){
    leaves.scale.y=.41+.59*(progress||0)
    lamps.visible=rate>0
@@ -257,7 +263,6 @@ function duplicate(base){
   last=t
   if(!rate)return
   if(rotor)rotor.rotation.y=t*rate*1.7
-  if(ram)ram.position.y=y-.19*(1+Math.sin(t*3))
   for(const [a,b] of pairs){
    b.quaternion.copy(a.quaternion)
    if(b.isInstancedMesh){
@@ -286,6 +291,7 @@ export function layoutRig(world){
  const bright=new T.MeshBasicMaterial({toneMapped:false})
  const glass=new T.MeshBasicMaterial({transparent:true,opacity:.13,depthWrite:false,toneMapped:false})
  const tint=new T.MeshPhongMaterial({transparent:true,opacity:.35,depthWrite:false,toneMapped:false,shininess:32})
+ const props=serviceProps(layer,batch,height)
  const outlets=reliefValves(layer,batch),masonry=masonryRig(layer,batch,height)
  const status=batch(layer,'Service lights',unit,new T.MeshBasicMaterial({toneMapped:false}),false)
  const piers=batch(layer,'Levelling jacks',unit,new T.MeshStandardMaterial({color:0x454b53,metalness:.45}))
@@ -313,7 +319,8 @@ export function layoutRig(world){
    item.pool=new T.Matrix4().makeBasis(new T.Vector3(4,4*dx,0),new T.Vector3(0,1,0),new T.Vector3(0,4*dz,4))
    item.pool.setPosition(x,height(x,z)+.042,z)
   }
-  if(!night||b.off||b.state==='power'||b.why==='No power')return
+  night*=item.lamp
+  if(!night)return
   color.setHex(b.kind==='greenhouse'?0xffdc9b:0xcde9ff)
   matrix.makeScale(.555,.109,.035).setPosition(u,2.803,v+.132)
   lamps.push(matrix.premultiply(pose),color.multiplyScalar(night))
@@ -391,7 +398,7 @@ export function layoutRig(world){
   preview.visible=true;preview.position.set(x,grade(kind,x,z,yaw)+.12,z);preview.rotation.y=yaw
  }
  function anchor(b){
-  if(b&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)assembling.set(b.id,now())
+  if(b&&!(world.reducedMotion??globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches))assembling.set(b.id,now())
   dirty=true
  }
  function conduit(b,k,o){
@@ -458,7 +465,7 @@ export function layoutRig(world){
   proofStands(items)
   const current=now(),close=[]
   let lightChanged=false
-  const visit=o?.visit&&camera.isPerspectiveCamera
+  const visit=o?.moon&&camera.isPerspectiveCamera
   if(visit){
    camera.updateMatrixWorld()
    view.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -518,7 +525,7 @@ export function layoutRig(world){
    item.near=false
   }
   close.sort((a,b)=>a.distance-b.distance)
-  const budget=world.soft?5:visit?6:12
+  const budget=world.soft?5:visit&&!world.ultra?6:12
   for(let i=0;i<Math.min(close.length,budget);i++)close[i].near=true
   for(const [id,item] of instances){
    if(!item.used){
@@ -564,7 +571,8 @@ export function layoutRig(world){
     item.full.root.position.set(b.x,y+lift,b.z)
     const sleeping=b.kind!=='home'?0:o.watch?o.watch.people.filter(p=>p.home===b.id&&p.inside&&p.status==='Sleeping').length+
      Number(o.camp&&o.life.asleep&&o.life.bed===b.id||false):o.life?.asleep&&(!o.camp||o.life.bed===b.id)?Math.min(o.crew,b.bunks?4:2):0
-    item.full.pose(t,b.kind==='exchange'?1:rate,b.progress,sleeping)
+    item.full.finish?.(b)
+    item.full.pose(t,b.kind==='exchange'?1:rate,b.progress,sleeping,b,o)
     if(b.kind==='annex'){
      cycleLock(b,item.full.locks,world.operator)
      const key=[o.crew,o.refuge,(o.water??0).toFixed(1)].join()
@@ -574,9 +582,12 @@ export function layoutRig(world){
      }
     }
    }
+   const lamp=o?.moon&&night?Math.round(lampPower(o,b)*32)/32:0
+   if(item.lamp!==lamp){item.lamp=lamp;lightChanged=true}
    const light=b.stalled?0xfa6961:b.frozen?0x659dff:b.warned?0xffb449:b.heatKW>0?0xffdd8e:b.rate>0?0x6bfad3:b.state==='full'?0x90cbff:0xff9041
    if(item.light!==light){item.light=light;lightChanged=true}
   }
+  props(close,o)
   outlets(instances.values(),o?.t||0)
   masonry(instances.values(),o)
   scanner.finish()

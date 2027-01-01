@@ -576,7 +576,7 @@ export function inventory(world,modal,panel,close,motorPool,openFleet){
   controls()
   filter()
   choose(selected)
-  updateSpin(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  updateSpin(!(world.reducedMotion??matchMedia('(prefers-reduced-motion: reduce)').matches))
   last=0
   paint(performance.now()/1000)
  }

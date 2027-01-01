@@ -8,7 +8,7 @@ import {factoryCards} from './factory.js'
 import {serviceCards} from './winter.js'
 import {diagnose,removedLines} from './faults.js'
 import {availableStock} from './factory-cost.js'
-import {attached,ports,nodes,links,powered,pathOf,slots} from './flow.js'
+import {heldFreight,attached,ports,nodes,links,powered,pathOf,slots} from './flow.js'
 import {carryActions} from './carry.js'
 import {channels,connected,online,measure,path,socket,setLine,reseat,running} from './circuits.js'
 import {readyToLand,landingReserve,rescue,record,plans,camp} from './occupation.js'
@@ -842,7 +842,7 @@ function networkCards(s,list,cam){
   const a=p.actions,copy=a.filter(v=>/^(copy|remove)\./.test(v.cmd))
   p.actions=a.filter(v=>!copy.includes(v))
   const pin=ports(n),cables=lines.filter(e=>e.mode==='power')
-  const down=lines.find(e=>e.paused&&!e.shelter&&e.mode!=='power')||(!powered(o,id)&&cables.find(e=>e.paused))
+  const down=lines.find(e=>e.paused&&!heldFreight(e)&&!e.shelter&&e.mode!=='power')||(!powered(o,id)&&cables.find(e=>e.paused))
   const district=o.moon&&b?.field!=null&&o.region?.districts[b.field]
   const outage=district?district.issue==='power':o.moon&&['home','port','exchange','annex'].includes(n.kind)?false:id!=='cut'&&(!powered(o,id)||o.moon&&b?.why==='No power')
   const missing=(plant||o.moon&&n.kind==='water')&&b.state===hold&&/^Needs /.test(b.why)
@@ -921,13 +921,13 @@ function networkCards(s,list,cam){
   const path=e.deck||pathOf(o,e),m=Math.floor((path.length-1)/2)
   const x=(path[m][0]+path[m+1][0])/2,z=(path[m][1]+path[m+1][1])/2
   const cable=e.mode==='power',name=cable?'Cable':e.mode==='belt'?'Belt':'Pipe'
-  const why=e.paused?'Disconnected':e.why,off=why==='No power'||e.paused
+  const why=heldFreight(e)?'Paused by operator':e.paused?'Disconnected':e.why,off=why==='No power'||e.paused
   const status=why==='Moving'?pct(e.packets.length/slots(e))+' full':why
-  const actions=[action(e.paused?'Reconnect':cable?'Isolate':'Pause','edit.'+e.id+'.toggle')]
+  const actions=[action(heldFreight(e)?'Resume':e.paused?'Reconnect':cable?'Isolate':'Pause','edit.'+e.id+'.toggle')]
   if(o.moon&&!cable)actions.push(action(e.priority?'Share equally':'Give 3 turns','edit.'+e.id+'.priority'))
   if(!cable&&e.tier<3)actions.push(action('Upgrade · Mk '+(e.tier+1),'edit.'+e.id+'.upgrade'))
   actions.push(focus(a.name,a.id),focus(b.name,b.id),action('Recover line','edit.'+e.id+'.remove'))
-  const fault=o.moon?e.paused&&!e.shelter:off||why==='Full'
+  const fault=!heldFreight(e)&&(o.moon?e.paused&&!e.shelter:off||why==='Full')
   list.push({id:'line'+e.id,name:name+' '+e.id,icon:cable?'bolt':'lines',x,z,w:.58,d:.58,h:1.1,
    state:off&&fault?broken:why==='Full'?full:off||why?.startsWith('Waiting')?hold:run,status,alert:fault,
    reason:a.name+(cable?' ↔ ':' → ')+b.name+' · '+e.item,

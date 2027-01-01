@@ -1,0 +1,67 @@
+/* The flight overlay hides every other surface element. The native pause
+   menu belongs above both cockpit and ground cameras. */
+body.fl-watch>#shiftMenu[open]{visibility:visible!important;pointer-events:auto!important}
+#shiftMenu{touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#607684 transparent}
+#shiftMenu:not([data-page=main]){width:min(420px,92vw)}
+#shiftMenu button[aria-pressed=true]:is(:hover,:focus-visible),#shiftMenu [data-menu=resume]:is(:hover,:focus-visible){background:#ffcf8e;color:#151820}
+#shiftMenu .qualityRow {margin:3px 0 15px}
+#shiftMenu .qualityRow button{justify-content:center;min-width:0;margin-top:3px;padding:10px 3px;font-size:14px}
+#shiftMenu h3{color:#99e5f2;text-transform:uppercase;font:600 12px/1.4 var(--label-face);letter-spacing:.1em;margin:19px 0 7px}
+#shiftMenu p,#shiftMenu dl,#padState{color:#c2d3e4;line-height:1.45}
+#shiftMenu dl{display:grid;grid-template-columns:30% 1fr;gap:11px;font-size:14px}
+#shiftMenu dl dt{color:#99e5f2}
+#shiftMenu dl dd{margin:0}
+#shiftMenu [data-menu^="bind."]{justify-content:space-between;white-space:normal;text-align:left;min-height:38px;padding:6px 10px;font-size:14px;margin-top:4px}
+#shiftMenu kbd{font:600 13px var(--label-face);color:#efeff6;padding:4px 7px;border:1px solid #687e90;background:#0f1924;text-align:center;border-radius:5px;white-space:nowrap;min-width:28px}
+#shiftMenu [data-listening]{border-color:#ffc069}
+#shiftMenu [data-listening] kbd{background:#ffc069;color:#171008}
+#shiftMenu[data-page=keys] [role=status]{position:sticky;bottom:-1px;background:#111d28;padding:9px;border:1px solid #608290;border-radius:7px}
+#shiftMenu [data-menu=reset]{margin-top:14px}
+#shiftMenu [data-menu^="bind."] + p{margin-top:13px}
+#shiftMenu [data-menu=back]{justify-content:center;background:transparent}
+#shiftMenu [data-menu=sound]{margin-top:19px}
+html[data-pad] :is(button,input,select,summary):focus{outline:2px solid #94ecff;outline-offset:-3px;box-shadow:0 0 0 2px #0a141f}
+@media(max-width:550px),(max-height:580px){#shiftMenu{padding:15px}#shiftMenu h2{font-size:23px;margin-bottom:10px}#shiftMenu button{padding:9px}}
+/* Scale reading surfaces, not the canvas, world reticle or pointer coordinates.
+   The dock retains its footprint. Longer cards scroll inside it. */
+html[data-text-size=large]{--reading:1.15}
+html[data-text-size=larger]{--reading:1.3}
+html:is([data-text-size=large],[data-text-size=larger]) {
+ #shiftMenu{zoom:var(--reading);max-width:calc(94vw / var(--reading));max-height:calc(94dvh / var(--reading))}
+ #modal:not(.welcome,.inventory,.field-guide) #panel{zoom:var(--reading)}
+ #modal.field-guide #panel :is(p,.fg-note),#modal.inventory #panel .inv-role,
+ #flightHUD .fl-eyes span,#avCall{font-size:calc(15px * var(--reading))}
+ #modal.field-guide #panel :is(button,kbd),#modal.inventory #panel .inv-list button,
+ #build-kit #build-strip button,#flightHUD .fl-panel :is(button,.fl-label){font-size:calc(13px * var(--reading));white-space:normal}
+ #flightHUD .fl-panel{max-height:60dvh;overflow:auto}
+ #flightHUD .fl-panel button{min-width:0}
+ #flightHUD .fl-panel .fl-row button{flex-basis:auto}
+ #mission :is(#status,.wide,.eyebrow),#task :is(#desc,.eyebrow),#toast,#unit p,#unit-status,#unit summary,#orders button,#use-hint,
+ #build-caption,#build-help,#weather button,#tip,#incident{font-size:calc(14px * var(--reading))}
+ #mission #goal{font-size:calc(clamp(20px,2vw,32px) * var(--reading))}
+ #unit strong{font-size:calc(17px * var(--reading))}
+ #ops button,#actions button{font-size:calc(13px * var(--reading))}
+ #actions{flex-wrap:wrap}
+ #weather,body #weather.winter-ready #nightButton:not([hidden]){font-size:calc(12px * var(--reading))}
+ @media(min-width:980px){
+  body.pioneer:not(.arriving) #camp-stock{gap:1vw}
+  #camp-stock span{font-size:calc(10px * var(--reading))}
+  #camp-stock b{font-size:calc(15px * var(--reading))}
+  #camp-stock button{font-size:calc(12px * var(--reading))}
+  #resources small{font-size:calc(11px * var(--reading))}
+ }
+ @media(max-width:979px){
+  #camp-stock b{font-size:calc(12px * var(--reading))}
+  body.pioneer:not(.arriving) #camp-stock{overflow-x:auto;touch-action:pan-x;gap:8px}
+ }
+ @media(max-width:850px),(max-height:540px){
+  #mission :is(#status,.wide,.eyebrow),#task :is(#desc,.eyebrow),#toast,#actions button,#ops button,#use-hint,#incident{font-size:calc(12px * var(--reading))}
+  #mission #goal{font-size:calc(18px * var(--reading))}
+  #shiftMenu .qualityRow button{font-size:13px}
+ }
+}
+html[data-motion=reduce] *,html[data-motion=reduce] *::before,html[data-motion=reduce] *::after{
+ animation-duration:.001ms!important;animation-iteration-count:1!important;
+ transition-duration:0ms!important;scroll-behavior:auto!important
+}
+html[data-motion=reduce] button:active{transform:none}

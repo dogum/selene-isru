@@ -1,3 +1,4 @@
+import {nightLights} from './city-lights.js'
 import {watchCrew} from './residents.js'
 import {skyAt} from './site-clock.js'
 import {trapDepth} from './relief.js'
@@ -109,6 +110,7 @@ export async function setup(canvas){
  let [buffer,crew,clv,soil,norm,detail,earth,rock,rockN]=await assets
  const {height,ground}=surface(buffer,[soil,norm,detail,rock,rockN]),sky=skies(scene,earth)
  const {glow,trunks,equipment}=details(scene)
+ const lights=nightLights(scene,height)
  // Quick-release cell at the left-hand nose of the Cruiser
  let battery=new T.Group(),rack=new T.Group();scene.add(battery,rack)
  function crate(m,x,y,z,sx,sy,sz,col,lit=false){
@@ -182,12 +184,12 @@ export async function setup(canvas){
   }
   renderer.shadowMap.needsUpdate=true
  }
- // A narrow suit lamp keeps the airless mine readable on foot. Only
- // enable this shader variant on the floor, well below the ridge.
+ // A helmet lamp follows the operator on any unlit surface.
  const lamp=new T.SpotLight(0xe5f4ff,0,28,.61,.68,1.65)
  lamp.visible=false;scene.add(lamp,lamp.target)
  function draw(t,s,now){
   lamp.visible=false
+  let localNight=0
   const o=s.o
   if(o?.moon)height.streetWear(o)
   updateWatch(o)
@@ -260,35 +262,47 @@ export async function setup(canvas){
    height.focus=[car,...o.layout.items,...o.buildings,...Object.values(o.motors?.units||{})]
    const darkness=trapDepth(site,p.x,p.z)*(1-smooth((p.y-height(p.x,p.z)-8)/90))
    const visibility=1-darkness
-   if(darkness>.08&&(camera.userData.suit||camera.userData.cargoLamp)){
-    lamp.visible=true;lamp.intensity=90*darkness
+   localNight=1-sun.sun
+   const dim=Math.max(localNight,darkness)
+   if(dim>.01&&(camera.userData.suit||camera.userData.cargoLamp)){
+    lamp.visible=true;lamp.intensity=(ultra?112:92)*dim
     lamp.position.set(.6,.14,-.45).applyQuaternion(camera.quaternion).add(p)
-    lamp.target.position.set(0,-.14,-1).applyQuaternion(camera.quaternion).multiplyScalar(9).add(p)
+    lamp.target.position.set(0,-.16,-1).applyQuaternion(camera.quaternion).multiplyScalar(9).add(p)
    }
    const h=Math.min(1.25,sun.altitude*1.7)
    const r=72*Math.cos(h),q=light.target.position
    light.position.set(q.x+r*Math.cos(sun.azimuth),q.y+72*Math.sin(h),q.z+r*Math.sin(sun.azimuth))
-   light.intensity=.006+visibility*(.15+4.59*sun.sun)
-   fill.intensity=.027+.263*visibility
+   light.intensity=.006+visibility*(.15+4.59*sun.sun+.23*localNight)
+   fill.intensity=.027+(.263+.105*localNight)*visibility
    scene.environmentIntensity=.016+(.277+.167*sun.sun)*visibility
    for(const {root} of objects)root.visible=false
    for(const b of beacons)b.visible=false
    ice.visible=battery.visible=powerGlow.visible=false
-   if(now-lastShadow>.16){renderer.shadowMap.needsUpdate=true;lastShadow=now}
+   if(now-lastShadow>(ultra?.075:.16)){renderer.shadowMap.needsUpdate=true;lastShadow=now}
   }
   sky.position.copy(camera.position)
   ground.userData.cull(camera,soft)
   path??=qualitySwitch(scene,ground,renderer)
-  path.update();renderer.render(scene,camera)
+  path.update();lights(o,localNight,light.target.position,renderer.domElement.height,now,ultra);renderer.render(scene,camera)
  }
- let cap=2,full=false
+ let cap=2,full=false,ultra=false
  const coarse=globalThis.matchMedia?.('(pointer: coarse)')
  function economy(mode){
   // Auto starts with full materials and can step down to native CSS
   // resolution, then Light. Only an explicit Full bypasses the touch cap.
   const auto=mode==='auto',lightweight=mode===true
   soft=auto?software:lightweight
-  full=mode===null
+  ultra=mode==='ultra'
+  full=mode===null||ultra
+  const res=ultra?4096:software?768:lightweight?1024:2048
+  if(shadow.mapSize.x!==res){
+   shadow.mapSize.setScalar(res)
+   shadow.map?.dispose();shadow.map=null;renderer.shadowMap.needsUpdate=true
+  }
+  shadow.normalBias=ultra?.014:.021
+  shadow.radius=ultra?1.04:1.32
+  const aniso=ultra?Math.min(16,renderer.capabilities.getMaxAnisotropy()):4
+  for(const tex of [detail,norm,rock,rockN])if(tex.anisotropy!==aniso){tex.anisotropy=aniso;tex.needsUpdate=true}
   cap=full||auto?2:lightweight?.55:1
   path??=qualitySwitch(scene,ground,renderer)
   path.apply(lightweight)
@@ -299,9 +313,9 @@ export async function setup(canvas){
   camera.aspect=w/h;camera.updateProjectionMatrix()
   // Keep CPU rasterization responsive on machines without WebGL hardware.
   const limit=software&&!full?Math.min(cap,.5,Math.sqrt(380000/(w*h))):cap
-  const ratio=pixelRatio(w,h,devicePixelRatio,soft,limit,!full&&coarse?.matches)
+  const ratio=ultra?Math.min(devicePixelRatio,2,Math.sqrt(8400000/(w*h))):pixelRatio(w,h,devicePixelRatio,soft,limit,!full&&coarse?.matches)
   renderer.setDrawingBufferSize(w,h,ratio)
  }
  resize();window.addEventListener('resize',resize)
- return {scene,camera,height,draw,selectSite,economy,software,get soft(){return soft},objects,pickRoots,crew,clv,renderer,battery}
+ return {scene,camera,height,draw,selectSite,economy,software,get ultra(){return ultra},get soft(){return soft},objects,pickRoots,crew,clv,renderer,battery}
 }

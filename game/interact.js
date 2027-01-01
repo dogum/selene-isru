@@ -1,3 +1,4 @@
+import {displayKey,revision} from './controls-profile.js'
 import {activeSortie} from './sorties.js'
 import {atMarker} from './campaign.js'
 import {storyteller} from './story-play.js'
@@ -61,6 +62,11 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
   refresh()
   if(!choose(incidentId,true))incident.hidden=true
  }
+ function fieldFix(p){
+  if(!p?.fieldFix||cam.mode!=='suit')return
+  const [x,z]=cam.getPosition()
+  if(Math.hypot(x-p.x,z-p.z)<=12)return p.fieldFix
+ }
  function execute(id,cmd,label){
   // Validate both the physical owner and the current action. A press may
   // span a shadow, a robot arrival or a change of operating mode.
@@ -90,7 +96,7 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
    }
   }else{
    close()
-   colony.action(cmd);stamp=-Infinity;return
+   colony.action(cmd,p.fieldFix?.cmd===cmd);stamp=-Infinity;return
   }
   refresh()
   if(selected&&byId(id))render(byId(id))
@@ -108,7 +114,7 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
   put($('unit-status'),statusText(p));put($('why'),p.reason||'')
   put($('reading'),p.details||'')
   details.hidden=!p.details
-  const key=JSON.stringify([p.id,p.actions])
+  const key=JSON.stringify([revision,p.id,p.actions])
   if(key!==lastActions&&!holding){
    lastActions=key
    const buttons=p.actions.map(({label,cmd},i)=>{
@@ -117,7 +123,7 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
     if(!i){
      b.className=cmd.startsWith('story:')?'primary story-order':'primary'
      const k=document.createElement('kbd')
-     k.textContent='E';k.setAttribute('aria-hidden','true');b.append(k)
+     k.textContent=displayKey('E');k.setAttribute('aria-hidden','true');b.append(k)
     }
     return b
    })
@@ -186,6 +192,8 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
    command('start');stamp=-Infinity;return true
   }
   if(p){
+   const fix=fieldFix(p)
+   if(fix){execute(p.id,fix.cmd,fix.label);return true}
    const a=p.actions[0]
    if(!s.o&&!s.kit&&a?.cmd.startsWith('first:'))execute(p.id,a.cmd,a.label)
    else choose(p.id)
@@ -274,7 +282,8 @@ export function interaction({world,cam,colony,audio,modal,notify,command,pace,st
    const leg=items.find(a=>a.sortie)
    const here=atMarker(story.current,job,cam)
    if(here)target=job.id
-   const label=leg?(p&&!p.sortie&&!leg.sortie.near?p.name:leg.actions[0].label):job?(here||p?.objective||s.story.chapter===1&&(!p||story.current.range)?story.fast?'Resume 1×':!here&&cam.hiking&&job.actions[0].label!==job.objective?'':job.actions[0].label:p?.name):!s.started?'Start harvester':p?.name||(!s.o&&!s.won&&!s.lost&&!s.kit?
+   const fix=fieldFix(p)
+   const label=fix?p.name+' · '+fix.label:p?.status?.match(/^(Servicing|Thawing|Heater without power)/)?p.name+' · '+p.status:leg?(p&&!p.sortie&&!leg.sortie.near?p.name:leg.actions[0].label):job?(here||p?.objective||s.story.chapter===1&&(!p||story.current.range)?story.fast?'Resume 1×':!here&&cam.hiking&&job.actions[0].label!==job.objective?'':job.actions[0].label:p?.name):!s.started?'Start harvester':p?.name||(!s.o&&!s.won&&!s.lost&&!s.kit?
     !s.builtB?'Build conveyor':!s.builtP?'Lay oxygen pipe':'Find O₂ plant':'')
    hint.hidden=!label
    if(label)put(hint.querySelector('span'),label)

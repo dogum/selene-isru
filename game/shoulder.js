@@ -1,3 +1,4 @@
+import {furniture} from './bay-furniture.js'
 import {clamp,smooth} from './assets.js'
 
 // The visitor's arrival planner needs the same boom geometry as the live camera.
@@ -32,7 +33,10 @@ export function shoulder(w,eye,block){
    const front=Math.min(origin.z,Z)-.45,back=Math.max(origin.z,Z)+.45
    extra=extra.filter(b=>b[3]?.annex||b[0]+b[2]>=left&&b[0]-b[2]<=right&&b[1]+b[2]>=front&&b[1]-b[2]<=back)
   }
-  for(let d=.12;d<distance+.14;d+=.14){
+  // An unnormalised shoulder includes a lateral offset. Leave room
+  // for the corners of the near plane, including the last partial step.
+  const step=.12/Math.max(1,Math.hypot(bx,by,bz))
+  for(let d=step;d<distance+step;d+=step){
    const x=origin.x+bx*d,z=origin.z+bz*d,h=origin.y+by*d-w.height(x,z)
    if(h<.3||block(x,z,h-.16,false,extra,true))return Math.max(0,d-.24)
   }
@@ -41,7 +45,7 @@ export function shoulder(w,eye,block){
  function paint(dt,az,look,deck,fast,hero){
   radius+=(wanted-radius)*(fast?1:-Math.expm1(-dt*17))
   if(Math.abs(wanted-radius)<.006)radius=wanted
-  const extra=w.obstacles?.()||[]
+  const extra=(w.obstacles?.()||[]).concat(furniture(w.colony))
   const pitch=clamp(look-shoulderTilt(radius),-1.48,1.39)
   const sx=Math.sin(az),cz=Math.cos(az),cos=Math.cos(pitch)
   const side=shoulderSide(radius,c.aspect)

@@ -10,7 +10,7 @@ import {campaign,paceGuard} from './campaign.js'
 import {interaction} from './interact.js'
 import {overviewLabels} from './overview-labels.js'
 import {cameraUI} from './camera-ui.js'
-import {sites as surveySites} from './site-clock.js'
+import {graphicsTrial} from './graphics-trial.js'
 import {stackSite} from './stack.js'
 import {guideMarkup,bindGuide} from './guide.js'
 import {online} from './circuits.js'
@@ -34,51 +34,15 @@ function setPause(newval){
 }
 let colony,cameras,use,edges,bar
 let monitor=false,monitorTimes=[],updateAt=0
-let check=null,quality="auto",adjusted=false
+let quality="auto",adjusted=false
 function beginBench(){
- monitor=false;monitorTimes=[]
- modal.close()
- check={last:0,start:0,times:[],draws:0,triangles:0}
- cam.tour();setClean(true,true)
- $('benchmark').hidden=false;txt('benchmark','Warming up…')
-}
-function endBench(complete){
- let b=check;if(!b)return
- check=null;$('benchmark').hidden=true
- if(!complete)return
- setClean(false)
- let sorted=b.times.sort((x,y)=>x-y)
- let mean=1000*sorted.length/sorted.reduce((a,x)=>a+x,0)
- let p95=sorted[Math.floor(sorted.length*.95)]
- let description=mean>=50?'Smooth on this device.':mean>=25?'Playable, with some slow frames.':'Heavy rendering load. Try a smaller window or a faster GPU.'
- let r=world.renderer
- const trial=['Selene 3.3',sim.o?.visit?'Meridian':surveySites[sim.o?.moon?.site]?.name||'Original site',quality,r.domElement.width+' × '+r.domElement.height,mean.toFixed(1)+' fps','p95 '+p95.toFixed(1)+' ms',sorted.length+' frames',speed+'× clock',b.draws+' peak draws',Math.round(b.triangles/1000)+'k peak triangles'].join(' · ')
- $('panel').innerHTML=`<div class="eyebrow">Flyby complete</div><h2>${mean.toFixed(1)} fps</h2>
- <p>${description}</p><p>${sorted.length} measured frames at ${r.domElement.width} × ${r.domElement.height} pixels.<br>95% of frame intervals were under ${p95.toFixed(1)} ms.</p>
- <p>Six camera passes, with the current simulation speed and resolution. The first two seconds are warm-up.</p><textarea id="trialReadout" readonly rows="3" aria-label="Graphics comparison" onclick="this.select()">${trial}</textarea><div class="row"><button class="primary" id="resume">Return to site</button></div>`
- $('resume').onclick=()=>modal.close();cam.locked=true
- modal.className='desk summary'
- colony.guideDock('Flyby results')
-}
-function sample(now){
- if(!check)return
- let b=check
- if(!b.start)b.start=now
- let t=(now-b.start)/1000
- if(t>=2&&b.last){
-  b.times.push(now-b.last)
-  const info=world.renderer.info.render
-  b.draws=Math.max(b.draws,info.calls)
-  b.triangles=Math.max(b.triangles,info.triangles)
+ const url=new URL(location.href)
+ url.searchParams.set('trial',quality)
+ if(!window.open(url.href,'_blank')){
+  $('runbench').textContent='Allow a new tab to run this test'
  }
- b.last=now
- if(t>=36&&b.times.length>1){endBench(true);return}
- const a=b.times.slice(-45)
- if(a.length)txt('benchmark','GPU TEST   /   '+Math.ceil(36-t)+'s   ·   '+(a.length*1000/a.reduce((s,v)=>s+v,0)).toFixed(1)+' fps')
 }
-
 function setClean(b,fly=false){
- if(!b&&check)endBench(false)
  document.body.classList.toggle('clean',b);$('show').querySelector('span').textContent=fly?'Exit flyby':'Show controls'
  if(!b&&cam.mode==='fly')cam.exitPhoto()
 }
@@ -101,16 +65,12 @@ function dialog(type){
   if(colony.atTitle){
    $('resume').querySelector('span').textContent='Back to title'
    $('resume').ariaLabel=$('resume').title='Back to title'
-   // Timing tools need a running scene. Keep the selected save untouched
-   // until the player explicitly chooses a start.
-   for(const id of ['live','runbench']){
-    $(id).disabled=true;$(id).title='Start or resume a shift first'
-   }
-   $('live').parentElement.insertAdjacentHTML('beforebegin','<p>Start or resume a shift to measure performance.</p>')
+   $('live').disabled=true;$('live').title='Start a shift to see live times'
+
   }
   $('runbench').onclick=beginBench
   $('live').onclick=()=>{monitor=!monitor;monitorTimes=[];updateAt=0;$('benchmark').hidden=!monitor;modal.close()}
-  const opts=['auto','full','lean']
+  const opts=['auto','full','ultra','lean']
   function reflectMode(k){
    $(k).classList.toggle('active',quality===k)
    $(k).setAttribute('aria-pressed',quality===k)
@@ -270,13 +230,13 @@ function refresh(){
  positionTags()
 }
 function graphics(k){
- quality=k;adjusted=false;world.economy(k==='lean'?true:k==='auto'?'auto':null)
+ quality=k;adjusted=false;world.economy(k==='lean'?true:k==='auto'?'auto':k==='ultra'?'ultra':null)
 }
 function bind(){
- const openMenu=pauseMenu({cam,colony,setPause,paused:()=>paused,quality:()=>quality,graphics,
+ const openMenu=pauseMenu({world,cam,colony,setPause,paused:()=>paused,quality:()=>quality,graphics,
   sound:()=>$('sound').classList.contains('active'),toggle:()=>$('sound').click()})
 
- world.showMenu=()=>{if(!modal.open&&!check&&!bar.active&&!colony.placing)openMenu()}
+ world.showMenu=()=>{if(!modal.open&&!bar.active&&!colony.placing)openMenu()}
  cameras=cameraUI(cam,$,setClean)
  $('entry').onclick=()=>eva(true)
  $('pause').onclick=()=>setPause(!paused)
@@ -286,37 +246,35 @@ function bind(){
  $('jump').onclick=()=>cam.jump()
  $('clean').onclick=()=>setClean(true);$('show').onclick=()=>setClean(false)
  window.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!e.repeat&&!modal.open&&!colony.atTitle&&!check&&!bar.active&&!colony.placing){
+  if(e.key==='Escape'&&!e.repeat&&!modal.open&&!colony.atTitle&&!bar.active&&!colony.placing){
    e.preventDefault()
    if(use.key('escape'))return
    openMenu();return
   }
-  if(!check&&colony.flightUI.key(e)){e.preventDefault();return}
+  if(colony.flightUI.key(e)){e.preventDefault();return}
   if(e.repeat||e.ctrlKey||e.metaKey||e.target?.matches?.('input,textarea,select,[contenteditable]'))return
   if(e.key.toLowerCase()==='p'&&!colony.atTitle){setPause(!paused);return}
   if(modal.open){
    if(modal.matches(':modal')||!sim.o||!['b','m','g','l','t','o','n','q','z','j','u','y','k','9'].includes(e.key.toLowerCase()))return
   }
   let k=e.key.toLowerCase()
-  if(!check&&k==='i'){monitor=!monitor;monitorTimes=[];updateAt=0;$('benchmark').hidden=!monitor;return}
+  if(k==='i'){monitor=!monitor;monitorTimes=[];updateAt=0;$('benchmark').hidden=!monitor;return}
   if(sim.o?.camp&&(sim.o.life.asleep||sim.o.life.rescue)){
    if(k==='e'&&sim.o.life.asleep)colony.action('camp.wake')
    return
   }
-  if(!check&&bar.key(e)){e.preventDefault();return}
-  if(!check&&edges.key(e))return
-  if(!check&&use.key(k))return
-  if(!check&&colony.keydown(k))return
-  if(k==='v'&&!check){
+  if(bar.key(e)){e.preventDefault();return}
+  if(edges.key(e))return
+  if(use.key(k))return
+  if(colony.keydown(k))return
+  if(k==='v'){
    if(cam.mode==='fly')cam.ascend()
    setClean(false)
   }
   if(k==='h')setClean(!document.body.classList.contains('clean'))
-  if(check&&!['h','escape'].includes(k))return
   if(!sim.story&&!sim.o&&k==='e'&&!document.body.classList.contains('clean'))eva(true)
   if(k==='escape')setClean(false)
  })
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&check)setClean(false)})
 }
 async function start(){
  world=await setup($('stage'));cam=controls(world,$,audio,notify)
@@ -332,10 +290,15 @@ async function start(){
   preview:colony.preview,endBatch:colony.endBatch,closeCard:use.close})
  edges=edgeKeys({cam,colony,modal})
  const approach=arrivalView(world,cam,audio,()=>paused)
+ const trial=new URLSearchParams(location.search).get('trial')
+ if(['auto','full','ultra','lean'].includes(trial)){
+  world.testing=true;graphics(trial)
+  return graphicsTrial(world,cam,colony,liftoff,trial)
+ }
  bind();colony.launch()
  let last=performance.now(),lastUi=-1,age=0,slow=0,lastRender=-1,lastPose=""
  function frame(now){
-  sample(now)
+  world.pollController?.(now,false)
   const rawElapsed=Math.max(0,(now-last)*.001)
   let elapsed=Math.min(.75,rawElapsed);last=now;age++
   if(monitor&&!paused&&sim.started&&elapsed>0){
@@ -359,7 +322,7 @@ async function start(){
   const followAfterStep=updateView&&colony.followingGrader
   const still=presenting&&modal.className==='welcome'&&world.software
   if(presenting)colony.pose(now/1000)
-  else if(updateView&&!followAfterStep)cam.update(check||paused&&cam.mode==='drive'?0:dt,check?(now-check.start)/1000:null,paused)
+  else if(updateView&&!followAfterStep)cam.update(paused&&cam.mode==='drive'?0:dt,null,paused)
   // The simulation owns its clock. Menus consume input, never ticks.
   // No active shift exists on the title, and hidden tabs cannot paint.
   if(speed!==1&&paceGuard(sim)){speed=1;txt('speed','1×');use.cancelSpeed()}
@@ -413,7 +376,7 @@ async function start(){
   const relayHum=Math.min(1,((sim.o?.authority?.homeKW||0)+(sim.o?.authority?.yardKW||0))/12)*local(93,65)
   const gr=sim.o?.civil?.pose
   const grader=gr&&gr.action!=='idle'?local(gr.x,gr.z)*(gr.action==='drive'?.35:1):0
-  audio.update({...sim,rocket:Math.max(approach.heat||0,colony.flightUI.heat||0),grader,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:colony.motorSpeed,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:freeze,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
+  audio.update({...sim,listener:{x:p.x,z:p.z,agl:p.y-world.height(p.x,p.z)},helmet:cam.mode==='suit'&&!cam.thirdPerson,rocket:Math.max(approach.heat||0,colony.flightUI.heat||0),grader,spindle,carrierLoad,relayHum,stackLoad,waterPump,drive:cam.mode==='drive'?cam.rover.speed:colony.motorSpeed,landing:sim.o?.landing??-1,scanning:colony.scanning,walk:cam.mode==='suit',moving:cam.moving,paused:freeze,distPlant:p.length(),distMine:Math.hypot(p.x+12,p.y,p.z)})
   if(!colony.atTitle){
    if(now-lastUi>90){
     refresh();lastUi=now
@@ -430,7 +393,7 @@ async function start(){
   labels(sim,cam,field)
   bar.update()
   edges.update()
-  if(age>4&&quality==="auto"&&adjusted!==true&&sim.started&&!check&&!paused){
+  if(age>4&&quality==="auto"&&adjusted!==true&&sim.started&&!paused){
    slow=elapsed>.06?slow+1:Math.max(0,slow-1)
    if(slow>7){
     const light=elapsed>.2||adjusted==='scaled'

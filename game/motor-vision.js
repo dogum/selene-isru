@@ -1,3 +1,4 @@
+import {signX} from './bay-furniture.js'
 import {owns} from './vehicle-access.js'
 import {hits,top} from './shapes.js'
 import {revealed} from './scenery.js'
@@ -52,7 +53,7 @@ function stations(scene,h,soil,o){
    box(X,y+.97,Z,.17,.22,.17,ink)
    box(X,y+1.08,Z,.14,.1,.14,0xdff8ff)
   }
-  const sx=x+(key==='north'||key==='home'?6:-5.4),sy=h(sx,z)
+  const sx=signX(key,x),sy=h(sx,z)
   box(sx,sy+1,z,.14,2,.14,metal)
   box(sx,sy+2.13,z,2.6,.75,.16,ink)
   const sign=panel(group,512,130,2.55,.71,sx,sy+2.13,z+.085)

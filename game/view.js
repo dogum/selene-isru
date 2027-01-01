@@ -1,3 +1,5 @@
+import {installKeyboard} from './controls-profile.js'
+import {furniture} from './bay-furniture.js'
 import {owns} from './vehicle-access.js'
 import {hits,top} from './shapes.js'
 import {operator,obstructed} from './solids.js'
@@ -16,11 +18,13 @@ const V=T.Vector3,PI=Math.PI
 // Reuse the static collision bounds for every sample along the EVA camera boom.
 const fixtures=[[-13,0,4.8,2.27,6],[0,0,3.33,2.66,7],[12,0,4.31,3.26,7],[10.1,3.8,1.2,1,2],[-11,-12,1.6,1,6],[2,-12,3.4,2,5],[-4.8,10.6,.53,.53,2.1],[-5.9,0,3.2,.88,1.37],[5.5,0,2.8,.5,.91],[-12.5,3.7,1.2,.81,.85],[15,4.8,.6,.9,.85],[2.33,2.44,.73,.56,1.32],[-7,-4.7,.64,.84,1],[-3.8,-5.1,.64,.84,1],[14,-5.5,.64,.84,1]]
 export function controls(w,$,audio,notify=()=>{}){
+ installKeyboard(w)
  const edge=()=>w.height.moon?.limit??215
  const c=w.camera,canvas=$('stage'),keys=new Set(),touch=new Map(),pad=$('pad')
  let at=new V(),eye=new V(),az=0,el=.21,r=36,look=0,panX=0,panY=0,moving=false
  let tracker=null
- const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
+ const reduced={get matches(){return w.reducedMotion??systemMotion.matches}}
  // Orbit inputs update the target immediately. Decay only the visual offset
  // in real time, independent of render rate or the factory time multiplier.
  let yawLag=0,pitchLag=0,rangeLag=0,panDX=0,panDY=0
@@ -409,6 +413,7 @@ export function controls(w,$,audio,notify=()=>{}){
  [[6,1.18,5.5],[10,2.22,0],[12.4,2.4,8.48],[11.54,2.62,0]],
  [[-6,9,32],[0,4,1],[10,13,36],[0,4.4,1]]
  ]
+ const safePose=new V()
  let roverInput=false
  function update(dt,tourTime=null,paused=false){
   const g=w.colony?.growth
@@ -419,16 +424,30 @@ export function controls(w,$,audio,notify=()=>{}){
   operator(w.colony,mode==='suit'||over()?eye:null,rover)
   if(c.userData)c.userData.suit=mode==='suit'
   let x=panX+Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),z=panY+Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'))
-  roverInput=mode==='drive'&&(Math.abs(x)>.035||Math.abs(z)>.035||keys.has(' '))
+  const stick=locked?null:w.stick
+  if(stick){
+   const frame=Math.min(dt,.08)
+   x+=stick.x;z+=stick.y
+   if(stick.dx||stick.dy){
+    const u=stick.dx*frame,v=stick.dy*frame
+    if(mode==='suit')mouseTurn(u*625,v*547)
+    else if(mode==='drive')cruiser.drag(u*520,v*440)
+    else if(over())map.pan(u*innerHeight*.35,v*innerHeight*.35)
+    else if(mode==='orbit'){az-=u*1.9;el=clamp(el+v*1.48,-.1,1.49)}
+   }
+   if(stick.zoom)zoom(stick.zoom*frame*1.4,innerWidth/2,innerHeight/2)
+  }
+  const running=keys.has('shift')||touchRun||!!stick?.run,braking=keys.has(' ')||!!stick?.brake
+  roverInput=mode==='drive'&&(Math.abs(x)>.035||Math.abs(z)>.035||braking)
   let mult=dt/Math.max(1,Math.hypot(x,z)),dx=(x*Math.cos(az)+z*Math.sin(az))*mult,dz=(z*Math.cos(az)-x*Math.sin(az))*mult
   moving=Math.hypot(x,z)>.04
   let fov=42
   if(mode!=='drive')cruiser.coast(paused?0:dt)
   if(mode==='drive'){
-   fov=cruiser.run(paused?0:dt,clamp(-z,-1,1),clamp(x,-1,1),keys.has(' ')||locked&&!rover.autopilot)
+   fov=cruiser.run(paused?0:dt,clamp(-z,-1,1),clamp(x,-1,1),braking||locked&&!rover.autopilot)
    moving=Math.abs(rover.speed)>.05
   }else if(mode==='suit'){
-   feet.step(paused?0:dt*(w.pace||1),paused?0:dx,paused?0:dz,keys.has('shift')||touchRun,az,look,lens.third)
+   feet.step(paused?0:dt*(w.pace||1),paused?0:dx,paused?0:dz,running,az,look,lens.third)
    if(dx||dz||!feet.destination&&!free())walkingTo=null
    if(walkingTo&&free()){
     const dir=Math.atan2(eye.x-walkingTo.x,eye.z-walkingTo.z)-az
@@ -439,7 +458,7 @@ export function controls(w,$,audio,notify=()=>{}){
    moving=feet.moving
    fov=lens.paint(dt,az,look,feet.onDeck,reduced.matches,hero)
   }else if(over()){
-   const scale=innerHeight*mult*(keys.has('shift')?1.82:.88)
+   const scale=innerHeight*mult*(running?1.82:.88)
    if(moving)map.pan(x*scale,z*scale)
    feet.step(paused?0:dt*(w.pace||1),0,0,false,heading,look,true)
    fov=map.paint(dt,reduced.matches)
@@ -494,15 +513,22 @@ export function controls(w,$,audio,notify=()=>{}){
    const s=smooth(transition),travel=c.position.distanceTo(startPoint)
    // Clear the roof in one continuous arc. A fixed minimum height over
    // the vehicle made the old transition jump on crossing its footprint.
+   safePose.copy(c.position)
    c.position.lerp(startPoint,s)
    c.position.y+=4*s*(1-s)*Math.min(32,travel*(previous==='drive'||mode==='drive'?.34:.14))
    c.position.y=Math.max(c.position.y,w.height(c.position.x,c.position.z)+.32)
-   c.quaternion.slerp(startQ,s);fov+=(startFov-fov)*s
+   // A roof or an elevated link can also interrupt the return arc
+   // from the overview. Finish at the already-cleared shoulder pose.
+   const {x,y,z}=c.position
+   if(mode==='suit'&&w.height.moon&&block(x,z,y-w.height(x,z)-.16,false,(w.obstacles?.()||[]).concat(furniture(w.colony)),true)){
+    transition=0;c.position.copy(safePose)
+   }else{c.quaternion.slerp(startQ,s);fov+=(startFov-fov)*s}
   }
   c.fov=fov;c.updateProjectionMatrix();c.updateMatrixWorld()
  }
  return {spawn,walkNear,cancelWalk(){feet.cancel();walkingTo=null},deferLook(){throughDock=true},get hiking(){return !!feet.destination},endSurvey,photo,exitPhoto,syncPointer:mouse.sync,get wantsLook(){return mouse.preferred},get freeLook(){return free()},restore,snapshot,get mouseLocked(){return mouse.looking()},
  get destination(){return feet.destination},get overviewSpan(){return map.span},setCenter:enterMap,ground:map.ground,
+ finishJump(){lens.set(lens.distance);transition=0},
  boomRoom:lens.boomRoom,get framing(){return over()?map.centerPoint:getPosition()},get transitioning(){return transition>0},invite,changePerspective,ascend,lift,get inAnnex(){return insideCabin()},get thirdPerson(){return lens.third&&!insideCabin()&&!feet.onDeck},
  get droneHeight(){return c.position.y-w.height(c.position.x,c.position.z)},
  get heading(){if(over())return 0;return ((Math.round(-az*180/PI)%360)+360)%360},

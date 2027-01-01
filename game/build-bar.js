@@ -1,3 +1,4 @@
+import {displayKey} from './controls-profile.js'
 import {early,carried,aboard,countLeft} from './camp-kit.js'
 import {Box3,Raycaster,Vector2,Vector3} from 'three'
 import {catalogue,available,allBuildings,inspect,suggestSite} from './layout.js'
@@ -69,7 +70,7 @@ export function bootsSite(ray,feet,spec,height){
 }
 
 function button(action,label,key=''){
- return '<button type="button" data-tool="'+action+'">'+label+(key?'<kbd>'+key+'</kbd>':'')+'</button>'
+ return '<button type="button" data-tool="'+action+'">'+label+(key?'<kbd data-shortcut="'+key+'">'+displayKey(key,'build')+'</kbd>':'')+'</button>'
 }
 
 export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBatch,aim,preview,closeCard}){
@@ -157,7 +158,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   items.innerHTML=choices.map((k,i)=>{
    const a=lines[k]||catalogue[k],cost=prices[i]
    return '<button data-kind="'+k+'" aria-pressed="'+(kind===k)+'" title="'+a.hint+'">'+
-    '<kbd>'+(i+1)+'</kbd>'+icon(a.icon||'build')+'<span>'+a.name+'<small>'+cost+'</small></span></button>'
+    '<kbd data-shortcut="'+(i+1)+'">'+displayKey(String(i+1),'build')+'</kbd>'+icon(a.icon||'build')+'<span>'+a.name+'<small>'+cost+'</small></span></button>'
   }).join('')
   for(const k of ['copy','remove'])buttons[k].setAttribute('aria-pressed',kind===k)
   buttons.free.setAttribute('aria-pressed',free())

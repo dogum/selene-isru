@@ -166,3 +166,5 @@ body.placing #actions button{padding:0 12px}
 .meter{height:6px;background:#415163;border-radius:5px;margin-top:7px;overflow:hidden}
 #signalBar{background:var(--mint);height:100%;transition:width .09s}
 @media(max-width:690px){#navhud button{font-size:11px;padding:0 5px}#navhud .row{gap:3px}}
+body.testing>#modal{visibility:visible;max-height:92dvh;overflow-y:auto;width:min(94vw,760px)}
+body.testing #trialReadout{font:13px/1.65 var(--label-face);width:100%;background:#08111a;color:#c5eef5;resize:vertical;border:1px solid #364556;border-radius:8px;padding:12px;min-height:12em}

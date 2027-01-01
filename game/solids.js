@@ -99,9 +99,14 @@ export function movers(o,includePilot=false,includeCrawlers=true){
 export function obstructed(x,z,h,all,extra,camera=false){
  for(let i=0;i<(extra?.length||0);i++){
   const b=extra[i]
-  if(Math.abs(x-b[0])>b[2]+.27&&!b[3]?.annex)continue
+  if(Math.abs(x-b[0])>b[2]+(camera?.37:.27)&&!b[3]?.annex)continue
   if(b[3]?.annex){if(cabinBlock(b[3],x,z))return true;continue}
-  if(hits(b,x,z,camera?.23:.27,camera?h:max(h,.4),h+(camera?.32:1.85)))return true
+  if(camera){
+   // The operator can hop onto the belt deck. The lens must also clear
+   // its moving cargo, return stringers, steep joints and pier caps.
+   const belt=b[3]==='belt',support=b[3]==='support'
+   if(hits(b,x,z,support?.37:.24,h-(belt?.39:.04),h+(belt?.52:.36)))return true
+  }else if(hits(b,x,z,.27,max(h,.4),h+1.85))return true
  }
  return false
 }
