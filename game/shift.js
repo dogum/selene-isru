@@ -56,7 +56,14 @@ import {droidRig} from './droids.js'
 import {vehicle,room as freightRoom} from './fleet.js'
 import {spaceRig} from './outpost.js'
 import {annexRig,annexBodies} from './annex.js'
-import {receiving} from './supply.js'
+import {receiving,marketFlight,marketPad} from './supply.js'
+import {marketOrder} from './market.js'
+import {owns} from './vehicle-access.js'
+import {marketPage} from './market-ui.js'
+import {handoff,settlementName,assemble} from './growth.js'
+import {roadMap,yardPage,campaignHud} from './growth-ui.js'
+import {masonryPanel,masonryOrder} from './masonry.js'
+import {pay} from './factory-cost.js'
 import {itemName} from './recipes.js'
 import {visitDeck,locations} from './visit-ui.js'
 import {freshVisit} from './ridge-snapshot.js'
@@ -171,7 +178,7 @@ export function shift(world,cam,audio,api){
   }
   key='';updateMap(true)
  }
- const tern=supplyRig(world),trackTern=()=>o?.moon?receiving(o)||cam.rover:berth
+ const tern=supplyRig(world),trackTern=()=>o?.moon?marketPad(o)||cam.rover:berth
  let board=resetBoard(),notice=0,fastArrival=false
  function resupply(cmd,arg){
   if(!o?.crew)return
@@ -182,7 +189,8 @@ export function shift(world,cam,audio,api){
   }
   if(cmd==='run'){close();return}
   if(cmd==='watch'){
-   fastArrival=!!(p.queue.length&&!p.flight||p.flight&&p.flight.arrival-o.t>22)
+   const f=marketFlight(o)
+   fastArrival=!!(p.queue.length&&!f||f&&f.arrival-o.t>22)
    inspectSite(trackTern,19,-.67,.34)
    api.speed(fastArrival?4:1)
    if(fastArrival)api.notify('Tern tracking · 4× until final approach')
@@ -394,6 +402,7 @@ export function shift(world,cam,audio,api){
    o.records.map(r=>tile(escape(r.title),escape(r.body),'<span class="clock">'+time(r.t)+'</span>')).join(''),name)
   const port=name==='arrival',kinds=port?['port']:['exchange','pad','warehouse','home','annex']
   let body=port&&receiving(o)?row(btn('arrival.watch','Watch Tern'),btn('rates','Production')):''
+  if(o.visit||o.growth)body+=row(btn('grow','Technology'),btn('market.tab.supplies','Call Earth'),btn('masonry','Slag works'))
   for(const k of kinds){
    const found=buildings.filter(b=>b.kind===k)
    if(!found.length)body+=tile(catalogue[k].name,'Choose a site on this map.',btn('add.'+k,'Build'))
@@ -1001,6 +1010,14 @@ export function shift(world,cam,audio,api){
     '<p>'+(site===RIDGE?'Recommended · long light, ice in distant cold traps and lean ore.':'Dry valley · titanium and iron in rich soil, no local ice.')+'</p>'+
     row(btn('arrive.'+site,'Fly descent',site===RIDGE),btn('arrive.'+site+'.skip','Skip to surface'))+'</div>').join('')+'</div>')
  }
+ function growthPanel(key=''){
+  show('Colony   /   Development','Grow the colony',roadMap(s,key),'grow.'+key)
+  if(key&&!panels.refreshing)panel.querySelector('.growth .gt-info')?.scrollIntoView({block:'nearest'})
+ }
+ function yard(){show('Colony   /   Workshop','Cargo & vehicles',yardPage(o),'yard')}
+ function stone(){show('Colony   /   Works','Slag works',masonryPanel(o,cam.getPosition(),world.height),'masonry')}
+ let marketTab='supplies'
+ function freight(tab=marketTab){marketTab=tab;show('Landing site   /   Tern','Call Earth',marketPage(o,tab),'market.'+tab)}
  function action(str){
   let [name,arg,port]=str.split('.'),i=Number(arg)
   if(film()&&!['skip','title'].includes(name)||plan&&!['install','cancel','unpin','direct'].includes(name))return
@@ -1034,6 +1051,35 @@ export function shift(world,cam,audio,api){
    if(['map','inventory','catalog'].includes(name))return action('camp.cargo')
    if(['guide','grid','log','night'].includes(name))return action('camp.radio')
    if(['drive','motors','motor','desk','civil','ship','rates','arrival','economy','quarry','factory'].includes(name))return
+  }
+  if(o?.growth||o?.visit){
+   const accept=msg=>{api.notify(msg,4);write()}
+   if(name==='grow')return growthPanel(arg)
+   if(name==='yard')return yard()
+   if(name==='masonry'){
+    if(arg)accept(masonryOrder(o,arg,port,cam.getPosition(),world.height))
+    return stone()
+   }
+   if(name==='arrival'&&!arg&&o.growth)return freight('supplies')
+   if(name==='market'){
+    if(arg==='watch')return resupply('watch')
+    if(arg==='tab')return freight(port)
+    accept(marketOrder(o,str))
+    return freight()
+   }
+   if(o.growth){
+    if(name==='landed')return accept(handoff(o,arg,port))
+    if(name==='charter'){accept(settlementName(o,$('settlementName')?.value||''));return growthPanel('name')}
+    if(name==='issue'){
+     const receipt=pay(o,{kits:1})
+     if(receipt)o.parts++
+     accept(receipt?'Service kit issued':'No construction kits available')
+     return yard()
+    }
+    if(name==='assemble'){accept(assemble(o,arg));return yard()}
+    if(!owns(o,'cruiser')&&(['drive','stage','tow','go','inspectRide','roverstop'].includes(name)||name==='ride'&&!arg))return freight('fleet')
+    if(!owns(o,'crawler')&&(name==='route'&&Number.isInteger(i)||name==='follow'&&!arg))return freight('fleet')
+   }
   }
   if(name==='visit'||(name==='renew'&&o?.visit)){
    const data=name==='visit'&&read('visit')
@@ -1397,7 +1443,8 @@ export function shift(world,cam,audio,api){
   const task=(title,text,id,label,alt='',altName='')=>({title,text,id,label,alt,altName})
   if(plan?.k)return task(lineName(plan.k)+'   /   '+fixed(plan.length)+' of '+plan.budget+' m',plan.error||'Tap ground to add up to five stakes. Drag to adjust the newest.','install',plan.k==='dc'?'Latch power':'Seal hose','unpin','Undo stake')
   if(early(o))return campTask(o)
-  if(o.moon&&!plan&&!motors.active)return visitor.current(o)||surveyTask(o,cam)
+  if(o.growth&&!plan&&!motors.active&&['suit','overview'].includes(cam.mode))return task(o.growth.name||'Surface colony',o.growth.credits+' cr · '+o.factory.reels+' reels · '+o.life.food+' meals','grow','Technology','market.tab.supplies','Call Earth')
+  if(o.moon&&!plan&&!motors.active&&!cam.tracking(trackTern))return visitor.current(o)||surveyTask(o,cam)
   const leg=sortieGoal(s,cam)
   if(leg&&!motors.active){
    const bearing=cam.mode==='suit'&&!leg.near?heading(world.camera,leg.x,leg.z)+' · ':''
@@ -1421,10 +1468,10 @@ export function shift(world,cam,audio,api){
    return task('FC-01   /   '+(c.badge?'Colony standard earned':'Surface power'),tip,'night',c.badge&&!c.name?'Name colony':'Night watch','base','Home')
   }
   if(cam.tracking(trackTern)){
-   const p=o.supply,f=p.flight,at=f?.arrival-o.t
+   const p=o.supply,f=marketFlight(o),at=f?.arrival-o.t
    const msg=f?(at>0?'Touchdown in '+timeLeft(at)+' · '+f.kg+' kg inbound':f.unloaded?'Cargo released · Tern departing':'Cargo release in '+timeLeft(at+12)):
     p.queue.length?'Launch in '+timeLeft(p.gate-o.t)+' · '+p.queue.length+' queued':p.open.length?p.rack.length+' at North · '+(p.open.length-p.rack.length)+' assigned':'Receiving berth ready'
-   return task('Tern LF-01   /   North Depot',msg,'arrival','Resupply','base','Home')
+   return task(o.moon?'Tern   /   Earth freight':'Tern LF-01   /   North Depot',msg,o.growth||o.market?.flight?'market.tab.supplies':'arrival','Resupply','base','Home')
   }
   if(cam.tracking(lookNorth))return task('North Depot   /   Receiving berth','Pallets exchanged '+depotState(o).received+' · Road deliveries '+o.depot.hauls+' · Flights '+o.flights,'economy','Contracts','base','Home')
   if(cam.tracking(lookGrid))return task('East Ridge   /   '+gridView.name,fixed(o.authority?.homeKW||0)+' kW to home · '+fixed(o.authority?.yardKW||0)+' kW to the skid','economy.power','Power Authority','base','Home')
@@ -1614,10 +1661,10 @@ export function shift(world,cam,audio,api){
   txt('clock',time(crew?o.t:s.t))
   $('weather').hidden=!crew
   $('supplyButton').hidden=!crew||!!plan
-  if(o.moon&&!receiving(o))$('supplyButton').hidden=true
+  if(o.moon&&!o.growth&&!receiving(o))$('supplyButton').hidden=true
   if(crew){
-   txt('supplyStatus',statusLine(o))
-   $('supplyButton').classList.toggle('pending',!!o.supply?.active)
+   txt('supplyStatus',o.growth?o.market?.flight?'Tern inbound':'Call Earth':statusLine(o))
+   $('supplyButton').classList.toggle('pending',o.growth?!!o.market?.flight:!!o.supply?.active)
   }
   $('nightButton').hidden=!!o.moon||active.id==='night'||active.alt==='night'
   $('nightButton').classList.toggle('earned',!!o.cell?.badge&&!o.cell.name)
@@ -1654,13 +1701,14 @@ export function shift(world,cam,audio,api){
   if(!early(o)&&walk&&crew&&motors.nearSeat(o))txt('tip','E inspect · X soil · Space jump')
   if(!early(o))motors.hud(o,wall,txt)
   if(o.camp)campHud(s,txt,mark)
+  if(o.growth&&!plan)campaignHud(o,txt)
  }
  // Call renderers, never replay the order which originally opened a panel.
  const refreshers={ship:flightUI.deck,rates,build:builds,manage,lines,grid,log,jobs,quarry,factory,expedition:fieldBrief,
   motor:motorPool,roverdesk:()=>roverDesk(),saves:openSave,night:()=>night(),
   economy:()=>economy(tab,true),arrival:()=>resupply('refresh'),civil:()=>civil.redraw(),
   motors:()=>motors.redraw(),desk:section=>desk.redraw(section),inspect:i=>inspect(i),land:clearance}
- const siteViews={...refreshers,...Object.fromEntries(['lines','log','economy','arrival'].map(id=>[id,()=>localDeck(id)]))}
+ const siteViews={...refreshers,grow:growthPanel,market:freight,yard,masonry:stone,...Object.fromEntries(['lines','log','economy','arrival'].map(id=>[id,()=>localDeck(id)]))}
  const campaignViews={...refreshers,...Object.fromEntries(Object.keys(briefs).map(name=>[name,()=>brief(name)]))}
  function update(dt,now,paused){
   wall=now;models.paint(now)
@@ -1700,8 +1748,8 @@ export function shift(world,cam,audio,api){
     api.notify(p.last.kind==='tanker'?p.last.amount+(o.moon?' L at the freight berth':' L received at Hab 01'):p.last.amount+' kits delivered to '+p.districts.find(d=>d.id===p.last.site).name);write()
    }
   }
-  if(o.supply?.active&&!paused){
-   const p=o.supply,f=p.flight
+  if((o.supply?.active||o.market)&&!paused){
+   const p=supplyState(o),f=marketFlight(o)
    if(fastArrival&&(!cam.tracking(trackTern)||f&&f.arrival-o.t<=22||!f&&(!p.queue.length||p.gate-o.t>175))){
     fastArrival=false;api.speed(1)
    }
@@ -1767,7 +1815,7 @@ export function shift(world,cam,audio,api){
   if(infra.update(o.buildings,early(o)?[]:o.moon||o.crew&&count(o,'relay')?o.sites:[],now,s.shade,o))world.renderer.shadowMap.needsUpdate=true
   if(o.quarry&&!rig)rig=cutRig(world.scene,world.height)
   rig?.update(o.quarry)
-  terrain(o.moon?null:o,now);if(!early(o)){drone(o,now);drone2(vehicle(o,1),now)}if(!o.moon)arrival.update(o.landing,now)
+  terrain(o.moon?null:o,now);if(!early(o)){drone(owns(o,'crawler')?o:null,now);drone2(owns(o,'crawler2')?vehicle(o,1):null,now)}if(!o.moon)arrival.update(o.landing,now)
   if(o.crew&&!droids)droids=droidRig(world.scene,world.height)
   droids?.(o,now);habitat(o,now);space(o)
   if(o.flight&&desk.watchingPad()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -1806,7 +1854,7 @@ export function shift(world,cam,audio,api){
   if(!o||document.body.classList.contains('clean'))return false
   if(k==='c'&&civil.lens()){key='';return true}
   if(k==='x'&&cam.mode==='suit'&&o.crew){action('civil.hand');return true}
-  const a={z:o.crew?'civil':'',u:o.crew?'economy':'',y:o.crew?'night':'',j:o.crew?'motor':'',t:o.crew?'desk':'',q:o.crew?'quarry':'',f:cam.mode==='drive'?'lights':'',n:'lines',g:'grid',b:'build',l:'log',m:'map',e:aim,r:o.crew?'drive':''}[k]
+  const a={z:o.crew?'civil':'',u:o.crew?'economy':'',y:o.crew?'night':'',j:o.crew?'motor':'',t:o.crew?'desk':'',q:o.crew?'quarry':'',f:cam.mode==='drive'?'lights':'',n:'lines',g:o.growth?'grow':'grid',b:'build',l:'log',m:'map',e:aim,r:o.crew?'drive':''}[k]
   if(a&&cam.mode!=='fly'){action(a);return true}
   return false
  }

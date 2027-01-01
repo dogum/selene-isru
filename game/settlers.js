@@ -29,8 +29,8 @@ export function startSettlers(o,legacy=false){
 export function arrivalHold(o,id,count=1){
  if(!o.growth||!Number.isInteger(count)||count<1)return 'Check the manifest'
  if(Object.hasOwn(specialists,id)){
-  if(o.growth.recruits.includes(id)||count>1)return 'Already on the crew list'
-  const v=needs(o),crew=o.crew+count
+  if(o.growth.recruits.includes(id))return 'Already on the crew list'
+  const v=needs(o),crew=o.crew+count+(o.camp.argo!=null&&o.camp.argo<28?3:0)
   if(v.beds<crew)return 'Open '+crew+' powered bunks'
   if(o.life.rescue||v.meals<crew||Math.min(v.air,v.water)*o.crew<crew/6)return 'Stock one meal and four hours of air and water per person'
   return ''

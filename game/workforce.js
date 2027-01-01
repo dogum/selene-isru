@@ -1,6 +1,7 @@
 // Worker pages share the dispatch modal. A plan controls future departures
 // only, so editing the queue never changes the load already in a worker's hands.
-import {bots,orders,capacity,assign,commission,expansionHold,rackPosition,maxUnits,
+import {availableStock} from './factory-cost.js'
+import {bots,orders,capacity,assign,commission,expansionHold,rackPosition,maxUnits,purgeSource,
  districts,thresholds,jobsFor,tune,service,serviceTime,serviceDistance} from './robots.js'
 import {record} from './occupation.js'
 const pct=v=>Math.floor(v*100)+'%'
@@ -26,7 +27,7 @@ export function workforce({show,btn,tile,row,hint,metrics,cam,world,write,api,au
    group.map((b,i)=>tile(b.name+' · '+pct(b.wh/capacity),jobLabel(o,i)+' / '+telemetry(b)+
     meter(b.wh/capacity,b.service||b.dust>=1?'amber':b.kw?'ice':'mint'),
     btn('detail.'+i,b.dust>=1?'Service':b.job?'Manage':'Assign',!b.job||b.dust>=1)+btn('robot.'+i,'Follow'))).join('')+
-   (group.length<maxUnits?tile('Add ORBIT-0'+(group.length+1),'Use a servo kit or a frame and two kits.',btn('extendRack','Expand')):'')+
+   (!o.growth&&group.length<maxUnits?tile('Add ORBIT-0'+(group.length+1),'Use a servo kit or a frame and two kits.',btn('extendRack','Expand')):'')+
    '<p>Assign one job or set up an auto shift. Each worker returns to the rack for charging and seal care.</p>'+
    row(o.moon?'':btn('jobs','Crew sorties'),btn('grid','Grid'),btn('inventory','3D inventory'))
  }
@@ -50,13 +51,14 @@ export function workforce({show,btn,tile,row,hint,metrics,cam,world,write,api,au
    (b.job==='auto'?'<p class="good">Active · Changes apply at the next departure.</p>':row(btn('send.'+b.id+'.auto','Start auto shift',true)))
  }
  function care(b){
-  const hold=b.service?'In service':b.mode!=='dock'?'Away':!b.dust?'Clean':o.parts<1?'Need kit':''
+  const purge=purgeSource(o),kits=o.parts+(o.moon?availableStock(o,'kits'):0)
+  const hold=b.service?'In service':b.mode!=='dock'?'Away':!b.dust?'Clean':!purge&&kits<1?'Need kit':''
   return choices(b,'threshold','Minimum departure charge',Object.fromEntries(thresholds.map(v=>[v,v+'%'])))+
    '<p>Charge at up to 1.6 kW. Always allow enough for the trip home and a 100 Wh reserve.</p>'+
    tile('Dust load · '+pct(b.dust),b.service?'Service '+pct(1-b.service/serviceTime)+(b.kw?'':' · Waiting for power'):
     'Change seals every '+serviceDistance+' m. Loaded travel wears them 25% faster.'+meter(b.dust,b.dust>=.8?'amber':'ice'),
-    btn('seals.'+b.id,hold||'Use 1 kit',!hold&&b.dust>=.8,!!hold))+
-   tile('Automatic service','At 100% dust, spend one kit at the dock. Keep two in reserve. '+o.parts+' available.',
+    btn('seals.'+b.id,hold||(purge?'Purge · 50 g O₂':'Use 1 kit'),!hold&&b.dust>=.8,!!hold))+
+   tile('Automatic service',purge?'At 100% dust, Okafor flushes the joints with 50 g of spare cabin oxygen. Falls back to a kit.':'At 100% dust, spend one kit at the dock. Keep two expedition kits in reserve. '+kits+' available.',
     btn('careMode.'+b.id,b.autoService?'On':'Off',b.autoService))+
    '<p>Service takes '+serviceTime+' s at 1.2 kW. The worker finishes its route before stopping. Recharging resumes after service.</p>'+
    metrics(['Travel',Math.round(b.metres)+' m'],['Grid input',((b.gridWh+b.serviceWh)/1000).toFixed(2)+' kWh'],['Services',b.services])

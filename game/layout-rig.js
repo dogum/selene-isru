@@ -21,6 +21,7 @@ import {makeSubstation,makeSolarFarm,makeFission} from './authority-rig.js'
 import {cutRig} from './cut-rig.js'
 import {weld} from './frontier.js'
 import {makeLab,makeFuelTank,makeProofArticle,makeProofJet} from './factory-rig.js'
+import {masonryRig,stacker,stacked} from './masonry-rig.js'
 import {reliefValves} from './vent-rig.js'
 import {waterCourse} from './elevation.js'
 import {channels,path} from './circuits.js'
@@ -87,9 +88,9 @@ function smelter(){
  return root
 }
 
-function template(kind){
+function template(kind,bin=false){
  const {w,d}=catalogue[kind]
- const rig=hardware[kind]?.(w)??utilityModel(kind),model=rig.root??rig
+ const rig=bin?stacker():hardware[kind]?.(w)??utilityModel(kind),model=rig.root??rig
  const root=new T.Group()
  root.name='Layout • '+kind
  model.position.set(0,0,0)
@@ -285,7 +286,7 @@ export function layoutRig(world){
  const bright=new T.MeshBasicMaterial({toneMapped:false})
  const glass=new T.MeshBasicMaterial({transparent:true,opacity:.13,depthWrite:false,toneMapped:false})
  const tint=new T.MeshPhongMaterial({transparent:true,opacity:.35,depthWrite:false,toneMapped:false,shininess:32})
- const outlets=reliefValves(layer,batch)
+ const outlets=reliefValves(layer,batch),masonry=masonryRig(layer,batch,height)
  const status=batch(layer,'Service lights',unit,new T.MeshBasicMaterial({toneMapped:false}),false)
  const piers=batch(layer,'Levelling jacks',unit,new T.MeshStandardMaterial({color:0x454b53,metalness:.45}))
  const wires=batch(layer,'Supply lines',new T.CylinderGeometry(1,1,1,6),new T.MeshStandardMaterial({roughness:.86}),false)
@@ -354,9 +355,10 @@ export function layoutRig(world){
    if(renderer?.shadowMap)renderer.shadowMap.needsUpdate=true
   }
  }
- function get(kind){
-  if(!library.has(kind))library.set(kind,template(kind))
-  return library.get(kind)
+ function get(kind,bin=false){
+  const key=bin?'stacker':kind
+  if(!library.has(key))library.set(key,template(kind,bin))
+  return library.get(key)
  }
  function grade(kind,x,z,yaw=0){
   let y=height(x,z)
@@ -479,14 +481,18 @@ export function layoutRig(world){
   for(const item of instances.values())item.used=false
   for(const b of items){
    if(!b.mobile||b.field!=null||b.id===cabin?.id)continue
+   const bin=stacked(b)
    let item=instances.get(b.id)
-   if(!item||b.x!==item.x||b.z!==item.z||item.yaw!==b.yaw||b.kind!==item.kind){
+   if(!item||item.stacked!==bin||b.x!==item.x||b.z!==item.z||item.yaw!==b.yaw||b.kind!==item.kind){
     if(item)recycle(item)
     const {x,z,yaw,kind,id}=b,y=grade(kind,x,z,yaw)
     const transform=new T.Matrix4().makeRotationY(yaw||0).setPosition(x,y,z)
-    item={x,z,yaw,kind,id,y,base:get(kind),matrix:transform}
+    item={x,z,yaw,kind,id,y,stacked:bin,base:get(kind,bin),matrix:transform}
     instances.set(id,item)
     dirty=true;relink=true
+   }
+   if(b.kind==='home'&&(item.wall!==b.masonry?.wall||item.cover!==b.masonry?.cover)){
+    item.wall=b.masonry?.wall;item.cover=b.masonry?.cover;dirty=true
    }
    item.b=b;item.used=true
    if(leads.has(b.kind)){
@@ -572,6 +578,7 @@ export function layoutRig(world){
    if(item.light!==light){item.light=light;lightChanged=true}
   }
   outlets(instances.values(),o?.t||0)
+  masonry(instances.values(),o)
   scanner.finish()
   if(relink){
    for(const {b} of instances.values())if(leads.has(b.kind))for(const k of channels(b))if(!routed||k!=='dc')conduit(b,k,o)

@@ -191,6 +191,7 @@ export function design(o,base,spec){
  if(level&&cells.some(a=>a.w>.99&&Math.abs(a.b-(base(x,z)+shift))>2))problem='Too steep here. Move the foundation.'
  if(pad&&o.flight)problem='Wait for Kite to land.'
  if(!road&&!pad&&!shield&&steps.some((s,i)=>i%3===0&&!clearSoil(ob,s.x,s.z,type)))problem='Move clear of the home apron or machinery.'
+ if(!owns(o,'grader'))problem='Order or assemble GR-01 before dispatch.'
  return {job,cells,section,supply,type,x,z,via,track,radius,missing,error:problem}
 }
 

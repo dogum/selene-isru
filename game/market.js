@@ -82,7 +82,7 @@ export const balance=o=>wallet(o).credits
 const visitParts=['metal','electronics','seals','kits','stores','food']
 export const listed=(o,id)=>{
  if(!Object.hasOwn(offers,id))return false
- if(!o.growth)return !!o.visit&&visitParts.includes(id)
+ if(!o.growth)return !!o.visit&&visitParts.includes(id)&&(id!=='food'||!!o.life)
  const {tab}=offers[id]
  if(tab==='machines')return known(o,id)
  if(tab==='people')return earned(o,'people')
@@ -92,7 +92,9 @@ export const listed=(o,id)=>{
 const courier={bays:2,kg:110,seconds:48},freighter={bays:3,kg:240,seconds:80}
 export function marketLimits(o){return receiving(o)?freighter:courier}
 const eligible=n=>!['annex','home','greenhouse','pad','lab','port'].includes(n.kind)&&n.field==null
-export const consignable=(o,id)=>nodes(o).reduce((s,n)=>s+(eligible(n)?stock(o,n.id,id):0),0)
+const slagBank=n=>n.kind==='warehouse'?n.b.released?.slag||0:0
+export const consignable=(o,id)=>nodes(o).reduce((s,n)=>s+(eligible(n)?stock(o,n.id,id):0)+
+ (id==='slag'?slagBank(n):0),o.growth?.surplus?.[id]||0)
 const sum=(list,k)=>list.reduce((total,id)=>total+(id.startsWith('sell:')?exportLots[id.slice(5)]:offers[id])[k],0)
 export function quote(o,ids=marketState(o).basket){
  const inbound=ids.filter(id=>!id.startsWith('sell:')),outbound=ids.filter(id=>id.startsWith('sell:'))
@@ -148,7 +150,7 @@ function findMat(o){
  const atLine=(x,z)=>lines.some(path=>path.some(([a,b],i)=>{
   if(!i)return false
   const [u,v]=path[i-1],dx=a-u,dz=b-v,t=Math.min(1,Math.max(0,((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz||1)))
-  return Math.hypot(x-u-t*dx,z-v-t*dz)<11
+  return Math.hypot(x-u-t*dx,z-v-t*dz)<12.5
  }))
  const h=(x,z)=>elevation(m.site,x,z)
  for(let ring=0;ring<=80;ring++)for(let i=-ring;i<=ring;i++)for(const j of [-ring,ring]){
@@ -159,6 +161,18 @@ function findMat(o){
  return null
 }
 function reserve(o,id,n){
+ // The settlement depot has already packed these parts. The slag bank
+ // has already been written out of the factory's balance in full.
+ const surplus=o.growth?.surplus
+ if(surplus?.[id]){
+  const q=Math.min(n,surplus[id])
+  surplus[id]-=q;n-=q
+  meter(o,{[id]:q},{})
+ }
+ if(id==='slag')for(const src of nodes(o)){
+  const q=Math.min(n,slagBank(src))
+  if(q>0){src.b.released.slag-=q;n-=q}
+ }
  for(const src of nodes(o)){
   if(!eligible(src)||n<=1e-8)continue
   if(stock(o,src.id,id)<=0)continue
@@ -174,7 +188,7 @@ function cargo(key){
  const seller=key.startsWith('sell:'),id=seller?key.slice(5):key,{n,kg,price,glyph}=(seller?exportLots:offers)[id]
  return {id,n,kg,price,glyph}
 }
-export function marketBook(o,ids=marketState(o).basket){
+export function marketBook(o,ids=o?.market?.basket||[]){
  const blocked=marketHold(o,ids)
  if(blocked)return blocked
  const m=marketState(o),b=receiving(o),mat=b?null:findMat(o)
@@ -276,7 +290,9 @@ export function marketStep(o){
   signal(o,'Return freight lifted',f.sent+' kg exported · '+f.payout+' cr received','stamp')
  }
  if(t>=(f.exports.length?40:28)){
-  m.history.unshift({t:o.t,number:f.number,kg:f.kg,sent:f.sent,paid:f.charge,earned:f.payout})
+  const loads=f.items.filter(a=>!a.returned)
+  m.history.unshift({t:o.t,number:f.number,kg:loads.reduce((v,a)=>v+a.kg,0),sent:f.sent,
+   paid:loads.reduce((v,a)=>v+a.price,0),earned:f.payout})
   m.history.length=Math.min(m.history.length,6)
   m.flight=null
   if(o.camp?.courier){delete o.camp.courier;o.layout.rev++}
@@ -290,6 +306,7 @@ export function checkMarket(o){
  if((!o.growth&&!o.visit)||!Array.isArray(m.basket)||m.basket.length>6||!m.basket.every(validId)||
     ![m.credits,m.samples,m.delivered,m.spent,m.revenue,m.flights,m.kg].every(nat)||
     !Number.isFinite(m.scan)||m.scan<0||!Array.isArray(m.history)||m.history.length>6)bad()
+ for(const r of m.history)if(!r||!Number.isFinite(r.t)||![r.number,r.kg,r.sent,r.paid,r.earned].every(nat))bad()
  for(const [bag,valid] of [[m.bought,offers],[m.sold,exportLots]]){
   if(!bag||typeof bag!=='object'||Array.isArray(bag)||Object.entries(bag).some(([k,n])=>!Object.hasOwn(valid,k)||!Number.isFinite(n)||n<0))bad()
  }
@@ -304,7 +321,7 @@ export function checkMarket(o){
  const ids=[]
  for(const [items,table,prefix] of [[f.items,offers,''],[f.exports,exportLots,'sell:']]){
   for(const a of items){
-   if(!Object.hasOwn(table,a.id)||!['n','kg','price','glyph'].every(k=>a[k]===table[a.id][k]))bad()
+   if(!a||!Object.hasOwn(table,a.id)||!['n','kg','price','glyph'].every(k=>a[k]===table[a.id][k]))bad()
    if(!prefix&&!o.growth&&!visitParts.includes(a.id))bad()
    ids.push(prefix+a.id)
   }

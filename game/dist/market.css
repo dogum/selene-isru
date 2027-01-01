@@ -1,0 +1,60 @@
+/* Side-by-side manifest and inventory at desktop sizes. The table stays
+   inside the live dock, leaving the camera and the clock active. */
+#modal.desk[open]:not(:modal):has(.tern-market){width:min(800px,calc(100vw - 2*var(--dock-edge)))}
+.tern-market{--hair:1px solid #bbdfef26;--sub:#b4c7d8;font-variant-numeric:tabular-nums}
+.tern-strip{position:relative;display:grid;isolation:isolate;grid-template-columns:1fr 1fr .84fr;gap:10px;border-radius:9px;overflow:hidden;padding:14px 12px 14px 16%;background:linear-gradient(120deg,#163649,#0a1d2b 51%,#09121c)}
+.tern-strip:before{content:"";position:absolute;border-radius:50%;width:18%;aspect-ratio:1;left:-5%;top:5%;background:linear-gradient(47deg,#06122088,#132b3717),url(earth.jpg) center/112%;box-shadow:inset -12px -12px 31px 3px #071021c9,0 0 16px #68cffe75;z-index:-1}
+.tern-strip small{display:block;text-transform:uppercase;font:600 11px var(--label-face);letter-spacing:.07em;color:var(--ice)}
+.tern-strip b{display:block;margin-top:4px;font-size:clamp(17px,2.1vw,23px);letter-spacing:-.02em}
+.tern-strip>div:first-child b,.tern-total:first-of-type strong{color:var(--mint)}
+.tern-run,.tern-line,.tern-load,.tern-total,.tern-heading{display:flex;align-items:center;gap:10px}
+.tern-run,.tern-load,.tern-total,.tern-heading{justify-content:space-between}
+.tern-run{background:#142d36;border-left:2px solid var(--ice);padding:11px 14px;margin-top:10px;border-radius:1px 7px 7px 1px}
+.tern-run b{color:var(--ice)}
+.tern-run button,.tern-line button,.tern-load button{flex:none}
+.tern-run span,.tern-line small,.tern-scan span,.tern-bill small,.tern-log,.tern-empty,.tern-orders>small,.tern-heading span{display:block;color:var(--sub);font-size:13px;line-height:1.42;margin-top:3px}
+.tern-body small{font-family:inherit;letter-spacing:normal;text-transform:none;font-weight:400;white-space:normal}
+.tern-tabs{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}
+.tern-tabs button{flex:auto}
+.tern-tabs button[aria-pressed=true]{background:#51bad225;color:var(--ice);border-color:#8fdbf596}
+.tern-tabs button:last-child{color:var(--amber)}
+.tern-tabs button:last-child[aria-pressed=true]{border-color:#fabb56ab;background:#fabb5624}
+.tern-body{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(240px,1fr);gap:18px;align-items:start}
+.tern-orders{grid-area:1/1;min-width:0}
+.tern-orders>p{margin:0 0 5px}
+.tern-line{padding:10px 0;border-bottom:var(--hair)}
+.tern-line>div{flex:1;min-width:0}
+.tern-line>i{display:grid;place-items:center;flex:none;color:var(--ice);width:28px;height:28px;background:#56d9ff13;border-radius:7px}
+.tern-line>i svg{width:18px;height:18px}
+.tern-line b{font-size:15px}
+.tern-line small.tern-why{color:#efc284}
+.tern-line button{min-width:69px}
+.tern-bill{grid-area:1/2;min-width:0;background:#10212dc9;border:var(--hair);border-radius:9px;padding:12px}
+.tern-heading:not(:first-child){margin-top:13px}
+.tern-heading span{font-size:12px;margin:0}
+.tern-cap{height:5px;border-radius:4px;background:#8096b53d;margin:6px 0}
+.tern-cap div{height:100%;border-radius:4px;background:var(--ice)}
+.tern-load{border-bottom:var(--hair);margin-bottom:4px;padding-bottom:4px}
+.tern-load span{font-size:13px}
+#modal.desk[open]:not(:modal) .dk-body .tern-load button{min-height:28px;width:28px;padding:1px;font-weight:700}
+.tern-total{margin:9px 0}
+.tern-total strong{color:var(--mint)}
+.tern-bill>button{width:100%}
+.tern-scan,.tern-log{margin-top:12px;border-top:var(--hair);padding-top:10px}
+.tern-scan button{margin-top:6px}
+@media(min-width:681px) and (min-height:805px){.tern-bill{position:sticky;top:54px}}
+@media(max-width:680px){
+ .tern-body{display:flex;flex-direction:column;gap:10px}
+ .tern-body>*{width:100%}
+ .tern-body:not(:has(.tern-load)) .tern-orders{order:-1}
+ .tern-strip{padding:10px 8px 10px 13%;gap:6px}
+ .tern-strip small{font-size:9px;letter-spacing:.02em}
+ .tern-scan{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px}
+ .tern-scan span{grid-column:1}
+ .tern-scan button{grid-area:1/2/3/3}
+ .tern-line>i{display:none}
+}
+
+@media(max-width:690px) and (min-height:541px),(max-width:585px){
+ #modal.desk[open]:not(:modal):has(.tern-market){width:100%}
+}

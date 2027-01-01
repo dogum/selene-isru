@@ -1,3 +1,4 @@
+import {insulation} from './masonry.js'
 import {onDuty,specialists} from './vehicle-access.js'
 // A watch is a game day. The air and water rates are the colony model's
 // original per-pair demand, scaled by actual residents. Food counts meals.
@@ -66,7 +67,7 @@ function gardens(o,l,dt,take){
    draw(a,'water',perMeal*meals);meter(o,{water:perMeal*meals},{})
    b.progress--;b.made=(b.made||0)+1
    l.food+=meals;l.crops+=meals
-   if(l.crops===meals)record(o,'First harvest','One fresh meal from the greenhouse.')
+   if(l.crops===meals)record(o,'First harvest',meals===2?'Chen harvested two meals from the greenhouse.':'One fresh meal from the greenhouse.')
   }
  }
 }
@@ -207,7 +208,7 @@ function crewStores(o,dt){
   if(!l.rescue){
    pack.oxygen+=o.crew*airRate*dayLength*2;pack.water+=o.crew*waterRate*dayLength*2
    l.food+=6*o.crew;l.rest=1;l.hunger=0
-   wake(l,'Relief arrived · two days of supplies · next cargo slot spent')
+   wake(l,'Relief arrived · two days of supplies'+(o.growth?'':' · next cargo slot spent'))
    record(o,'Back on watch',l.notice)
   }
  }
@@ -277,7 +278,7 @@ export function campCrew(s,dt,take,heat=0){
  for(const b of homes){
   const q=b.storage
   // Occupied bunks use a smaller heated volume than the work deck.
-  const power=1.5+Math.max(0,(o.shadow&&!l.asleep&&!onDuty(o,'electrician')?1.5:0)-heat/homes.length)
+  const power=1.5-insulation(b)+Math.max(0,(o.shadow&&!l.asleep&&!onDuty(o,'electrician')?1.5:0)-heat/homes.length)
   b.rate=take(power,b.id);b.kw=b.rate*power
   b.state=b.rate>=.99?'running':'power';b.why=b.rate>=.99?'Warm cabin':'On suit power'
   if(!l.breath&&q.oxygen>1e-8&&b.rate>=.99&&attached(o,b.id).some(e=>e.to===b.id&&e.item==='oxygen'&&e.delivered>0)){

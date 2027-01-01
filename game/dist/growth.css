@@ -1,0 +1,37 @@
+#modal.desk[open]:not(:modal):has(.growth){width:min(910px,calc(100vw - 2 * var(--dock-edge)));background:linear-gradient(150deg,#122231fa,#09111bfc 52%)}
+#modal.desk .growth{--gt-blue:#76e1f4;--gt-gold:#ffc16c;line-height:1.4}
+.growth .gt-summary,.growth .gt-head{display:flex;align-items:baseline;justify-content:space-between;gap:5px}
+.growth .gt-summary{color:#b1c6d8;flex-wrap:wrap;margin:0 0 12px}.gt-summary strong{color:#f3f7fb}
+.gt-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.gt-grid section{display:grid;grid-template-rows:auto repeat(4,1fr);gap:6px;min-width:0}
+.gt-head{border-top:2px solid #4d6d84;padding:6px 0 3px;color:#eff7fc;font-size:15px}
+.gt-head small{font:11px monospace;color:#b0bdca}
+#modal.desk[open]:not(:modal) .dk-body button.gt-node,.gt-grid button.gt-node{display:flex;flex-direction:column;gap:2px;align-items:flex-start;justify-content:center;width:100%;min-width:0;white-space:normal;min-height:52px;height:auto;padding:6px 8px;border-radius:6px;line-height:1.23;text-align:left;font-size:13px;cursor:pointer}
+.gt-grid button.gt-node b{font:inherit;font-weight:600;max-width:100%;overflow-wrap:anywhere}
+.gt-grid .gt-node small{font:10px/1.2 monospace;text-transform:uppercase;letter-spacing:.04em;color:inherit}
+#modal.desk .gt-done,.gt-grid .gt-node.gt-done{background:#14404b;color:#c8f5ff;border:1px solid #337688}
+#modal.desk .gt-next,.gt-grid .gt-node.gt-next{background:#292319;color:#ffd492;border:1px solid #ab7a3c}
+#modal.desk .gt-off,.gt-grid .gt-node.gt-off{background:#141f2b;color:#a6b7c7;border:1px dashed #486075}
+.gt-grid .gt-node:is([aria-pressed=true],:focus-visible){outline:2px solid #f4fbff;outline-offset:1px}
+.gt-grid .gt-node:hover{filter:brightness(1.3)}
+.growth article.gt-info{background:#182633;border:1px solid #354758;border-radius:8px;padding:12px 15px;margin:14px 0 8px}
+.gt-tag{font:11px monospace;letter-spacing:.08em;text-transform:uppercase;color:#89d8eb}
+#modal.desk .growth h3{margin:8px 0 4px;letter-spacing:0;text-transform:none;font-size:18px;color:#fff}
+#modal.desk .growth p{margin:5px 0 9px;color:#cbdae5}
+.gt-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#modal.desk .growth button:not(.gt-node){min-height:34px;margin:0;padding:6px 10px;font-size:13px}
+.gt-nav{padding-top:5px}
+#settlementName{background:#081522;padding:9px;border:1px solid #668a9c;color:white;font-size:15px;max-width:100%;border-radius:5px}
+@media(max-width:860px),(max-height:780px){
+ .gt-grid{gap:6px}
+ .gt-grid section{gap:4px}
+ #modal.desk[open]:not(:modal) .dk-body button.gt-node,.gt-grid button.gt-node{min-height:45px;font-size:12px;padding:4px 6px}
+ .gt-head{font-size:13px}
+}
+@media(max-width:720px){.gt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:690px) and (min-height:541px),(max-width:585px){
+ #modal.desk[open]:not(:modal):has(.growth){width:100%}
+}
+@media(max-width:350px){
+ #modal.desk[open]:not(:modal) .dk-body button.gt-node{padding-inline:3px}
+}

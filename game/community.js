@@ -1,3 +1,4 @@
+import {insulation} from './masonry.js'
 import {marketStep} from './market.js'
 import {crewStep} from './crew-day.js'
 // A resident, a delivery and a sale each belong to one physical place.
@@ -73,7 +74,7 @@ export function communityStep(s,dt,take,heat){
     for(const k of ['water','oxygen'])q[k]=(q[k]||0)+spend(pack,k,roomFor(o,b.id,k))
     b.fitted=true
    }
-   const power=1.5+Math.max(0,(o.shadow?1.5:0)-heat/homes)
+   const power=1.5-insulation(b)+Math.max(0,(o.shadow?1.5:0)-heat/homes)
    b.kw=take(power,b.id)*power
    const a=spend(q,'oxygen',breathe),w=spend(q,'water',drink)
    usedAir+=a;usedWater+=w

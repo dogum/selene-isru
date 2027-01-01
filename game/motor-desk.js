@@ -46,7 +46,7 @@ const localTip={
  hauler:'Collect up to 2 m³ at the hopper and tip it into the grading bank at the freight berth. Run EX-01 to keep the hopper supplied.',
  miner:'Hold E to cut at a placed harvester. Release to stop. Hand back to automation to resume feeding the belt.'
 }
-const inPool=(o,id)=>!o.moon||(owns(o,id)&&!['tipper','excavator','kite'].includes(id)&&
+const inPool=(o,id)=>!o.moon||!!id&&(owns(o,id)&&!['tipper','excavator','kite'].includes(id)&&
  (id!=='miner'||o.layout.items.some(b=>b.kind==='miner'))&&(!id.startsWith('crawler')||o.sites.some(s=>s.well)))
 function chart(el,o,id,h,mini=false){
  const bays=serviceBays(o)

@@ -11,7 +11,15 @@ const groups={
 }
 const names={build:'Build',map:'Map',grid:'Colony',log:'Missions'}
 export function dockTabs(group,crewed,s){
- return groups[group].filter(([id, ,afterLanding])=>!(s?.o?.moon&&['quarry','expedition','jobs','night','desk','manage','factory'].includes(id))&&(!afterLanding||crewed)&&allowed(s,id)).map(([id,label])=>({id,label:s?.o?.moon?({map:'Outposts',economy:'Exchange',lines:'Routes'}[id]||label):label}))
+ const tabs=groups[group].filter(([id, ,afterLanding])=>!(s?.o?.moon&&['quarry','expedition','jobs','night','desk','manage','factory'].includes(id))&&(!afterLanding||crewed)&&allowed(s,id)).map(([id,label])=>({id,label:s?.o?.moon?({map:'Outposts',economy:'Exchange',lines:'Routes'}[id]||label):label}))
+ if(group==='grid'&&(s?.o?.growth||s?.o?.visit)){
+  tabs.unshift({id:'grow',label:'Technology'})
+  if(s.o.growth){
+   const t=tabs.find(r=>r.id==='arrival')
+   if(t)t.label='Call Earth'
+  }
+ }
+ return tabs
 }
 
 // Single-purpose pages have stable headings. Multipage tools pass a route
@@ -26,10 +34,11 @@ const routes={
  'We live here now.':'report','Return the instrument pack?':'relay',
  'Acquire the relay':'relay'
 }
-const sectionOf={inspect:'lines',roverdesk:'motor',relay:'expedition',site:'map',
+const sectionOf={market:'arrival',inspect:'lines',roverdesk:'motor',relay:'expedition',site:'map',
  land:'log',confirm:'saves',report:'log'}
 export function dockRoute(title,key=routes[title]||'site'){
  const [id,arg]=key.split('.'),tab=sectionOf[id]||id
+ if(['grow','yard','masonry'].includes(id))return {id,arg,key,group:'grid',tab:'grow'}
  const group=Object.keys(groups).find(name=>groups[name].some(([entry])=>entry===tab))||'log'
  return {id,arg,key,group,tab}
 }
@@ -141,6 +150,7 @@ export function createDock(modal,panel,close,{checkOrder,rememberOrders}={}){
    const tag=panel.querySelector('.dk-time')
    if(tag){tag.textContent=paused?'Paused':'Live';tag.toggleAttribute('data-paused',paused)}
   }
+  if(document.activeElement?.id==='settlementName')return
   const fn=refreshers[route.id]
   if(!fn||!s?.o&&route.id!=='saves'||!gate.due(now,route.id==='saves'?3:route.id==='civil'?1:.5))return
   refreshing=true

@@ -44,7 +44,11 @@ const corners=(b,r)=>[(b.w||catalogue[b.kind]?.w||5)/2+r,(b.d||catalogue[b.kind]
 const foundations=new WeakMap()
 function cases(o){
  const all=nodes(o)
- if(!foundations.has(all))foundations.set(all,[...all,...allBuildings(o).filter(n=>n.kind==='well')])
+ if(!foundations.has(all)){
+  const list=[...all,...allBuildings(o).filter(n=>n.kind==='well')]
+  if(o.camp?.courier)list.push({...o.camp.courier,id:'courier',w:16,d:16})
+  foundations.set(all,list)
+ }
  return foundations.get(all)
 }
 const surveys=new WeakMap()

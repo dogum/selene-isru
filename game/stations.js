@@ -1,4 +1,5 @@
 import {crewCards} from './crew-day.js'
+import {owns} from './vehicle-access.js'
 import {campCards} from './camp-ui.js'
 // The same physical record drives picking, labels, alarms and cards. Queries
 // read only: migration and commissioning belong to the shift, never the HUD.
@@ -328,6 +329,7 @@ export function stations(s,cam,world){
  }
  const m=o.motors
  for(const [k,v] of Object.entries(m?.units||{})){
+  if(!owns(o,k))continue
   const [id,name]=types[k],busy=v.mode==='auto'||v.mode==='park'
   const fault=v.recharge&&!m.charger,empty=v.charge<.003,charging=v.recharge&&/^Charging/.test(v.hold)
   const why=fault?'The charger is isolated. Restore it to refill this pack.':empty?'The traction pack is empty. Request a charge.':
@@ -354,6 +356,7 @@ export function stations(s,cam,world){
    [repair,dispatch,watch(k),enter(k),!v.recharge&&v.charge<v.size-.01&&motor('Recharge',k,'charge')],alert)
  }
  for(const n of [0,1]){
+  if(!owns(o,n?'crawler2':'crawler'))continue
   const v=vehicle(o,n),id=n?'crawler2':'crawler'
   if(v.route<0||!o.sites[v.route])continue
   const p=transit(v),block=v.wait||''
@@ -380,7 +383,7 @@ export function stations(s,cam,world){
    [takeAlloy,main,o.ingots&&fix&&crewJob('Haul ingots',fix.id,'metal'),q.recipe!=='smelt'&&act('Choose alloy','recipe:smelt'),q.recipe!=='mill'&&act('Form footings','recipe:mill'),q.recipe!=='blanket'&&q.layers<3&&act('Pack insulation','recipe:blanket'),auto])
  }
  const c=o.civil
- if(c?.pose)add('grader','GR-01','grade',c.pose,rotated([7,4,3.8],c.pose.yaw),c.hold?hold:c.jobs.length?run:idle,c.hold||c.pose.action||'Ready',
+ if(c?.pose&&owns(o,'grader'))add('grader','GR-01','grade',c.pose,rotated([7,4,3.8],c.pose.yaw),c.hold?hold:c.jobs.length?run:idle,c.hold||c.pose.action||'Ready',
   c.hold||'Survey and grade foundations or move loose soil.',f(c.charge)+' kWh · '+f(c.stock/1000)+' m³ banked',
   [enter('grader'),c.jobs.length&&act(c.held?'Resume grading':'Hold grader','grader:'+(c.held?'run':'hold')),action('Survey','civil'),watch('grader')])
  if(m){
@@ -582,6 +585,13 @@ export function stations(s,cam,world){
  }
  if(o.moon){
   const absent=new Set(['miner','plant','hab','crew','socket','west','east','bench','argo','person0','person1','annex','person2','person3','Faraday Array','Sun Gate','depot','works','powerhub','powersolar','powerfission','powerfarm','powerplant','stack','yard','port','assembly'])
+  if(!owns(o,'cruiser'))absent.add('rover')
+  if(!owns(o,'utility')){absent.add('storeBay');absent.add('exchangeBay')}
+  if(!owns(o,'tanker')){absent.add('northPump');absent.add('homePump')}
+  if(!owns(o,'digger')){
+   absent.add('pit')
+   if(!owns(o,'hauler'))absent.add('hopper')
+  }
   for(let i=list.length-1;i>=0;i--)if(absent.has(list[i].id))list.splice(i,1)
   const car=list.find(v=>v.id==='rover')
   if(car){
@@ -601,6 +611,12 @@ export function stations(s,cam,world){
  // A held control is a discrete order. Avoid duplicate actions when two
  // remedies point to the same backup pack or charge controller.
  return list.map(p=>{
+  if(o?.growth)p.actions=p.actions.filter(({cmd})=>{
+   if(/^(?:go\.|pickup\.|sample\.|drive$)/.test(cmd))return owns(o,'cruiser')
+   if(cmd.startsWith('site:haul:'))return owns(o,'crawler')
+   const unit=cmd.match(/^(?:site:motor:|motors\.(?:watch|enter)\.)(\w+)/)
+   return !unit||owns(o,unit[1])
+  })
   p.actions=p.actions.filter((a,i,all)=>all.findIndex(b=>b.cmd===a.cmd)===i)
   return p
  })

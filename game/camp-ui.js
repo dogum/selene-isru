@@ -91,7 +91,7 @@ export function campTask(o){
 const button=(id,label)=>'<button data-do="camp.'+id+'">'+label+'</button>'
 export function cargoDesk(o){
  const c=o.camp,suit=aboard(o)
- return '<p>'+countLeft(o)+' of seven foundations left. Repack to reuse a foundation. Walk within 11 m to open a ship.</p>'+
+ return '<p>'+countLeft(o)+' of seven foundations left. Repack to reuse a foundation. Walk within 11 m to open a ship. Your manifest includes 55 cr for freight and 12 reels for the second watch.</p>'+
  c.cargo.map((b,i)=>{
   const packs=b.packs.filter(p=>!p.taken),range=distance(c.feet,b)
   const bearing=Math.atan2(b.x-c.feet.x,c.feet.z-b.z)
@@ -108,12 +108,13 @@ export function cargoDesk(o){
 export function radioDesk(o){
  const n=needs(o)
  return '<p>'+o.crew+' on watch · '+n.beds+' warm beds · '+round(n.ice)+' kg loose ice · '+n.meals+' meals</p>'+
- '<h3>Capcom  /  '+(n.night?'Shadow':'Daylight')+'</h3><p>'+(early(o)?campTask(o).text:'Your first night is behind you. Free construction is open and M brings up the survey map.')+'</p>'+
+ '<h3>Capcom  /  '+(n.night?'Shadow':'Daylight')+'</h3><p>'+(early(o)?campTask(o).text:'G opens your technology tree. Trade on 9 or make your own parts. M opens the survey map.')+'</p>'+
  (!n.breath?'<p>To make air, bring ice from hold 02 to the O₂ plant. Give it power, load the ice at the plant and pipe oxygen to a warm habitat.</p>':'')+
  (n.argo==null?'<p>Argo needs local air, four warm bunks, a harvest or food delivery, four meals and half a day of air and water. The crew lands in daylight.</p>':'')+
  '<p>Grow food with water and power, or call for meals. Melt ice for water. Sleep in heated bunks or use the ship cot in the last six minutes before shadow.</p>'+
+ (o.growth?'<button data-do="grow">Technology</button><button data-do="market.tab.supplies">Call Earth</button>':
  '<h3>Relief channel</h3><p>'+(n.pending?'Delivery inbound · '+clock(n.wait):n.cool>0?'Next delivery slot in '+clock(n.cool):'One capsule a day. Allow 2½ minutes.')+'</p>'+
- (!n.cool&&!n.pending?button('ration','12 meals')+button('freight','16.2 kg ice'):'')+
+ (!n.cool&&!n.pending?button('ration','12 meals')+button('freight','16.2 kg ice'):''))+
  button('rest','Lander cot')+'<p>Emergency shelter seals the lander for two minutes and costs a full day’s delivery slot.</p>'+button('recover','Request rescue')+
  (early(o)?button('cargo','Cargo manifest'):'')+'<button data-do="saves">Saves</button>'
 }

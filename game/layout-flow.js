@@ -110,6 +110,7 @@ export function workshops(s,dt,take,enabled){
    }
   }
   if(!powered(o,b.id)){status(b,0,0,'No power');continue}
+  if(o.masonry?.job?.id===b.id&&!b.off)continue
   switch(b.kind){
    case 'miner':case 'drill':{
     const pilot=o.moon&&operator(o,'miner')

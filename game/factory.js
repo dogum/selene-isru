@@ -2,7 +2,7 @@ import {outletCards,outletOrder,checkOutlets} from './overflow.js'
 import {converted} from './tracer.js'
 import {siteRecipe,meanIlmenite} from './ore.js'
 import {recipes,studies,product,eligible,itemName,billText,qty,names,deliveries} from './recipes.js'
-import {roomFor,powered,nodes,attached} from './flow.js'
+import {roomFor,powered,nodes,attached,ports} from './flow.js'
 
 const plus=(dest,bill)=>{for(const [k,q] of Object.entries(bill))dest[k]=(dest[k]||0)+q}
 export function meter(o,input,output){
@@ -135,6 +135,14 @@ export function factoryCards(s,list){
   const p=by.get(b.id)
   if(!p||b.starter)continue
   const a=[],add=(label,cmd)=>a.push(action(label,cmd)),id=b.id
+  if((o.growth||o.visit)&&['warehouse','press'].includes(b.kind))add('Slag works','masonry')
+  if(o.growth){
+   if(b.kind==='lab')add('Technology','grow')
+   if(b.kind==='port')add('Call Earth','market.tab.supplies')
+   for(const p of ports(b))if(p.side==='in')for(const k of p.items){
+    if(k==='ice'?o.life.ice>0:o.growth.stock[k]>0)add('Unload '+itemName(k),'landed.'+id+'.'+k)
+   }
+  }
   if(b.kind==='lab'){
    const project=studies[b.study]
    if(project&&/^Needs /.test(b.why)&&powered(o,id)&&!attached(o,id).some(e=>e.paused)){

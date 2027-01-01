@@ -5,6 +5,8 @@ import {helm} from './helm.js'
 import {progress,trips,deliver} from './sorties.js'
 import {gaps,socket,reseat} from './circuits.js'
 import {pay} from './factory-cost.js'
+import {onDuty} from './vehicle-access.js'
+import {meter} from './factory.js'
 import {roomFor} from './flow.js'
 export const dock=[8,18.5,1.48],extension=[10.8,18.5,1.48],capacity=2200
 export const maxUnits=4,serviceTime=12,serviceDistance=640
@@ -38,6 +40,7 @@ export function bots(o){
  return o.bots
 }
 export function expansionHold(o){
+ if(o.growth)return 'Order a worker from Earth or assemble one locally'
  if(!o.crew)return 'Await crew landing'
  if(bots(o).length>=maxUnits)return 'Both racks full'
  const [x,z,r]=rackPosition(o,1)
@@ -64,11 +67,19 @@ export function tune(o,i,key,value){
  }
  return false
 }
+export function purgeSource(o){
+ if(onDuty(o,'mechanic'))return o.layout.items.find(b=>(b.kind==='home'||b.kind==='annex')&&!b.off&&b.rate>.99&&b.storage.oxygen>=.35)
+}
 export function service(o,i,reserve=0){
  const b=bots(o)[i]
  if(!o.crew||!b||b.mode!=='dock'||b.service||!b.dust)return false
- // Prefer a local replacement seal over the finite expedition kit bag.
- if(!o.moon||!pay(o,{kits:1})){
+ // The mechanic can flush a bearing without replacing its seal.
+ // Keep the last 300 g of each cabin buffer for the crew.
+ const cabin=purgeSource(o)
+ if(cabin){
+  cabin.storage.oxygen-=.05
+  meter(o,{oxygen:.05},{})
+ }else if(!o.moon||!pay(o,{kits:1})){
   if(o.parts<=reserve)return false
   o.parts--
  }

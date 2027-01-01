@@ -1,4 +1,4 @@
-import {receiving} from './supply.js'
+import {marketFlight,marketPad} from './supply.js'
 import {revealed} from './scenery.js'
 // Tern LF-01. Metres, Y up, local +Z toward the cargo apron.
 // Every pose is a pure function of shift time. The manifest owns custody.
@@ -420,7 +420,7 @@ function podFactory(){
   return {g,update(p,x,y,z){
    g.visible=!!p
    if(!p)return
-   const front=faces[p.id]||faces.feed
+   const front=faces[p.glyph||p.id]||faces.feed
    badge.geometry=front.geometry;badge.material=front.material
    g.position.set(x,y,z)
   }}
@@ -461,7 +461,13 @@ function apron(root,ship){
  }
  f.finish()
  return (s,t)=>{
-  const count=s?.rack?.length||0
+  // A collecting ship stows the outbound row by running the same table
+  // in reverse. Use the rear three slots so unloading never duplicates
+  // a return case. The timer follows the saved manifest, even on reload.
+  const out=s?.flight?.exports
+  const reverse=out?.length&&t>=12
+  const count=reverse?3:s?.rack?.length||0
+  if(reverse)t=24-t
   const apronOpen=t>=0&&t<12-1e-6
   const travel=ease(t,.07,2.84)-ease(t,3.09,7.33)
   tracks.visible=fork.visible=apronOpen
@@ -469,8 +475,8 @@ function apron(root,ship){
   tracks.position.z=(7.57+z)*.5;tracks.scale.z=7.57-z+.09
   fork.position.z=z
   fork.scale.y=.10+.90*(ease(t,2.66,3.09)-ease(t,8.96,11.68))
-  const staged=t<12-1e-6&&!s?.flight?.unloaded?s?.flight?.items:null
-  for(let i=0;i<6;i++)rack[i].update(s?.rack?.[i],slot(i),.976,row(i))
+  const staged=reverse?out:t<12-1e-6&&!s?.flight?.unloaded?s?.flight?.items:null
+  for(let i=0;i<6;i++)rack[i].update(!reverse&&i>=3&&out?.length?out[i-3]:s?.rack?.[i],slot(i),.976,row(i))
   for(let i=0;i<3;i++){
    const j=count+i,k=(j%3-1)*1.066
    const u=ease(t,6.05,8.34)
@@ -515,6 +521,8 @@ function grains(root,h,y){
  }
 }
 const inView=t=>t>=-22&&t<=27
+// The additional 12 seconds belong to loading, at zero altitude.
+function flightTime(f,t){return f?.exports?.length?t-min(12,max(0,t-12)):t}
 export function supplyRig({scene,height:h,camera,renderer}){
  let fixed,far,near,last=-Infinity,lastFlag,loaded=-1,landing
  function visit(o,pad,supply,t){
@@ -528,8 +536,24 @@ export function supplyRig({scene,height:h,camera,renderer}){
   }
   const {root,ship,cargo}=landing,p=touchdown(pad,h)
   root.position.set(p.x,p.y,p.z);root.rotation.y=pad.yaw||0;root.visible=true
-  ship.root.visible=inView(t)
-  if(ship.root.visible)ship.pose(t,trajectory(t))
+  const courier=o.camp?.courier===pad
+  if(courier&&landing.mat!==pad){
+   if(landing.deck){
+    root.remove(landing.deck)
+    landing.deck.traverse(m=>{
+     if(m.isMesh){m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}
+    })
+   }
+   // Survey the feet at their actual point of contact on local relief.
+   landing.mat=pad
+   landing.deck=platform((u,v)=>(h(p.x+.96*(u-X),p.z+.96*(v-Z))-p.y)/.96,0,true)
+   landing.deck.name='Tern • folding mat'
+   landing.deck.position.set(0,0,0);root.add(landing.deck)
+  }
+  if(landing.deck)landing.deck.visible=courier
+  const clock=flightTime(supply.flight,t)
+  ship.root.visible=inView(clock)
+  if(ship.root.visible)ship.pose(t,trajectory(clock))
   cargo(supply,t)
   if(renderer?.shadowMap&&abs(t-last)>.083){renderer.shadowMap.needsUpdate=true;last=t}
  }
@@ -545,10 +569,11 @@ export function supplyRig({scene,height:h,camera,renderer}){
   if(o?.moon){
    if(far)far.pad.visible=false
    if(near)near.pad.visible=false
-   const p=o.supply,t=p?.flight?o.t-p.flight.arrival:Infinity
-   if(!inView(t))return
-   const pad=receiving(o)
-   if(pad)visit(o,pad,p,t)
+   const f=marketFlight(o)
+   if(!f)return
+   const t=o.t-f.arrival,pad=marketPad(o)
+   if(!pad||!inView(flightTime(f,t))&&!o.camp?.courier)return
+   visit(o,pad,f===o.market?.flight?o.market:o.supply,t)
    return
   }
   if(!o?.crew||!revealed(scene,'tern')){
@@ -580,12 +605,12 @@ export function supplyRig({scene,height:h,camera,renderer}){
 // Follow the vehicle until the deck is visible, ease toward the receiving
 // table during offload, then track the accelerating climb away from North.
 export function shotSupply(camera,height,o){
- const flight=o?.supply?.flight
+ const flight=marketFlight(o)
  if(!flight)return false
- const t=o.t-flight.arrival
+ const t=flightTime(flight,o.t-flight.arrival)
  if(!inView(t))return false
  const p=trajectory(t),transit=ease(t,2,9.2)-ease(t,10.2,16.2)
- const pad=receiving(o)
+ const pad=marketPad(o)
  const origin=pad?touchdown(pad,height):{x:X,y:footprint(height),z:Z,c:1,s:0}
  const y=origin.y,high=ease(p.y,2,67),track=ease(t,-22,26)
  const yaw=-1.12+track*.89,scale=max(1,1.34/max(.4,camera.aspect))

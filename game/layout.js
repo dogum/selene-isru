@@ -191,6 +191,7 @@ function link(s,b,sign){
  o.layout.rev++
 }
 const history=new WeakMap()
+export const resetHistory=o=>history.delete(o)
 function remember(o,change,batch){
  let past=history.get(o)
  if(!past)history.set(o,past=[])
@@ -229,6 +230,7 @@ export function placeBuilding(s,p,cam,height,batch=false){
 function hold(o,b,removing=[b]){
  if(!b||b.starter)return 'Starter equipment stays in service'
  const k=b.kind
+ if(o.growth&&b.released?.slag>=30)return 'Use or sell the heap before reclaiming this warehouse'
  if(o.life?.asleep&&o.life.bed===b.id)return 'Wake the crew before packing their beds'
  const blockedLine=removalHold(o,b);if(blockedLine)return blockedLine
  if(b.field!=null)return fieldHold(o,b,removing)

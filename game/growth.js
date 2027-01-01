@@ -2,9 +2,9 @@
 // The last first-watch case of a type is accounted for just like a Tern
 // crate, including the receipt used for disassembly and undo.
 import {tree,earned,evidence} from './progression.js'
-import {names,discrete,billText} from './recipes.js'
+import {names,discrete,billText,studies} from './recipes.js'
 import {startSettlers,fleetOffers,arrivalHold,receiveArrival} from './settlers.js'
-import {catalogue,byId,allBuildings} from './layout.js'
+import {catalogue,resetHistory,allBuildings} from './layout.js'
 import {nodes,ports,roomFor,transfer,powered} from './flow.js'
 import {pay,repay,shortage} from './factory-cost.js'
 
@@ -14,6 +14,7 @@ export function startGrowth(o,legacy=false){
  const g=o.growth={version:1,credits:o.camp.freightCredit??allowance,stock:{},crates:{},earned:{},grandfather:{},
   name:'',start:o.t,events:{},built:{},legacy}
  delete o.camp.freightCredit
+ resetHistory(o) // First-watch undo receipts draw on case carriers that just retired.
  o.layout.freeBuild=false
  startSettlers(o,legacy)
  for(const b of allBuildings(o)){
@@ -58,7 +59,7 @@ export function checkGrowth(o){
  const valid=(d,keys,whole=false)=>d&&typeof d==='object'&&!Array.isArray(d)&&Object.entries(d).every(([k,v])=>
   Object.hasOwn(keys,k)&&v>=0&&Number.isFinite(v)&&(!whole&&!discrete.includes(k)||Number.isSafeInteger(v)))
  if(g.version!==1||!o.camp||!o.life.morning||!Number.isFinite(g.start)||!Number.isFinite(g.credits)||g.credits<0||
-  !valid(g.stock,names)||!valid(g.crates,catalogue,true)||!g.earned||!g.grandfather||!g.events||!g.built||
+  !valid(g.surplus||{},names,true)||!valid(g.stock,names)||!valid(g.crates,catalogue,true)||!g.earned||!g.grandfather||!g.events||!g.built||
   typeof g.name!=='string'||g.name.length>32||!Array.isArray(g.recruits)||!g.fleet)throw Error('Invalid settlement ledger')
  o.layout.freeBuild=false
 }
@@ -78,7 +79,9 @@ export function handoff(o,id,key){
  if(!g||!n||!ports(n).some(p=>p.side==='in'&&p.items.includes(key)))return 'Choose a matching inlet'
  const source=key==='ice'?o.life:g.stock
  const have=source[key]||0
- const q=transfer(o,id,key,Math.min(have,roomFor(o,id,key)))
+ const need=studies[n.b?.study]?.need[key]
+ const cap=need==null?Infinity:Math.max(0,need-(n.b.storage[key]||0))
+ const q=transfer(o,id,key,Math.min(have,roomFor(o,id,key),cap))
  if(!q)return have?'Inlet full':'Nothing left on the apron'
  source[key]-=q
  return 'Delivered '+billText({[key]:q})+' to '+n.name

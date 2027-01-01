@@ -4,11 +4,15 @@ import {billText,itemName,qty,recipes,product} from './recipes.js'
 
 // Stock reachable by the construction crew. Ignore disconnected storerooms,
 // belts in flight and inputs which have already been promised to a recipe.
+const products={}
+for(const r of Object.values(recipes))for(const k of Object.keys(r.outputs))(products[r.kind]??=new Set()).add(k)
 const storage=new Set(['warehouse','rack','bench','fuelTank'])
 export function suppliers(o,k){
  if(!o?.layout)return []
  return nodes(o).filter(n=>n.b&&powered(o,n.id)&&(storage.has(n.kind)||
-  Object.hasOwn(recipes[product(n.b)]?.outputs||{},k)||['autoDrive','autoKits'].includes(n.b.recipe)&&['drives','kits','blanks'].includes(k))&&stock(o,n.id,k)>0)
+  Object.hasOwn(recipes[product(n.b)]?.outputs||{},k)||
+  o.growth&&products[n.kind]?.has(k)&&!Object.hasOwn(recipes[product(n.b)]?.inputs||{},k)||
+  ['autoDrive','autoKits'].includes(n.b.recipe)&&['drives','kits','blanks'].includes(k))&&stock(o,n.id,k)>0)
 }
 const isCase=k=>k.startsWith('case_')
 const apron=(o,k)=>isCase(k)?o.growth?.crates[k.slice(5)]||0:o.growth?.stock[k]||0
@@ -118,6 +122,7 @@ export function linePrice(o,mode,tier,existing=0){
  return [reels?o.factory.reels+' reels left':'',billText(cost)].filter(Boolean).join(' + ')||'Free'
 }
 export function chargeLine(o,e,tier,prev=0,dry=false){
+ if(o.camp&&!o.life.morning&&tier>1)return 'Landed cables are Mk I · upgrade with local parts after dawn'
  const {reels,...bill}=lineBill(o,e.mode,tier,prev)
  const error=shortage(o,bill)
  if(error||dry)return error

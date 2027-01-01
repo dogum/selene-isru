@@ -1,3 +1,4 @@
+import {checkMasonry} from './masonry.js'
 import {checkGrowth} from './growth.js'
 import {checkCamp} from "./camp-kit.js"
 import {checkLife} from "./life.js"
@@ -40,7 +41,7 @@ export function validate(raw){
    m.limit=LIMIT
   }
   checkCivil(o.civil);checkMotors(o);checkSupply(o);checkRegion(o);migrate(o);if(o.layout)validateLayout(o);validateFlow(o);checkFactory(o);if(o.geology)checkGeology(o)
-  checkGrowth(o);validateSpace(o);if(o.flow)groundUtilities(o)
+  checkGrowth(o);checkMasonry(o);validateSpace(o);if(o.flow)groundUtilities(o)
   // Never replay physical input after a reload. An automatic truck keeps its leg.
   if(o.motors)for(const v of Object.values(o.motors.units))if(v.mode==='manual'){
    v.mode='hold';v.hold='Driver change';v.speed=0

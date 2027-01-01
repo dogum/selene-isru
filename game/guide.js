@@ -6,11 +6,23 @@ import {chapters as story} from './campaign.js'
 function overview(s,title=false){
  if(title)return `<div class="fg-orbit"><div class="fg-kicker">First Lunar Colony</div><h2>Where to begin</h2></div>
  <p>Choose <b>Start my colony</b> to fly down. On the surface, walk up to any cargo ship and use <kbd>E</kbd> to inspect the hold. <kbd>M</kbd> opens the manifest. The radio offers help with air, water, food and sleep.</p>
+ <p>After your first night, <kbd>G</kbd> shows the road to orbit. Use <kbd>9</kbd> to buy equipment or sell surplus.</p>
  <h3>Prefer to build freely?</h3>
  <p>Visit Meridian to try a complete colony. The two bare sites start with free construction. Earlier campaigns and Open colony are under Saves.</p>
  <div class="fg-actions"><button data-do="saves">${icon('log')}Saves</button><button id="restart" hidden>Restart</button><button id="hard">Shadow Run</button></div>
  <p class="fg-note">Back to title returns to your choice of shift. Campaign and Open colony have separate local saves. Shadow Run is a timed challenge that uses the campaign slot.</p>`
 
+ if(s.o?.growth)return `<div class="fg-orbit"><div class="fg-kicker">First landing · 3.2</div><h2>Grow the colony</h2></div>
+ <p>Open Technology with <kbd>G</kbd>. Blue is earned. Gold marks work you can take on. Pick any project to see what it needs and what you can make with it.</p>
+ <h3>What can I afford?</h3>
+ <p>Use the cases and 55 freight credits you brought down. Book kits and ice on <kbd>9</kbd>. A workshop makes more kits from power alone. A drill and smelter earn you oxygen, slag and metal to sell. With empty stores, send a one-minute spectrum from Call Earth.</p>
+ <h3>Who brings the goods?</h3>
+ <p>Build takes cases or parts straight from the rack. Use Cargo & vehicles to send landed stock to machine inlets. For local goods, choose Carry at the source or send ORBIT. Run belts for regular loads. Pause an outlet if you need the next batch in the same machine.</p>
+ <h3>Why keep a big crew?</h3>
+ <p>New hands come with scarce skills. Keep air and water flowing to the homes, feed greenhouses with meltwater and provide powered bunks. A full watch can sleep in shifts.</p>
+ <h3>How far to orbit?</h3>
+ <p>Start making fuel as soon as you can. A 110 kg Scout needs about 51 minutes on one continuously fed refinery. Kite also needs 9 kg of fuel and 1.2 kg of ice. The tender collects finished goods. Your own lab must qualify an engine and your assembly cell must stack a stage.</p>
+ <div class="fg-actions"><button data-do="grow">Technology</button><button data-do="market.tab.supplies">Call Earth</button><button data-do="saves">Saves</button><button id="restart" hidden>Restart</button><button id="hard" hidden>Shadow Run</button></div>`
  const chapter=story[s.story?.chapter-1]
  const mode=chapter?.title||(s.sandbox?'Open colony':s.hard?'Shadow Run':'First Light')
  const percent=(x,y)=>Math.min(100,Math.round(100*x/y))+'%'
