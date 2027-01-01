@@ -157,8 +157,53 @@ function pavement(roads,h){
  g.computeVertexNormals()
  return g
 }
+// All new hardware remains within the building envelope. Each fixture is
+// shared across every site. None needs extra draw calls before installation.
+function refugeRoof(){
+ const root=new T.Group(),{box,strut,finish}=weld(root)
+ // The overhead storm berth spans the central fuselage. A separate brick
+ // roof fits beneath the regolith trays and doesn't foul the dish.
+ for(const s of [-1,1]){
+  const x=-.72+s*.79
+  box(steel,[x,4.99,-1.27],[.085,1.03,.085])
+  strut(dark,[x,4.39,-2.13],[x,5.48,-1.77],.055)
+  strut(dark,[x,4.47,-.44],[x,5.48,-.76],.055)
+  box(steel,[x,5.55,-1.27],[.103,.223,1.86])
+  box(gold,[-.72,5.56,-1.27+s*.81],[1.58,.21,.07])
+ }
+ box(dark,[-.72,5.48,-1.27],[1.56,.09,1.61])
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+  const x=-1.28+.373*i,z=-1.84+.378*j
+  box(block[(3*i+j)%4],[x,5.59,z],[.369,.15,.374])
+  if(!j||j===3)box(white,[x,5.637,z],[.053,.077,.39])
+ }
+ finish()
+ return root.children[0]
+}
+function skirt(berm){
+ const root=new T.Group(),{box,finish}=weld(root)
+ for(let i=0;i<48;i++){
+  const a=i*Math.PI/24,u=Math.cos(a),v=Math.sin(a),rot=[0,-a,0]
+  if(v>.82)continue
+  if(berm){
+   const r=Math.min(6.47,v<0?-5.61/v:7)
+   box(dark,[r*u,.18,r*v-2.09],[.53,.33,.858],rot)
+   box(block[i%4],[r*u,.47,r*v-2.09],[.49,.36,.84],rot)
+   box(i%8?block[(i+1)%4]:gold,[r*u,.703,r*v-2.09],[.31,.139,.835],rot)
+  }else{
+   // Skirt the nozzles and close the deck rim. The forward freight
+   // gangway, radial footings and port lights remain uncovered.
+   box(steel,[5.785*u,.311,5.785*v-2.09],[.115,.642,.756],rot)
+   box(i%4?white:gold,[5.788*u,.634,5.788*v-2.09],[.154,.052,.736],rot)
+   box(dark,[5.774*u,.066,5.774*v-2.09],[.23,.132,.76],rot)
+  }
+ }
+ finish()
+ return root.children[0]
+}
+
 export function masonryRig(layer,batch,h){
- let pile,chips,wall,cover,path,civil,revision
+ let pile,chips,wall,cover,path,civil,revision,roof,sealed,berm
  const matrix=new T.Matrix4(),scale=new T.Vector3(),discharges=new WeakMap()
  function build(name,m){return batch(layer,name,m.geometry,m.material)}
  return (items,o)=>{
@@ -189,10 +234,14 @@ export function masonryRig(layer,batch,h){
      }
     }
    }
+   if(b.soilRoof)(roof??=build('Storm refuge',refugeRoof())).push(pose)
+   if(b.sealedPad)(sealed??=build('Sealed flight deck',skirt(false))).push(pose)
+   if(b.berm)(berm??=build('Blast berm',skirt(true))).push(pose)
    if(b.masonry?.wall)(wall??=build('Slag wall',shield(false))).push(pose)
    if(b.masonry?.cover)(cover??=build('Slag cover',shield(true))).push(pose)
   }
   pile?.finish();chips?.finish();wall?.finish();cover?.finish()
+  roof?.finish();sealed?.finish();berm?.finish()
   const next=o?.civil
   if(civil===next&&revision===next?.rev)return
   civil=next;revision=next?.rev

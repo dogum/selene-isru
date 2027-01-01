@@ -1,6 +1,7 @@
 // Each booking has two manifests. Tern charges for inbound goods and
 // seals export lots at booking. Payment for those lots comes at liftoff.
 // No counters are shared with the free-build standing orders.
+import {clearApproach,ternDust} from './storms.js'
 import {catalogue,allBuildings} from './layout.js'
 import {known,earned} from './progression.js'
 import {fleetOffers,specialists,arrivalHold,receiveArrival} from './settlers.js'
@@ -198,9 +199,11 @@ export function marketBook(o,ids=o?.market?.basket||[]){
  for(const load of exports)reserve(o,load.id,load.n)
  wallet(o).credits-=q.charge
  m.spent+=q.charge
- const arrival=Math.max(o.t+marketLimits(o).seconds,(o.supply?.flight?.arrival??-50)+50)
+ const due=Math.max(o.t+marketLimits(o).seconds,(o.supply?.flight?.arrival??-50)+50)
+ const arrival=clearApproach(o,due)
  m.flight={items,exports,kg:q.kg,sent:q.sent,charge:q.charge,payout:q.payout,arrival,port:b?.id||'',
   number:++m.flights,unloaded:false,paid:false}
+ if(arrival>due)m.flight.deferred=true
  if(mat){o.camp.courier=mat;o.layout.rev++}
  m.basket=[]
  signal(o,'Tern booked',q.kg+' kg inbound · '+q.sent+' kg for collection · '+q.charge+' cr paid','build')
@@ -267,7 +270,7 @@ export function marketStep(o){
   f.approach=true
   signal(o,'Tern on approach',f.kg+' kg arriving · '+f.sent+' kg reserved for return','linkbot')
  }
- if(t>=0&&!f.down){f.down=true;signal(o,'Touchdown','Cargo table deploying','touchdown')}
+ if(t>=0&&!f.down){f.down=true;ternDust(o,f.port);signal(o,'Touchdown','Cargo table deploying','touchdown')}
  if(t>=12&&!f.unloaded){
   f.unloaded=true
   const notes=[]

@@ -195,11 +195,12 @@ function assemble(o,d,a,dt,record){
 // Nameplate generation is clipped only after the battery and electrical
 // demand are both met. The energy ledger includes storage losses.
 const efficiency=.95
-function startPower(d,dt,shade){
+function startPower(o,d,dt,shade){
  let empty=0,gen=d.gridKW||0
  for(const a of d.items){
   if(a.kind==='solar'){
-   a.kw=built(a)?a.outputs.power*(1-shade):0
+   const panel=a.placed?o?.layout?.items?.find(b=>b.id===a.id):a
+   a.kw=built(a)?a.outputs.power*(1-shade)*(panel?.transmission??1)*(panel?.derate??1):0
    gen+=a.kw;empty+=a.capacity.charge
   }
  }
@@ -311,7 +312,7 @@ export function districtStep(o,d,dt,record,shade=o.shadow?1:0){
  signal(d)
  const a=crew(d)
  if(d.status==='surveying'){surveyStep(o,d,a,dt,record);return}
- const available=startPower(d,dt,Math.max(0,Math.min(1,shade)))
+ const available=startPower(o,d,dt,Math.max(0,Math.min(1,shade)))
  for(const b of d.items)if((b.kind==='drill'||b.kind==='plant')&&built(b)&&b.state!=='fault'){
   b.kw=0;b.state='idle'
  }

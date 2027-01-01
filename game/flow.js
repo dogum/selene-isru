@@ -45,7 +45,7 @@ function graph(o){
  // Their private material bins stay entirely in the district ledger.
  if(districts)for(const d of districts)for(const a of d.items){
   if(a.placed||a.kind!=='solar'||a.state==='planned')continue
-  const kind='fieldSolar',b={id:a.id,kind,field:d.index,x:a.x,z:a.z,yaw:a.yaw,storage:{}}
+  const kind='fieldSolar',b={id:a.id,kind,skid:a,nightReserve:a.nightReserve,gridPriority:a.gridPriority,field:d.index,x:a.x,z:a.z,yaw:a.yaw,storage:{}}
   const {name,w,d:depth}=catalogue[kind]
   list.push({...b,name,w,d:depth,b})
  }
@@ -66,17 +66,25 @@ function graph(o){
     circuit.nodes.push(by.get(id).b)
     for(const e of adj.get(id))if(e.mode==='power'&&!e.paused)ids.add(id===e.from?e.to:e.from)
    }
-   if(circuit.nodes.some(b=>['solar','farm','reactor','tower','cell','battery'].includes(b.kind)))
-    for(const id of ids)live.add(id)
+   const supply=circuit.nodes.filter(b=>['solar','farm','reactor','tower','cell','battery'].includes(b.kind))
+   circuit.feed=supply[0]?.id||''
+   circuit.isolated=supply.length>0&&supply.every(b=>b.gridOff)
+   if(supply.length&&!circuit.isolated)for(const id of ids)live.add(id)
   }
  }else{
   live.add('hub')
   for(const id of live)for(const e of adj.get(id)||empty)if(e.mode==='power'&&!e.paused)live.add(id===e.from?e.to:e.from)
  }
  g={lanes:conveyorGroups(links(o)),fieldCount,islands,bus,list,by,adj,live,starter,f,rev:f?.rev,build:l?.rev,n:o.buildings.length}
+ if(o.moon){
+  g.home=list.find(n=>n.kind==='home')?.b
+  g.firstSource=by.get(islands.find(c=>c.feed)?.feed)?.b
+ }
  cache.set(o,g)
  return g
 }
+// Power dispatch snapshots the topology once per physics tick.
+export const circuitPlan=o=>graph(o)
 export const circuits=o=>graph(o).islands
 export const busOf=(o,id)=>graph(o).bus.get(id)
 export const nodes=o=>o?graph(o).list:empty
@@ -204,7 +212,7 @@ export function editLink(o,id,cmd){
  if(!e)return 'Line missing'
  const unit=e.dc?graph(o).by.get(e.from==='hub'?e.to:e.from)?.b:null
  const was=unit&&online(unit)
- if(cmd==='toggle')e.paused=!e.paused
+ if(cmd==='toggle'){e.paused=!e.paused;delete e.breaker}
  else if(cmd==='priority'&&e.mode!=='power'&&o.moon){e.priority=!e.priority;e.turns=0}
  else if(cmd==='upgrade'&&e.tier<3&&e.mode!=='power'){
   const err=chargeLine(o,e,e.tier+1,e.tier)
@@ -417,6 +425,11 @@ export function stepFlow(o,dt,take=()=>1){
  // fixed rate as the bus and move every motor by the paid duty fraction.
  if(o.moon){
   for(const e of f.links)if(e.mode!=='power'&&!e.paused){
+   if(e.mode==='pipe'&&(g.by.get(e.from)?.b?.frozen||g.by.get(e.to)?.b?.frozen)){
+    // Keep every parcel at its last good position. No pumping charge
+    // accrues while a port is frozen and thawing cannot replay old work.
+    e.paid=e.load=e.rate=0;e.why='Frozen port';continue
+   }
    e.paid=(e.paid||0)+dt*(e.load?take(e.load,e.from,e.to):0)
   }
  }else f.drive=(f.drive||0)+dt*(f.demand?take(f.demand):1)
@@ -440,6 +453,7 @@ export function stepFlow(o,dt,take=()=>1){
   if(e.paused){e.why='Disconnected';continue}
   if(mode==='power'){e.why=g.live.has(from)?'Connected':'No power';e.rate=Number(e.why==='Connected');continue}
   const a=g.by.get(from),b=g.by.get(to)
+  if(o.moon&&mode==='pipe'&&(a.b.frozen||b.b.frozen)){e.why='Frozen port';continue}
   if(!g.live.has(from)&&from!=='cut'||!g.live.has(to)&&to!=='cut'){e.why='No power';continue}
   // Stop feeding a lab as soon as its project is paid. In-flight parcels
   // still land, so switching studies can never make a parcel disappear.
@@ -555,13 +569,22 @@ export function validateFlow(o){
  if(!f)return
  if(!Array.isArray(f.links)||!Number.isSafeInteger(f.next)||!Number.isFinite(f.tick)||!Number.isInteger(f.turn)||f.turn<0)throw Error('Invalid network')
  const seen=new Set(),g=graph(o)
+ if(f.shore!==undefined&&typeof f.shore!=='string')throw Error('Invalid service tap')
  if(o.moon)for(const {b} of g.list){
+  if(b.gridPriority!==undefined&&!['vital','normal','spare'].includes(b.gridPriority)||
+   b.gridOff!==undefined&&typeof b.gridOff!=='boolean'||b.nightReserve!==undefined&&typeof b.nightReserve!=='boolean'||
+   b.derate!==undefined&&(!Number.isFinite(b.derate)||b.derate<0||b.derate>1)||
+   b.transmission!==undefined&&(!Number.isFinite(b.transmission)||b.transmission<0||b.transmission>1)||
+   b.gridAsk!==undefined&&(!Number.isFinite(b.gridAsk)||b.gridAsk<0)||
+   b.gridFlex!==undefined&&(!Number.isFinite(b.gridFlex)||b.gridFlex<0)||
+   b.gridDraw!==undefined&&(!Number.isFinite(b.gridDraw)||b.gridDraw<0))throw Error('Invalid electrical settings')
   if(b.soilGrade!==undefined&&(!Number.isFinite(b.soilGrade)||b.soilGrade<0||b.soilGrade>100))throw Error('Invalid soil blend')
   if((b.kind==='battery'||b.kind==='tower')&&b.charge!==undefined&&
      (!Number.isFinite(b.charge)||b.charge<0||b.charge>(b.kind==='tower'?8:6)))throw Error('Invalid battery')
  }
  for(const e of f.links){
   const a=g.by.get(e.from),b=g.by.get(e.to)
+  if(e.breaker!==undefined&&(typeof e.breaker!=='boolean'||e.mode!=='power'))throw Error('Invalid breaker')
   if(e.priority!==undefined&&(typeof e.priority!=='boolean'||!Number.isInteger(e.turns)||e.turns<0||e.turns>3))throw Error('Invalid split')
   if(o.moon&&(!Number.isFinite(e.paid??0)||!Number.isFinite(e.load??0)||e.paid<0||e.load<0))throw Error('Invalid drive')
   if(!a||!b||a===b||!/^L\d+$/.test(e.id)||seen.has(e.id)||+e.id.slice(1)>=f.next||![1,2,3].includes(e.tier)||

@@ -1,6 +1,7 @@
 // Tern is advance provisioning. The shift clock is authoritative. One second
 // represents one scheduled hour on the long-haul leg only. Ground vehicles,
 // plant work and the landing sequence keep their existing time scales.
+import {clearApproach,ternDust,checkStorms} from './storms.js'
 import {checkMarket} from './market.js'
 import {transfer,roomFor} from './flow.js'
 import {receive,depotState} from './depot.js'
@@ -220,7 +221,7 @@ export function supplyStep(o){
    f.approach=true;report(o,'Tern on approach',o.moon?'Watch at the landing site.':'Open Resupply to watch the landing.','linkbot')
   }
   if(t>=0&&!f.down){
-   f.down=true;report(o,'Tern landed',o.moon?'Docked at the landing site.':'Unloading at North Depot.','touchdown')
+   f.down=true;ternDust(o,f.port);report(o,'Tern landed',o.moon?'Docked at the landing site.':'Unloading at North Depot.','touchdown')
   }
   if(t+1e-6>=unload&&!f.unloaded){
    f.unloaded=true;p.rack.push(...f.items)
@@ -228,7 +229,7 @@ export function supplyStep(o){
   }
   if(t>=28)p.flight=null
  }
- if(now+1e-6<p.gate)return
+ if(now+1e-6<p.gate||p.flight)return
  // A paid charter and a standing-order ship must never touch down on
  // one apron together. Keep the queued pods for the first clear approach.
  const paid=o.market?.flight
@@ -250,7 +251,9 @@ export function supplyStep(o){
  for(const a of items)a.gate=gate
  if(items.length===3)p.used++
  p.flown++;p.launched+=items.length;p.open.push(...items.map(a=>a.uid))
- p.flight={number,arrival:gate+passage,items,kg,unloaded:false}
+ const arrival=clearApproach(o,gate+passage)
+ p.flight={number,arrival,items,kg,unloaded:false}
+ if(arrival>gate+passage){p.flight.deferred=true;p.gate=Math.max(p.gate,arrival+28)}
  if(o.moon){
   const b=receiving(o,items[0].port)
   p.flight.port=b.id
@@ -262,6 +265,7 @@ export function supplyStep(o){
 // custodian after a reload. The departed lander's record is display-only.
 export function checkSupply(o){
  checkMarket(o)
+ checkStorms(o)
  const p=o.supply
  const bad=()=>{throw Error('Invalid resupply record')}
  for(const id of ['electronics','seals'])if(o[id]!==undefined&&!valid(o[id]))bad()

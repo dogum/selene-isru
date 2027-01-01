@@ -507,8 +507,9 @@ function grains(root,h,y){
   const x=6.275*c,z=6.275*s
   return {x,z,c,s,start:h(X+x,Z+z)-y,delay:elapse*2.43,up:.32+((i*67)%251)/160,v:2.33+elapse*4}
  }).filter(p=>p.z<4.8)
- return t=>{
-  cloud.visible=t>-2.8&&t<2.2||t>14&&t<19
+ return (t,screen=1)=>{
+  cloud.visible=screen>0&&(t>-2.8&&t<2.2||t>14&&t<19)
+  mat.opacity=.48*screen
   if(!cloud.visible)return
   let k=0
   for(const p of sources){
@@ -537,6 +538,17 @@ export function supplyRig({scene,height:h,camera,renderer}){
   const {root,ship,cargo}=landing,p=touchdown(pad,h)
   root.position.set(p.x,p.y,p.z);root.rotation.y=pad.yaw||0;root.visible=true
   const courier=o.camp?.courier===pad
+  // The receiving gantry is not a sealed perimeter. Render the remaining
+  // plume on real terrain, rotated with the Earth port, after any berm.
+  if(o.storm?.enabled&&landing.dustSite!==pad){
+   const old=root.getObjectByName('Tern • ballistic ejecta')
+   if(old){old.removeFromParent();old.geometry.dispose();old.material.dispose()}
+   landing.dustSite=pad
+   landing.dust=grains(root,(u,v)=>{
+    const x=.96*(u-X),z=.96*(v-Z)
+    return (h(p.x+p.c*x+p.s*z,p.z-p.s*x+p.c*z)-p.y)/.96
+   },0)
+  }
   if(courier&&landing.mat!==pad){
    if(landing.deck){
     root.remove(landing.deck)
@@ -552,6 +564,7 @@ export function supplyRig({scene,height:h,camera,renderer}){
   }
   if(landing.deck)landing.deck.visible=courier
   const clock=flightTime(supply.flight,t)
+  if(landing.dust)landing.dust(clock,!o.storm?.enabled||pad.sealedPad?0:pad.berm ? .1 : 1)
   ship.root.visible=inView(clock)
   if(ship.root.visible)ship.pose(t,trajectory(clock))
   cargo(supply,t)

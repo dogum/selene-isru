@@ -1,5 +1,6 @@
 // The exchange appears in the same live dock as the crew radio and build
 // catalogue. A live redraw never commits, reprices or empties a manifest.
+import {stormForecast,clearApproach} from './storms.js'
 import {marketState,balance,offers,listed,marketLimits,consignable,marketHold,exportLots,quote} from './market.js'
 import {catalogue} from './layout.js'
 import {advanced} from './factory-cost.js'
@@ -15,7 +16,7 @@ const face=key=>({food:'home',ice:'ice',stores:'o2',reels:'lines',kits:'build',o
  electronics:'bolt',drives:'bolt',seals:'pipe',panels:'sun'}[key]||catalogue[key]?.icon||'dispatch')
 function flightCard(o,f){
  const t=o.t-f.arrival,leave=f.exports.length?26:14
- const step=t<0?'Touchdown in '+time(-t):t<12?'Release in '+time(12-t):t<leave?'Liftoff in '+time(leave-t):'Departing'
+ const step=f.deferred&&t<-22?'Storm hold · landing in '+time(-t):t<0?'Touchdown in '+time(-t):t<12?'Release in '+time(12-t):t<leave?'Liftoff in '+time(leave-t):'Departing'
  const load=(list,prefix,items)=>list.length?'<span>'+prefix+' · '+list.map(a=>title(items[a.id])).join(' / ')+'</span>':''
  return '<div class="tern-run"><div><b>Tern '+f.number+' · '+step+'</b>'+
   load(f.items,'In',offers)+load(f.exports,'Out',exportLots)+'</div>'+sign('watch','Watch Tern')+'</div>'
@@ -68,6 +69,16 @@ function line(o,m,key,item,selling){
   (charge&&(!selling||have>=item.n)?'<small class="tern-why">'+charge+'</small>':'')+'</div>'+
   sign((selling?'sell.':'add.')+key,(selling?'+':'')+item.price+' cr', 'aria-label="'+(selling?'Sell ':'Add ')+title(item)+' · '+item.price+' cr"'+(charge?' disabled':''))+'</div>'
 }
+function conditions(o){
+ if(!o.storm?.enabled)return ''
+ const f=stormForecast(o)
+ const port=o.layout.items.find(b=>b.kind==='port')
+ const dust=port?.sealedPad?'Sealed pad · no dust':port?.berm?'Berm · 90% less dust':'Each landing dims nearby arrays'
+ const status=f.active?'Approaches closed · '+time(f.end-o.t)+' until clear':f.warning?'Solar storm in '+time(f.start-o.t):dust
+ return '<div class="tern-run"><div><b>'+status+'</b><span>'+
+  (f.active||f.warning?dust:port?.sealedPad?'Landing perimeter protected.':'Fit a berm or seal the apron to protect your grid.')+'</span></div>'+
+  '<button data-do="winter.weather">Storms &amp; dust</button></div>'
+}
 export function marketPage(o,tab='supplies'){
  if(!o.growth&&!o.visit)return ''
  const m=marketState(o),qty=marketLimits(o),keys=Object.keys(offers).filter(k=>listed(o,k))
@@ -86,8 +97,8 @@ export function marketPage(o,tab='supplies'){
  return '<div class="tern-market"><div class="tern-strip">'+
   '<div><small>Balance</small><b>'+balance(o)+' cr</b></div>'+
   '<div><small>'+(compact?'Courier mat':'Landing site')+'</small><b>'+qty.kg+' kg</b></div>'+
-  '<div><small>To unload</small><b>'+time(qty.seconds+12)+'</b></div></div>'+
-  (m.flight?flightCard(o,m.flight):'')+
+  '<div><small>To unload</small><b>'+time(clearApproach(o,o.t+qty.seconds)-o.t+12)+'</b></div></div>'+
+  conditions(o)+(m.flight?flightCard(o,m.flight):'')+
   '<nav class="tern-tabs" aria-label="Freight">'+available.map(k=>sign('tab.'+k,tabs[k],'aria-pressed="'+(tab===k)+'"')).join('')+'</nav>'+
   '<div class="tern-body">'+waybill(o,m,qty)+'<div class="tern-orders"><p>'+note+'</p>'+
   (compact?'<small>Two bays each way. A landing site handles three and 240 kg per leg.</small>':'')+

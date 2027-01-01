@@ -123,7 +123,7 @@ function walk(o,p,dt){
  if(!next)return false
  const dx=next[0]-p.x,dz=next[1]-p.z,d=Math.hypot(dx,dz)
  if(d<.012){p.route.shift();return !!p.route.length}
- const step=Math.min(d,dt*1.63*(o.life?.pace||1))
+ const step=Math.min(d,dt*(o.storm?.recall?2.92:1.63)*(o.life?.pace||1))
  const a=Math.atan2(dz,-dx)
  for(const turn of p.blocked>.38?[0,.99,-.99,1.53,-1.53]:[0]){
   const x=p.x-Math.cos(a+turn)*step,z=p.z+Math.sin(a+turn)*step
@@ -151,7 +151,7 @@ function ride(o,p){
  // A regional order can supersede a local leg after boarding. Stay
  // aboard until the vehicle is back in the settlement.
  if(Math.abs(v.speed)>.35||v.mode==='manual'||v.trip||distance(p,p.start)>205)return
- if(v.repeat&&v.mode==='auto'&&o.t<p.until&&(!v.service||distance(p,p.start)<6))return
+ if(!o.storm?.recall&&v.repeat&&v.mode==='auto'&&o.t<p.until&&(!v.service||distance(p,p.start)<6))return
  for(const side of [2.05,-2.05,3,-3]){
   const {x,z}=front(v,1,side)
   if(!canMove(o,p,x,z))continue
@@ -162,10 +162,21 @@ function ride(o,p){
  }
 }
 function duties(o,p,dt){
- const h=lookup(o,p.home)
+ const rush=o.storm?.recall
+ const shelter=rush&&o.layout.items.find(b=>b.kind==='home'&&b.soilRoof)
+ const h=shelter||lookup(o,p.home)
  p.walk=0
  if(p.ride)return ride(o,p)
- if(!h||h.off){p.inside=true;rest(o,p);return}
+ if(!h||h.off&&!rush){p.inside=true;rest(o,p);return}
+ if(rush){
+  if(p.inside){p.status='Taking shelter';return}
+  if(!p.rushing||p.task==='return'&&!p.retreat&&p.target!==h.id){
+   p.rushing=true;p.until=o.t
+   if(!berth(o,p,h))return
+  }
+  if(!p.task&&!berth(o,p,h))return
+  p.status='Rushing to cover'
+ }else if(p.rushing){p.rushing=false;if(p.inside)p.status='All clear'}
  const l=o.life
  if(l?.meals>p.meal)p.hungry=true
  // Meridian's penumbral crossings can be just a few seconds. Alternate

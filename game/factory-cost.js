@@ -11,6 +11,7 @@ export function suppliers(o,k){
  if(!o?.layout)return []
  return nodes(o).filter(n=>n.b&&powered(o,n.id)&&(storage.has(n.kind)||
   Object.hasOwn(recipes[product(n.b)]?.outputs||{},k)||
+  o.visit&&n.kind==='drill'&&k==='soil'||
   o.growth&&products[n.kind]?.has(k)&&!Object.hasOwn(recipes[product(n.b)]?.inputs||{},k)||
   ['autoDrive','autoKits'].includes(n.b.recipe)&&['drives','kits','blanks'].includes(k))&&stock(o,n.id,k)>0)
 }

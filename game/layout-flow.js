@@ -145,7 +145,7 @@ export function workshops(s,dt,take,enabled){
  if(take.share)take.share(jobs)
  const share=!take.share&&demand?take(demand):1
  for(const {b,kw,period,emit} of jobs){
-  const r=kw?take.fraction?take.fraction(b):share:1
+  const r=kw?take.fraction?take.fraction(b):share:(b.derate??1)
   status(b,r,r*kw,'No power')
   if(b.kind==='assembly'){line.motor+=b.kw;line.kw+=b.kw;line.energy+=b.kw*dt/60}
   b.progress=(b.progress||0)+dt*r/period

@@ -1,5 +1,6 @@
 // The clock and custody live in the sim. Diagnosis is a read-only projection
 // of the live graph onto the same cards used by the reticle and map.
+import {priorityOf} from './island-power.js'
 import {attached,busOf,links,nodes,powered,roomFor} from './flow.js'
 import {fluids,itemName,recipes,product} from './recipes.js'
 
@@ -59,7 +60,16 @@ export function diagnose(o,list){
    if(cable&&!powered(o,id))islands.set(busOf(o,id),target)
   }
  }
- for(const e of links(o))if(e.paused&&!e.shelter)broken(e,false)
+ // Opening a load breaker on the grid board is deliberate. Retain
+ // the reconnect action on both sides, but don't call every idle drive
+ // a fault. A normal cut in the line editor is still a repair incident.
+ const held=new Map()
+ for(const e of links(o))if(e.paused&&!e.shelter){
+  if(!e.breaker){broken(e,false);continue}
+  const p=cards.get('line'+e.id)
+  if(p)Object.assign(p,{alert:false,status:'Breaker open',state:'idle'})
+  for(const id of [e.from,e.to])if(!powered(o,id))held.set(busOf(o,id),e)
+ }
  for(const e of new Set(removedLines(o).values()))broken(e,true)
 
  // A dead branch has one cause. Retain the local no-power readings on
@@ -72,6 +82,18 @@ export function diagnose(o,list){
   if(cause){
    symptom(p,cause)
    if(b.field!=null&&islands.has(bus))symptom(cards.get('field'+b.field),cause)
+  }else if(bus.isolated||held.has(bus)){
+   const e=held.get(bus)
+   Object.assign(p,{alert:false,state:'idle',status:e?'Breaker open · '+e.id:'Grid isolated',
+    reason:e?'Close '+e.id+' to supply this branch.':'Restore this grid at the switchboard.'})
+   if(e)first(p,'edit.'+e.id+'.toggle','Close '+e.id)
+   else first(p,'grid.switch.'+id,'Restore grid')
+   const field=cards.get('field'+b.field)
+   if(field&&field.state==='power')Object.assign(field,{alert:false,state:'idle',reason:p.reason})
+  }else if(b.gridAsk>b.gridDraw+1e-6&&b.gridDraw<1e-6&&
+   (priorityOf(b)==='spare'||bus.protect&&priorityOf(b)!=='vital')){
+   Object.assign(p,{alert:false,state:'idle',status:bus.protect?'Shadow reserve':'Waiting for surplus',
+    reason:'Storage and fuel reserved. Set a higher priority or add generation.'})
   }else if(p.state==='power'||b.why==='Flat battery'){
    // Unpowered for a single drive tick, or stale before a new graph has
    // been stepped, does not prove a loss of supply.
