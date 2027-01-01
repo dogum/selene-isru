@@ -1,4 +1,4 @@
-# Grow the colony · 3.2
+# Grow the colony · 3.3
 
 Open [the one-page campaign log](dist/grow.html) in a browser. It contains the complete tree, two colony plans at the same scale and the time between milestones. Pick a project to compare the two routes. Point at a building for its coordinates and connections.
 
@@ -17,6 +17,8 @@ After your first night, **G** or **Colony → Technology** opens your plan. Blue
 - Connect a drill to a smelter by belt. Wire each to a live grid. The other fast start is to buy ingots or exchange ice for metal. A frame opens fuel production. A powered home with local air and a frame earns a charter. Name the colony in the People column.
 - Invest in panels and storage or research fission. Use hydroponics or spend cargo bays on meals. Choose permanent lines, hand deliveries, ORBIT or vehicles. Small settlements can change a cell's recipe between batches. Pause a slag belt before switching its source smelter to ceramics.
 - Connections use the street survey. Lay your own cables after dawn. After the reels run out, each power connection uses a wire, each belt a blank, each pipe a plate. Make them in a cell or buy ten more reels for 4 cr.
+
+**Y** opens [Night watch](NIGHT.md). The first long crossing starts 43 minutes after dawn on Standard. A plate you set aside for Tern, the kit you spend on thermal protection and the propellant you burn in a fuel cell all come from the same stocks as the next ship. Select a later shadow to size the bunk reserve before you commit them.
 
 ## Call Earth
 
@@ -71,22 +73,22 @@ Both start from the same first sunrise on Connecting Ridge. Times below are colo
 
 | First reached | Packet Bay · imports | Faraday · local |
 |---|---:|---:|
-| Lunar metal | 2:56 | 2:56 |
-| Slag works | 13:26 | 9:58 |
-| First fuel | 19:49 | 23:00 |
-| Engines research | 19:26 | 32:51 |
-| First stage | 30:19 | 35:53 |
-| Kite returned | 33:02 | 37:16 |
-| Specialist aboard | 38:35 | 38:20 |
-| Orbit | **54:23** | **63:54** |
+| Lunar metal | 2:55 | 2:55 |
+| Slag works | 11:24 | 9:47 |
+| First fuel | 19:47 | 22:58 |
+| Engines research | 19:24 | 32:09 |
+| First stage | 29:23 | 36:34 |
+| Kite returned | 32:05 | 37:57 |
+| Specialist aboard | 41:35 | 39:01 |
+| Orbit | **67:32** | **74:08** |
 | Buildings / connections | 23 / 36 | 37 / 64 |
 | Tern flights | 24 | 5 |
-| Credits spent / earned | 340 / 320 | 68 / 32 |
-| Ingots made / frames made | 23 / 0 | 76 / 19 |
-| Ice flown in | 243 kg | 48.6 kg |
+| Credits spent / earned | 346 / 320 | 68 / 32 |
+| Ingots made / frames made | 23 / 0 | 77 / 19 |
+| Ice flown in | 226.8 kg | 48.6 kg |
 | Discoveries | 20 / 24 | 24 / 24 |
 
-Packet Bay put its landing site east of camp, fed two refineries with shipments, hired Costa and bought a utility truck. Its longest early wait was fitting imported materials and return sales into one ship's schedule. It used 16:53 between Slag works and its first stage. Faraday built west, drew ice from seven cutters in Frost Hollow, fabricated the cells, controls, tanks and engine, fitted a brick cover, hired Chen and assembled another worker. It spent 25:34 after its specialist arrived, mostly keeping the ice and fuel lines fed until stacking could finish. Neither needed emergency shelter or spectrum income. A human game will take longer.
+Counts are taken at orbit. Packet Bay put its landing site east of camp, fed two refineries with shipments, hired Costa and installed hot water loops. Faraday built west, drew ice from seven cutters in Frost Hollow, fabricated the cells, controls, tanks and engine, fitted a brick cover, hired Chen and assembled another worker. The interval after hiring still dominates both routes at 25:57 and 35:07. That interval now includes stockpiling, shielding, managing cold machinery and protecting production through extended shadows. Both crews went on to [deep winter](NIGHT.md) without emergency shelter or spectrum income. A human game will take longer.
 
 To replay and regenerate the static comparison, run these commands from the game directory.
 
@@ -95,4 +97,4 @@ SELENE_LOG=/tmp/selene-runs.json node grow.test.mjs
 node write-growth-report.mjs /tmp/selene-runs.json
 ```
 
-The default test runs both pilots without writing a report. It checks real stock and launch gates, arrivals, no missed meal at orbit, zero rescues, all discoveries across the runs, street clearance and save reloads. Meridian, the two bare sites and Open colony retain their free-build options. Existing first-morning camps keep their installed equipment, research, routes, fleet and supplies when the new ledger starts.
+The default test runs both pilots without writing a report. It checks real stock and launch gates, arrivals, no missed meal at orbit, zero rescues, a heated drinking pump and uninterrupted bunk heat in deep winter, all discoveries across the runs, street clearance and save reloads. Meridian, the two bare sites and Open colony retain their free-build options. Existing first-morning camps keep their installed equipment, research, routes, fleet and supplies when the new ledger starts.

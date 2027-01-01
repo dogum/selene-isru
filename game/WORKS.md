@@ -8,6 +8,14 @@ layout. Resuming an older visit preserves the original machines and stocks.
 The two survey starts and older games have separate slots. Keep the tab
 visible to run the clock. A hidden tab pauses the game.
 
+**Try a winter watch.** Press **Y** and select **Standard** for a
+four-shadow exercise. Visit High grid, open a feeder in **Grids** and
+check which battery still reaches the habitat. Reclose it, reserve the
+bunks and use **Heat** to protect the water pump. The **Storms & dust**
+page identifies the shelter and the most affected wings. Compare the
+low reading in the sunrise log, or return to **Off** for the usual visit.
+See the [watch guide](NIGHT.md) for the costs and recovery plan.
+
 Use **Map** to jump to a district. Pick a machine for **Show me**, or select a
 loaded line and ride its cargo. The coordinates below are metres east and
 south of the first dwelling. They describe this one layout. All routes use

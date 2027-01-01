@@ -14,6 +14,8 @@ A warning comes five minutes before impact. The crew run for shelter in the fina
 
 Pause the drill's outgoing belt to collect twelve batches, then fit the roof and restart the belt. A powered warehouse can also supply the soil. The cover is a compact berth with 15 cm of regolith in its overhead trays. It can share a habitat with the brick insulation. Installing it returns an unused capsule pack. You can commit the pack before a storm or during the first quarter of the event. Without protection the crew abandon work for an emergency muster at half the dose limit. This is a single crew index. It assumes movement through the airlock and packing into shelter succeed, even if someone is still approaching on screen.
 
+![Regolith shielding over the occupied bunks on the ridge](dist/walks/storm33-roof.webp)
+
 Tern needs 22 clear seconds to approach. If a landing would fall in a storm, it moves to 22 seconds after the all-clear. The payload stays in orbit. Supplies, equipment and passengers can arrive late. Return credit must wait for liftoff. You can book through the closure without paying twice. A flight already on the ground can finish unloading.
 
 ## Protect the wings

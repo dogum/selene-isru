@@ -59,7 +59,7 @@ Follow [the design rules](DESIGN.md). Work in this order. Each step changes what
 | 7c | First landing · 3.0 | Ride down to real terrain, unload the ships and choose a way through the first night. |
 | 7d | Walking Meridian · 3.1 | Follow a street, hop a low conveyor, share capacity, watch a resident ride a working truck. |
 | 7e | Grow the colony · 3.2 | Shape the climb from first morning to orbit with research, an economy and equipment from Earth. |
-| 8 | The long night | See darkness coming, choose what keeps running and recover at dawn. Make that choice from the actual state of the base. |
+| 8 | The long night · 3.3 | See darkness coming, choose what keeps running and recover at dawn. Make that choice from the actual state of the base. |
 | 9 | Feel and performance | Walk, drive and change scale in a busy colony without losing control or losing sight of the job. Measure frame times on named hardware and protect the quiet. |
 | 10 | Newcomer playthrough | Watch someone play without coaching. Can they state the goal, automate a job, recover a stalled line, fly and explain their next attempt? Record where they needed help. |
 
@@ -100,7 +100,15 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 3.2 Grow the colony
+## Current release • 3.3 The long night
+
+**Y** opens a selectable [shadow calendar and island budget](NIGHT.md). The first morning keeps the landed kit, then two longer shadows compete with the first launch. Orbit schedules four more in close succession. Battery and fuel stay on their wired islands. Feeder breakers, load priorities, hot water loops, masonry, a working electrician, fission and fuel cells give different ways through. Chilled ports can stop transfers. Planned service can prevent drive failures. An evacuation spoils food, costs time and spends the last credits. A spectrum sale still buys food. Older campaigns get the remainder of the current watch plus the preparation period.
+
+[Storms](STORMS.md) send workers to cover and delay Tern. Soil roofs and rescue packs protect people. Port berms, sealed aprons, distance and panel sweeps fight landing dust. The [flight director and chart](FLIGHT.md) agree at first safe insertion. A colony mission patch marks the cut.
+
+The [two orbital pilots](dist/grow.html) reached winter sunrise at 101:50 and 113:42 from the first morning. Both kept all bunks warm and the drinking pump clear through the four-shadow sequence. A third camp lost six meals and 12 credits, recovered and held 1.16 kWh in reserve at the next low point. The pilots use scripted decisions and can move directly between stations. The game compresses the reference year and uses simplified heat, dust and service models. Newcomer pacing and GPU frame times remain open.
+
+## 3.2 Grow the colony
 
 From first sunrise, every new placement draws on landed cargo or parts. The 24 discoveries include six paid lab projects and choices about power, food and freight. A two-way Tern flight sells surplus or brings equipment, supplies and specialists to a prepared camp. A repeatable survey pays for an emergency shipment. Warehouse slag heaps feed brick presses, roads and insulation. The campaign tender carries finished loads. A local stage earns a real flight, with a live track and motor-cut prediction.
 

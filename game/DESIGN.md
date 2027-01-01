@@ -18,7 +18,7 @@ I design the rocket. My factory makes its parts and propellant. Mass, thrust, fu
 
 Take the growing factory from *Factorio*, the feeling of standing inside it from *Satisfactory* and the joy of learning through flight from *Kerbal Space Program*. Make lunar engineering readable by eye. Show the numbers when I ask.
 
-## Ten rules
+## Eleven rules
 
 1. **Only I pause time.** The colony runs while I plan, build and inspect.
 2. **Use things where they are.** Point at a machine to operate, inspect or delegate it.
@@ -30,6 +30,7 @@ Take the growing factory from *Factorio*, the feeling of standing inside it from
 8. **Fun wins over realism.** Keep the numbers honest. Document each shortcut and why it helps.
 9. **Protect old saves.** Open a separate free-play copy. Leave the original untouched. Beyond that, favor the better game.
 10. **Leave room to walk.** Survey a line around buildings before showing its price. A crossing needs clearance, a tunnel or a supported bridge. Keep entrances and traffic lanes open. Check the same routes with boots, vehicles and cameras in a player-built camp and in Meridian.
+11. **Give trouble a forecast.** I can see the risk in time to act, choose among real engineering responses and trace cold or lost power to the machine that needs me. Time acceleration yields to a warning. Failure costs time and supplies. There is always a way back with empty stores and zero credit.
 
 **Protect** the cinematic lunar light and scale, detailed machines and inventory models, vehicle cameras, third-person walking, the quiet and the long night.
 

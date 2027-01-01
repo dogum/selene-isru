@@ -1,10 +1,16 @@
 # Selene • From Ice to Orbit
 
-A single-player lunar colony game. Release 3.2.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 3.3.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
-From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css, dist/interact.css, dist/story.css, dist/mouse.css, dist/edge-keys.css and dist/build-bar.css, dist/flight.css or dist/survey.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css, dist/interact.css, dist/story.css, dist/mouse.css, dist/edge-keys.css and dist/build-bar.css, dist/flight.css, dist/winter.css or dist/survey.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## The long night · 3.3
+
+After the first sunrise, open **Y → Night watch**. Pick a shadow on the calendar to see which inhabited grids are short. Open a feeder breaker, protect a pump, bank heat or arrange a fuel cell before the sun goes down. Check the soil roof and the next Tern closure before committing your last kit. A warning cancels time acceleration. Try the same systems in **Meridian** by choosing **Standard** at the foot of Night watch. **Off** restores the earlier rhythm.
+
+[Field guide to winter](NIGHT.md) · [Storm protection and dust](STORMS.md) · [Flight and insertion](FLIGHT.md) · [Two colonies through the hardest night](dist/grow.html)
 
 ## Grow the colony · 3.2
 

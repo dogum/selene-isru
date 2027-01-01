@@ -92,7 +92,7 @@ function winter(r,i){
  <dl><dt>Heat lost at bunks</dt><dd>${num(outage)} s across all four shadows</dd>
  <dt>Final 10 min</dt><dd>${w.low.toFixed(2)} kWh low · ${num(w.heat)} kWh heat drawn</dd>
  <dt>Frozen ports</dt><dd>${w.stops} · drinking pump stayed clear</dd>
- <dt>By winter dawn</dt><dd>${w.flights} flights · ${w.repairs} repairs · ${w.storms} storms</dd></dl>
+ <dt>By winter dawn</dt><dd>${w.flights} flights · ${w.repairs} repair${w.repairs===1?'':'s'} · ${w.storms} storms</dd></dl>
  </section>`
 }
 function chart(r,i){

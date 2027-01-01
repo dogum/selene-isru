@@ -45,10 +45,12 @@ meals. Shelter is available even if the freight account is empty.
 
 ## What happens in shadow
 
-Every campaign day has 25 minutes of daylight and three minutes of
+The first campaign day has 25 minutes of daylight and three minutes of
 shadow at normal speed. Local terrain can shade the arrays sooner.
-This is a game clock. Survey sites and Meridian keep their existing
-illumination schedules.
+After first sunrise open **Y** for [the shadow calendar](NIGHT.md).
+The 28-minute ration day stays fixed. The later shadows follow a
+compressed sequence from the ridge. Survey sites and ordinary Meridian
+visits keep their existing clocks.
 
 In the last six minutes of daylight you can turn in until sunrise.
 Earlier in the day, a tired crew can take a short rest. Supplies and
@@ -60,7 +62,9 @@ A second battery is one way to buy yourself a quieter night.
 Hunger and fatigue slow the pilot. Two missed meals, empty air or empty
 water seal the crew in the lander. You can also request rescue early.
 The emergency loop takes over for two minutes and the next cargo slot
-is spent. Help restores two days of supplies. Everything you built stays.
+is spent. Help restores two days of supplies during First landing. A winter heat
+evacuation after dawn costs up to six meals and 12 credits and provides
+a short emergency reserve. Everything you built stays.
 
 ## Seeing it elsewhere
 

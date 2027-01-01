@@ -10,6 +10,8 @@ The flight display draws the actual track and the predicted coast if you cut thr
 
 The chart, director, flight proof and designer now use one corridor. As soon as the coast would clear 10 km at the low point and stay below 200 km at the high point, the engine cuts. A safe ellipse counts immediately. The ship settles its remaining pitch and roll at the normal steering limits. Your first mission patch shows the colony call sign, pad, cutoff time in flight seconds and propellant burned. Choose **Plan return** for the landing controls or transfer your ship to orbital service.
 
+![First orbit from the Meridian pad, with the flight record and closed trajectory](dist/walks/orbit33-live.webp)
+
 The 110 kg probe, with the standard turn at 25 m, now qualifies at T+140.6 s in an 11.58 × 18.00 km orbit with 39.5 kg left. The previous director chased a circular velocity until T+236.5 s. An old save in that interval now receives its flight proof before the next burn.
 
 ## Flying the last stretch
