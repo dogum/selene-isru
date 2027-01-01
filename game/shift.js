@@ -61,6 +61,10 @@ import {marketOrder} from './market.js'
 import {owns} from './vehicle-access.js'
 import {marketPage} from './market-ui.js'
 import {handoff,settlementName,assemble} from './growth.js'
+import {nightHud,winterPanel} from './night-desk.js'
+import {winterOrder} from './winter.js'
+import {stormOrder} from './storms.js'
+import {gridOrder} from './island-power.js'
 import {roadMap,yardPage,campaignHud} from './growth-ui.js'
 import {masonryPanel,masonryOrder} from './masonry.js'
 import {pay} from './factory-cost.js'
@@ -456,7 +460,7 @@ export function shift(world,cam,audio,api){
    return show('Grid   /   '+site.name,'Power by location',metrics(['Generating',fixed(s.gen)+' kW'],['Drawing',fixed(s.draw)+' kW'],['Stored',fixed(s.battery)+' / '+fixed(s.cap)+' kWh'])+
     hint((sky.phase?'Sunrise in ':'Next shadow in ')+time(sky.left))+
     '<p>Each wired group draws on its own storage. '+(o.moon.site===RIDGE?'The ridge can send power down to the cold trap. Panels in permanent shadow cannot charge.':'Night here lasts 384 lunar hours, compressed to 80 seconds. Pair batteries with solar or use fission.')+'</p>'+
-    panels.map(b=>tile(catalogue[b.kind].name+' · '+b.id,(b.circuit||'Isolated')+' / '+Math.round(at(b).lit*100)+'% local sun · '+(b.charge!=null?fixed(b.charge)+' kWh':fixed(b.kw||0)+' kW'),btn('locate.unit'+b.id,'Show'))).join('')+row(btn('add.solar','Solar array'),btn('add.battery','Battery'),btn('add.reactor','Reactor')),'grid')
+    row(btn('winter.power','Breakers & priorities',true))+panels.map(b=>tile(catalogue[b.kind].name+' · '+b.id,(b.circuit||'Isolated')+' / '+Math.round(at(b).lit*100)+'% local sun · '+(b.charge!=null?fixed(b.charge)+' kWh':fixed(b.kw||0)+' kW'),btn('locate.unit'+b.id,'Show'))).join('')+row(btn('add.solar','Solar array'),btn('add.battery','Battery'),btn('add.reactor','Reactor')),'grid')
   }
   const w=windowAt(o.t),peak=15+s.deploy*9+running(o,'solar')*9
   const extra=o.buildings.filter(b=>b.kind==='solar'&&online(b)).reduce((n,b)=>n+9*(sunlight(b.x)+.035),0)
@@ -1016,6 +1020,11 @@ export function shift(world,cam,audio,api){
  }
  function yard(){show('Colony   /   Workshop','Cargo & vehicles',yardPage(o),'yard')}
  function stone(){show('Colony   /   Works','Slag works',masonryPanel(o,cam.getPosition(),world.height),'masonry')}
+ let watchTab='calendar'
+ function seasonDesk(tab='calendar'){
+  watchTab=tab
+  show('Operations   /   Night watch',({calendar:'Shadow calendar',care:'Service bay',power:'Power islands',heat:'Heat reserves',weather:'Space weather'})[tab],winterPanel(o,tab),'winter.'+tab)
+ }
  let marketTab='supplies'
  function freight(tab=marketTab){marketTab=tab;show('Landing site   /   Tern','Call Earth',marketPage(o,tab),'market.'+tab)}
  function action(str){
@@ -1052,7 +1061,20 @@ export function shift(world,cam,audio,api){
    if(['guide','grid','log','night'].includes(name))return action('camp.radio')
    if(['drive','motors','motor','desk','civil','ship','rates','arrival','economy','quarry','factory'].includes(name))return
   }
+  if(o?.moon&&name==='grid'&&arg){
+   api.notify(gridOrder(o,str),4);write()
+   return o.growth||o.visit?seasonDesk(arg==='reserve'&&watchTab==='calendar'?'calendar':arg==='priority'&&watchTab==='heat'?'heat':'power'):seasonDesk('power')
+  }
+  if(o?.moon&&!o.growth&&!o.visit&&name==='winter'&&!early(o))return seasonDesk('power')
   if(o?.growth||o?.visit){
+   if(name==='night')return seasonDesk()
+   if(name==='winter'||name==='storm'){
+    if(name==='winter'&&(!arg||['calendar','heat','power','weather','care'].includes(arg)))return seasonDesk(arg)
+    const [x,z]=cam.getPosition()
+    const msg=name==='storm'?stormOrder(o,str):winterOrder(o,str,cam.mode==='suit'?{x,z}:null)
+    api.notify(msg,5);write()
+    return seasonDesk(name==='storm'?'weather':arg==='mode'?'calendar':['auto','hand','swap'].includes(arg)?'care':'heat')
+   }
    const accept=msg=>{api.notify(msg,4);write()}
    if(name==='grow')return growthPanel(arg)
    if(name==='yard')return yard()
@@ -1705,13 +1727,16 @@ export function shift(world,cam,audio,api){
   if(!early(o))motors.hud(o,wall,txt)
   if(o.camp)campHud(s,txt,mark)
   if(o.growth)campaignHud(o,txt)
+  if(o.winter)nightHud(o,txt)
+  $('weather').classList.toggle('winter-ready',!!o.growth||!!o.visit)
+  if(o.growth||o.visit)$('nightButton').hidden=false
  }
  // Call renderers, never replay the order which originally opened a panel.
  const refreshers={ship:flightUI.deck,rates,build:builds,manage,lines,grid,log,jobs,quarry,factory,expedition:fieldBrief,
   motor:motorPool,roverdesk:()=>roverDesk(),saves:openSave,night:()=>night(),
   economy:()=>economy(tab,true),arrival:()=>resupply('refresh'),civil:()=>civil.redraw(),
   motors:()=>motors.redraw(),desk:section=>desk.redraw(section),inspect:i=>inspect(i),land:clearance}
- const siteViews={...refreshers,grow:growthPanel,market:freight,yard,masonry:stone,...Object.fromEntries(['lines','log','economy','arrival'].map(id=>[id,()=>localDeck(id)]))}
+ const siteViews={...refreshers,winter:seasonDesk,grow:growthPanel,market:freight,yard,masonry:stone,...Object.fromEntries(['lines','log','economy','arrival'].map(id=>[id,()=>localDeck(id)]))}
  const campaignViews={...refreshers,...Object.fromEntries(Object.keys(briefs).map(name=>[name,()=>brief(name)]))}
  function update(dt,now,paused){
   wall=now;models.paint(now)

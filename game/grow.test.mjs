@@ -1,5 +1,8 @@
 // Replay two operators from the same untouched landing save. Travel between
 // consoles is elided. Every delivery, build, cycle and burn uses game commands.
+import {winterOrder,wear} from './winter.js'
+import {gridOrder} from './island-power.js'
+import {stormOrder} from './storms.js'
 import {writeFileSync} from 'node:fs'
 import {placeBuilding,allBuildings,suggestSite,catalogue} from './layout.js'
 import {marketBook,marketOrder,marketHold,marketState,marketLimits,quote} from './market.js'
@@ -44,7 +47,7 @@ function run(raw,buy){
  const at=Object.fromEntries(allBuildings(o).map(b=>[b.kind,b]))
  const cam={mode:'suit',rover,getPosition:()=>[c.feet.x,c.feet.z]}
  const elapsed=()=>Math.round(o.t-g.start),log=(...a)=>{if(process.env.TRACE)console.log(elapsed(),...a)}
- const show=()=>console.log(elapsed(),g.credits+' cr',g.crates,g.stock,f.reels+' reels',Object.keys(g.earned),needs(o),allBuildings(o).map(b=>[b.kind,b.x,b.z,b.why,JSON.stringify(b.storage,(k,v)=>typeof v==='number'?+v.toFixed(3):v)].join(' ')))
+ const show=()=>console.log(elapsed(),o.winter.history,o.winter.log.slice(0,5),g.credits+' cr',g.crates,g.stock,f.reels+' reels',Object.keys(g.earned),needs(o),allBuildings(o).map(b=>[b.kind,b.x,b.z,b.why,JSON.stringify(b.storage,(k,v)=>typeof v==='number'?+v.toFixed(3):v)].join(' ')))
  process.once('uncaughtExceptionMonitor',show)
  log('dawn',g.crates,f.reels,needs(o))
  const have=(b,k)=>stock(o,b.id,k)
@@ -105,8 +108,13 @@ function run(raw,buy){
   until(()=>!m.flight||m.flight.unloaded,'Tern arrival')
   wait(1)
  }
+ function save(stage){
+  if(process.env.SELENE_SAVE)writeFileSync(process.env.SELENE_SAVE+(buy?'east':'west')+'-'+stage+'.json',snapshot(s,cam,-1))
+ }
  const wing=build('solar',1,33)
  build('battery',2,14,wing)
+ gridOrder(o,'grid.reserve.'+at.home.id)
+ assert.match(stormOrder(o,'storm.muster'),/committed/)
  order('ice','kits')
  put(at.warehouse,'ice')
  const bench=build('bench',37,32,wing)
@@ -164,6 +172,10 @@ function run(raw,buy){
   order('farm','ice','kits')
   put(at.warehouse,'ice')
   build('farm',65,50,east)
+  stormOrder(o,'storm.clean')
+  until(()=>availableStock(o,'soil')>=240,'Berm material')
+  log('berm',stormOrder(o,'storm.berm.'+at.port.id))
+  assert(at.port.berm)
  }else{
   order('reels','ice')
   put(at.warehouse,'ice')
@@ -173,6 +185,7 @@ function run(raw,buy){
   build('solar',-20,46,press)
  }
  assert.match(settlementName(o,name),/read you/)
+ if(!buy)stormOrder(o,'storm.clean')
  const mill=build('assembly',side*36,54,east)
  build('lab',side*26,55,mill)
  if(buy){
@@ -306,13 +319,15 @@ function run(raw,buy){
   link(mill,pad,'electronics')
  }
  log('stage')
+ save('stage')
 
 
  assert(f.made.engine&&f.made.stage)
  wait(1)
  // First uncrewed cargo flight. Take a measured parcel from cold storage.
  if(buy){
-  order('ice','food','ice')
+  order('ice','frames')
+  assert.match(winterOrder(o,'winter.bank.'+at.home.id),/fitted/)
   put(at.warehouse,'ice')
  }
  until(()=>have(pad,'propellant')>=9,'Kite propellant')
@@ -333,11 +348,15 @@ function run(raw,buy){
  link(at.water,cabin,'water')
  link(at.plant,cabin,'oxygen')
  wait(3)
- if(buy)order('electrician','ice')
+ if(buy){
+  assert.match(winterOrder(o,'winter.bank.'+cabin.id),/fitted/)
+  order('electrician','ice')
+ }
  else order('grower')
  put(at.warehouse,'ice')
  assert.equal(o.crew,5)
  const people=elapsed()
+ save('crew')
  log('new crew',g.recruits)
  if(buy){
   order('utility','ice')
@@ -353,6 +372,17 @@ function run(raw,buy){
   const result=assemble(o,'robot')
   assert.equal(g.built.robot,1,result)
  }
+ // Reserve batteries for the bunks. Packet Bay imports two hot-water
+ // loops and isolates the workshop at dusk. Faraday keeps a fission bus.
+ if(buy){
+  order('ice','food','ice')
+  put(at.warehouse,'ice')
+  stormOrder(o,'storm.clean')
+ }
+ until(()=>availableStock(o,'soil')>=480,'Roof material')
+ log('roof',stormOrder(o,'storm.roof.'+at.home.id))
+ assert(at.home.soilRoof)
+ save('winter')
  const ship=(op,k)=>shipOrder(o,pad.id,op,k)
  assert.equal(ship('plan','scout'),'')
  ship('stack',buy?'truck':'lines')
@@ -366,12 +396,14 @@ function run(raw,buy){
   }
   wait(4)
  }
- log('at pad',pad.storage)
+ log('at pad',pad.storage,needs(o),o.winter.history)
+ save('pad')
  assert.match(ship('launch','proof'),/range clear/)
  wait(14)
  ship('fly','auto')
  until(()=>o.space.orbits>0,'Flight to orbit',500)
  wait(1)
+ save('orbit')
  assert.equal(o.life.rescues,0)
  assert.equal(o.life.hunger,0)
  assert.equal(g.credits,55+m.revenue-m.spent)
@@ -393,13 +425,66 @@ function run(raw,buy){
  const times={Metal:earnedLog.metal,Parts:earnedLog.salvage,People:people,Kite:earnedLog.kite,Stage:earnedLog.stage,Orbit:earnedLog.orbit}
  const report={name,site:o.moon.site,elapsed:elapsed(),earned:earnedLog,crew:o.crew,flights:m.flights,spent:m.spent,revenue:m.revenue,samples:m.samples,
   buildings:nodes(o).map(({id,x,z,kind,w,d})=>({id,x,z,kind,w,d})),
-  lines:links(o).map(({from,to,mode,deck})=>({from,to,mode,points:deck.map(([x,z])=>[x,z])})),times,made:f.made,bought:m.bought}
+  lines:links(o).map(({from,to,mode,deck})=>({from,to,mode,points:deck.map(([x,z])=>[x,z])})),times,made:{...f.made},bought:{...m.bought}}
  console.log(name,report.buildings.length,'buildings',report.lines.length,'lines',m.flights,'freighters · seconds after dawn',times)
+ const w=o.winter
+ log('orbit',elapsed(),w.history,needs(o))
+ assert(w.history.some(p=>p.name==='Long crossing'))
+ // The post-orbit challenge is a measured four-part cluster, including
+ // two recharge gaps of less than a minute.
+ const peak=w.forecast.find(p=>p.name==='Deep winter')
+ assert(peak)
+ if(buy){
+  order('ice','food','battery')
+  put(at.warehouse,'ice')
+  build('battery',6,45,wing,'extra')
+ }else{
+  kits(4)
+  if(availableStock(o,'drives')<1)stockUp('drives',1)
+  assert.match(winterOrder(o,'winter.auto'),/Automatic/)
+ }
+ // Save the drinking pump on its own protected tap. Leave the
+ // nonessential production lines to thaw in the morning.
+ const pump=at.water
+ gridOrder(o,'grid.priority.'+pump.id+'.vital')
+ assert.match(winterOrder(o,'winter.trace.'+pump.id),/Heater on/)
+ if(!buy)assert.match(winterOrder(o,'winter.wrap.'+pump.id),/jacket/)
+ const stop=peak.end+15
+ let snapped=false,froze=false
+ while(o.t<stop){
+  froze||=pump.frozen
+  if(!snapped&&o.t>peak.start+90){save('peak');snapped=true}
+  if(buy&&!o.shadow&&!m.flight&&o.t<peak.start-140){
+   const n=needs(o)
+   if(n.food<.9||n.air<.9||n.water<.9){
+    order('ice','food')
+    put(at.warehouse,'ice')
+   }
+  }
+  if(buy)for(const b of allBuildings(o))if(wear(b)>.78)winterOrder(o,'winter.swap.'+b.id)
+  wait(5)
+ }
+ save('winter-dawn')
+ const hardest=w.history.find(p=>p.name==='Deep winter')
+ console.log(name,'winter sunrise',elapsed(),hardest,needs(o),'storms',o.storm.count,'blackouts',w.blackouts,'repairs',w.repairs)
+ assert(hardest&&hardest.outage<1&&Math.abs(hardest.end-hardest.start-600)<1e-5)
+ assert(!froze,'Protected water pump froze')
+ assert(hardest.start-hardest.warned>=299)
+ assert.equal(w.history.filter(r=>r.hour>=4178).length,4)
+ assert(w.repairs>0)
+ assert(buy?hardest.heat>20:w.auto&&at.reactor.kw>11)
+ report.winter={dawn:Math.round(hardest.end-w.start),heat:hardest.heat,low:hardest.low,stops:hardest.frozen,
+  storms:o.storm.count,flights:m.flights,spent:m.spent,repairs:w.repairs,
+  crossings:w.history.map(({start,end,low,heat,outage,name})=>({start:start-w.start,span:end-start,low,heat,outage,name}))}
+ assert(!o.life.rescues&&!o.storm.recalls&&o.storm.count>=2&&!w.lost&&!o.shadow)
+ assert.deepEqual(routeAudit(o),[])
+ assert.equal(validate(snapshot(s,cam,-1)).sim.o.winter.nights,w.nights)
  process.removeListener('uncaughtExceptionMonitor',show)
  return report
 
 }
 const dawn=firstWatch()
+
 const runs=[run(dawn,true),run(dawn,false)]
 assert.deepEqual(tree.filter(t=>!runs.some(p=>t.id in p.earned)).map(t=>t.id),[])
 assert(!runs[1].bought.section&&!runs[1].bought.electronics)

@@ -31,7 +31,8 @@ function graph(o){
  const f=o.flow,l=o.layout
  let g=cache.get(o)
  const districts=o.moon&&o.region?.districts
- const fieldCount=districts?districts.reduce((n,d)=>n+d.built,0):0
+ let fieldCount=0
+ if(districts)for(let i=0;i<districts.length;i++)fieldCount+=districts[i].built
  if(g&&g.fieldCount===fieldCount&&g.f===f&&g.rev===f?.rev&&g.build===l?.rev&&g.n===o.buildings.length)return g
  const list=o.moon?[]:[{id:'hub',kind:'hub',name:'Hab 01',x:12,z:0,w:9,d:6,yaw:0},{id:'cut',kind:'cut',name:'West mill',x:-55,z:-3,w:5,d:4,yaw:0}]
  const starter={}
@@ -77,6 +78,12 @@ function graph(o){
  }
  g={lanes:conveyorGroups(links(o)),fieldCount,islands,bus,list,by,adj,live,starter,f,rev:f?.rev,build:l?.rev,n:o.buildings.length}
  if(o.moon){
+  // Resolve motor endpoints once per wiring change. Poll their current
+  // heat and demand each physics tick, even between material exchanges.
+  g.drives=[]
+  for(const e of links(o))if(e.mode!=='power')g.drives.push({
+   e,u:by.get(e.from)?.b,v:by.get(e.to)?.b,a:bus.get(e.from),b:bus.get(e.to)
+  })
   g.home=list.find(n=>n.kind==='home')?.b
   g.firstSource=by.get(islands.find(c=>c.feed)?.feed)?.b
  }
@@ -424,13 +431,18 @@ export function stepFlow(o,dt,take=()=>1){
  // Preserve motor energy between dispatch ticks. Meter at the same
  // fixed rate as the bus and move every motor by the paid duty fraction.
  if(o.moon){
-  for(const e of f.links)if(e.mode!=='power'&&!e.paused){
-   if(e.mode==='pipe'&&(g.by.get(e.from)?.b?.frozen||g.by.get(e.to)?.b?.frozen)){
+  // If the topology changed during a step, dispatch still belongs to
+  // the earlier grid. Resolve those endpoints by ID until the next tick.
+  const cached=take.drives===g.drives
+  for(const drive of g.drives){
+   const e=drive.e
+   if(e.paused)continue
+   if(e.mode==='pipe'&&(drive.u?.frozen||drive.v?.frozen)){
     // Keep every parcel at its last good position. No pumping charge
     // accrues while a port is frozen and thawing cannot replay old work.
     e.paid=e.load=e.rate=0;e.why='Frozen port';continue
    }
-   e.paid=(e.paid||0)+dt*(e.load?take(e.load,e.from,e.to):0)
+   e.paid=(e.paid||0)+dt*(e.load?take(e.load,e.from,e.to,cached?drive:undefined):0)
   }
  }else f.drive=(f.drive||0)+dt*(f.demand?take(f.demand):1)
  f.tick+=dt

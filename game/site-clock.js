@@ -6,7 +6,9 @@ export const sites={
  [RIDGE]:{name:'Connecting ridge',coords:'89.45° S  222.8° E',feature:'Polar ice · long daylight'},
  [MARE]:{name:'Taurus–Littrow',coords:'20.193° N  30.915° E',feature:'Titanium-rich mare · dry'}
 }
-export const spans='2776 3:84 86 7:81 5:97 12:85 1:59 1:36 7:18 21:0 3:18 1:65 31 1:76 1:42 19:0 1:17 1:41 1:50 1:74 78 1:84 1:58 1:34 2:14 1:9 1:18 2:39 1:75 403 1:75 1:54 1:37 1:30 2:32 3:19 12:1 1:17 2:40 2:58 1:81 11:96 2:86 23:97 1:90 8:97 1:86 1:59 2:40 2:23 3:38 4:55 2:42 5:20 70:1 3:20 3:40 2:58 3:77 16:99 1:57 1:20 27:0 1:23 1:43 2:61 2:82 8:99 2:85 6:59 2:38 1:15 3:6 1:28 1:66 43 1:79 1:56 1:32 14:1 4:21 1:49 1:76 17:99 1:90 2:90 4:87 368 1:84 1:56 2:20 24:0 1:18 1:36 4:53 13:44 15:60 7:45 2:58 3:77 1:61 1:28 8:2 3:12 83:0 2:18 3:37 1:53 1:77 13:99 1:84 1:57 1:19 29:0 1:20 2:36 2:59 2:80 4:98 2:82 2:61 4:38 4:22 4:0 1:12 1:48 1:81 41 1:84 1:64 1:41 1:18 17:2 1:19 1:38 1:66 15:99 13:84 366 1:85 1:63 1:42 6:19 14:1 1:25 2:40 1:55 2:81 5:94 1:89 3:93 5:86 31:97 1:71 1:53 5:38 6:60 3:42 10:20 63:0 1:28 1:48 2:61 4:80 20 1:79 1:46 1:13 24:0 1:21 1:55 1:80 22:99 1:83 4:63 48 1:75 1:47 1:22 6:2 1:20 1:48 1:69 2:77 414 5:79 110 2:82 4:61 2:71 1:59 1:28 4:2 1:12 3:34 1:14 7:3 1:13 1:33 2:55 2:75 35 1:81 1:53 6:19 9:43 1:60 1:80 2492'
+import {spans} from './sun-year.js'
+export {spans}
+import {seasonWatch} from './season.js'
 const levels=spans.split(' ').flatMap(span=>{
  const [h,sun=100]=span.split(':').map(Number)
  return Array(h).fill(sun/100)
@@ -23,14 +25,14 @@ const smooth=u=>u*u*(3-2*u)
 // A watch stretches one daylight spell and one shadow passage into a
 // playable day. The pre-existing survey and Meridian clocks are unchanged.
 export const dayLength=1680,lightLength=1500
-export function watchAt(t){
+export function watchAt(t,o){
  const time=t%dayLength,phase=time>=lightLength
- return {day:1+Math.floor(t/dayLength),time,phase,left:(phase?dayLength:lightLength)-time,duration:dayLength-lightLength}
+ return {day:1+Math.floor(t/dayLength),time,phase,left:(phase?dayLength:lightLength)-time,duration:dayLength-lightLength,...o?.winter&&seasonWatch(o,t)}
 }
 export function skyAt(site,t,o){
- if(o?.camp){
-  const watch=watchAt(t),u=Math.min(1,watch.time/lightLength),mare=site===MARE
-  const edge=Math.min(1,watch.left/22,watch.day===1?1:watch.time/22)
+ if(o?.camp||o?.visit&&o.winter?.mode&&o.winter.mode!=='off'){
+  const watch=watchAt(t,o),u=Math.min(1,(watch.since??watch.time)/(watch.light??lightLength)),mare=site===MARE
+  const edge=Math.min(1,watch.left/22,watch.day===1||watch.since!=null&&t-(o.winter?.start||0)<22?1:(watch.since??watch.time)/22)
   const sun=watch.phase?0:smooth(edge)
   return {...watch,sun,azimuth:mare?Math.PI*(.25-u):2.95-u*1.75,altitude:.068+(mare?1.11:.023)*Math.sin(Math.PI*u)}
  }

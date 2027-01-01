@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {startFlight,stepFlight,predict,safeOrbit,R,MU} from './flight.js'
 import {coastPath} from './orbit-chart.js'
 import {overlay} from './flight-console.js'
+import {landingDust} from './storms.js'
 import {spaceStep,yard,shipOrder,validateSpace} from './spaceport.js'
 
 const close=(x,y)=>assert(Math.abs(x-y)<1e-6,[x,y])
@@ -68,6 +69,8 @@ validateSpace(JSON.parse(JSON.stringify(o)))
 
 // Only the real off-pad touchdown has a plume. The rig never generates dust.
 o.storm={enabled:true,scale:1,plumes:0}
+const wing={kind:'solar',id:'u8',x:217,z:12}
+o.layout.items.push(wing)
 for(const [x,practice] of [[22,true],[0,false],[22,false]]){
  a.practice=practice
  a.flight={...startFlight({}),x,phase:'descent',auto:false,throttle:0,alt:.01,vy:-1}
@@ -75,5 +78,5 @@ for(const [x,practice] of [[22,true],[0,false],[22,false]]){
  assert.equal(a.flight.phase,'landed')
  assert.equal(o.storm.plumes,Number(x>0&&!practice))
 }
-assert.equal(o.storm.ejecta.x,62)
+close(wing.deposition,landingDust(155))
 console.log('Insertion · first closed trajectory, director and chart parity, old coasts, flight record, touchdown dust')

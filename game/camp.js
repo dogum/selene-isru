@@ -146,7 +146,7 @@ export function campStep(o,dt){
    p.taken=true;p.carrier='used'
   }
   startGrowth(o)
-  c.signals.push('First morning · your remaining cases are in Build. Open Colony to plan the next watch.')
+  c.signals.push('First morning · your cases are in Build. Y opens the shadow calendar.')
  }
  if(o.growth&&!o.growth.legacy&&!c.rack)prepareBerths(o)
  if(c.signals.length>5)c.signals.shift()

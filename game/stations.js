@@ -5,6 +5,7 @@ import {campCards} from './camp-ui.js'
 // read only: migration and commissioning belong to the shift, never the HUD.
 import {geologyCards} from './geology.js'
 import {factoryCards} from './factory.js'
+import {serviceCards} from './winter.js'
 import {diagnose,removedLines} from './faults.js'
 import {availableStock} from './factory-cost.js'
 import {attached,ports,nodes,links,powered,pathOf,slots} from './flow.js'
@@ -604,6 +605,7 @@ export function stations(s,cam,world){
  if(o.moon){
   addRidgeActions(o,list)
   if(o.flow)diagnose(o,list)
+  if(o.winter)serviceCards(o,list)
  }
  else markSortie(s,cam,list)
  if(o.camp)campCards(o,list,cam,add)

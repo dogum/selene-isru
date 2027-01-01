@@ -1,3 +1,4 @@
+import {drawWarmth} from './season.js'
 import {insulation} from './masonry.js'
 import {onDuty,specialists} from './vehicle-access.js'
 // A watch is a game day. The air and water rates are the colony model's
@@ -22,7 +23,7 @@ export function startLife(s){
  const campaign=!!o.camp
  o.moon.reserves??={oxygen:s.oxygen,water:o.water}
  const l=o.life={food:campaign?18:24,ice:0,rest:1,hunger:0,pace:1,asleep:false,
-  meals:0,crops:0,rations:0,day:watchAt(o.t).day,nextMeal:(Math.floor(o.t*3/dayLength)+1)*dayLength/3,orders:0,wait:0,spent:0,bed:'',
+  meals:0,crops:0,rations:0,day:watchAt(o.t,o).day,nextMeal:(Math.floor(o.t*3/dayLength)+1)*dayLength/3,orders:0,wait:0,spent:0,bed:'',
   sleepTime:0,rescue:0,rescues:0,breath:false,morning:false,nights:0,
   alert:'',notice:'',cool:0,ready:false}
  if(campaign){
@@ -94,7 +95,7 @@ function supplies(o){
 export function needs(o){
  const l=o.life
  if(!l)return null
- const w=watchAt(o.t),v=supplies(o)
+ const w=watchAt(o.t,o),v=supplies(o)
  return {...v,food:l.food/(3*Math.max(1,o.crew)),sleep:l.rest,day:w.day,
   night:o.shadow,left:w.left,pace:l.pace,ready:l.ready,asleep:l.asleep,warning:l.alert,
   morning:l.morning,breath:l.breath,argo:o.camp?.argo??null,rescues:l.rescues,
@@ -116,7 +117,7 @@ function wake(l,message){
  l.asleep=false;l.bed='';l.until=0;l.notice=message
 }
 function sleep(o,b){
- const l=o.life,w=watchAt(o.t),cot=!b
+ const l=o.life,w=watchAt(o.t,o),cot=!b
  if(l.rescue>0)return 'Returning to camp after rescue'
  if(!cot){
   if(!dwelling(b)||b.off||b.rate<.99)return 'Restore habitat power for warm bunks'
@@ -127,12 +128,12 @@ function sleep(o,b){
  const stock=supplies(o)
  if(stock.air<.25||stock.water<.25||l.hunger>=1)return 'Check supplies before sleeping'
  l.asleep=true;l.bed=cot?'lander':b.id
- l.until=o.t+(night?dayLength-w.time:90)
+ l.until=o.t+(night?w.left+(w.phase?0:w.duration):90)
  l.sleepTime=0
  l.notice=night?'Off watch · resting until sunlight':'Short rest · back on watch in 90 s'
  return l.notice
 }
-function emergency(o,reason){
+export function emergency(o,reason){
  const l=o.life
  if(l.rescue>0)return 'Shelter sealed · help is inbound'
  wake(l,reason+' · sealed in the lander')
@@ -206,9 +207,19 @@ function crewStores(o,dt){
   l.rescue=countdown(l.rescue)
   o.refuge=l.rescue
   if(!l.rescue){
-   pack.oxygen+=o.crew*airRate*dayLength*2;pack.water+=o.crew*waterRate*dayLength*2
-   l.food+=6*o.crew;l.rest=1;l.hunger=0
-   wake(l,'Relief arrived · two days of supplies'+(o.growth?'':' · next cargo slot spent'))
+   if(l.chillRescue){
+    // Cold evacuation supplies a survival floor. It must never be a
+    // profitable source of provisions for a stocked settlement.
+    pack.oxygen=Math.max(pack.oxygen,o.crew*airRate*dayLength/2)
+    pack.water=Math.max(pack.water,o.crew*waterRate*dayLength/2)
+    l.food=Math.max(l.food,Math.ceil(1.5*o.crew));l.chillRescue=false
+    wake(l,'Cabin evacuation complete · emergency stores checked')
+   }else{
+    pack.oxygen+=o.crew*airRate*dayLength*2;pack.water+=o.crew*waterRate*dayLength*2
+    l.food+=6*o.crew
+    wake(l,'Relief arrived · two days of supplies'+(o.growth?'':' · next cargo slot spent'))
+   }
+   l.rest=1;l.hunger=0
    record(o,'Back on watch',l.notice)
   }
  }
@@ -237,7 +248,7 @@ function approach(o,dt,v){
  }
 }
 function changeWatch(o,dt,v){
- const l=o.life,w=watchAt(o.t)
+ const l=o.life,w=watchAt(o.t,o)
  const day=w.day>l.day
  const air=v.air,water=v.water,food=l.food/(3*o.crew)
  if(!l.rescue){
@@ -252,13 +263,13 @@ function changeWatch(o,dt,v){
    if(cabin)cabin.slept=(cabin.slept||0)+dt
    if(l.bed!=='lander'&&(!cabin||cabin.rate<.99||v.beds<o.crew))wake(l,'Wake up · bunks lost heat')
    else if(air<.25||water<.25||l.hunger>=1)wake(l,'Wake up · check reserves')
-   else if(day||o.t>=l.until)wake(l,day?'Sunrise · back on watch':'Rest complete')
+   else if(day&&!o.winter||o.t>=l.until)wake(l,day||l.sleepTime>91?'Sunrise · back on watch':'Rest complete')
   }
   if(air<1e-9||water<1e-9||l.hunger>=2)emergency(o,air<1e-9?'Air reserve empty':water<1e-9?'Water reserve empty':'Two missed meals')
  }
  if(day){
   l.nights++;l.morning=true;l.day=w.day
-  record(o,'Morning '+w.day,l.nights===1?'First night complete. Plan your next shipment from Earth.':'Sunlight has reached the arrays.')
+  record(o,'Morning '+w.day,l.nights===1?'First night complete. Plan your next shipment from Earth.':o.winter?'Fresh watch · check the shadow calendar.':'Sunlight has reached the arrays.')
  }
  l.pace=l.rescue?0:Math.max(.46,1-.34*clamp((.33-l.rest)/.33)-.34*clamp(l.hunger)-.14*clamp((.5-food)*2))
  l.alert=l.rescue?'Lander sealed · relief in '+Math.ceil(l.rescue)+' s':
@@ -278,7 +289,7 @@ export function campCrew(s,dt,take,heat=0){
  for(const b of homes){
   const q=b.storage
   // Occupied bunks use a smaller heated volume than the work deck.
-  const power=1.5-insulation(b)+Math.max(0,(o.shadow&&!l.asleep&&!onDuty(o,'electrician')?1.5:0)-heat/homes.length)
+  const power=drawWarmth(o,b,1.5-insulation(b)+Math.max(0,(o.shadow&&!l.asleep&&!onDuty(o,'electrician')?1.5:0)-heat/homes.length),dt)
   b.rate=take(power,b.id);b.kw=b.rate*power
   b.state=b.rate>=.99?'running':'power';b.why=b.rate>=.99?'Warm cabin':'On suit power'
   if(!l.breath&&q.oxygen>1e-8&&b.rate>=.99&&attached(o,b.id).some(e=>e.to===b.id&&e.item==='oxygen'&&e.delivered>0)){

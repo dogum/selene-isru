@@ -14,7 +14,7 @@ function slider(label,key,q,min,max,unit='',step=1){
 }
 const stats=(...figures)=>'<div class="fl-metrics">'+figures.map(([k,q])=>'<div>'+tag(k)+'<strong>'+q+'</strong></div>').join('')+'</div>'
 const km=m=>m>=1e10?'Escape':m<-1?'Below ground':(Math.max(0,m)/1000).toFixed(2)+' km'
-const small=q=>(Math.round(q*10)/10).toLocaleString('en-US')
+const small=q=>(Math.round(q*10)/10||0).toLocaleString('en-US')
 const escaped=str=>String(str||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const padName=b=>'LP '+b.id.slice(1).padStart(2,'0')
 const fuelGauge=(n,max)=>'<div class="fl-track"><i style="width:'+Math.max(0,Math.min(n/max*100,100)).toFixed(2)+'%"></i></div>'

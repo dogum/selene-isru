@@ -1,3 +1,4 @@
+import {prepareWinter,heatStep,winterStep} from './winter.js'
 import {updateGrowth} from './growth.js'
 import {campStep} from "./camp.js"
 import {communityStep} from './community.js'
@@ -200,6 +201,7 @@ function runSite(s,h,controls){
  if(s.o.camp&&s.o.camp.stage!=="boots")return
  const o=s.o,m=o.moon
  o.t+=dt;s.t+=dt
+ if(o.winter)prepareWinter(o,dt)
  const sky=skyAt(m.site,o.t,o)
  if(sky.phase!==o.shadow){
   if(!sky.phase)o.cycles++
@@ -222,7 +224,9 @@ function runSite(s,h,controls){
  stepFlow(o,dt,take)
  serveOutlets(o,dt,take)
  spaceStep(o,dt,take,h)
+ if(o.winter)heatStep(o,dt,take)
  power.finish()
+ if(o.winter)winterStep(s,dt)
  supplyState(o);supplyStep(o)
  if(o.growth)updateGrowth(o)
 }

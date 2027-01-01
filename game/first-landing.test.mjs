@@ -1,3 +1,4 @@
+import {winterOrder} from './winter.js'
 // Start from the playable landing. Only the pilot's walking between sites is
 // elided. Clock, terrain, cargo custody, power, food, pipes and sleep are live.
 import assert from 'node:assert/strict'
@@ -146,6 +147,8 @@ function morning(p){
   until(dayLength*d+lightLength-20)
   assert.match(local('home','sleep'),/sunlight/)
   until(dayLength*(d+1)+5)
+  // Isolate starvation from the new storm and heat penalties.
+  if(!d)winterOrder(o,'winter.mode.off')
   assert(!o.life.rescues)
   if(d===4)assert.equal(needs(o).food,1)
   assert.match(campOrder(o,'freight'),/Call Earth/)

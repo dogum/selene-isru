@@ -574,7 +574,7 @@ export function layoutRig(world){
      }
     }
    }
-   const light=b.rate>0?0x6bfad3:b.state==='full'?0x90cbff:0xff9041
+   const light=b.stalled?0xfa6961:b.frozen?0x659dff:b.warned?0xffb449:b.heatKW>0?0xffdd8e:b.rate>0?0x6bfad3:b.state==='full'?0x90cbff:0xff9041
    if(item.light!==light){item.light=light;lightChanged=true}
   }
   outlets(instances.values(),o?.t||0)

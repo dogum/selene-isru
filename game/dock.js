@@ -13,7 +13,7 @@ const names={build:'Build',map:'Map',grid:'Colony',log:'Missions'}
 export function dockTabs(group,crewed,s){
  const tabs=groups[group].filter(([id, ,afterLanding])=>!(s?.o?.moon&&['quarry','expedition','jobs','night','desk','manage','factory'].includes(id))&&(!afterLanding||crewed)&&allowed(s,id)).map(([id,label])=>({id,label:s?.o?.moon?({map:'Outposts',economy:'Exchange',lines:'Routes'}[id]||label):label}))
  if(group==='grid'&&(s?.o?.growth||s?.o?.visit)){
-  tabs.unshift({id:'grow',label:'Technology'})
+  tabs.unshift({id:'grow',label:'Technology'},{id:'winter',label:'Night watch'})
   if(s.o.growth){
    const t=tabs.find(r=>r.id==='arrival')
    if(t)t.label='Call Earth'
@@ -38,6 +38,7 @@ const sectionOf={market:'arrival',inspect:'lines',roverdesk:'motor',relay:'exped
  land:'log',confirm:'saves',report:'log'}
 export function dockRoute(title,key=routes[title]||'site'){
  const [id,arg]=key.split('.'),tab=sectionOf[id]||id
+ if(id==='winter')return {id,arg,key,group:'grid',tab:'winter'}
  if(['grow','yard','masonry'].includes(id))return {id,arg,key,group:'grid',tab:'grow'}
  const group=Object.keys(groups).find(name=>groups[name].some(([entry])=>entry===tab))||'log'
  return {id,arg,key,group,tab}

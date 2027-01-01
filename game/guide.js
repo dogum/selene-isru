@@ -12,8 +12,11 @@ function overview(s,title=false){
  <div class="fg-actions"><button data-do="saves">${icon('log')}Saves</button><button id="restart" hidden>Restart</button><button id="hard">Shadow Run</button></div>
  <p class="fg-note">Back to title returns to your choice of shift. Campaign and Open colony have separate local saves. Shadow Run is a timed challenge that uses the campaign slot.</p>`
 
- if(s.o?.growth)return `<div class="fg-orbit"><div class="fg-kicker">First landing · 3.2</div><h2>Grow the colony</h2></div>
+ if(s.o?.growth)return `<div class="fg-orbit"><div class="fg-kicker">First landing · 3.3</div><h2>The long night</h2></div>
  <p>Open Technology with <kbd>G</kbd>. Blue is earned. Gold marks work you can take on. Pick any project to see what it needs and what you can make with it.</p>
+ <h3>Will the crew stay warm?</h3>
+ <p>Press <kbd>Y</kbd> to read the calendar. Reserve stored power for vital loads, close a breaker to share batteries or charge a hot-water loop. A cold pump needs time to thaw. Insulate it or give its heater vital power.</p>
+ <p>In Storms &amp; dust, bury a shelter or reserve a capsule. Tern holds until the storm clears. Clean the panels after landings or seal the apron. In Service, repair drives by hand or fit a controller. The calendar also sets difficulty.</p>
  <h3>What can I afford?</h3>
  <p>Use the cases and 55 freight credits you brought down. Book kits and ice on <kbd>9</kbd>. A workshop makes more kits from power alone. A drill and smelter earn you oxygen, slag and metal to sell. With empty stores, send a one-minute spectrum from Call Earth.</p>
  <h3>Who brings the goods?</h3>

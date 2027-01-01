@@ -1,3 +1,4 @@
+import {startSeason} from './season.js'
 // Career state is opt-in. A terrain sandbox never enters this ledger.
 // The last first-watch case of a type is accounted for just like a Tern
 // crate, including the receipt used for disassembly and undo.
@@ -17,6 +18,7 @@ export function startGrowth(o,legacy=false){
  delete o.camp.freightCredit
  resetHistory(o) // First-watch undo receipts draw on case carriers that just retired.
  o.layout.freeBuild=false
+ startSeason(o,'standard',legacy)
  startSettlers(o,legacy)
  for(const b of allBuildings(o)){
   if(legacy)g.grandfather[b.kind]=true

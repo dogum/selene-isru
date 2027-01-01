@@ -12,6 +12,7 @@ const panels=o=>allBuildings(o).filter(array).concat((o.region?.districts||[]).f
 const refuge=o=>o.layout.items.find(b=>b.kind==='home'&&b.soilRoof)
 const fmt=x=>Math.floor(Math.max(0,Math.ceil(x))/60)+':'+String(Math.max(0,Math.ceil(x))%60).padStart(2,'0')
 const pct=v=>Math.round(100*v)+'%'
+const count=(n,unit)=>n+' '+unit+(n===1?'':'s')
 const short=t=>Math.ceil(t)+' s'
 const message=(o,title,body,alert=false)=>{
  const s=o.storm
@@ -209,13 +210,13 @@ export function stormPanel(o){
  const status=covered?'Shelter '+covered.id+' · 15 cm cover':safe?'Capsule reserved · one storm':'No storm shelter'
  return '<div class="nw-card"><h3>Solar storm · '+ticks+'</h3><p>'+status+' · '+
   (f.active?'Tern holding · dose '+pct(s.dose/250):'Tern will hold for '+fmt(f.end-f.start))+'</p>'+
-  '<small>1989 storm index · 200% in the open, 22% under 15 cm of soil. '+
+  '<small>1989 storm · 200% of the dose limit in the open, 22% under 15 cm of soil. '+
   (safe?'Crew return automatically.':'Without cover, emergency recall costs two meals and 18% rest.')+'</small>'+
   '<div class="nw-row">'+(covered?'':(roof?button('roof.'+roof.id,'Cover '+roof.id+' · 480 kg soil + 1 kit'):'<small>Build a habitat for permanent cover.</small>')+
     (safe?'':button('muster','Reserve capsule · 1 rescue pack ('+(o.emergency||0)+')',!o.emergency)))+'</div>'+
-  (s.count&&!f.active?'<small>Last dose '+pct(s.dose/250)+' · '+s.count+' storms · '+s.recalls+' emergency recalls</small>':'')+'</div>'+
+  (s.count&&!f.active?'<small>Last dose '+pct(s.dose/250)+' · '+count(s.count,'storm')+' · '+count(s.recalls,'emergency recall')+'</small>':'')+'</div>'+
   '<div class="nw-card"><h3>Landing dust · '+pct(worst)+' light</h3>'+
-  '<p>'+(dark?'Lowest transmission at '+dark.id+' · ':'')+s.plumes+' plumes · '+s.sweeps+' sweeps</p>'+
+  '<p>'+(dark?'Lowest transmission at '+dark.id+' · ':'')+count(s.plumes,'plume')+' · '+count(s.sweeps,'sweep')+'</p>'+
   '<div class="nw-row">'+button('clean',s.sweep?'Sweep · '+fmt(s.sweep)+(s.recall?' on hold':''):'Sweep all · 40 s',s.sweep||s.recall||worst===1)+'</div>'+
   (ports.length?ports.map(b=>{
    const near=Math.min(...panelList.map(a=>Math.hypot(a.x-b.x,a.z-b.z)))

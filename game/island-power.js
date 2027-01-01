@@ -80,17 +80,18 @@ function init(o,c,dt,sunAt){
  c.bands??=[0,0,0]
  c.share??=[0,0,0]
  c.protect=o.shadow&&c.nodes.some(b=>b.nightReserve)
- c.custom=c.protect
+ c.custom=c.protect||c.nodes.some(b=>b.gridPriority)
  for(const b of c.nodes){
   b.circuit=c.feed
-  if(b.gridPriority)c.custom=true
   // Reserve the last 1/60 s dispatch until each higher class has been
   // called this step. This protects a late pump against an early refinery.
   // Retaining the last meter reading on the machine keeps save/reload exact.
-  const p=rank(c,b)
-  const prior=Math.max(0,(b.gridAsk||0)-(b.gridFlex||0))
-  if(p===0)c.reserve+=prior
-  else if(p===1)c.ordinary+=prior
+  if(c.custom){
+   const p=rank(c,b)
+   const prior=Math.max(0,(b.gridAsk||0)-(b.gridFlex||0))
+   if(p===0)c.reserve+=prior
+   else if(p===1)c.ordinary+=prior
+  }
   b.gridAsk=b.gridDraw=b.gridFlex=0
   const stopped=b.off||b.gridOff
   switch(b.kind){
@@ -187,12 +188,12 @@ export function moonPower(s,dt,sunAt){
  }
  // A belt or pipe needs both motors. If they are on different islands,
  // neither can supply the other's half of the bill. Settle simultaneously.
- const take=(request,id,other)=>{
+ const take=(request,id,other,drive)=>{
   if(!(request>0))return 0
   if(!other)return local(request,id?by.get(id)?.b:shore,!id,!id)
-  const a=bus.get(id),b=bus.get(other)
+  const a=drive?drive.a:bus.get(id),b=drive?drive.b:bus.get(other)
   if(!a||!b)return 0
-  const u=by.get(id).b,v=by.get(other).b
+  const u=drive?drive.u:by.get(id).b,v=drive?drive.v:by.get(other).b
   const half=request*.5*Math.min(derate(u),derate(v))
   const pa=ask(a,u,half),pb=ask(b,v,half)
   const shed=(a.protect||b.protect)&&(pa!==0||pb!==0)
@@ -200,6 +201,7 @@ export function moonPower(s,dt,sunAt){
   u.gridDraw+=grant(a,q);v.gridDraw+=grant(b,q)
   return 2*q/request
  }
+ take.drives=plan.drives
  take.heat=(request,id)=>local(request,by.get(id)?.b,true)
  // Nonessential heat banking runs last, after the productive equipment.
  // Count only accepted kW. Unused heater headroom is never a shortfall.
