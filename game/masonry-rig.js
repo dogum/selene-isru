@@ -159,7 +159,7 @@ function pavement(roads,h){
 }
 export function masonryRig(layer,batch,h){
  let pile,chips,wall,cover,path,civil,revision
- const matrix=new T.Matrix4(),scale=new T.Vector3()
+ const matrix=new T.Matrix4(),scale=new T.Vector3(),discharges=new WeakMap()
  function build(name,m){return batch(layer,name,m.geometry,m.material)}
  return (items,o)=>{
   for(const {b,stacked,matrix:pose} of items){
@@ -173,8 +173,12 @@ export function masonryRig(layer,batch,h){
      // within the stacker sills and stop at the top of the current pile.
      if(b.overflow.stack&&o.t-b.lastStack<2.6){
       chips??=batch(layer,'Clinker stream',new T.DodecahedronGeometry(1),new T.MeshStandardMaterial({color:0x938370,roughness:.94}),false)
-      for(let i=0;i<24;i++){
-       const age=o.t-b.lastStack-i*.018
+      let drops=discharges.get(b)
+      if(!drops){drops=[];discharges.set(b,drops)}
+      if(drops.at(-1)!==b.lastStack)drops.push(b.lastStack)
+      while(drops.length>6||drops[0]<o.t-2.6)drops.shift()
+      for(const t of drops)for(let i=0;i<8;i++){
+       const age=o.t-t-i*.054
        if(age<0)break
        const at=4.25-.81*age*age
        if(at<y+.26)continue

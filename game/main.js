@@ -281,7 +281,7 @@ function bind(){
  $('pause').onclick=()=>setPause(!paused)
  $('speed').onclick=()=>{const reason=paceGuard(sim);if(reason)return notify(reason);use.cancelSpeed();speed=speed===1?2:speed===2?4:1;txt('speed',speed+'×')}
  $('sound').onclick=()=>{let enabled=audio.toggle();$('sound').innerHTML=icon(enabled?'sound':'mute');$('sound').classList.toggle('active',enabled);audio.event('select')}
- $('guide').onclick=()=>sim.o?.camp?colony.action('camp.radio'):dialog('guide')
+ $('guide').onclick=()=>sim.o?.camp&&!sim.o.growth?colony.action('camp.radio'):dialog('guide')
  $('jump').onclick=()=>cam.jump()
  $('clean').onclick=()=>setClean(true);$('show').onclick=()=>setClean(false)
  window.addEventListener('keydown',e=>{

@@ -115,7 +115,7 @@ export function radioDesk(o){
  (o.growth?'<button data-do="grow">Technology</button><button data-do="market.tab.supplies">Call Earth</button>':
  '<h3>Relief channel</h3><p>'+(n.pending?'Delivery inbound · '+clock(n.wait):n.cool>0?'Next delivery slot in '+clock(n.cool):'One capsule a day. Allow 2½ minutes.')+'</p>'+
  (!n.cool&&!n.pending?button('ration','12 meals')+button('freight','16.2 kg ice'):''))+
- button('rest','Lander cot')+'<p>Emergency shelter seals the lander for two minutes and costs a full day’s delivery slot.</p>'+button('recover','Request rescue')+
+ button('rest','Lander cot')+'<p>Emergency shelter seals the lander for two minutes and costs '+(o.growth?'up to 12 cr':'a full day’s delivery slot')+'.</p>'+button('recover','Request rescue')+
  (early(o)?button('cargo','Cargo manifest'):'')+'<button data-do="saves">Saves</button>'
 }
 export function campHud(s,txt,mark){

@@ -1435,7 +1435,7 @@ export function shift(world,cam,audio,api){
  }
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-do]')
-  if(b&&!b.disabled)action(b.dataset.do)
+  if(b&&!b.disabled)action(o?.growth&&b.id==='colonyButton'?'grow':b.dataset.do)
  })
  $('drive').onclick=()=>action('drive')
  function current(){
@@ -1443,7 +1443,10 @@ export function shift(world,cam,audio,api){
   const task=(title,text,id,label,alt='',altName='')=>({title,text,id,label,alt,altName})
   if(plan?.k)return task(lineName(plan.k)+'   /   '+fixed(plan.length)+' of '+plan.budget+' m',plan.error||'Tap ground to add up to five stakes. Drag to adjust the newest.','install',plan.k==='dc'?'Latch power':'Seal hose','unpin','Undo stake')
   if(early(o))return campTask(o)
-  if(o.growth&&!plan&&!motors.active&&['suit','overview'].includes(cam.mode))return task(o.growth.name||'Surface colony',o.growth.credits+' cr · '+o.factory.reels+' reels · '+o.life.food+' meals','grow','Technology','market.tab.supplies','Call Earth')
+  if(o.growth&&!plan&&!motors.active&&['suit','overview'].includes(cam.mode)){
+   const [x,z]=cam.getPosition()
+   if(cam.mode==='overview'||Math.hypot(x,z)<65&&!o.cargo)return task(o.growth.name||'Surface colony',o.growth.credits+' cr · '+o.factory.reels+' reels · '+o.life.food+' meals','grow','Technology','market.tab.supplies','Call Earth')
+  }
   if(o.moon&&!plan&&!motors.active&&!cam.tracking(trackTern))return visitor.current(o)||surveyTask(o,cam)
   const leg=sortieGoal(s,cam)
   if(leg&&!motors.active){
@@ -1682,7 +1685,7 @@ export function shift(world,cam,audio,api){
    $('waymark').hidden=true
    if(!early(o)&&!plan&&!motors.active&&!visitor.hud(o,mark,txt)&&(drive||walk)){
     const g=target()
-    if(Math.hypot(g.x-bx,g.z-bz)>14)mark(g.x,g.z,g.name)
+    if((!o.growth||drive||Math.hypot(bx,bz)>65)&&Math.hypot(g.x-bx,g.z-bz)>14)mark(g.x,g.z,g.name)
    }
   }
   txt('prompt',active.title);txt('desc',active.text)
@@ -1701,7 +1704,7 @@ export function shift(world,cam,audio,api){
   if(!early(o)&&walk&&crew&&motors.nearSeat(o))txt('tip','E inspect · X soil · Space jump')
   if(!early(o))motors.hud(o,wall,txt)
   if(o.camp)campHud(s,txt,mark)
-  if(o.growth&&!plan)campaignHud(o,txt)
+  if(o.growth)campaignHud(o,txt)
  }
  // Call renderers, never replay the order which originally opened a panel.
  const refreshers={ship:flightUI.deck,rates,build:builds,manage,lines,grid,log,jobs,quarry,factory,expedition:fieldBrief,

@@ -9,7 +9,7 @@ import {links,pathOf} from './flow.js'
 import {catalogue} from './layout.js'
 import {motorState,districtObstacles} from './motor-line.js'
 import {motorSpecs} from './motor-drive.js'
-import {dock} from './robots.js'
+import {dock,workerTools} from './robots.js'
 import {elevation} from './relief.js'
 import {landingProbe} from './landing-physics.js'
 
@@ -76,15 +76,34 @@ export function parkArrival(o,r){
  const b=o.layout.items.find(b=>b.kind==='port')||o.camp.cargo[0]
  return park(b.x,b.z+13,r)
 }
+function siteRack(o,park){
+ const c=o.camp
+ // The ORBIT pathfinder uses metre-grid entrances inside its 129 m
+ // operational square. Reserve both slots and the front ramps together.
+ const bay=park(dock[0]+1.4,dock[1]+.5,3.55,60)
+ if(!bay)return false
+ const [x,z]=bay
+ c.rack=[Math.round(x-1.4),z-.5]
+ for(const b of o.bots){
+  if(b.escort)b.rethink=0
+  else if(b.mode==='dock')[b.x,b.z]=workerTools.berth(b.id,o)
+ }
+ return true
+}
+// The player can assemble a worker before a view has rendered even once.
+// Reserve the berths in the simulation, including older headless saves.
+// Never move an existing rack, an active worker or a purchased truck.
+export function prepareBerths(o){
+ if(!o.growth||o.camp.rack||!o.life.morning)return
+ const {occupied,park}=parkingSurvey(o)
+ occupied.push(...movers(o,true))
+ siteRack(o,park)
+}
 export function prepareDawn(o,rover,height){
  const c=o?.camp
  if(!c||!o.life.morning||c.rack)return false
  const {occupied,park}=parkingSurvey(o,height)
- // The ORBIT pathfinder uses metre-grid entrances inside its 129 m
- // operational square. Reserve both slots and the front ramps together.
- const [x,z]=park(dock[0]+1.4,dock[1]+.5,3.55,60)
- c.rack=[Math.round(x-1.4),z-.5]
- for(const b of o.bots)if(b.escort)b.rethink=0
+ if(!siteRack(o,park))return false
  const fleet=Object.values(motorState(o).units).filter(v=>owns(o,v.kind))
  for(const v of fleet)if(v.mode!=='idle')occupied.push([v.x,v.z,motorSpecs[v.kind].r])
  if(rover&&owns(o,'cruiser'))[rover.x,rover.z]=park(rover.x,rover.z,4.35)

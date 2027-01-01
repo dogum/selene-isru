@@ -26,9 +26,10 @@ const machineName=b=>catalogue[b?.kind]?.name||b?.name||'equipment'
 const van=o=>o.motors?.units?.utility
 function enlist(o,b,index,key=''){
  const spec=specialists[key]
- const role=spec?.role??index%4,[name,job]=roles[role],side=index%2?1:-1
+ const role=spec?.role??index%4,side=index%2?1:-1
+ const [name,job]=spec?spec.name.split(' · '):roles[role]
  const berth=o.camp&&!key?{x:argoPad.x+(index-1)*1.285,z:argoPad.z+7.262}:doorway(b,side)
- return {...(clearPoint(o,berth)||berth),name:spec?.name.split(' · ')[0]??(name+(index<4?'':' '+(1+Math.floor(index/4)))),key,job,role,side,
+ return {...(clearPoint(o,berth)||berth),name:name+(spec||index<4?'':' '+(1+Math.floor(index/4))),key,job,role,side,
   home:b.id,task:'',route:[],until:o.t+index*.72,yaw:Math.PI/2,walk:0,stride:0,
   next:0,checks:0,fixes:0,rides:0,naps:0,meals:0,meal:o.life?.meals||0,
   trail:[],shift:-1,inside:false,ride:'',status:'Starting rounds'}

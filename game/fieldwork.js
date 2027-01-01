@@ -56,6 +56,7 @@ export function fieldTask(o,cam){
   if(a.drilled&&!ice)return action(text,'Place a regolith drill and smelt the ore here or survey another patch.','add.drill','Place drill')
   return action(g.name+' · '+text,drive&&Math.abs(r.speed)>.4?'Brake with Space to sample this ground.':a.surveyed?'The core tells us the actual grade.':'Read the ground before drilling.',a.surveyed?'sample.core':'sample.scan',a.surveyed?'Drill core':'Survey here')
  }
+ if(m.target===-1&&near&&o.growth)return action(o.growth.name||'Colony','Book a flight or plan your next line.','grow','Technology','market.tab.supplies','Call Earth')
  if(m.target===-1&&near)return action('Camp · free build','B to build. Choose a survey point on the map.','build','Build')
  return action(g.name+' · '+Math.ceil(dist(pos,g))+' m',drive?driveHint:'Read the ground here, or drive the marked route.','go.'+m.target,'Drive to marker','sample.metal',assay(o,pos.x,pos.z,'drill').surveyed?'Core soil':'Survey soil')
 }

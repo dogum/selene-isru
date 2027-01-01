@@ -4,6 +4,7 @@
 import {tree,earned,evidence} from './progression.js'
 import {names,discrete,billText,studies} from './recipes.js'
 import {startSettlers,fleetOffers,arrivalHold,receiveArrival} from './settlers.js'
+import {prepareBerths} from './dawn.js'
 import {catalogue,resetHistory,allBuildings} from './layout.js'
 import {nodes,ports,roomFor,transfer,powered} from './flow.js'
 import {pay,repay,shortage} from './factory-cost.js'
@@ -62,6 +63,7 @@ export function checkGrowth(o){
   !valid(g.surplus||{},names,true)||!valid(g.stock,names)||!valid(g.crates,catalogue,true)||!g.earned||!g.grandfather||!g.events||!g.built||
   typeof g.name!=='string'||g.name.length>32||!Array.isArray(g.recruits)||!g.fleet)throw Error('Invalid settlement ledger')
  o.layout.freeBuild=false
+ if(!g.legacy&&!o.camp.rack)prepareBerths(o)
 }
 export function settlementName(o,name){
  if(!o.growth||!earned(o,'name'))return 'Supply a habitat with local air and obtain a frame'

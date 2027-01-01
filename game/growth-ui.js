@@ -1,5 +1,5 @@
 import {branches,chapters,discoverable,earned,tree,known} from './progression.js'
-import {byId,catalogue} from './layout.js'
+import {allBuildings,catalogue} from './layout.js'
 import {billText,studies,amount} from './recipes.js'
 import {arrivalHold,fleetOffers} from './settlers.js'
 import {vehicleBill} from './growth.js'
@@ -13,7 +13,7 @@ const pretty=n=>Math.floor(n/60)+'m '+Math.floor(n%60)+'s'
 const safe=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
 const names=ids=>ids.map(k=>catalogue[k].name).join(' · ')
 const site=o=>o.visit?'Meridian':safe(o.growth?.name)||'First landing'
-const first=(o,kind)=>o.layout.items.find(b=>b.kind===kind)
+const first=(o,kind)=>allBuildings(o).find(b=>b.kind===kind)
 const suggested=o=>['light','home','air','water','food','soil','metal','frame','salvage','cryo','fuel','flight','stage','orbit'].find(k=>!earned(o,k))||'orbit'
 
 export function treeGrid(o,selected,live=true){
@@ -40,14 +40,21 @@ export function roadMap(s,key){
   if(!lab)tools+=act('add.lab','Place lab')
   else{
    tools+=act('study.'+lab.id+'.'+t.id,lab.study===t.id?'Project active':'Begin '+t.title,true,lab.study===t.id)+act('locate.unit'+lab.id,'Visit lab')
-   tools+=Object.entries(studies[t.id].need).filter(([k,q])=>g?.stock[k]&&(lab.storage[k]||0)<q).map(([k])=>act('landed.'+lab.id+'.'+k,'Deliver '+amount(k,Math.min(studies[t.id].need[k]-(lab.storage[k]||0),g.stock[k])))).join('')
+   if(lab.study===t.id)tools+=Object.entries(studies[t.id].need).filter(([k,q])=>g?.stock[k]&&(lab.storage[k]||0)<q).map(([k])=>act('landed.'+lab.id+'.'+k,'Deliver '+amount(k,Math.min(studies[t.id].need[k]-(lab.storage[k]||0),g.stock[k])))).join('')
   }
  }
  for(const kind of t.opens)if(known(o,kind))tools+=act('add.'+kind,catalogue[kind].name+' · '+buildingPrice(s,kind))
+ if(t.id==='food'&&!has)tools+=act('market.tab.supplies','Order meals')
+ if(t.id==='cold'||t.id==='fields')tools+=act('map','Survey sites')
+ if(t.id==='fuel'||t.id==='stage'||t.id==='orbit'){
+  const pad=first(o,'pad')
+  const propellant=pad?.storage.propellant||0
+  if(g)tools+='<p>Scout · '+Math.floor(propellant)+' kg of 110 kg on the first pad. One refinery needs 51 min at full power. Two split the work.</p>'
+ }
  if(has&&t.id==='salvage')tools+=act('masonry','Make bricks')
  if(has&&t.id==='mobility')tools+=act('yard','Assemble vehicles')
  if(has&&t.id==='people')tools+=act('market.tab.people','Invite crew')
- if(t.id==='fleet')tools+=act('market.tab.fleet','Book freight')
+ if(t.id==='fleet'&&has)tools+=act('market.tab.fleet','Book freight')
  if(t.id==='orbit'&&first(o,'pad'))tools+=act('ship.'+first(o,'pad').id,'Ship designer')
  const target=({soil:'drill',metal:'smelter',frame:'press',fuel:'refinery',stage:'assembly',food:'greenhouse',light:'solar',air:'plant',water:'water',home:'home',kite:'pad',reserve:'battery',cold:'warehouse'})[t.id]
  if(!has&&target&&known(o,target))tools+=first(o,target)?act('locate.unit'+first(o,target).id,'Find '+catalogue[target].name):act('add.'+target,'Build '+catalogue[target].name)
@@ -86,9 +93,11 @@ export function yardPage(o){
 export function campaignHud(o,txt){
  const g=o.growth,n=needs(o),next=tree.find(t=>t.id===suggested(o)),count=tree.filter(t=>earned(o,t.id)).length
  txt('episode',(g.name||'First landing')+'   /   Day '+n.day+' · '+o.crew+' crew')
- txt('goal',earned(o,'orbit')?'An orbital colony':earned(o,'stage')?'Reach lunar orbit':earned(o,'metal')?'Build a ship on the Moon':'Live off the ridge')
- const other=!g.name&&earned(o,'name')?'Name your colony':!earned(o,'reserve')?'Store power':!earned(o,'metal')?'Trade for metal':!earned(o,'alloy')?'Study fission':'Expand the crew'
- txt('status',n.warning||[next.via,other].join(' · '))
+ txt('goal',earned(o,'orbit')?'An orbital colony':earned(o,'stage')?'Reach lunar orbit':earned(o,'metal')?'Build a ship on the Moon':'Live off the Moon')
+ const other=!earned(o,'reserve')?'Store power':!earned(o,'metal')?'Import ingots':!earned(o,'alloy')?'Study fission':'Expand the crew'
+ const goal=earned(o,'orbit')?'Prove a crew cabin':!g.name&&earned(o,'name')?'Register your call sign':next.via
+ const alt=!g.name&&earned(o,'name')&&!earned(o,'fuel')?'Start refining fuel':other
+ txt('status',n.warning||goal+' · '+alt)
  txt('progress',g.credits+' cr  ·  '+count+'/'+tree.length+'  ·  '+supplyStatus(o))
  txt('forecast',(n.night?'Sunrise':'Shadow')+' in '+pretty(n.left))
  document.getElementById('level').style.width=(100*count/tree.length)+'%'

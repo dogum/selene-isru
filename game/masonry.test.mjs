@@ -57,7 +57,7 @@ globalThis.document={createElement:()=>({getContext:()=>ctx})}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera()
 const rig=layoutRig({scene,camera,height:h})
 camera.position.set(stack.x,2,stack.z+5)
-const local={moon:o.moon,layout:{items:[stack,home]},buildings:[],flow:{links:[]},civil:o.civil,t:0}
+const local={moon:o.moon,layout:{items:[stack,home]},buildings:[],flow:{links:[]},civil:o.civil,t:o.t}
 function heapHeight(){
  rig.update(local)
  const pose=new T.Matrix4()
@@ -65,6 +65,9 @@ function heapHeight(){
  return pose.elements[5]
 }
 const height=heapHeight()
+assert(scene.getObjectByName('Clinker stream').visible)
+local.t+=3;rig.update(local)
+assert(!scene.getObjectByName('Clinker stream').visible)
 assert.match(masonryOrder(o,'press','four'),/24/)
 assert.equal(stack.released.slag,before-120)
 assert.equal(o.factory.used.slag,booked)

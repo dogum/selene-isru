@@ -9,11 +9,16 @@ import {arrivalHold,receiveArrival,fleetOffers,owns} from './settlers.js'
 import {marketBook,marketStep} from './market.js'
 import {motorOrder,motorStep,loadText,checkMotors} from './motor-line.js'
 import {transfer,stock} from './flow.js'
-import {commission,service} from './robots.js'
+import {commission,service,capacity,robotStep,workerTools} from './robots.js'
 import {stations} from './stations.js'
 import {crewStep} from './crew-day.js'
 import {campCrew,watchStep,needs} from './life.js'
 import {snapshot,validate} from './saves.js'
+import {readFileSync} from 'node:fs'
+import * as T from 'three'
+import {expedition} from './assets.js'
+import {controls} from './view.js'
+import {droidRig} from './droids.js'
 
 function camp(){
  const {sim:s,rover}=firstLanding(RIDGE,true,626),o=s.o,c=o.camp
@@ -30,7 +35,7 @@ function camp(){
  const home=build('home',12,15),garden=build('greenhouse',23,18)
  o.life.morning=true
  campStep(o,.1)
- assert(prepareDawn(o,rover,h))
+ assert(c.rack&&!prepareDawn(o,rover,h))
  const save=()=>validate(snapshot(s,cam,-1)).sim.o
  return {s,o,c,cam,home,garden,save}
 }
@@ -154,3 +159,64 @@ function camp(){
  assert(owns(legacy,'cruiser')&&owns(legacy,'crawler2')&&legacy.growth.legacy)
 }
 console.log('Paid equipment, specialist routines, per-person supplies, night shifts and legacy fleet')
+
+{
+ // A player can buy two workers before opening either of the landing
+ // cases. All four slots must work on both sides of a reload.
+ const {s,o,c,save}=camp()
+ const reserved=c.rack
+ delete c.rack
+ assert.deepEqual(save().camp.rack,reserved)
+ c.rack=reserved
+ for(let i=0;i<2;i++)assert.equal(receiveArrival(o,'robot'),'')
+ for(const pack of cases(o).filter(p=>p.kind==='robot')){
+  const bay=c.cargo[+pack.serial[0]]
+  c.feet={x:bay.x,z:bay.z+7}
+  campOrder(o,'open.'+pack.serial[0])
+  assert.match(campOrder(o,'take.'+pack.serial),/charging berth/)
+  for(let i=0;i<900&&o.bots.at(-1).escort;i++)campStep(o,.1)
+  const b=o.bots.at(-1)
+  assert.equal(b.mode,'dock',JSON.stringify([b.x,b.z,b.trail]))
+ }
+ assert.equal(o.bots.length,4)
+ for(const b of o.bots){
+  const [x,z]=workerTools.berth(b.id,o)
+  assert(Math.hypot(b.x-x,b.z-z)<.09)
+  b.wh=0
+ }
+ robotStep(s,1,()=>0,true)
+ assert(o.bots.every(b=>!b.wh))
+ for(let i=0;i<92;i++)robotStep(s,1,()=>1,true)
+ assert(o.bots.every(b=>b.wh===capacity))
+ const copy=save(),scene=new T.Scene()
+ droidRig(scene,()=>0)(copy,copy.t)
+ for(const name of ['A','B'])assert(scene.getObjectByName('ORBIT · dual charging rack '+name)?.visible)
+ for(const b of copy.bots)assert(scene.getObjectByName(b.name)?.visible)
+}
+{
+ // A late Cruiser order must activate the actual 3-D model on the next
+ // frame, even if the opening landing left the rover hidden.
+ const {o,cam}=camp()
+ const fetch=globalThis.fetch
+ globalThis.fetch=async name=>new Response(readFileSync('dist/'+name))
+ const crew=await expedition()
+ globalThis.fetch=fetch
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,16/9,.07,1300)
+ scene.add(crew.car,crew.suit)
+ globalThis.document={body:{dataset:{}},createElement:()=>({getContext:()=>({fillText(){},fillRect(){}})})}
+ globalThis.innerWidth=1360;globalThis.innerHeight=930
+ globalThis.window={addEventListener(){}}
+ globalThis.matchMedia=()=>({matches:true})
+ const inputs={pad:{firstElementChild:{style:{}}},stage:{}}
+ const w={scene,camera,height:()=>0,crew,colony:o,renderer:{shadowMap:{}},obstacles:()=>[],objects:Array.from({length:7},()=>({root:{visible:true}}))}
+ const view=controls(w,k=>inputs[k],{event(){}})
+ view.restoreRover(cam.rover);view.hideRover(false)
+ assert(!crew.car.visible)
+ assert.equal(receiveArrival(o,'cruiser'),'')
+ const p=o.growth.parkedRover
+ view.update(1/60)
+ assert(crew.car.visible&&!o.growth.parkedRover)
+ assert.equal(view.rover.x,p.x)
+ assert.equal(view.rover.z,p.z)
+ console.log('Four physical ORBIT berths, charge from empty and late Cruiser activation')
+}

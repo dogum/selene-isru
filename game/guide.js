@@ -287,6 +287,15 @@ function topicsFor(s,title){
  const [home,controls]=chapters,graphics=chapters.at(-1)
  if(title)return [home,['drone',controls[1],camera(1)],graphics]
  const n=s.story?.chapter
+ if(s.o?.growth)return [home,controls,
+  ['supply','Flights from Earth',`<p><kbd>9</kbd> opens a manifest. The first courier takes two packages up to 110 kg each way. A landing site handles three and 240 kg. Book a return load on the same flight to earn credit for the next.</p>
+  <h3>Pay for the next delivery</h3><p>Twenty kilograms of oxygen earn 6 cr. Sell 40 kg of slag for 4 cr or save it for insulation. The hold seals when you book. Payment arrives as the load leaves. Watch the ship from the freight desk.</p>
+  <h3>Need another pair of hands?</h3><p>Call for a robot, build one after Motor works, or check the unopened cargo holds. Specialists need powered beds. Choose a grower for more food, a mechanic to service workers, a driver for double loads or an electrician to cut heat demand.</p>
+  <h3>Crates and kits</h3><p>Build uses a delivered case first, then suitable local parts, then kits and frames. If a line needs material, buy reels or make blanks, plate and wire. For a road crew, issue a kit under Cargo & vehicles.</p>`],
+  chapters.find(t=>t[1]==='Factory lines'),
+  ['dispatch','Close an orbit',`<p>Rehearse the Scout while your refinery runs. Study flight hardware, make an engine and stack it into a stage. Wire a pad and collect its bill. The tender waits for goods to leave your factory.</p>
+  <h3>Fly the curve</h3><p>Choose a guided proof. At 25 m press Space to follow the cue. Hold A or D for pitch and W or S for throttle. C changes cameras. The dashed path shows where you would coast with the motor cut now. Keep building sideways speed until the loop clears the Moon.</p>
+  <p>Test a crew cabin with ballast before risking the crew. Return a cargo ship to service or land to recover hardware.</p>`],graphics]
  if(!n)return chapters
  const pages=[home,['drone',controls[1],camera(n)]]
  for(const {no,title} of story.slice(0,n).reverse()){

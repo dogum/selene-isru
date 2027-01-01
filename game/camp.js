@@ -1,12 +1,13 @@
 // A first watch starts on the same survey grid used for free construction.
 // Only the freight manifest and the pilot's provisions come down with us.
+import {prepareBerths} from './dawn.js'
 import {startGrowth,allowance} from './growth.js'
 import {newSite} from './sandbox.js'
 import {newArrival,skipApproach,exitPose} from './arrival-camp.js'
 import {elevation} from './relief.js'
 import {manifest,cases,carried,aboard,caseNames,early,hulls} from './camp-kit.js'
 import {startLife,lifeOrder} from './life.js'
-import {unit,bots,workerTools} from './robots.js'
+import {unit,bots,workerTools,capacity} from './robots.js'
 import {path} from './boots.js'
 import {yardBodies,canMove} from './solids.js'
 import {hits} from './shapes.js'
@@ -71,7 +72,10 @@ export function campOrder(o,action){
  if(!early(o)&&p.kind!=='ice'&&p.kind!=='robot')return 'Equipment is available in Build'
  if(p.kind==='robot'){
   if(o.bots.length>=(o.growth?4:2))return 'All workers are on duty'
-  const b=unit(o.bots.length)
+  const b=unit(o.bots.length,o)
+  // The two workers in the original holds carry charged EVA packs even
+  // if a purchased worker was assigned the first dock before they woke.
+  b.wh=capacity
   // Step off beside the hatch, clear of the pilot and any nearby kit.
   const walls=[...yardBodies(o),[feet.x,feet.z,.8]]
   const spot=[0,1.35,-1.35,2.7,-2.7].map(dx=>({x:bay.x+dx,z:bay.z+6.6}))
@@ -144,5 +148,6 @@ export function campStep(o,dt){
   startGrowth(o)
   c.signals.push('First morning · your remaining cases are in Build. Open Colony to plan the next watch.')
  }
+ if(o.growth&&!o.growth.legacy&&!c.rack)prepareBerths(o)
  if(c.signals.length>5)c.signals.shift()
 }

@@ -161,7 +161,9 @@ function morning(p){
  until(dayLength*6+565)
  assert.match(needs(o).warning,/Meal missed/)
  assert(needs(o).pace<.85&&!o.refuge)
+ const beforeRescue=o.growth.credits
  until(dayLength*6+1125)
+ assert.equal(o.growth.credits,beforeRescue-12)
  assert(o.refuge>100&&o.life.rescues===1)
  assert.equal(o.life.pace,0)
  save()
@@ -176,5 +178,5 @@ function morning(p){
  wait(165)
  assert(o.life.crops>0&&o.crew===4,'Food and Argo can still come after the first morning')
  save()
- console.log('Missed meals · forewarning, slowdown, emergency shelter, lost delivery slot, recovery and late Argo landing')
+ console.log('Missed meals · forewarning, slowdown, emergency shelter, paid relief, recovery and late Argo landing')
 }

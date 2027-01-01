@@ -46,6 +46,7 @@ function cases(o){
  const all=nodes(o)
  if(!foundations.has(all)){
   const list=[...all,...allBuildings(o).filter(n=>n.kind==='well')]
+  if(o.growth&&o.camp.rack)list.push({id:'ORBIT docks',x:o.camp.rack[0]+1.4,z:o.camp.rack[1]+.25,w:5.6,d:2.2})
   if(o.camp?.courier)list.push({...o.camp.courier,id:'courier',w:16,d:16})
   foundations.set(all,list)
  }
