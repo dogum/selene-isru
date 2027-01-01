@@ -6,7 +6,8 @@ import { access, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 
-const BASE = process.argv[2] ?? "http://localhost:5173";
+const BASE = new URL(process.argv[2] ?? "http://localhost:5173");
+BASE.pathname = BASE.pathname.replace(/\/(?:index\.html|simulator\.html)?$/, "") + "/simulator.html";
 const OUT = fileURLToPath(new URL("../docs/screenshots/", import.meta.url));
 async function firstExecutable(candidates) {
   for (const candidate of candidates.filter(Boolean)) {
@@ -40,7 +41,7 @@ const browser = await puppeteer.launch({
   args: ["--no-sandbox", "--hide-scrollbars", "--force-device-scale-factor=2"]
 });
 
-async function shot(name, { width, height, url = BASE, prepare }) {
+async function shot(name, { width, height, url = BASE.href, prepare }) {
   const page = await browser.newPage();
   await page.setViewport({ width, height, deviceScaleFactor: 2 });
   await page.goto(url, { waitUntil: "networkidle0" });
@@ -54,7 +55,7 @@ async function shot(name, { width, height, url = BASE, prepare }) {
 }
 
 await shot("equatorial", { width: 1440, height: 900 });
-await shot("polar-beam", { width: 1440, height: 900, url: `${BASE}/?site=polar` });
+await shot("polar-beam", { width: 1440, height: 900, url: new URL("?site=polar", BASE).href });
 await shot("energy-sankey", {
   width: 1440,
   height: 900,

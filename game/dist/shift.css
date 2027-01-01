@@ -1,0 +1,170 @@
+#ops{position:fixed;right:var(--edge);top:98px;display:flex;align-items:center;gap:3px;padding:4px;background:#060c14b8;border:1px solid #bed2ed30;backdrop-filter:blur(8px);border-radius:11px}
+#ops button{background:transparent;border:0;min-height:35px;padding:0 12px;font-size:13px;gap:7px}
+#ops button:hover{background:#38434e90;color:var(--amber)}
+#ops button svg{width:17px;height:17px}
+#weather{position:fixed;left:var(--edge);top:270px;font:600 12px/1.3 var(--label-face);display:flex;align-items:center;gap:9px;text-shadow:1px 2px 4px black;color:#fff0d4;padding:6px 10px;background:#03091395;border-radius:6px;pointer-events:none}
+#weather i{color:var(--amber)}
+#weather i svg{width:15px;height:15px}
+#waterTile i{color:var(--ice)}
+#navhud{position:fixed;bottom:133px;right:var(--edge);width:166px;display:flex;flex-direction:column;align-items:center;gap:4px;color:white;text-shadow:0 1px 4px #000;pointer-events:none}
+#radar{width:100%;height:auto;filter:drop-shadow(0 1px 6px #0003)}
+#bearing,.micro,.clock,#readout{font:600 11px/1.4 var(--label-face);letter-spacing:.08em;text-transform:uppercase}
+#bearing{color:var(--amber);padding:4px 8px;background:#070e18c9;border-radius:4px}
+#navhud b{font-size:16px}
+#caption{position:fixed;display:grid;justify-items:center;gap:12px;bottom:5%;width:100%;background:linear-gradient(transparent,#02050be6);text-shadow:0 1px 8px black;padding:38px 15px}
+#caption .eyebrow:before{display:none}
+#caption button{position:absolute;right:4%;bottom:32px;background:#030508aa;font-size:13px;min-height:35px}
+#sub{font-size:clamp(16px,1.6vw,26px);font-weight:500;text-align:center}
+body.landing:after,body.landing:before{content:"";position:fixed;inset:0 0 auto;height:5.3%;background:black;z-index:4;pointer-events:none}
+body.landing:after{inset:auto 0 0}
+body.landing :is(header,#bottom,#show,#mission,#tags,#toast,#weather,#ops,#guideview,#navhud,#pad,#entry,#jump),body.clean :is(#ops,#navhud,#weather),body[data-cam=drive] #guideview,body.placing :is(#guideview,#views,#ops,#tags,#entry,#pad,#jump,#weather){display:none!important}
+body.placing #stage{cursor:crosshair}
+body.placing #task{max-width:95vw}
+body.placing #bottom{justify-content:center}
+body.placing #desc{max-width:none}
+body.placing #actions{justify-content:center}
+body.placing #prompt,body.placing #desc{justify-content:center;text-align:center}
+body.placing #task{background:#060b14e8;padding:14px 22px;border-radius:12px;border:var(--border)}
+body.occupied #task{width:min(530px,55vw)}
+body.occupied #resources>div{padding:0 1.22vw;min-width:99px}
+body.occupied #desc{font-size:15px;max-width:475px}
+body.occupied #mission{max-width:415px}
+body.occupied #guideview{top:52%}
+body.occupied #actions button{min-height:44px;padding:0 15px}
+body.occupied #views .row{gap:6px}
+body.occupied #views button{padding:0 13px}
+body.occupied #toast{top:78px;max-width:40vw}
+body.occupied #views #clean{padding:0}
+body.occupied #status{max-width:315px}
+body.occupied #task:before{content:'';position:absolute;width:530px;height:185px;background:radial-gradient(ellipse at left bottom,#030508a8,transparent 74%);left:-4vw;bottom:-30px;z-index:-1}
+#modal.desk{width:min(94vw,570px);max-width:94vw;padding:26px 28px;background:linear-gradient(140deg,#111b27fc,#060b12fc);border:1px solid #e0edff38;box-shadow:0 22px 100px #0009;scrollbar-width:thin;scrollbar-color:#506070 transparent}
+#modal.desk h2{font-size:32px;margin:9px 0 14px}
+.desk p{font-size:14px;margin:10px 0 16px}
+.desk .row{margin:10px 0 0}
+.desk .row button{min-height:39px;padding:0 12px}
+.desk .closebtn{position:absolute;right:15px;top:14px;padding:0;width:32px;min-height:32px;border:0;font-size:22px;background:transparent;color:#d9e6ee}
+.desk .closebtn:hover{background:#ffffff15}
+.tile{display:flex;align-items:center;gap:14px;padding:12px 0;min-height:54px;border-bottom:1px solid #bbd6ee24}
+.tile section{flex:1}
+.tile section b{display:block;margin:0 0 4px}
+.tile .muted{display:block;color:#b2c1d0;font-size:13px;line-height:1.35}
+.tile button{padding:0 12px;font-size:13px;min-height:37px}
+.tile:first-of-type{border-top:var(--border)}
+.tile i{color:var(--ice)}
+.tile:last-child{border:0}
+.metrics{display:flex;border:var(--border);border-radius:9px;padding:12px 2px;margin:13px 0}
+.metrics div{padding:0 13px;flex:1}
+.metrics div+div{border-left:var(--border)}
+.metrics b{font-size:18px}
+.metrics small{font-size:10px;font-weight:400}
+.micro{color:var(--amber);margin:18px 0 7px}
+.good{color:var(--mint)!important}.warn{color:var(--amber)!important}
+.desk button:disabled{opacity:.45;pointer-events:none}
+#chart{width:100%;height:auto;border-radius:9px;background:#10161e;border:var(--border)}
+#surveyMap{width:100%;height:auto;background:#0b0f16;border:var(--border);border-radius:10px}
+#signal{display:block;width:100%;height:auto;background:#050b13;border-radius:9px;border:var(--border)}
+#readout{display:flex;justify-content:space-between;color:var(--ice);padding:9px 0}
+#ops button span{line-height:1}
+@media(max-width:1050px){
+ body.occupied .brand{font-size:17px;gap:7px}
+ body.occupied #resources>div{min-width:0;padding:0 9px;gap:7px}
+ body.occupied #resources i{display:none}
+ body.occupied #ops button{padding:0 8px}
+ body.occupied #views button{font-size:13px;padding:0 9px}
+ body.occupied #actions button{font-size:14px;padding:0 12px}
+ #weather{top:250px}
+}
+@media(max-width:870px){
+ body.occupied .brand{font-size:0}
+ body.occupied #ops button span{display:none}
+ body.occupied #ops button{min-width:36px}
+ #ops{top:72px}
+ #weather{top:218px}
+ body.occupied #views button{font-size:0;gap:0;padding:0 11px}
+ #navhud{width:124px;bottom:130px}
+ body.occupied #actions button{padding:0 10px;font-size:13px}
+ body.occupied #desc{font-size:14px}
+}
+@media(max-width:690px){
+ body.occupied #task{width:100%}
+ body.occupied .brand{font-size:17px}
+ body.occupied #resources{justify-content:space-around;top:44px}
+ body.occupied #resources>div{padding:0;flex:1;justify-content:center}
+ body.occupied #resource small{font-size:9px}
+ body.occupied #mission{top:105px;max-width:78vw}
+ body.occupied #views button{font-size:12px;gap:5px;padding:0 7px}
+ body.occupied #views #fly{font-size:0;gap:0}
+ body.occupied #toast{top:28%;max-width:80vw}
+ #ops{top:104px;flex-direction:column;padding:2px;right:9px}
+ #ops button{min-height:31px}
+ #weather{top:192px;font-size:10px}
+ body.occupied #guideview{top:49%}
+ body.occupied #actions{gap:5px}
+ body.occupied #actions button{font-size:13px;min-height:38px}
+ #navhud{bottom:auto;right:auto;left:var(--edge);top:228px;width:101px;gap:1px;align-items:center}
+ #navhud b{font-size:13px}#bearing{font-size:9px;white-space:nowrap}
+ #caption{bottom:5%;padding:18px;gap:7px}
+ #caption button{position:static;margin-top:5px}
+ #modal.desk{padding:22px 17px}
+ .tile{gap:9px}.tile i{display:none}.tile button{min-height:36px}
+ .metrics div{padding:0 9px}.metrics b{font-size:15px}.metrics small{font-size:9px}
+ body.placing #task{padding:12px}
+ body.placing #actions button{padding:0 8px;font-size:12px}
+ body.occupied #pad,body.occupied #jump{bottom:188px}
+}
+@media(pointer:coarse),(max-width:820px){body[data-cam=drive]:not(.clean):not(.landing) #pad{display:flex}}
+@media(max-height:590px){
+ body.occupied #mission{top:59px}
+ #weather{top:108px;font-size:10px}#ops{top:56px;flex-direction:row;right:12px}
+ #ops button{min-height:28px}
+ #navhud{bottom:61px;width:92px}
+ body.occupied #pad,body.occupied #jump{bottom:105px}
+ body.occupied #toast{top:57px;max-width:40vw;left:50%}
+ body.occupied #actions button{min-height:33px}
+ body.occupied #views button{font-size:0;gap:0}
+ body.occupied #task{width:55vw}
+ body.placing #task{width:auto}
+}
+#tuner{width:100%;accent-color:var(--amber);display:block;margin:5px 0 15px;height:27px;touch-action:none}
+#modal .tagline{font-size:15px;line-height:1.45;margin:10px 0}
+#task button:disabled{opacity:.53;filter:grayscale(1);pointer-events:none}
+#status,#desc{overflow-wrap:anywhere}
+#modal .dot{color:var(--ice);font-weight:600}
+.desk .tile button+button{margin-left:-8px}
+#panel .row svg{width:16px}
+@media(max-width:375px){.desk .tile{gap:6px}.tile button{padding:0 7px}.metrics div{padding:0 6px}.metrics small{font-size:8px}}
+#waymark{position:fixed;display:flex;align-items:center;pointer-events:none;z-index:2}
+body.clean #waymark{display:none}
+.desk .tile>button{flex:0 0 auto;min-width:83px}
+#signal{cursor:crosshair;touch-action:none}
+#modal .row button{white-space:normal;min-width:80px}
+#modal .tile section{min-width:0}
+body.occupied #task{pointer-events:none}
+body.occupied #actions{pointer-events:none}
+body.occupied #actions button{pointer-events:auto}
+body.placing #actions button:disabled{pointer-events:none}
+@media(max-width:520px){.desk .tile>button{min-width:58px;padding:0 7px}.desk .tile .muted{font-size:12px}#modal .row button{padding:0 7px}}
+#benchmark{top:auto;bottom:9px;left:50%;transform:translateX(-50%);font-size:11px;max-width:92vw;white-space:nowrap;background:#030812c4;padding:4px 9px}
+body.clean #benchmark{top:16px;bottom:auto}
+@media(max-width:720px){#benchmark{font-size:9px;bottom:0;padding:1px}}
+#loom{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;font:700 11px var(--label-face)}
+body.placing #task{width:auto;max-width:95vw}
+body.placing #actions{flex-wrap:wrap}
+body.placing #views,body.placing #navhud,body.placing #waymark{display:none!important}
+body.placing #desc{max-width:100%}
+body.wiring #bottom{pointer-events:none}
+body.wiring #task{padding:10px 16px}
+body.wiring #actions{margin-top:9px}
+body.placing #actions button{padding:0 12px}
+@media(max-width:800px){body.placing #actions button{padding:0 8px;min-height:35px}body.placing #desc{font-size:13px}body.placing #task{padding:8px}}
+@media(max-width:550px),(max-height:540px){body.wiring #mission{display:none}body.wiring #prompt{display:flex}body.placing #actions{gap:4px}body.placing #actions button{font-size:12px;padding:0 7px}}
+#navhud button{pointer-events:auto;font-size:12px;min-height:32px;padding:0 10px;background:#0b131de6}
+#navhud button.active{color:#ffbf51;border-color:#ffbf51}
+.dial{display:block;margin:18px 0;color:#e6edf6;font-size:14px}
+.dial output{float:right;color:var(--amber);font:bold 16px var(--label-face)}
+.dial input{width:100%;display:block;accent-color:var(--amber);margin:9px 0}
+.meter{height:6px;background:#415163;border-radius:5px;margin-top:7px;overflow:hidden}
+#signalBar{background:var(--mint);height:100%;transition:width .09s}
+@media(max-width:690px){#navhud button{font-size:11px;padding:0 5px}#navhud .row{gap:3px}}
+body.testing>#modal{visibility:visible;max-height:92dvh;overflow-y:auto;width:min(94vw,760px)}
+body.testing #trialReadout{font:13px/1.65 var(--label-face);width:100%;background:#08111a;color:#c5eef5;resize:vertical;border:1px solid #364556;border-radius:8px;padding:12px;min-height:12em}

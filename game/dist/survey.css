@@ -1,0 +1,21 @@
+.ls-title{margin:clamp(15px,3.8vh,32px) 0 10px;display:flex;align-items:center;gap:10px;text-transform:uppercase;font:600 11px var(--label-face);letter-spacing:.11em;color:#cee1f2}
+.ls-title::after{content:"";flex:1;height:1px;background:#bed5ed45}
+.ls-sites{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ls-sites button{--tone:#9bdcff;overflow:hidden;border:1px solid #abc2dc50;border-radius:12px;background:linear-gradient(165deg,#17273ad9,#080d15ef);position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;isolation:isolate;padding:13px 12px 44px;text-align:left;min-width:0}
+.ls-sites button+button{--tone:#ffc17c;background:linear-gradient(165deg,#2f2722e8,#151218ed)}
+.ls-sites button:hover,.ls-sites button:focus-visible{border-color:var(--tone);box-shadow:inset 0 0 24px #9abbff20}
+.ls-sites button small{font:600 10px var(--label-face);color:var(--tone);letter-spacing:.1em;text-transform:uppercase}
+.ls-sites button b{font-size:clamp(14px,1.28vw,18px);letter-spacing:-.02em;color:white}
+.ls-sites button span{font-size:12px;color:#d2dae4}
+.ls-sites button svg{position:absolute;bottom:0;left:0;width:100%;height:44px;stroke:none;z-index:-1}
+.ls-sites circle{fill:var(--tone)}
+.ls-sites polygon{fill:#06080e}
+.ls-sites polyline{stroke:var(--tone);stroke-width:.85;fill:none;opacity:.72}
+@media(max-height:610px){.ls-sites button{padding:8px 9px 11px}.ls-sites button span,.ls-sites svg{display:none}.ls-title{margin:12px 0 6px}}
+@media(max-width:420px){.ls-sites button{padding-left:8px;padding-right:6px}.ls-sites button small{letter-spacing:.04em;font-size:9px}}
+body.survey-site #resources small{font-size:10px}
+body.survey-site #mission #status{max-width:315px}
+body.survey-site #air{color:#96dbff!important}
+body.survey-site #water{color:#efe6d1!important}
+body.survey-site #waymark{max-width:min(26vw,218px);text-align:center}
+#trialReadout{font:12px/1.6 var(--label-face);color:#a2ddff;resize:vertical;border-radius:8px;padding:10px;width:100%;border:1px solid #638eb766;background:#03070c}

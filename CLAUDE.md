@@ -2,6 +2,11 @@
 
 Guidance for AI assistants working in this repository.
 
+**Working on the colony game under `game/`?** Read [game/DESIGN.md](game/DESIGN.md)
+first. It defines the player experience, nine design rules and how to finish a
+task. Follow [Phase III in the game roadmap](game/ROADMAP.md#phase-iii--make-it-a-game)
+for the order of work. The engineering simulator has its own model boundaries below.
+
 ## What this project is
 
 SELENE-ISRU is a **single-page, fully client-side engineering trade-space

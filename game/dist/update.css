@@ -1,0 +1,82 @@
+#ops #dispatchButton{color:#96eccf}
+#ops #dispatchButton:hover{color:white;background:#41827573}
+.dispatchTabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.dispatchTabs button{padding:0 10px;min-height:36px;font-size:14px;flex:auto}
+#guideview #stock{color:var(--ice);margin-bottom:6px;position:relative;background:#08151fe0;border-color:#8ae0f954}
+#stock span{position:absolute;right:calc(100% + 8px);padding:6px 9px;color:#edf7ff;letter-spacing:.02em;font-size:13px;font-weight:500;background:#030913d9;border-radius:6px;border:1px solid #bddbec40}
+#views #viewData{justify-content:flex-end;gap:7px;margin-bottom:9px}
+#viewData #droneAlt{padding:5px 9px;border:1px solid #81c8da42;background:#040d18bb;border-radius:5px;font:600 12px/1.2 var(--label-face);color:#bbecf9;letter-spacing:.04em}
+body #views #viewData button{min-height:26px;width:28px;padding:0;font-size:15px;flex:none}
+#actions [data-do=free]{background:#0b1b23d9;border-color:#92dbe375;color:#bef5ff}
+#modal.desk{width:min(94vw,605px)}
+#modal.desk .tile section b{font-size:17px}
+#modal.desk .tile .muted,#modal.desk p{font-size:14px}
+#modal.desk .metrics small{font-size:11px}
+body.occupied #task{width:min(495px,48vw)}
+#bottom{bottom:max(55px,env(safe-area-inset-bottom))}
+body.occupied #views button{padding:0 10px}
+body.occupied #views #clean{padding:0}
+#navhud{bottom:155px}
+body.placing #stock{display:none}
+@media(min-width:871px) and (max-width:1130px){
+ body.occupied #ops button{padding:0 7px}
+ body.occupied #ops button i{display:none}
+ body.occupied #views #fly{font-size:0;gap:0}
+ body.occupied #views button{font-size:13px;padding:0 8px}
+ body.occupied #views #clean{padding:0}
+}
+@media(max-width:940px),(max-height:670px){
+ #stock span{display:none}
+ #views #tip{display:none}
+ #guideview{gap:3px}
+ #navhud{bottom:120px}
+}
+@media(max-width:690px){
+ body.occupied #task{width:100%}
+ body.occupied #guideview{top:51%;flex-direction:row;right:10px}
+ body.occupied #guideview #stock{margin-bottom:0}
+ body.occupied #views button{padding:0 6px}
+ #views #viewData{display:none}
+ #navhud{bottom:auto}
+ #actions button{padding:0 8px}
+ #ops{top:96px}
+ #bottom{bottom:48px}
+ #modal.desk .tile{gap:7px}
+ #modal.desk .tile section b{font-size:15px}
+ #modal.desk .metrics small{font-size:9px}
+ #modal.desk .tile .muted{font-size:13px}
+ .dispatchTabs button{padding:0 6px;font-size:13px}
+}
+@media(max-height:560px){
+ #bottom{bottom:12px}
+ #views #viewData{display:none}
+ #ops{top:54px}
+ #guideview #stock{margin:0}
+ #guideview{flex-direction:row;top:37%;right:10px}
+ body.occupied #task{width:55vw}
+}
+
+/* Vehicle staging uses live model portraits rendered with the flight camera. */
+#modal.desk.garage{width:min(92vw,780px)}
+.motor{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.motor article{background:#0f1a25;overflow:hidden;border:1px solid #91bfda38;border-radius:13px;display:flex;flex-direction:column}
+.motor article img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.motor section{display:flex;flex:1;flex-direction:column;padding:15px}
+.motor h3{font-size:22px;letter-spacing:-.03em;margin:0}
+#modal .motor p{flex:1;color:#c7d4df;line-height:1.43;margin:7px 0 14px}
+#modal .motor button[disabled]{opacity:1;color:#a9c1ca;border-color:#81acbf42}
+#modal.garage .poolNote{color:#9addec;margin:16px 0}
+#modal.garage .row{flex-wrap:wrap;gap:8px}
+@media(min-width:1131px) and (max-width:1240px){body.occupied #ops button{padding:0 8px}}
+@media(max-width:600px){
+ .motor{grid-template-columns:1fr;gap:8px}
+ .motor article{display:grid;grid-template-columns:34% 1fr}
+ .motor article img{height:100%;aspect-ratio:auto}
+ .motor section{padding:10px}
+ .motor h3{font-size:18px}
+ #modal .motor p{font-size:13px;margin:4px 0 8px}
+ #modal .motor button{min-height:36px;font-size:14px}
+}
+#navhud #roverID{font:600 11px/1.25 var(--label-face);letter-spacing:.13em;text-transform:uppercase;color:#bde7f7;text-shadow:0 1px 4px black}
+#navhud #kph{white-space:nowrap;font-size:14px}
+@media(max-width:940px),(max-height:660px){#navhud #kph{font-size:12px}#navhud #roverID{display:none}}

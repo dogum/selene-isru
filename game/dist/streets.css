@@ -1,0 +1,20 @@
+#shiftMenu {
+ position:fixed;inset:0;margin:auto;width:min(330px,92vw);max-height:94dvh;
+ padding:25px;box-sizing:border-box;overflow:auto;border:1px solid #617383;
+ background:linear-gradient(160deg,#192633,#0a1018 82%);border-radius:15px;
+ box-shadow:0 24px 100px #000b;color:#f7fafc;text-align:left;pointer-events:auto
+}
+#shiftMenu::backdrop{background:#04081199}
+#shiftMenu .menuName {color:#8ed7e3;text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:650}
+#shiftMenu h2{font-size:27px;margin:6px 0 18px}
+#shiftMenu p{font-size:13px;margin:2px 0}
+#shiftMenu button{display:flex;justify-content:flex-start;width:100%;margin:7px 0 0;padding:12px 14px;font-size:15px;height:auto;color:#edf3fa;border:1px solid #445462;background:#1a2836;border-radius:8px}
+#shiftMenu button:hover,#shiftMenu button:focus-visible{border-color:#9ce4ee;background:#2a4356}
+#shiftMenu button[data-menu=resume],#shiftMenu [aria-pressed=true]{background:#ffc069;border-color:#ffc069;color:#151820}
+#shiftMenu .qualityRow{display:flex;gap:5px}
+#shiftMenu [role=status]{font-size:12px;line-height:1.4;color:#acc1cc;margin-top:12px}
+#shiftMenu [role=status]:empty{display:none}
+#shiftMenu[open]{display:block}
+.routeCompare{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.routeCompare figure{margin:0;min-width:0;font-size:12px}
+.routeCompare svg{width:100%;display:block;background:#08121e;border:1px solid #465664;border-radius:6px;margin-top:6px}

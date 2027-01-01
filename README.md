@@ -8,11 +8,16 @@ tonne of oxygen a day, and see what it takes: the soil dug, the power plant, the
 landings, and the day the plant repays its own launch. Every slider re-runs the
 whole model in under a millisecond and redraws the 3D site with it.
 
-### [Open the simulator →](https://dogum.github.io/selene-isru/)
+### [Open the simulator](https://dogum.github.io/selene-isru/simulator.html) · [Play First Light](https://dogum.github.io/selene-isru/game/)
 
-It runs entirely in your browser, on a desktop or a phone.
+The [Selene home page](https://dogum.github.io/selene-isru/) offers both experiences.
+The simulator compares engineering designs. In [First Light](game/README.md),
+you run a colony, assign work to robots and keep your crew supplied.
+The game uses its own rules for time, production and resource consumption.
 
-[![The simulator: inputs on the left, the equatorial plant in 3D, and headline results along the bottom](docs/screenshots/readme/hero.jpg)](https://dogum.github.io/selene-isru/)
+The simulator runs entirely in your browser, on a desktop or a phone.
+
+[![The simulator: inputs on the left, the equatorial plant in 3D, and headline results along the bottom](docs/screenshots/readme/hero.jpg)](https://dogum.github.io/selene-isru/simulator.html)
 
 > **Model boundary:** SELENE-ISRU is a conceptual systems and comparative trade
 > tool, not a flight, hardware, safety, cost, or mission-readiness model.
@@ -23,7 +28,7 @@ It runs entirely in your browser, on a desktop or a phone.
 
 | Equator | Polar crater | Moon Base |
 |---|---|---|
-| [![Two crew and their rover by the habitat, with the equatorial oxygen plant behind](docs/screenshots/readme/equatorial-plant.jpg)](https://dogum.github.io/selene-isru/) | [![Polar crater camp with an ice excavator, a habitat, and cryogenic tanks](docs/screenshots/readme/polar-crater.jpg)](https://dogum.github.io/selene-isru/?site=polar) | [![Moon Base on a sunlit ridge with a crew camp, rovers, a lander, and the oxygen plant](docs/screenshots/readme/moon-base.jpg)](https://dogum.github.io/selene-isru/?site=ridge) |
+| [![Two crew and their rover by the habitat, with the equatorial oxygen plant behind](docs/screenshots/readme/equatorial-plant.jpg)](https://dogum.github.io/selene-isru/simulator.html) | [![Polar crater camp with an ice excavator, a habitat, and cryogenic tanks](docs/screenshots/readme/polar-crater.jpg)](https://dogum.github.io/selene-isru/?site=polar) | [![Moon Base on a sunlit ridge with a crew camp, rovers, a lander, and the oxygen plant](docs/screenshots/readme/moon-base.jpg)](https://dogum.github.io/selene-isru/?site=ridge) |
 | Oxygen from molten soil, or from ilmenite, through a 14-day night, on a typical mare or beside four Apollo landings. | Water, LOX/LH₂, or methane from ice in permanent shadow. | Oxygen and a crew camp on one power system, on a choice of six real ridges near the south pole. |
 
 A fourth workspace, **Custom Site**, lets you lay out your own.
@@ -34,7 +39,7 @@ Each line is the current model at its default settings unless it says otherwise.
 Follow a link and change anything.
 
 - **Oxygen from soil is mostly a power problem.** A tonne a day at the
-  [equator](https://dogum.github.io/selene-isru/) draws 1031 kW, and the power
+  [equator](https://dogum.github.io/selene-isru/simulator.html) draws 1031 kW, and the power
   plant is 31.9 t of the 51.8 t landed.
 - **Night decides the power source.** For that load, fission weighs 31.9 t.
   Solar with storage weighs 749 t at the equator and 321 t on the
@@ -268,6 +273,16 @@ pnpm dev                                  # http://localhost:5173
 
 pnpm run ci                               # everything CI runs, in the same order
 ```
+
+Open `/` for the landing page, `/simulator.html` for the simulator or `/game/`
+for the committed playable build. Old scenario links such as `/?site=polar`
+still open the simulator. Browser saves stay on the origin where you played.
+
+To change the game, run `npm ci`, `npm test` and `npm run build` inside
+`game/`. Refresh the browser and include the updated `game/dist/` files in
+the same change. At the repository root, `pnpm build` assembles all three
+pages in `packages/app/dist/`. Use `pnpm --filter @selene-isru/app preview`
+to check them under `/selene-isru/`.
 
 Capture, evidence, and Blender asset commands are in [CLAUDE.md](CLAUDE.md) and
 the [video showcase](docs/video-showcase.md).

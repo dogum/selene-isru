@@ -1,0 +1,27 @@
+#stage:focus{outline:none}
+#mouse-status{display:none}
+@media(pointer:fine){
+ body[data-cam=suit][data-mouse=pointing] #sight{display:none}
+ body[data-cam=suit][data-mouse=pointing] #overview-labels [data-unit]{pointer-events:all}
+ body[data-cam=suit]:not(.operating) #views #tip{display:none}
+ body[data-cam=suit]:not(.operating) #mouse-status{
+  display:inline-flex;align-items:center;gap:5px;margin:0 0 12px;
+  font:500 13px/1.35 Space,Arial,sans-serif;color:#e4edf7;pointer-events:none;
+  text-shadow:0 1px 3px #000,0 1px 6px #000
+ }
+ #mouse-status strong{font-weight:650;color:#fff;margin-right:4px}
+ #mouse-status strong::after{content:"";display:inline-block;width:1px;height:11px;
+  background:#c8daee70;margin-left:9px;vertical-align:middle}
+ #views #mouse-status kbd:not([hidden]){
+  display:inline-block;border:1px solid #f7be6b94;min-width:30px;padding:0 5px;
+  font:600 12px/18px var(--label-face);color:#ffc369;background:#211a11dc;
+  border-radius:4px;text-shadow:none
+ }
+ body.placing #prompt::before{
+  content:"Pointing   /";transform:none;width:auto;height:auto;background:none;
+  color:#e4edf7;white-space:nowrap
+ }
+}
+@media(pointer:fine) and (max-width:900px){
+ body[data-cam=suit] #views #mouse-status{font-size:12px;margin-bottom:9px;gap:4px}
+}

@@ -1,0 +1,111 @@
+/* The construction strip takes the place of the bottom action row.
+   Leave the sky, mission, pause controls, camera and work site exposed. */
+body.building :is(#bottom,#guideview,#surface-ui,#overview-labels,#waymark,#entry,#tags){display:none!important}
+body.building #stage{cursor:crosshair}
+body.building #stage:active{cursor:grabbing}
+body.building #pad{bottom:180px}
+body.building #jump{bottom:200px}
+body.clean #build-kit,#build-kit [hidden],#build-kit[hidden]{display:none!important}
+#build-kit{position:fixed;inset:0;pointer-events:none;z-index:4;--build-coral:#ff9982}
+#build-row{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#build-row path{fill:#7ffbe535;stroke:#a1fff1;stroke-width:1.6px}
+#build-row path+path{fill:#ff857729;stroke:var(--build-coral);stroke-dasharray:5 3}
+#build-caption{
+ position:absolute;top:0;left:0;text-align:center;font:600 13px/1.24 Space,Arial,sans-serif;
+ background:#07171aef;color:#9effe0;border:1px solid #7eeac07d;border-radius:7px;
+ max-width:min(336px,96vw);padding:7px 11px;box-shadow:0 3px 14px #0006
+}
+#build-caption.blocked{color:#ffd8c9;border-color:#ff998299;background:#351814f2}
+#build-strip{
+ pointer-events:auto;position:absolute;bottom:max(16px,env(safe-area-inset-bottom));
+ left:50%;transform:translateX(-50%);width:min(980px,96vw);
+ border:1px solid #b6d9ff40;border-radius:13px;
+ background:linear-gradient(165deg,#0e1721f7,#060b13f7 65%);
+ padding:7px 10px;box-shadow:0 10px 42px #0006,inset 0 1px #ffffff08;
+ color:#eaf4fc;font-size:13px
+}
+#build-strip :is(.build-row,#build-items,#build-tabs,#build-tools,#build-line){display:flex;gap:5px;align-items:center}
+#build-strip :is(.build-row,#build-items,#build-tools){
+ overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#95b7d951 transparent;
+ touch-action:pan-x
+}
+#build-kit button{
+ font-size:12px;min-height:30px;padding:0 9px;gap:6px;flex:none;
+ color:#d5e6f6;border:1px solid transparent;background:none;border-radius:6px;touch-action:pan-x
+}
+#build-kit button:focus-visible{outline-offset:-2px}
+#build-kit button:hover{background:#b7d5f520;color:white;border-color:#b7d5f54d}
+#build-kit button[aria-pressed=true]{background:#70d4f01e;color:var(--ice);border-color:#8ae0f965}
+#build-kit button[data-tool=remove][aria-pressed=true]{color:#ffa790;background:#ff83551a;border-color:#ff835575}
+#build-kit button[data-tool=place],#build-kit button[data-tool=grade]{background:var(--amber);color:#251a0c}
+#build-kit button[data-tool=place]:hover,#build-kit button[data-tool=grade]:hover{background:#ffca75}
+#build-line{padding:0 5px 5px;border-bottom:1px solid #ecf6ff21;min-height:23px}
+#build-line span{font-weight:500}
+#build-line strong{margin-left:auto;white-space:nowrap;color:var(--ice);font:600 12px var(--label-face)}
+#build-tabs{margin-right:auto}
+#build-kit #build-tabs button{padding:0 10px;color:#c8d7e5}
+#build-kit #build-tabs button[aria-pressed=true]{color:var(--amber);border-color:transparent;background:#ffbc5215}
+#build-strip .build-row{margin:4px auto}
+#build-tools{margin-top:5px}
+#build-help{margin-left:auto;white-space:nowrap;color:#bdd3e5;font-size:12px;padding:0 4px}
+#build-kit kbd{
+ display:inline-grid;place-items:center;min-width:16px;height:17px;line-height:16px;
+ color:inherit;opacity:.84;border:1px solid currentColor;border-radius:4px;
+ font:600 10px var(--label-face);padding:0 3px
+}
+#build-kit #build-items button{
+ min-height:47px;border-color:#b6d9ff30;background:#b6d9ff0d;flex:1 0 auto;
+ text-align:left;justify-content:flex-start;font-size:13px;gap:8px;color:white
+}
+#build-kit #build-items kbd{color:#aabfd2;border-color:#b6d9ff56}
+#build-kit #build-items small{letter-spacing:.025em;text-transform:none;font-size:11px;font-weight:500;margin:1px 0 0}
+#build-kit #build-items svg{color:var(--ice);width:18px;height:18px}
+#build-kit #build-items button:hover{background:#b7d5f51a;border-color:#c4dfff74}
+#build-kit #build-items button[aria-pressed=true]{background:#42311d;border-color:var(--amber)}
+#build-kit #build-items button[aria-pressed=true] :is(kbd,small,svg){color:#ffca7b;border-color:#ffca7b80}
+@media(max-width:1020px){
+ #build-kit button,#build-kit #build-tabs button{padding:0 6px;font-size:12px;gap:4px}
+ #build-kit #build-items button{font-size:12px;gap:6px}
+ #build-kit #build-items svg{display:none}
+ #build-strip{width:98vw;padding:6px}
+ #build-kit #build-items button small{font-size:10px}
+}
+@media(max-width:780px),(max-height:550px){
+ #build-strip{bottom:max(4px,env(safe-area-inset-bottom));font-size:11px}
+ #build-kit #build-tabs,#build-kit #build-tools,#build-kit .build-row{gap:2px}
+ #build-kit #build-tabs button,#build-kit button{padding:0 5px;min-height:26px}
+ #build-kit #build-items button{min-height:39px}
+ #build-line strong{font-size:10px}
+ #build-help{font-size:11px}
+ #build-tools{margin-top:3px}
+ #build-strip .build-row{margin:2px auto}
+}
+@media(pointer:coarse){
+ #build-kit kbd,#build-help{display:none}
+ #build-kit button{min-height:34px}
+}
+@media(max-width:570px){
+ #build-kit #build-line span{max-width:61%;max-height:42px;overflow:auto}
+ #build-kit #build-line strong{white-space:normal;text-align:right}
+ #build-kit button[data-tool=done]{position:sticky;right:0;background:#172333}
+}
+#build-kit button[data-tool=place].blocked{background:#231b1e;border-color:#ff99825e;color:#ffb7a7}
+#build-caption.suggested{color:#ffd188;background:#241d11f5;border-color:#ffbe5b8a}
+#build-ports span{
+ position:absolute;top:0;left:0;white-space:nowrap;background:#07131bef;
+ border:1px solid currentColor;padding:3px 5px;border-radius:5px;color:#8effd8;
+ font:600 10px/1 var(--label-face);box-shadow:0 2px 6px #0008
+}
+#build-ports .power{color:#ffc66b}
+#build-ports .pipe{color:#98ddff}
+#build-ports .hot{background:#163641;box-shadow:0 0 0 2px #09101cee,0 0 13px 2px #41f8ff70}
+#build-ports .power.hot{background:#41280b;box-shadow:0 0 0 2px #09101cee,0 0 13px 2px #ffbc4270}
+
+#build-ports .hot.goal {
+ color:#ffcf78;background:#281f12;border-color:#ffbf58;
+ box-shadow:0 0 0 2px #0a1019,0 0 13px #f9b14561;
+ font-size:11px;padding:5px 7px;z-index:1
+}
+#build-kit button[data-tool=raise], #build-kit button[data-tool=lower] {
+ color:var(--ice);border:1px solid #8ae0f94a;background:#70d4f010
+}

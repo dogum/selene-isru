@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07090d"><title>Selene — From Ice to Orbit</title>
+<link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="shift.css"><link rel="stylesheet" href="update.css"><link rel="stylesheet" href="inventory.css"><link rel="stylesheet" href="guide.css"><link rel="preload" as="font" href="type.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="welcome.css"><link rel="stylesheet" href="survey.css"><link rel="stylesheet" href="watch.css"><link rel="stylesheet" href="exchange.css"><link rel="stylesheet" href="authority.css">
+<link rel="stylesheet" href="civil.css">
+<link rel="stylesheet" href="motors.css"><link rel="stylesheet" href="supply.css"><link rel="stylesheet" href="region.css">
+<link rel="stylesheet" href="overview-labels.css"><link rel="stylesheet" href="cameras.css">
+<link rel="stylesheet" href="dock.css"><link rel="stylesheet" href="interact.css">
+<link rel="stylesheet" href="story.css">
+<link rel="preload" as="font" href="labels.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="mouse.css"><link rel="stylesheet" href="edge-keys.css"><link rel="stylesheet" href="build-bar.css">
+<link rel="stylesheet" href="flight.css"><link rel="stylesheet" href="visit.css">
+<link rel="stylesheet" href="camp.css"><link rel="stylesheet" href="arrival.css">
+<link rel="stylesheet" href="streets.css"><link rel="stylesheet" href="growth.css"><link rel="stylesheet" href="winter.css">
+<link rel="stylesheet" href="market.css">
+<link rel="stylesheet" href="access.css">
+</head>
+<body data-cam="orbit">
+<canvas id="stage" tabindex="-1" aria-label="Interactive three dimensional lunar colony"></canvas>
+<div class="shade"></div>
+<header>
+<div class="brand"><svg width="39" height="39" viewBox="0 0 48 48" fill="none"><path d="M42 25A18 18 0 1 1 23 6C8 12 12 40 33 33Q39 31 42 25" fill="currentColor"/><path d="M8 41 40 7" stroke="currentColor" stroke-width="1.8"/><circle cx="35" cy="12" r="4" fill="#ffb344"/></svg>SELENE</div>
+<div id="resources" class="row">
+<div><i data-i="ice"></i><section><small>Ice loads</small><b id="ice">0</b></section></div>
+<div><i data-i="o2"></i><section><small>Habitat O₂</small><b id="air">0%</b></section></div>
+<div><i data-i="battery"></i><section><small>Battery</small><b id="charge">100%</b></section></div>
+<div id="waterTile" hidden><i data-i="drop"></i><section><small>Water</small><b id="water">1.4 L</b></section></div>
+</div>
+<div id="camp-stock" aria-label="Days of provisions">
+ <span>Air<b id="day-air"></b></span><span>Water<b id="day-water"></b></span>
+ <span>Food<b id="day-food"></b></span><span>Sleep<b id="day-sleep"></b></span>
+ <span>Grid<b id="day-grid"></b></span>
+ <button data-do="camp.radio" id="day-radio">Radio</button>
+</div>
+<div class="row" id="tools">
+<button title="Pause (P)" id="pause" data-i="pause" aria-label="Pause"></button>
+<button id="speed" title="Simulation speed">1×</button><span></span>
+<button id="sound" title="Helmet sound" aria-label="Helmet sound" data-i="mute"></button>
+<button id="guide" title="How to play" data-i="help" aria-label="How to play"></button>
+</div>
+</header>
+<div id="mission">
+<div class="eyebrow" id="episode">01 &nbsp;/&nbsp; FIRST LIGHT</div>
+<h1 id="goal">Make breathable air</h1>
+<div id="status">Fill the habitat’s oxygen reserve.</div>
+<div class="bar"><div id="level"></div></div>
+<div class="wide"><span id="progress">0% FULL</span><span id="clock">00:00</span></div>
+</div>
+<div id="inHand" hidden></div>
+<div id="weather" hidden><i data-i="sun"></i><span id="forecast"></span><button data-do="night" id="nightButton" title="Night watch (Y)">Night watch</button><button id="supplyButton" title="Resupply (9)" aria-label="Resupply" data-do="arrival"><i data-i="supply"></i><span id="supplyStatus">Resupply</span></button></div>
+<nav id="ops" hidden>
+<button data-do="build" aria-label="Build" aria-controls="modal" title="Build"><i data-i="build"></i><span>Build</span></button>
+<button data-do="map" aria-label="Map" aria-controls="modal" title="Map"><i data-i="nav"></i><span>Map</span></button>
+<button data-do="grid" id="colonyButton" aria-label="Colony" aria-controls="modal" title="Colony"><i data-i="home"></i><span>Colony</span></button>
+<button data-do="log" aria-label="Missions" aria-controls="modal" title="Missions"><i data-i="log"></i><span>Missions</span></button>
+</nav>
+<div id="navhud" hidden><canvas id="radar" width="328" height="328"></canvas><span id="roverID"></span><b id="kph"></b><span id="bearing"></span><div class="row"><button id="driveCam" data-do="camera" title="Cycle camera (C)">Chase</button><button id="driveLight" data-do="lights" title="Work lights (F)">Lights</button></div></div>
+<div id="caption" hidden><div class="eyebrow">ARGO 02 &nbsp; / &nbsp; CREW CHANNEL</div><div id="sub"></div><button data-do="skip">Skip landing</button></div>
+<svg id="loom" aria-hidden="true" hidden></svg>
+<div id="waymark" class="tag focus" hidden></div><div id="sight" aria-hidden="true"></div><div id="tags"></div>
+<div role="status" id="toast" hidden></div>
+<button id="entry" hidden></button>
+<div id="guideview" class="row">
+<button id="stock" data-do="inventory" aria-label="3D Inventory" title="3D Inventory (K)"><i data-i="ice"></i><span>Inventory</span></button>
+<button id="home"  data-i="home" title="Colony view (0)" aria-label="Colony view"></button>
+<button id="high" data-i="map" title="Overview (V)" aria-label="Overview (V)"></button>
+<button id="locate" hidden data-i="helmet" aria-label="Find astronaut" title="Find astronaut"></button>
+<button id="plus" data-i="plus" title="Zoom in" aria-label="Zoom in"></button>
+<button id="minus" data-i="minus" title="Zoom out" aria-label="Zoom out"></button>
+</div>
+<div id="pad"><div></div></div>
+<button id="jump" title="Jump" aria-label="Jump" data-i="jump"></button>
+<div id="muTouch"><button data-key="a">◀</button><button data-key="w">▲</button><button data-key="s">▼</button><button data-key="d">▶</button><button data-key=" ">Brake</button><button data-key="e">Work</button></div>
+<div id="bottom">
+<div id="task"><div id="prompt" class="eyebrow"></div><div id="desc"></div><div id="actions" class="row"></div><div id="muActions"><button id="muTransfer" class="primary" data-do="motors.swap">Take controls</button><button data-do="motors">Fleet</button><button data-do="motorOverview" aria-label="Overview" title="Overview (V)" data-i="map"></button><button id="muExit" data-do="motors.exit">Exit</button><button data-do="motors.home" title="Colony view (0)" aria-label="Colony view" data-i="home"></button></div></div>
+<div id="views">
+<div id="mouse-status" role="status"><strong></strong><kbd>Tab</kbd><span></span></div>
+<div id="ruler"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M7 0 L13 14 L7 10 L1 14Z" fill="#ffb341"/></svg>N <span></span><output></output></div>
+<div id="viewData" class="row"><button id="down" aria-label="Descend" title="Descend (Page Down)">−</button><span id="droneAlt"></span><button id="up" aria-label="Ascend" title="Ascend (Page Up)">+</button></div><div id="tip">Drag to orbit &nbsp; · &nbsp; Scroll to zoom</div>
+<div class="row"><button id="perspective" hidden title="Switch suit camera (C)" aria-label="Switch suit camera"><i data-i="helmet"></i><span>Helmet</span></button><button id="drive" hidden><i data-i="drive"></i><span>Drive</span><kbd>R</kbd></button><button id="walk"><i data-i="map"></i><span>Overview</span><kbd>V</kbd></button><button id="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg><span>Photo</span></button><button hidden id="fly"><i data-i="film"></i>Flyby</button><button id="clean" title="Hide controls (H)" data-i="frame" aria-label="Hide controls"></button></div>
+</div>
+</div>
+<button id="show"><i data-i="back"></i><span>Exit flyby</span></button>
+<div hidden id="offwatch"><div><small>CREW CHANNEL</small><h2 id="sleep-title"></h2><p id="sleep-time"></p><button id="wake-crew" data-do="camp.wake">Wake crew · E</button></div></div>
+<dialog id="modal"><div id="panel"></div></dialog>
+<div id="benchmark" hidden></div><div id="loading"><div class="brand">SELENE</div><div id="loadingtext">Approaching the south pole</div><div class="loadbar"></div></div>
+<script src="game.js" defer></script>
+</body></html>

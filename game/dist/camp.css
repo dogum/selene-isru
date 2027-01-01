@@ -1,0 +1,66 @@
+/* Pilot telemetry stays clear of the reticle and leaves the terrain visible. */
+#camp-stock,body.pioneer #resources,body.camping :is(#stock,#ops button:not([data-do="build"]),#drive,#waymark[hidden],#jump,#supplyButton),
+body.camping #build-kit [data-tool]:is([data-tool="copy"],[data-tool="grade"],[data-tool="plans"],[data-tool="free"]),
+body.camping .dk-rail,body.pioneer #offwatch[hidden]{display:none!important}
+body.pioneer:not(.arriving) #camp-stock{display:flex!important;pointer-events:auto;align-items:center;gap:clamp(10px,1.5vw,28px);background:#09131bd6;
+ border:1px solid #afcee032;border-radius:13px;padding:9px 13px;box-shadow:0 3px 18px #0003;font-variant-numeric:tabular-nums}
+#camp-stock span{font-size:10px;text-transform:uppercase;letter-spacing:1.6px;color:#b5c5d0;line-height:1.4}
+#camp-stock b{display:block;letter-spacing:0;font-size:15px;text-transform:lowercase;color:#a2eeff;white-space:nowrap}
+#camp-stock span.low b{color:#ffbc66}
+#camp-stock button{font-size:12px;max-width:174px;white-space:normal;line-height:1.25;padding:7px 11px;min-height:33px;height:auto}
+#camp-stock:has(.low) button{color:var(--amber)}
+body.camping #mission{max-width:min(38vw,360px)}
+body.camping #goal{font-size:clamp(19px,1.8vw,29px);line-height:1.18}
+body.camping #status{color:#e0edf5;line-height:1.5;font-size:14px;text-wrap:pretty}
+body.camping #actions .primary{background:#182933ed;border-color:#66818f;color:#d6f1ff}
+body.camping #desc{max-width:400px}
+body.camping #prompt{color:var(--ice)}
+body.camping #mission .bar{background:#bbddf02b}
+body.camping #mission #level{background:var(--ice)}
+body.pioneer #offwatch:not([hidden]){position:fixed;inset:0;z-index:50;display:grid;align-items:center;justify-content:center;text-align:center;background:linear-gradient(#061221aa,#060a136b,#030910db);color:white;text-shadow:0 1px 10px #000}
+#offwatch div{border-top:1px solid #98c5d977;padding:25px 52px;background:#09131bcd}
+#offwatch small{letter-spacing:2.3px;font-size:10px;color:var(--ice)}
+#offwatch h2{margin:12px 0;font-weight:500}
+body.offshift #tools,body.offshift #camp-stock{pointer-events:none}
+.hold{border-top:1px solid #bcd9e72e;padding:15px 0;color:#aebbc6}
+.hold b{color:var(--ice)}
+.hold p{margin:7px 0}
+#panel .hold button,#panel button[data-do^="camp."]{margin:3px 5px 3px 0;font-size:13px}
+.descent-sites{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:18px}
+.descent-sites>div{padding:14px;border-radius:15px;background:#19252eb8;border:1px solid #b0cddd38;min-width:0}
+.descent-sites>div:first-child{border-color:#7eddee88}
+#panel .descent-sites>div>button{display:grid;width:100%;height:auto;padding:0;text-align:left;background:none;border:0;gap:6px;justify-content:stretch;white-space:normal}
+.descent-sites svg{width:100%;max-height:94px;fill:#56839a38;stroke:#98dff8;stroke-width:.7;background:linear-gradient(#0a161f,#243847);border-radius:9px}
+.descent-sites circle{fill:#ffd39a;stroke:none}
+.descent-sites b{font-size:18px}
+.descent-sites small,.descent-sites span{color:#b9d7e3;font-size:12px}
+#panel .descent-sites p{min-height:4.2em;font-size:13px}
+#panel .descent-sites .row{flex-wrap:wrap}
+#panel .descent-sites button{font-size:13px;padding:8px 10px}
+@media(max-width:1030px){
+ body.pioneer header .brand{display:none}
+ body.pioneer #camp-stock{gap:12px}
+ body.pioneer #camp-stock b{font-size:13px}
+}
+@media(max-width:740px){
+ body.pioneer:not(.arriving) #camp-stock{position:fixed;left:9px;top:9px;padding:6px 9px;gap:11px;max-width:calc(100vw - 18px)}
+ #camp-stock span{font-size:9px;letter-spacing:1px}
+ #camp-stock button{max-width:102px;font-size:10px;padding:3px 6px}
+ body.pioneer:not(.arriving) #tools{position:fixed;right:10px;top:68px}
+ body.camping #mission{top:72px;max-width:54vw}
+ body.camping #goal{font-size:17px}
+ body.camping #status{font-size:12px}
+ .descent-sites{grid-template-columns:1fr}
+ #panel .descent-sites p{min-height:0}
+}
+@media(max-height:570px){
+ body.camping #mission{top:68px}
+ body.camping #episode,body.camping #mission .bar,body.camping #mission .wide{display:none}
+ body.camping #status{font-size:11px}
+}
+body.camping #ops{width:auto;min-width:112px}
+body.camping #ops button[data-do="build"]{padding-inline:20px}
+body.camping #actions .primary::after{color:#def6ff}
+body.camping #mission .wide{width:min(97%,285px)}
+#panel .descent-sites svg{height:76px}
+#panel .descent-sites .row button{min-height:44px;padding:7px 9px}

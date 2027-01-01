@@ -1,0 +1,57 @@
+#ops #fleetButton{color:#ffbd5c;border-color:#ffbf644d;background:#da8a2417}
+#muActions,#muTouch{display:none}
+body.operating #muActions{display:flex;gap:8px;margin-top:12px}
+body.operating #muActions button{min-height:42px;padding:0 15px}
+body.operating :is(#guideview,#actions,#viewData,#views>.row,#waymark,#entry,#pad,#jump,#stock,#tags){display:none!important}
+body.operating #task{max-width:min(570px,61vw)}
+body.operating #views #tip{display:block}
+body.operating #navhud{bottom:90px}
+body.operating #navhud #radar{border-radius:100%;background:#081623e6}
+body.operating #navhud #bearing{overflow:visible;white-space:nowrap}
+#modal.desk.motors{background:linear-gradient(145deg,#15202bfa,#080e15fd 75%);width:min(1160px,96vw);padding:clamp(16px,2vw,30px);max-height:95dvh;border:1px solid #a9d0ee38;overscroll-behavior:contain}
+#modal.desk.motors.service{width:min(680px,95vw)}
+#modal.motors h2{margin:5px 0 16px;font-size:clamp(1.6rem,2.2vw,2.1rem)}
+#modal.motors h3{font-size:1.55rem;letter-spacing:-.04em;margin:7px 0}
+#modal.motors p{font-size:1rem;line-height:1.46;color:#d4dfeb;margin:10px 0 16px}
+#modal.motors .eyebrow,#modal.motors .mu-code{color:#ffb342}
+#modal.motors button{font-size:.925rem;min-height:40px;padding:8px 13px;line-height:1.18}
+#modal.motors button:focus-visible{outline:2px solid #8ae0ff;outline-offset:1px}
+#modal.motors .closebtn{padding:0;font-size:1.6rem}
+.mu-panes{display:grid;grid-template-columns:1fr 1.24fr 1.38fr;gap:clamp(12px,1.5vw,24px);border-block:1px solid #abcceb33;padding-block:16px}
+.mu-panes>*{min-width:0}
+.mu-roster{position:relative;max-height:clamp(309px,49vh,446px);overflow-y:auto;overflow-x:hidden;scrollbar-color:#344459 transparent;scrollbar-width:thin;padding-right:7px}
+.mu-roster>small,.mu-meta,.mu-cells>div,.mu-code,.mu-key{font:600 .83rem/1.35 var(--label-face);letter-spacing:.015em;color:#a4b7ca}
+.mu-roster>small,.mu-code,.mu-key{text-transform:uppercase;letter-spacing:.07em}
+.mu-roster>small{display:block;padding:8px 0}
+.mu-roster>small:first-child{padding-top:0}
+#modal.motors button.mu-unit{display:grid;width:100%;grid-template-columns:55px minmax(0,1fr);align-items:center;text-align:left;gap:5px;border:1px solid transparent;border-bottom-color:#a7c8e51c;background:transparent;border-radius:6px;padding:11px 8px;margin:0 0 3px}
+#modal.motors .mu-unit span{font:600 .8rem/1.2 var(--label-face);color:#b8c9d9}
+#modal.motors .mu-unit small{grid-column:2;font-size:.84rem;color:#afc6d4;line-height:1.28}
+#modal.motors .mu-unit:hover{background:#29384687}
+#modal.motors .mu-unit[aria-pressed=true]{background:#ffb34013;border-color:#ffb3408a}
+#modal.motors .mu-unit[aria-pressed=true] span{color:#ffb340}
+.mu-chart canvas{width:100%;height:auto;border:1px solid #b5d2f034;border-radius:9px;display:block}
+.mu-key{color:#8fd9ec;margin:12px 0}
+.mu-cells{display:flex;gap:12px;justify-content:space-between;padding:10px 0;border-top:1px solid #b5d2f024}
+.mu-cells strong{display:block;line-height:1.55;color:#f4f7fb;margin-top:4px;font-size:1.04rem}
+.mu-tele .mu-key{border-top:1px solid #a7c8e533;margin-top:2px;padding-top:14px}
+.mu-buttons,.mu-strip{display:flex;gap:7px;flex-wrap:wrap;padding-bottom:9px}
+.mu-strip{margin-top:16px}
+#modal.motors .mu-alert{color:#ffbd5b}
+@media(max-width:1500px){body.occupied #ops #fleetButton{font-size:.9rem;gap:6px}body.occupied #ops #tradeButton{font-size:0;gap:0}}
+@media(max-width:1150px){body.occupied #ops #civilButton{font-size:0;gap:0}body.occupied #ops #fleetButton span{display:inline}}
+@media(max-width:935px){
+ .mu-panes{grid-template-columns:1fr 1.18fr}.mu-roster{grid-column:1/-1;display:flex;overflow-x:auto;max-height:none;gap:5px;padding-bottom:5px}.mu-roster>small{display:none}#modal.motors button.mu-unit{min-width:155px;display:flex;flex-flow:column;align-items:start;gap:3px;padding:8px}#modal.motors .mu-unit small{display:none}
+ body.operating #tip{visibility:hidden}
+}
+@media(pointer:coarse){
+ body.operating:not(.clean) #muTouch{display:grid;position:fixed;left:3vw;bottom:clamp(132px,23vh,212px);grid-template-columns:repeat(3,54px);gap:5px;z-index:10;touch-action:none}
+ #muTouch button{touch-action:none;min-height:48px;font-size:14px;padding:0}
+}
+@media(max-width:700px){
+ .mu-panes{display:flex;flex-direction:column}.mu-tele{order:2}.mu-chart{order:3}.mu-chart canvas{max-width:315px;margin:auto}
+ body.occupied #ops #motorButton{display:none}
+ body.occupied #ops #fleetButton{padding:0 5px;gap:2px;font-size:.78rem}
+ body.operating #muActions{gap:4px}body.operating #muActions button{padding:0 7px;font-size:.82rem}
+ body.operating #navhud{bottom:116px}body.operating #task{max-width:90vw}
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b10">
+<title>Walking Meridian · Selene 3.1</title>
+<style>
+@font-face{font-family:Selene;src:url(type.woff2)}
+*{box-sizing:border-box}
+body{margin:0;color:#f9f7f6;background:#080b10;font:16px/1.5 Selene,system-ui,sans-serif}
+main{width:min(1160px,94%);margin:0 auto;padding:24px 0 32px}
+header,nav,.legend,.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top{border-bottom:1px solid #323c48;padding-bottom:14px}
+small,figcaption,.legend{color:#aebccc;font-size:14px}
+strong{font:700 13px/1.3 Selene,sans-serif;letter-spacing:.12em;color:#ffb458}
+a{color:#9dcfd6;text-decoration:none;font-size:14px}
+a:hover{text-decoration:underline}
+h1{font-size:clamp(29px,4vw,46px);letter-spacing:-.046em;line-height:1.1;margin:22px 0 15px}
+nav{gap:5px}button{font:inherit;font-size:14px;border:1px solid #3a464e;background:#171c23;color:#e4e9ee;cursor:pointer;padding:9px 15px;border-radius:7px}
+button:hover{border-color:#a9bacb}button[aria-pressed=true]{border-color:#a0dee6;background:#1a3843;color:white}
+figure{margin:8px 0 12px}#plate{position:relative;aspect-ratio:1280/760;background:#030405;overflow:hidden;isolation:isolate;border-radius:6px;--x:50%}
+img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+#old{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+#plate:focus-within{outline:2px solid #a0dee6}
+#seam{position:absolute;top:0;bottom:0;left:var(--x);width:2px;transform:translateX(-1px);background:#fff;box-shadow:0 0 5px #0009}
+#seam:after{position:absolute;content:'‹  ›';white-space:pre;top:50%;left:50%;transform:translate(-50%,-50%);background:#f5f9fa;color:#101820;font:700 22px/39px system-ui;text-align:center;width:40px;height:40px;border-radius:50%;box-shadow:0 1px 8px #0009}
+input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:ew-resize;touch-action:pan-y}
+figcaption{margin-top:11px;font-size:16px;color:#d2d9df;max-width:80ch}
+.legend{margin:13px 0 8px}
+.legend button{font-size:13px;color:#f6c580;background:transparent;border-color:transparent;padding:4px 0}
+.legend button:last-child{color:#9adce7}
+footer{border-top:1px solid #303940;margin-top:18px;padding-top:12px}
+@media(max-width:660px){main{padding-top:14px}nav{width:100%;gap:5px}nav button{padding:8px 5px;flex-grow:1}.legend{font-size:12px}.legend button{font-size:12px}small{font-size:12px}h1{margin-bottom:4px}}
+</style></head>
+<body><main>
+<div class="top"><strong>SELENE &nbsp; / &nbsp; 3.1</strong><a href="./">Play Selene ↗</a></div>
+<header><h1>Walking Meridian</h1>
+<nav aria-label="Camera"><button aria-pressed="true">Habitat</button><button aria-pressed="false">Motor pool</button><button aria-pressed="false">Overview</button></nav></header>
+<figure>
+<div class="legend"><button id="before">3.0 &nbsp; Before</button><span>Drag to compare</span><button id="after">After &nbsp; 3.1</button></div>
+<div id="plate">
+<img id="fresh" src="walks/home-31.jpg" alt="The habitat in 3.1">
+<img id="old" src="walks/home-30.jpg" alt="The habitat in 3.0">
+<div id="seam"></div>
+<input type="range" min="0" max="100" value="50" aria-label="Amount of the old scene to show">
+</div>
+<figcaption aria-live="polite"></figcaption>
+</figure>
+<footer><small id="camera"></small><br><small>Both versions use the same camera and lens, 19 seconds into the shift. Captured in WebGL at 1280 × 760 with Full graphics and the interface hidden.</small><br><a href="walks/earth-31.jpg">See Earth from the west walk ↗</a></footer>
+</main>
+<script>
+const shots=[
+ ['home','Habitat','One ice line now feeds the waterworks behind the homes. The seven branches split there, leaving the steps and sky clear.','0.6 m west · 8 m south · 68°'],
+ ['yard','Motor pool','Two ORBIT workers collect controls and seals from Tern. The parked Cruiser has its own space clear of the crawler lane.','26 m east · 23 m south · 67°'],
+ ['ridge','Overview','The homes face the common. Power and water sit north, the foundry and machine shop occupy the west, and the pads have a clear approach from the south.','34 m west · 2 m south · 268 m site datum · 58°']
+]
+const field=document.querySelector('input'),plate=document.querySelector('#plate')
+function reveal(value){
+ field.value=value
+ plate.style.setProperty('--x',value+'%')
+ document.querySelector('#seam').hidden=Number(value)===0||Number(value)===100
+ field.setAttribute('aria-valuetext',value+' percent before')
+}
+field.oninput=()=>reveal(field.value)
+document.querySelector('#before').onclick=()=>reveal(100)
+document.querySelector('#after').onclick=()=>reveal(0)
+const controls=[...document.querySelectorAll('nav button')]
+function select(index){
+ const [id,name,caption,pose]=shots[index]
+ controls.forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+ for(const [image,version] of [['old','30'],['fresh','31']]){
+  const el=document.getElementById(image)
+  el.src='walks/'+id+'-'+version+'.jpg'
+  el.alt=name+' in Selene 3.'+version[1]
+ }
+ document.querySelector('figcaption').textContent=caption
+ document.querySelector('#camera').textContent=pose
+ reveal(50)
+}
+controls.forEach((b,i)=>b.onclick=()=>select(i))
+select(0)
+</script></body></html>

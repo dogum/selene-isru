@@ -1,0 +1,98 @@
+/* Equipment annotations occupy the same projection in Boots and Overview. */
+#overview-labels [data-unit]{pointer-events:all;cursor:pointer;touch-action:none}
+#overview-labels [data-unit]:hover rect,#overview-labels .ov-aimed rect{stroke:#ffbf55;stroke-width:1.6;fill:#1d1b17f7}
+#overview-labels [data-state=running].ov-site .ov-reason{fill:#81f3d4}
+#overview-labels [data-state=full].ov-site .ov-reason,#overview-labels [data-state=waiting].ov-site .ov-reason{fill:#ffcc78}
+#overview-labels .ov-site .ov-reason{fill:#c7d4e3}
+#overview-labels .ov-aimed .ov-lead,#overview-labels .ov-aimed circle{stroke:var(--amber)}
+#overview-labels .ov-aimed.ov-alert rect{fill:var(--plate)}
+#overview-labels .ov-alert [data-unit]:hover rect{fill:#ffb197;stroke:#fff}
+@media(pointer:fine){body[data-cam=suit] #overview-labels [data-unit]{pointer-events:none}}
+#surface-ui{position:fixed;inset:0;z-index:3;pointer-events:none;color:#f8fbff}
+body:is(.clean,.landing,.welcoming,.placing) #surface-ui{display:none}
+#surface-ui [hidden]{display:none!important}
+#use-hint,#incident,#unit{
+ position:absolute;pointer-events:auto;border:1px solid #afcdea54;box-shadow:0 5px 20px #0005;
+ background:#08111dee;border-radius:8px;text-shadow:0 1px 4px #03070c8a
+}
+#surface-ui kbd{
+ font:650 12px/18px var(--label-face);display:inline-block;min-width:21px;height:20px;
+ border-radius:4px;color:var(--amber);border:1px solid #ffc06288;background:#ffbe591a
+}
+#surface-ui #use-hint{
+ top:calc(50% + 30px);left:50%;transform:translateX(-50%);min-height:32px;
+ font-size:13px;padding:5px 11px 5px 6px;gap:7px
+}
+#incident{
+ left:50%;top:calc(var(--dock-top) + 4px);transform:translateX(-50%);width:max-content;
+ max-width:clamp(190px,calc(100vw - 2 * var(--dock-width) - 70px),340px);
+ border-color:#ff95887a;color:#ffd9d1;font-size:13px;line-height:1.25;
+ background:#271619f5;min-height:34px;padding:6px 10px;white-space:normal;text-align:left
+}
+#incident i{border-radius:50%;background:#ff9d8b;color:#2e1010;width:17px;height:17px;
+ flex:none;justify-content:center;align-items:center;font:bold 13px Space}
+#incident svg{width:15px}
+#incident:hover,#use-hint:hover{border-color:#fff}
+body:has(#incident:not([hidden])) #toast{top:calc(var(--dock-top) + 55px);pointer-events:none}
+#trace{position:absolute;inset:0;width:100%;height:100%;stroke:#ffbd55;stroke-width:1.5;fill:#130f08ad;
+ filter:drop-shadow(0 1px 2px #000)}
+#unit{
+ width:min(292px,calc(100vw - 20px));padding:13px 15px 11px;
+ max-height:min(60dvh,410px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ background:linear-gradient(140deg,#14212dfc,#080e16fa 68%);border-radius:13px;
+ border-color:#d4e9ff52;box-shadow:0 12px 32px #0007
+}
+#unit .unit-bar{display:flex;align-items:center;gap:8px;line-height:1.15}
+#unit strong{font-size:18px;letter-spacing:-.025em}
+#unit i{color:#bce8ff}
+#unit .unit-bar button{
+ margin:-6px -7px -5px auto;font:400 23px Space,Arial;padding:0 7px;
+ min-height:31px;height:31px;border-color:transparent;background:transparent;color:#c0ccdb
+}
+#unit .unit-bar button:hover{background:#ffffff1c}
+#unit-status{font-size:13px;font-weight:600;color:#b8cee3;margin-top:8px}
+#unit[data-state=fault] #unit-status{color:#ff9787}
+#unit[data-state=running] #unit-status{color:#82edcf}
+#unit:is([data-state=full],[data-state=waiting]) #unit-status{color:#ffca72}
+#unit p{font-size:14px;font-weight:450;line-height:1.35;color:#e4eaf3;margin:4px 0 11px}
+#orders{display:flex;flex-wrap:wrap;gap:6px}
+#orders button{
+ flex:auto;white-space:normal;padding:6px 10px;font:600 13px/1.2 Space,Arial;
+ min-height:35px;border-radius:7px
+}
+#orders .primary{flex:1 1 100%;min-height:38px}
+#orders kbd{color:#3d2a10;border-color:#7346096b;background:#ffffff36}
+#unit details{margin:10px 0 0;border-top:1px solid #c5daf42b;padding-top:8px}
+#unit summary{font-size:13px;list-style:none;color:#bce8ff;display:flex;justify-content:space-between}
+#unit summary:after{content:'+'}
+#unit details[open] summary:after{content:'−'}
+#reading{font-size:13px;color:#d3dfef;font-variant-numeric:tabular-nums;padding:6px 0 2px}
+@media(max-width:1150px){#incident{top:calc(var(--dock-top) + 49px);max-width:29vw}
+ body:has(#incident:not([hidden])) #toast{top:calc(var(--dock-top) + 105px)}}
+@media(pointer:coarse){#use-hint kbd,#orders kbd{display:none}
+ #surface-ui #use-hint{padding:8px 12px}
+ #orders button{min-height:40px}}
+@media(max-width:760px),(max-height:520px){
+ #incident{top:28%;font-size:12px;max-width:64vw}
+ #unit{font-size:13px;padding:10px 12px;width:min(268px,calc(100vw - 18px));max-height:52dvh}
+ #unit strong{font-size:16px}#unit p{font-size:13px}
+ #orders button{font-size:12px;min-height:32px}
+ #unit details{margin-top:7px;padding-top:5px}
+ body:has(#incident:not([hidden])) #toast{top:36%}
+}
+/* A primary order gets one gold leader, on foot, seated and from above. */
+#overview-labels .ov-objective{
+ --ink:#fff2d4;--tint:#ffb641;--plate:#251b0df5;--rim:#ffbd55
+}
+#overview-labels .ov-objective .ov-lead{stroke-width:1.8}
+#overview-labels .ov-objective svg{color:var(--tint)}
+#overview-labels .ov-objective .ov-reason{fill:var(--tint);font-weight:600}
+#overview-labels .ov-objective [data-unit]:hover rect{fill:#402a0a}
+#unit .ov-stack{
+ display:block;width:100%;margin:8px 0 0;padding:6px 28px 6px 9px;
+ border:1px solid #bbd7fa45;border-radius:6px;cursor:pointer;
+ background:#17222f url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' stroke='%23cbe2fa' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3 6L8 11L13 6'/%3E%3C/svg%3E") right 7px center/16px no-repeat;
+ color:#cfe5ff;appearance:none;color-scheme:dark;font:550 13px Space,Arial
+}
+#unit .ov-stack:hover,#unit .ov-stack:focus-visible{border-color:#ffbd55}
+#inHand{position:fixed;left:50%;bottom:14%;transform:translateX(-50%);color:#ffca78;font:600 13px var(--mono,monospace);background:rgba(6,11,17,.94);padding:8px 13px;border-radius:6px;border:1px solid #826039;pointer-events:none;z-index:8}

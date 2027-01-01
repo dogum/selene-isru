@@ -1,0 +1,14 @@
+{
+  "name": "selene-offline-cinema",
+  "private": true,
+  "version": "0.9.1",
+  "scripts": {
+    "proof": "bash render.sh proof",
+    "film": "bash render.sh film"
+  },
+  "dependencies": {
+    "@luma.gl/constants": "9.4.2",
+    "@napi-rs/canvas": "1.2.1",
+    "koffi": "3.5.1"
+  }
+}

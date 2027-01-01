@@ -19,7 +19,8 @@ import puppeteer from "puppeteer-core";
 const rawArgs = process.argv.slice(2).filter((argument) => argument !== "--");
 const verifyOnly = rawArgs.includes("--verify-only");
 const positional = rawArgs.filter((argument) => !argument.startsWith("--"));
-const base = positional[0] ?? "http://localhost:4173/selene-isru/";
+const base = new URL(positional[0] ?? "http://localhost:4173/selene-isru/");
+base.pathname = base.pathname.replace(/\/(?:index\.html|simulator\.html)?$/, "") + "/simulator.html";
 const screenshotDir = resolve("docs/screenshots/custom-site");
 const evidencePath = resolve("docs/performance/custom-site-release.json");
 const downloadDir = resolve(`/tmp/selene-custom-site-download-${process.pid}`);
@@ -165,7 +166,7 @@ await page.evaluateOnNewDocument(() => {
 const navigationStart = performance.now();
 // Software-rendered Chrome may never report "networkidle0" while it draws, even
 // with nothing pending. The scene's canvas, then no open requests, is as strict.
-await page.goto(base, { waitUntil: "domcontentloaded", timeout: 60_000 });
+await page.goto(base.href, { waitUntil: "domcontentloaded", timeout: 60_000 });
 await page.waitForSelector('[aria-label="3D site diorama"] canvas', {
   timeout: 30_000
 });
@@ -278,7 +279,7 @@ const mobile = await browser.newPage();
 console.log("desktop sample complete; checking mobile review");
 await mobile.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 const mobileStart = performance.now();
-await mobile.goto(base, { waitUntil: "domcontentloaded", timeout: 60_000 });
+await mobile.goto(base.href, { waitUntil: "domcontentloaded", timeout: 60_000 });
 await mobile.waitForSelector('[aria-label="3D site diorama"] canvas', {
   timeout: 30_000
 });
