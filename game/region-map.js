@@ -1,3 +1,4 @@
+import {owns} from './vehicle-access.js'
 import {seams,ore,assay,assayText} from './geology.js'
 import {conditions} from './site-clock.js'
 import {elevation} from './relief.js'
@@ -175,6 +176,7 @@ export function drawMap(o,ui,chart,rover,goal,paused,clock,window){
  const X=a=>w/2+a.x*s,Y=a=>h/2+(a.z-10)*s
  const assays=o.moon?'':survey(o,g,X,Y,s)
  for(const v of Object.values(o.motors.units)){
+  if(!owns(o,v.kind))continue
   if(!v.trip&&!v.pod)continue
   const dest=v.leg==='district'?v.trip:v.leg==='north'?{x:135,z:-126}:p.hub
   g.save();g.strokeStyle=g.fillStyle=v.kind==='tanker'?'#77e7ff':'#ffbb5a'

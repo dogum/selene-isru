@@ -1,3 +1,4 @@
+import {updateGrowth} from './growth.js'
 import {campStep} from "./camp.js"
 import {communityStep} from './community.js'
 import {crewDemand} from './recipes.js'
@@ -223,6 +224,7 @@ function runSite(s,h,controls){
  spaceStep(o,dt,take,h)
  power.finish()
  supplyState(o);supplyStep(o)
+ if(o.growth)updateGrowth(o)
 }
 export function operate(s,h=()=>0,controls){
  const o=s.o

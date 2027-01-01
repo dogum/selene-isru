@@ -1,3 +1,4 @@
+import {owns} from './vehicle-access.js'
 // Overview is a projection of the colony. Reading this layer must never
 // commission a machine, create a district, advance a clock or change a save.
 import {baseHeight,clearSight,statusText,flag,nearbyUnits} from './surface.js'
@@ -57,7 +58,7 @@ export function landmarks(s,cam,ppm){
  add('hab',ppm<3.6?'Hab 01':'Habitat','home',base[2],88,3.2,o?.refuge?'Crew in shelter':'')
  add('west','Solar','sun',base[3],65,2)
  if(s.solar)add('east','Solar','sun',base[4],30,2)
- add('rover',cam.rover.vehicle==='clv'?'CLV-1':'Cruiser','drive',cam.rover,
+ if(owns(o,'cruiser'))add('rover',cam.rover.vehicle==='clv'?'CLV-1':'Cruiser','drive',cam.rover,
   Math.hypot(cam.rover.x,cam.rover.z)>40?85:68,3)
  if(!o)return list
  for(const [i,b] of o.buildings.entries()){
@@ -100,12 +101,13 @@ export function landmarks(s,cam,ppm){
   for(const a of o.region.hub.items)if(a.state!=='planned'&&equipment[a.kind])add(a.id,...equipment[a.kind],a,24)
  }
  for(const v of Object.values(o.motors?.units||{})){
+  if(!owns(o,v.kind))continue
   const id=types[v.kind][0],fault=/offline|blocked|exhausted|no grid|sheltering/i.test(v.hold)?v.hold:''
   add(id,id,'fleet',v,v.mode==='idle'?56:62,2.8,fault)
  }
  for(const n of [0,1]){
   const v=vehicle(o,n)
-  if(v.route>=0&&o.sites[v.route])add('crawler'+n,'Crawler 0'+(n+1),'fleet',transit(v),62,2,v.wait)
+  if(owns(o,n?'crawler2':'crawler')&&v.route>=0&&o.sites[v.route])add('crawler'+n,'Crawler 0'+(n+1),'fleet',transit(v),62,2,v.wait)
  }
  if(o.civil?.pose)add('grader','GR-01','grade',o.civil.pose,48)
  for(const b of o.bots||[])add(b.name,b.name,'dispatch',b,b.rolling?54:20,.8,

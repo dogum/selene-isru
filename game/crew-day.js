@@ -1,3 +1,4 @@
+import {specialists} from './vehicle-access.js'
 // A saved duty roster. Walkers occupy real ground even when the camera is
 // elsewhere. Only the near-field suit rigs are pooled and discarded.
 import {streetPlan} from './streets.js'
@@ -23,10 +24,11 @@ const doorway=(b,side)=>front(b,(b.kind==='home'?1.05:0)+side*.66,catalogue[b.ki
 const lookup=(o,id)=>o.layout.items.find(b=>b.id===id)||o.buildings.find(b=>b.id===id)
 const machineName=b=>catalogue[b?.kind]?.name||b?.name||'equipment'
 const van=o=>o.motors?.units?.utility
-function enlist(o,b,index){
- const role=index%4,[name,job]=roles[role],side=index%2?1:-1
- const berth=o.camp?{x:argoPad.x+(index-1)*1.285,z:argoPad.z+7.262}:doorway(b,side)
- return {...(clearPoint(o,berth)||berth),name:name+(index<4?'':' '+(1+Math.floor(index/4))),job,role,side,
+function enlist(o,b,index,key=''){
+ const spec=specialists[key]
+ const role=spec?.role??index%4,[name,job]=roles[role],side=index%2?1:-1
+ const berth=o.camp&&!key?{x:argoPad.x+(index-1)*1.285,z:argoPad.z+7.262}:doorway(b,side)
+ return {...(clearPoint(o,berth)||berth),name:spec?.name.split(' · ')[0]??(name+(index<4?'':' '+(1+Math.floor(index/4)))),key,job,role,side,
   home:b.id,task:'',route:[],until:o.t+index*.72,yaw:Math.PI/2,walk:0,stride:0,
   next:0,checks:0,fixes:0,rides:0,naps:0,meals:0,meal:o.life?.meals||0,
   trail:[],shift:-1,inside:false,ride:'',status:'Starting rounds'}
@@ -167,11 +169,11 @@ function duties(o,p,dt){
  if(l?.meals>p.meal)p.hungry=true
  // Meridian's penumbral crossings can be just a few seconds. Alternate
  // the duty pairs and let them finish their walk in from the field.
- if(l?.asleep&&(o.camp||(o.cycles+p.role)%2===0)&&p.shift!==o.cycles)p.tired=true
+ if((l?.asleep||l?.rotation)&&(o.camp||(o.cycles+p.role)%2===0)&&p.shift!==o.cycles)p.tired=true
  if(p.inside){
   if(p.hungry){p.status='Eating';p.meals++;p.hungry=false;p.meal=l.meals;p.until=o.t+9}
   else if(p.tired&&o.t>=p.until){p.status='Sleeping';p.naps++;p.tired=false;p.shift=o.cycles;p.until=o.t+15}
-  if(p.until>o.t||l?.asleep)return
+  if(p.until>o.t||l?.asleep||l?.rotation)return
   if(!canMove(o,p,p.x,p.z))return
   p.inside=false
  }
@@ -220,7 +222,7 @@ function duties(o,p,dt){
  p.task='';p.until=o.t+6+p.role*.92
 }
 export function crewStep(o,dt){
- if(!o.moon||o.camp&&!(o.camp.argo>=40))return
+ if(!o.moon||o.camp&&!(o.camp.argo>=40)&&!o.growth?.recruits.length)return
  const w=o.watch??={elapsed:0,people:[]}
  if(w.version!==1){
   for(const p of w.people){
@@ -232,16 +234,24 @@ export function crewStep(o,dt){
  w.elapsed+=dt
  if(w.elapsed<.095)return
  const tick=w.elapsed;w.elapsed=0
- if(w.rev!==o.layout.rev||w.crew!==o.crew||w.flow!==o.flow?.rev){
+ const turn=o.growth?(o.camp.argo>=40?3:0):0
+ if(w.rev!==o.layout.rev||w.crew!==o.crew||w.flow!==o.flow?.rev||turn!==(w.turn||0)){
+  w.turn=turn
   w.flow=o.flow?.rev
   w.rev=o.layout.rev;w.crew=o.crew
   const homes=o.layout.items.filter(home)
   const people=[]
-  if(homes.length)for(let i=0;i<o.crew-(o.camp?1:0);i++){
-   const b=homes[Math.floor(i/2)%homes.length]
-   const resident=w.people[i]
-   if(resident?.home!==b.id)people.push(enlist(o,b,i))
+  const slots=o.growth?homes.flatMap(b=>Array(b.bunks?4:2).fill(b)).slice(1):[]
+  const recruits=o.growth?.recruits||[]
+  const count=o.growth?turn+recruits.length:o.crew-(o.camp?1:0)
+  const regular=w.people.filter(p=>!p.key)
+  if(homes.length)for(let i=0;i<count;i++){
+   const b=slots[i]||homes[Math.floor(i/2)%homes.length]
+   const key=o.growth&&i>=turn?recruits[i-turn]:''
+   const resident=key?w.people.find(q=>q.key===key):regular[i]
+   if(!resident)people.push(enlist(o,b,i,key))
    else{
+    resident.home=b.id
     // A new footprint can cover an old work point. Recover at the
     // nearest clear edge and replan instead of walking through the wall.
     if(!resident.ride){
@@ -275,7 +285,7 @@ export function crewCards(o,add,list=[]){
   const actions=[]
   if(target)actions.push({label:'Last inspection',cmd:'focus:'+target.id})
   if(cabin)actions.push({label:'Home',cmd:'focus:'+cabin.id})
-  const report=p.report||'First round of the shift'
+  const report=(p.key?specialists[p.key].detail+' ':'')+(p.report||'First round of the shift')
   const details=[p.checks+' inspections',p.fixes&&p.fixes+' cleanings',p.rides&&p.rides+' rides',p.meals&&p.meals+' meals',p.naps&&p.naps+' rests']
   add(id,p.name+' · '+p.job,'helmet',p,[.65,.65,1.9],'running',p.status,report,details.filter(Boolean).join(' · '),actions)
  }

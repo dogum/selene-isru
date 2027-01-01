@@ -1,6 +1,7 @@
 // Tern is advance provisioning. The shift clock is authoritative. One second
 // represents one scheduled hour on the long-haul leg only. Ground vehicles,
 // plant work and the landing sequence keep their existing time scales.
+import {checkMarket} from './market.js'
 import {transfer,roomFor} from './flow.js'
 import {receive,depotState} from './depot.js'
 export const goods={
@@ -35,6 +36,16 @@ export function receiving(o,id=o?.supply?.flight?.port??o?.supply?.queue?.[0]?.p
  const list=ports(o)
  return list.find(b=>b.id===id)??list[0]??null
 }
+// Keep tracking, scene selection and the handoff camera on the same ship.
+export function marketFlight(o){
+ const f=o?.supply?.flight,g=o?.market?.flight
+ if(!g||f&&o.t-f.arrival>=-22&&o.t-f.arrival<28)return f
+ return g
+}
+export function marketPad(o){
+ const f=marketFlight(o)
+ return f&&f===o.market?.flight&&!f.port?o.camp.courier:receiving(o,f?.port)
+}
 function enable(o){
  const p=supplyState(o)
  if(!p.active){
@@ -53,7 +64,7 @@ export function importHold(o,id){
  return committed+g.n>18?'Hab 01 rack full · belt '+g.unit+' to a store':''
 }
 export function request(o,id,via='rover',needIn=300,rule=false,portID){
- if(!o?.crew||!Object.hasOwn(goods,id)||!Object.hasOwn(modes,via)||!Number.isFinite(needIn)||needIn<=0||needIn>1800)return false
+ if(o?.growth||!o?.crew||!Object.hasOwn(goods,id)||!Object.hasOwn(modes,via)||!Number.isFinite(needIn)||needIn<=0||needIn>1800)return false
  if(importHold(o,id))return false
  const p=enable(o)
  if(p.queue.length>=6)return false
@@ -120,7 +131,7 @@ export function schedule(o,queue=o.supply.queue){
 }
 export const travelTime={kite:68,rover:90,utility:130,hold:0}
 export function setFloor(o,id,bundles,via='rover'){
- if(!o.crew||!Object.hasOwn(goods,id)||!Object.hasOwn(modes,via)||![0,1,2].includes(bundles))return false
+ if(o.growth&&bundles||!o.crew||!Object.hasOwn(goods,id)||!Object.hasOwn(modes,via)||![0,1,2].includes(bundles))return false
  const p=bundles?enable(o):supplyState(o)
  if(!bundles)delete p.rules[id]
  else p.rules[id]={bundles,via}
@@ -218,6 +229,13 @@ export function supplyStep(o){
   if(t>=28)p.flight=null
  }
  if(now+1e-6<p.gate)return
+ // A paid charter and a standing-order ship must never touch down on
+ // one apron together. Keep the queued pods for the first clear approach.
+ const paid=o.market?.flight
+ if(paid&&p.gate+passage-22<paid.arrival+40){
+  p.gate=paid.arrival+40+22-passage
+  return
+ }
  if(o.moon&&!receiving(o)){p.gate=now+cadence;return}
  const {items,delay,kg}=planWindow(o)
  const number=p.sequence++,gate=p.gate
@@ -243,6 +261,7 @@ export function supplyStep(o){
 // Validate older v2 shifts unchanged. Each active cargo serial has exactly one
 // custodian after a reload. The departed lander's record is display-only.
 export function checkSupply(o){
+ checkMarket(o)
  const p=o.supply
  const bad=()=>{throw Error('Invalid resupply record')}
  for(const id of ['electronics','seals'])if(o[id]!==undefined&&!valid(o[id]))bad()

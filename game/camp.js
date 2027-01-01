@@ -1,5 +1,6 @@
 // A first watch starts on the same survey grid used for free construction.
 // Only the freight manifest and the pilot's provisions come down with us.
+import {startGrowth,allowance} from './growth.js'
 import {newSite} from './sandbox.js'
 import {newArrival,skipApproach,exitPose} from './arrival-camp.js'
 import {elevation} from './relief.js'
@@ -13,6 +14,8 @@ import {hits} from './shapes.js'
 export function firstLanding(site,skip=false,seed){
  const s=newSite(site,seed),o=s.o,c=o.camp=newArrival(site)
  manifest(c,site)
+ c.freightCredit=allowance
+ o.factory.research={}
  Object.assign(o,{parts:0,raw:0,components:0,kitsLeft:0,bots:[],records:[]})
  startLife(s)
  if(skip){skipApproach(c,(x,z)=>elevation(site,x,z));touchCamp(o)}
@@ -67,7 +70,7 @@ export function campOrder(o,action){
  if(!bay.open||!p||p.taken)return 'Check the manifest'
  if(!early(o)&&p.kind!=='ice'&&p.kind!=='robot')return 'Equipment is available in Build'
  if(p.kind==='robot'){
-  if(o.bots.length>=2)return 'Both workers are on duty'
+  if(o.bots.length>=(o.growth?4:2))return 'All workers are on duty'
   const b=unit(o.bots.length)
   // Step off beside the hatch, clear of the pilot and any nearby kit.
   const walls=[...yardBodies(o),[feet.x,feet.z,.8]]
@@ -138,7 +141,8 @@ export function campStep(o,dt){
    if(p.carrier.startsWith('orbit'))o.bots[Number(p.carrier.slice(5))].carry=''
    p.taken=true;p.carrier='used'
   }
-  c.signals.push('First morning · your camp is now open for free construction. M opens the survey map.')
+  startGrowth(o)
+  c.signals.push('First morning · your remaining cases are in Build. Open Colony to plan the next watch.')
  }
  if(c.signals.length>5)c.signals.shift()
 }

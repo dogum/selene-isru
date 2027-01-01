@@ -1,5 +1,7 @@
 // Authoritative geometry and build transactions. Positions are metres in
 // world space. Instance IDs survive sorting, demolition and save migration.
+import {known} from './progression.js'
+import {owns} from './vehicle-access.js'
 import {startLife} from './life.js'
 import {sealsPort} from './elevation.js'
 import {campCheck,campAvailable,campPlaced,campRemoved} from './camp-kit.js'
@@ -92,7 +94,7 @@ export function placedObstacles(o){
   })
  })
 }
-export const available=(s,k)=>!!s?.o&&Object.hasOwn(catalogue,k)&&(!s.o.camp||campAvailable(s.o,k))&&(!!s.o.moon||!['home','port','exchange','greenhouse'].includes(k))&&(!s.story||s.story.chapter>=catalogue[k].chapter)
+export const available=(s,k)=>!!s?.o&&Object.hasOwn(catalogue,k)&&known(s.o,k)&&(!s.o.camp||campAvailable(s.o,k))&&(!!s.o.moon||!['home','port','exchange','greenhouse'].includes(k))&&(!s.story||s.story.chapter>=catalogue[k].chapter)
 const free=s=>!!(!s.story&&(s.sandbox||s.o.free)&&s.o.layout?.freeBuild)
 const field=(o,p)=>o.sites.findIndex(f=>f.scanned&&Math.hypot(p.x-f.x,p.z-f.z)<=16)
 const outside=(x,z)=>Math.max(Math.abs(x),Math.abs(z))>202
@@ -125,8 +127,8 @@ function blocked(s,p,cam,height){
  for(const [x,z,w,d,name] of o.moon?[]:landmarks)if(overlaps(p,{x,z,w,d}))return 'Clear '+name
  const suit=cam?.getPosition?.()
  const first=o.camp&&!o.life.morning
- for(const b of [Array.isArray(suit)?{x:suit[0],z:suit[1]}:suit,...(first?[o.camp.feet,...o.bots]:[cam?.rover,o.civil?.pose,...o.sites])])if(b&&overlaps(p,{...b,w:b===cam?.rover?5:1.6,d:b===cam?.rover?8:1.6}))return 'Clear the crew, vehicle or beacon'
- if(!first)for(const unit of Object.values(o.motors?.units||{}))if(overlaps(p,{x:unit.x,z:unit.z,w:6,d:6}))return 'Wait for the truck to move'
+ for(const b of [Array.isArray(suit)?{x:suit[0],z:suit[1]}:suit,...(first?[o.camp.feet,...o.bots]:[owns(o,'cruiser')&&cam?.rover,o.civil?.pose,...o.sites,...(o.growth?[...o.bots,...(o.watch?.people||[]).filter(v=>!v.inside&&!v.ride)]:[])])])if(b&&overlaps(p,{...b,w:b===cam?.rover?5:1.6,d:b===cam?.rover?8:1.6}))return 'Clear the crew, vehicle or beacon'
+ if(!first)for(const unit of Object.values(o.motors?.units||{}))if(owns(o,unit.kind)&&overlaps(p,{x:unit.x,z:unit.z,w:6,d:6}))return 'Wait for the truck to move'
  if(!first)for(const d of o.region?.districts||[]){
   if(overlaps(p,{...d.bay,w:8,d:8}))return 'Clear the field loading bay'
   for(const b of d.items||[])if(!b.placed&&b.state!=='planned'&&overlaps(p,{x:b.x,z:b.z,w:4,d:4}))return 'Clear district equipment'
@@ -233,7 +235,7 @@ function hold(o,b,removing=[b]){
  if(k==='pad'&&o.flight&&(o.flight.origin?.id===b.id||!o.flight.origin))return 'Kite is still flying'
  const last=!allBuildings(o).some(a=>a.kind===k&&!removing.includes(a))
  if(k==='well'&&[o,o.second].some(v=>v?.freight&&v.route===b.site))return 'Recall the crawler first'
- if(o.moon&&k==='port'&&(o.supply?.flight?.port===b.id||o.supply?.rack.some(a=>a.port===b.id)))return 'Finish receiving the inbound cargo first'
+ if(o.moon&&k==='port'&&(o.market?.flight?.port===b.id||o.supply?.flight?.port===b.id||o.supply?.rack.some(a=>a.port===b.id)))return 'Finish receiving the inbound cargo first'
  if(!o.moon&&last&&k==='annex'&&(o.crew>2||o.rotation))return 'Crew aboard'
  if(!o.moon&&last&&k==='refinery'&&(o.cell||o.flight))return 'Refinery reserved by fuel cell or Kite'
  if(!o.moon&&last&&k==='tower'&&(o.authority.solar||o.authority.fission))return 'Remove generators first'
@@ -301,6 +303,7 @@ export function layoutOrder(s,action,p,cam,height,batch=false){
  if(action==='place')return placeBuilding(s,p,cam,height,batch)
  if(action==='remove')return removeBuilding(s,p.id||p,batch)
  if(action==='undo')return undo(s,cam,height)
+ if(action==='free'&&o.growth)return 'Expedition · place a delivered case or spend materials'
  if(action==='free'&&o.camp&&!o.life.morning)return 'First watch · landed cases only'
  if(action==='free'&&!s.story&&(s.sandbox||o.free)){l.freeBuild=!l.freeBuild;return ''}
  if(action==='grade'){

@@ -13,7 +13,7 @@ export const fluids=['water','oxygen','hydrogen','propellant']
 export const solidItems=Object.keys(names).filter(k=>!fluids.includes(k))
 export const discrete=solidItems.filter(k=>!['soil','ice','slag','concentrate','iron'].includes(k))
 export const qty=(k,q)=>+q.toFixed(4)+(k==='water'?' L':discrete.includes(k)?'':' kg')
-export const amount=(k,v)=>qty(k,v)+' '+itemName(k)+(v!==1&&discrete.includes(k)&&!['wire','glass','electronics','ceramic','chassis'].includes(k)?'s':'')
+export const amount=(k,v)=>k.startsWith('case_')?v+' equipment case'+(v===1?'':'s'):qty(k,v)+' '+itemName(k)+(v!==1&&discrete.includes(k)&&!['wire','glass','electronics','ceramic','chassis'].includes(k)?'s':'')
 export const billText=bill=>Object.entries(bill).filter(([,v])=>v>1e-9).map(([k,v])=>amount(k,v)).join(' + ')
 // Schreiner mare basis. The residual stream includes reduced metals.
 export const oYield=.423*.62

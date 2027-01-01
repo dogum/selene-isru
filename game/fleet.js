@@ -1,3 +1,4 @@
+import {owns} from './vehicle-access.js'
 import {movers,sweepGrid} from './solids.js'
 import {hits} from './shapes.js'
 import {pumpBore} from './geology.js'
@@ -50,6 +51,7 @@ export function transit(v){
  return {x:a.x+u*(b.x-a.x),z:a.z+u*(b.z-a.z),yaw:Math.atan2(b.x-a.x,b.z-a.z)+(v.leg==='back'?Math.PI:0),length}
 }
 export function direct(o,n,i){
+ if(!owns(o,n?'crawler2':'crawler'))return false
  if(!(o.manual||o.free)||!o.sites[i]?.well||!running(o,'relay'))return false
  const v=fleet(o)[n]
  if(!v)return false
@@ -199,7 +201,7 @@ export function logistics(o,dt,record){
  const list=fleet(o)
  for(const n of o.turn?[1,0]:[0,1]){
   const v=list[n],other=list[1-n]
-  if(v.route<0)continue
+  if(!owns(o,n?'crawler2':'crawler')||v.route<0)continue
   const f=o.sites[v.route],start=!v.freight&&v.leg==='out'
   v.wait=''
   if(o.noLink)v.wait='Relay offline'

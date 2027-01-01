@@ -10,7 +10,9 @@ export function suppliers(o,k){
  return nodes(o).filter(n=>n.b&&powered(o,n.id)&&(storage.has(n.kind)||
   Object.hasOwn(recipes[product(n.b)]?.outputs||{},k)||['autoDrive','autoKits'].includes(n.b.recipe)&&['drives','kits','blanks'].includes(k))&&stock(o,n.id,k)>0)
 }
-export const availableStock=(o,k)=>suppliers(o,k).reduce((q,n)=>q+stock(o,n.id,k),0)
+const isCase=k=>k.startsWith('case_')
+const apron=(o,k)=>isCase(k)?o.growth?.crates[k.slice(5)]||0:o.growth?.stock[k]||0
+export const availableStock=(o,k)=>isCase(k)?apron(o,k):suppliers(o,k).reduce((q,n)=>q+stock(o,n.id,k),apron(o,k))
 export function shortage(o,bill){
  for(const [k,q] of Object.entries(bill)){
   const have=availableStock(o,k)
@@ -20,10 +22,18 @@ export function shortage(o,bill){
 }
 export function pay(o,bill){
  if(shortage(o,bill))return null
- if(o.factory)for(const [k,q] of Object.entries(bill))o.factory.used[k]=(o.factory.used[k]||0)+q
+ if(o.factory)for(const [k,q] of Object.entries(bill))if(!isCase(k))o.factory.used[k]=(o.factory.used[k]||0)+q
  const paid=[]
  for(const [k,q] of Object.entries(bill)){
   let left=q
+  const shipment=Math.min(left,apron(o,k))
+  if(shipment){
+   if(isCase(k))o.growth.crates[k.slice(5)]-=shipment
+   else o.growth.stock[k]-=shipment
+   left-=shipment
+   paid.push(['cargo',k,shipment])
+  }
+  if(left<1e-9)continue
   for(const n of suppliers(o,k)){
    const amount=-transfer(o,n.id,k,-left)
    if(amount)paid.push([n.id,k,amount])
@@ -37,7 +47,12 @@ export function repay(o,receipt){
  const list=nodes(o)
  for(const [id,k,q] of receipt){
   if(k==='reels'){o.factory.reels+=q;continue}
+  if(id==='cargo'&&o.growth&&isCase(k)){
+   const key=k.slice(5)
+   o.growth.crates[key]=(o.growth.crates[key]||0)+q;continue
+  }
   const node=list.find(n=>n.id===id)
+  if(!node&&o.growth){o.growth.stock[k]=(o.growth.stock[k]||0)+q;continue}
   const dest=node||list.find(n=>n.b?.starter&&n.kind==='bench')
   const left=q-transfer(o,dest.id,k,q)
   // Keep dismantled goods even when the original rack has refilled.
@@ -61,10 +76,18 @@ export const advanced={
 }
 export function buildingBill(s,k){
  const o=s.o,c=catalogue[k]
- if(!s.story&&o?.layout?.freeBuild)return {}
+ if(o?.growth?.crates[k]>0)return {['case_'+k]:1}
+ if(!o?.growth&&!s.story&&o?.layout?.freeBuild)return {}
  const base={...c.cost&&{kits:c.cost},...c.frames&&{frames:c.frames}}
  const parts=advanced[k]
  if(!parts)return base
+ if(o.growth){
+  // Manufactured fittings substitute for the flown construction kit
+  // only if the whole bill is on hand. Rebuilding never locks out a
+  // bootstrap machine after spending the last of a refined material.
+  if(o.factory.strict||!shortage(o,parts))return parts
+  return base
+ }
  if(k==='cell'&&s.story?.chapter>=6)return parts
  const progress=o?.factory?.research
  if(progress?.cryo&&['fuelTank','tank','refinery'].includes(k))return parts
@@ -75,9 +98,9 @@ export function buildingBill(s,k){
  if(o?.factory?.strict||o?.factory?.research?.salvage&&!shortage(o,parts))return parts
  return base
 }
-export function buildingPrice(s,k){if(s.o?.camp&&!s.o.life.morning)return 'Landed case';return billText(buildingBill(s,k))||'Free'}
+export function buildingPrice(s,k){if(s.o?.camp&&!s.o.life.morning)return 'Landed case';if(s.o?.growth?.crates[k])return s.o.growth.crates[k]+' in cargo';return billText(buildingBill(s,k))||'Free'}
 export function lineBill(o,mode,tier,existing){
- if(o.layout?.freeBuild||!o.factory||o.factory.installing)return {}
+ if(o.layout?.freeBuild&&!o.growth||!o.factory||o.factory.installing&&!o.growth)return {}
  const bill={}
  if(!existing){
   if(o.factory.reels>0)bill.reels=1

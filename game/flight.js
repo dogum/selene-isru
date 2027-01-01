@@ -1,7 +1,8 @@
 import {orient,slewTarget,surfaceLevel,touchdown} from './landing-physics.js'
 // Selene flight computer. All distances in metres and times in SI seconds.
 // Polar coordinates on the Moon. Positive pitch is above the local horizon.
-const R=1737400,MU=4.9028e12,G=MU/R**2,C=2*Math.PI*R,DEG=Math.PI/180
+export const R=1737400,MU=4.9028e12
+const G=MU/R**2,C=2*Math.PI*R,DEG=Math.PI/180
 // Keep held controls out of saves. A released key sends no further impulses.
 const sticks=new WeakMap()
 export function setStick(f,x=0,z=0,roll=0){

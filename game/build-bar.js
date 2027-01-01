@@ -162,7 +162,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
   for(const k of ['copy','remove'])buttons[k].setAttribute('aria-pressed',kind===k)
   buttons.free.setAttribute('aria-pressed',free())
   buttonLabel('free',free()?'Free build on':'Free build off')
-  show(buttons.free,!early(s.o)&&(s.sandbox||s.o.free))
+  show(buttons.free,!s.o.growth&&!early(s.o)&&(s.sandbox||s.o.free))
   show(buttons.plans,!early(s.o))
   show(buttons.cargo,early(s.o))
   for(const k of ['lower','raise'])show(buttons[k],!!lines[kind])
@@ -344,6 +344,7 @@ export function buildBar({world,cam,colony,state,notify,audio,modal,order,endBat
  }
  function command(action){
   const s=state()
+  if(s.o.growth&&action==='free')return
   if(early(s.o)&&['free','plans','copy','grade'].includes(action))return
   if(action==='done')return close()
   if(action==='cargo'){close();colony.action('camp.cargo');return}

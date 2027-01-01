@@ -343,6 +343,9 @@ function couple(s,b){
  if(!n)return
  if(o.moon){
   if(b.dc!==undefined)b.busOnly=true
+  // On a paid site every new cable or conveyor needs a reviewed quote.
+  // The pilot can still place a line between adjacent sockets.
+  if(o.growth)return
   const near=g.list.filter(v=>v!==n&&v.b).map(v=>[Math.hypot(v.x-n.x,v.z-n.z),v.id]).sort((a,b)=>a[0]-b[0])[0]
   if(near?.[0]<=10)connect(o,n.id,near[1],'power')
  }else if(b.dc!==undefined)syncCable(o,b)

@@ -1,3 +1,4 @@
+import {owns} from './vehicle-access.js'
 // Live handoff for the original production machines. The cab writes a pilot's
 // intent. Only the existing plant clock can debit energy, soil, ice or parts.
 import {drivers,helm,clamp,harvesters,localMiner} from './helm.js'
@@ -10,7 +11,7 @@ const isHauler=id=>id==='crawler'||id==='crawler2'
 const isQuarry=id=>id==='tipper'||id==='excavator'
 const flat=()=>0
 function stage(o,id){
- if(!o?.crew)return false
+ if(!o?.crew||!owns(o,id))return false
  if(o.moon&&isQuarry(id))return false
  if(id==='miner')return !o.moon||o.layout.items.some(b=>b.kind==='miner')
  if(isHauler(id)){

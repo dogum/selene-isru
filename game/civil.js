@@ -1,3 +1,4 @@
+import {owns} from './vehicle-access.js'
 import {fitNetwork} from './elevation.js'
 import {helm,wheel,retrace} from './helm.js'
 // GR-01 production control. A signed mm at a 1 m² vertex is one bank litre.
@@ -229,7 +230,7 @@ export function transfer(o,a,b){
 }
 export function schedule(o,plan){
  const c=bank(o),j=plan?.job
- if(!o.crew||!j||plan.error||c.jobs.length>=4||o.parts<cost(j)||j.booked)return false
+ if(!owns(o,'grader')||!o.crew||!j||plan.error||c.jobs.length>=4||o.parts<cost(j)||j.booked)return false
  // Launch, grading and commissioning share this foundation. The hopper
  // can depart on automatic orders after a survey but before confirmation.
  if(j.type==='pad'&&(o.flight||c.pad||padBusy(o)))return false

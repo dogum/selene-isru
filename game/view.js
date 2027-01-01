@@ -1,3 +1,4 @@
+import {owns} from './vehicle-access.js'
 import {hits,top} from './shapes.js'
 import {operator,obstructed} from './solids.js'
 import {bootsMouse} from './mouse.js'
@@ -34,7 +35,7 @@ export function controls(w,$,audio,notify=()=>{}){
   cruiser=next;rover=next.s;vehicle=next===light?w.clv:w.crew.car
   cruiser.reset(data)
   if(next===light)rover.vehicle='clv'
-  cruiser.setActive(true)
+  cruiser.setActive(owns(w.colony,'cruiser'))
  }
  function swapRover(type){
   // The motor pool stages each vehicle on the reserved apron. A CLV
@@ -80,6 +81,7 @@ export function controls(w,$,audio,notify=()=>{}){
   document.body.dataset.cam=md;mouse.sync()
  }
  function drive(){
+  if(!owns(w.colony,'cruiser'))return
   prepare('drive');cruiser.begin()
  }
  function getPosition(){
@@ -254,7 +256,7 @@ export function controls(w,$,audio,notify=()=>{}){
   rangeLag+=r-next;r=next
  }
  function block(x,z,h,all=false,extra=w.obstacles?.(),camera=false){
-  if(!w.campEarly&&h<(cruiser===light?2.95:4.1)&&cruiser.inside(x,z))return true
+  if(!w.campEarly&&owns(w.colony,'cruiser')&&h<(cruiser===light?2.95:4.1)&&cruiser.inside(x,z))return true
   if(obstructed(x,z,h,all,extra,camera))return true
   if(w.height.moon)return false
   return fixtures.some(([cx,cz,l,d,y],i)=>Math.abs(cx-x)<l&&Math.abs(cz-z)<d&&h<y&&(all||i!==7&&i!==8||w.objects[i-4].root.visible))
@@ -388,7 +390,7 @@ export function controls(w,$,audio,notify=()=>{}){
    if(k===' '&&mode==='suit')jump()
    if(k==='0'||k==='home')home()
    if(!w.buildInput?.active&&'1234'.includes(k)&&k.length===1){
-    if(w.campEarly||w.height.moon&&k!=='4')home()
+    if(w.campEarly||w.height.moon&&(k!=='4'||!owns(w.colony,'cruiser')))home()
     else if(mode==='orbit')focus(+k-1)
     else {const [x,,z]=targets[+k-1];k==='4'?enterMap(rover.x,rover.z,20):enterMap(x,z,20)}
    }
@@ -409,6 +411,11 @@ export function controls(w,$,audio,notify=()=>{}){
  ]
  let roverInput=false
  function update(dt,tourTime=null,paused=false){
+  const g=w.colony?.growth
+  if(g?.parkedRover){
+   restoreRover({...rover,...g.parkedRover})
+   delete g.parkedRover
+  }
   operator(w.colony,mode==='suit'||over()?eye:null,rover)
   if(c.userData)c.userData.suit=mode==='suit'
   let x=panX+Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),z=panY+Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'))
@@ -457,7 +464,7 @@ export function controls(w,$,audio,notify=()=>{}){
    
    for(let [x,z,bw,bd,h] of [[rover.x,rover.z,3.97,3.8,vehicle.position.y+(cruiser===light?3:5.4)],[0,0,3.45,2.65,7],[-13,0,5,2.4,4.9],[12,0,4.5,3.4,6.6],[-11,-12,5.6,1.85,6.3],[2,-12,5.6,1.85,6.3]]){
     const d=Math.max(Math.abs(c.position.x-x)-bw,Math.abs(c.position.z-z)-bd)
-    if(d<2&&(!w.height.moon||x===rover.x&&z===rover.z))c.position.y=Math.max(c.position.y,h)
+    if(d<2&&(!w.height.moon||owns(w.colony,'cruiser')&&x===rover.x&&z===rover.z))c.position.y=Math.max(c.position.y,h)
    }
    if(w.annex&&Math.abs(c.position.x-w.annex.x)<6.3&&Math.abs(c.position.z-w.annex.z)<4.75)
     c.position.y=Math.max(c.position.y,w.annex.y+4)
@@ -499,6 +506,6 @@ export function controls(w,$,audio,notify=()=>{}){
  boomRoom:lens.boomRoom,get framing(){return over()?map.centerPoint:getPosition()},get transitioning(){return transition>0},invite,changePerspective,ascend,lift,get inAnnex(){return insideCabin()},get thirdPerson(){return lens.third&&!insideCabin()&&!feet.onDeck},
  get droneHeight(){return c.position.y-w.height(c.position.x,c.position.z)},
  get heading(){if(over())return 0;return ((Math.round(-az*180/PI)%360)+360)%360},
- hideRover(hide){cruiser.setActive(!hide)},remoteRover(dt){cruiser.run(dt,0,0,false,true)},get roverInput(){return roverInput},
+ hideRover(hide){cruiser.setActive(!hide&&owns(w.colony,'cruiser'))},remoteRover(dt){cruiser.run(dt,0,0,false,true)},get roverInput(){return roverInput},
  tracking:fn=>tracker===fn,viewName:()=>cruiser.view,changeView:()=>cruiser.change(),lights:()=>cruiser.lights(),drive,leave,dismountAt,suitAt,survey,track,getPosition,get rover(){return rover},get roverName(){return cruiser===light?"CLV-1":"Lunar Cruiser"},swapRover,restoreRover,resetRover(keep=false){mouse.point();walkingTo=null;placed=false;spanAtLift=56;groundReturn=null;photoReturn='';feet.cancel();hero?.clear();restoreRover(keep?{vehicle:rover.vehicle}:null)},pickupView,carryView(){suitAt(1.55,10.75,-.085,-.1)},high(){ascend()},home,focus,suit,zoom,jump,update,tour(){if(mode==='suit'||over())photoReturn=mode;prepare('fly');film=0;transition=0},get mode(){return mode},get marker(){return marker},get moving(){return moving},get distant(){return mode==='orbit'&&r>19},set locked(b){locked=b;if(b)clear();mouse.sync()}}
 }

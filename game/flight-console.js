@@ -1,5 +1,6 @@
+import {orbitChart} from './orbit-chart.js'
 import {spec,bill,predict,flightRate,setStick} from './flight.js'
-import {yard,editable,shipOrder,proof,padById,aimPoint} from './spaceport.js'
+import {yard,editable,shipOrder,proof,padById,aimPoint,launchGate} from './spaceport.js'
 import {billText,itemName,qty} from './recipes.js'
 import {stationAction} from './stations.js'
 import {patch} from './region-map.js'
@@ -34,11 +35,13 @@ const landing=(a,o,b)=>tag('Low '+km(a.flight.peri)+' · high '+km(a.flight.apo)
  row(a.design.guidance||a.practice?btn('land.assist','Brake & land',true):'',btn('land.manual','Manual return'))
 const choose=(key,name,on)=>btn('change.'+key+'.'+Number(!on),(on?'✓ ':'＋ ')+name,on)
 export function designer(o,b){
+ const gate=launchGate(o)
  const a=yard(o,b),d=a.design,f=a.flight,s=spec(d),r=predict(d),stamp=proof(o,d)
  const orbit=r.outcome==='orbit',ready=a.progress===1&&!a.flight&&a.countdown==null
  let html='<section class="fl-design" data-port="'+b.id+'">'
  html+=stats(['Lift / weight',s.twr.toFixed(2)+'×'],['Delta-v',(s.dv/1000).toFixed(2)+' km/s'],['Wet mass',small(s.wet)+' kg'])
  html+='<div class="fl-advice '+(orbit?'':'fl-bad')+'">'+tag(orbit?r.canLand?'Orbit + return':'Orbit only':'Check the stack')+'<div>'+escaped(r.why)+'</div></div>'
+ if(gate)html+='<p class="fl-note">'+escaped(gate)+'. You can rehearse now.</p>'
  if(editable(a)){
   html+=row(btn('plan.scout','Probe'),btn('plan.lark','Crew'),btn('plan.return','Round trip'),btn('plan.trial','9 kg test'))
   html+=slider('Stages','stages',d.stages,1,2)+slider('Engines','engines',d.engines,d.stages,4)+slider('Tanks','tanks',d.tanks,2*d.stages,12)+slider('Propellant','fuel',d.fuel,1,s.capacity,' kg')+slider('Alloy cargo','cargo',d.cargo,0,10,' ×20')
@@ -56,8 +59,8 @@ export function designer(o,b){
  }else if(ready){
   if(a.stand)html+=tag('Static fire · '+Math.ceil(a.stand)+' s')
   else{
-   if(d.cabin&&stamp>=0&&d.guidance)html+=row(btn('launch.crew','Launch with crew',true))
-   html+=row(d.guidance?btn('launch.proof',stamp<0?'Fly with director':'Fly uncrewed',stamp<0):'',btn('launch.manual','Fly manually'))
+   if(!gate&&d.cabin&&stamp>=0&&d.guidance)html+=row(btn('launch.crew','Launch with crew',true))
+   if(!gate)html+=row(d.guidance?btn('launch.proof',stamp<0?'Fly with director':'Fly uncrewed',stamp<0):'',btn('launch.manual','Fly manually'))
    html+=row(btn('fire','Test stand · 5 s'),btn('return','Unstack'))
    html+='<p>Stand feed needs '+(5*s.thrust/(s.isp*9.80665)).toFixed(2)+' kg extra at the pad. The flight tanks stay full.</p>'
   }
@@ -75,21 +78,22 @@ export function designer(o,b){
   else html+='<p>Build a smelting line or open West cut.</p>'
  }
  if(a.truck)html+='<p>On truck · '+(billText(a.truck.load)||'empty')+'</p>'
- if(!a.practice&&!a.crew&&d.guidance&&stamp>=0)html+=row(btn('repeat.lines',a.repeat?'Stop repeat':'Repeat · lines',a.repeat),a.repeat?'':btn('repeat.truck','Repeat · tender'),!a.repeat&&r.canLand?btn('repeat.return','Fly & return'):a.shuttle&&a.repeat?tag('Returns here'):'')
+ if(!gate&&!a.practice&&!a.crew&&d.guidance&&stamp>=0)html+=row(btn('repeat.lines',a.repeat?'Stop repeat':'Repeat · lines',a.repeat),a.repeat?'':btn('repeat.truck','Repeat · tender'),!a.repeat&&r.canLand?btn('repeat.return','Fly & return'):a.shuttle&&a.repeat?tag('Returns here'):'')
  if(stamp>=0)html+=tag('✓ Flight proven · blueprint '+(stamp+1))
  html+='<details><summary>Flight numbers</summary><p>'+small(s.dry)+' kg dry · '+s.thrust+' N · '+s.isp+' s Isp · '+small(s.thrust/(9.80665*s.isp))+' kg/s. '+(orbit?'Low point '+km(r.peri)+' · high point '+km(r.apo)+' · '+small(r.reserve)+' kg left.':'')+' Forecast assumes the director flies from tower clearance. Manual inputs and delayed turns cost fuel.</p></details>'
  if(editable(a)){
   if(b.storage.rocket>=1)html+=row(btn('strip','Separate stand article'))
-  html+=tag('Build here · '+padName(b))+row(btn('stack.lines','Feed by belt & pipe'))
-  html+='<p>Wire this pad. Supply parts by belt and fuel by pipe, or let the tender visit your stores, lab, mill, cells and refinery. It uses district water and delivers research samples.</p>'
+  html+=tag('Build here · '+padName(b))+(gate?'':row(btn('stack.lines','Feed by belt & pipe')))
+  if(o.growth)html+='<p>Supply this pad with belts and a fuel pipe, or send the tender for finished goods. It brings one part or up to 72 kg of propellant per trip. Leave a clear lane for pickups.</p>'
+  else html+='<p>Wire this pad. Supply parts by belt and fuel by pipe, or let the tender visit your stores, lab, mill, cells and refinery. It uses district water and delivers research samples.</p>'
  }
  html+=ledger(b,d,a)
- if(editable(a))html+='<div class="fl-sticky">'+row(btn('practice.assist','Rehearse'),btn('stack.truck','Order with tender',true))+'</div>'
+ if(editable(a))html+='<div class="fl-sticky">'+row(btn('practice.assist','Rehearse'),gate?'':btn('stack.truck',o.growth?'Collect with tender':'Order with tender',true))+'</div>'
  if(d.cargo)html+='<p>Transfer in orbit to trade each ingot for a control unit and a seal. Delivery takes 90 seconds.</p>'
  if(editable(a)&&o.space.proofs.length)html+=tag('Proven blueprints')+row(...o.space.proofs.map((v,i)=>btn('plan.'+i,'#'+(i+1)+' · '+v.fuel+' kg'+(v.cabin?' · cabin':''))))
  return html+'</section>'
 }
-function overlay(o,b,mode){
+export function overlay(o,b,mode,chart=true){
  const a=b.ship,f=a.flight,phase=f?.phase,active=phase==='ascent'||phase==='descent',waiting=a.countdown!=null
  const camera=row(...['chase','cab','pad','hab','base'].map((k,i)=>btn('view.'+k,['Chase','Cab','Pad','Hab','Base'][i],mode===k)),btn('deck','Designer'),btn('exit','Leave feed'),a.practice&&active?btn('clear','End rehearsal'):'')
  const label=(a.practice?'SIM  /  ':a.crew?'CREW  /  ':'FLIGHT  /  ')+padName(b)
@@ -118,10 +122,14 @@ function overlay(o,b,mode){
  }
  return '<div class="fl-eyes">'+tag(label)+'<strong>'+title+'</strong><span>'+escaped(voice)+'</span></div><div class="fl-panel">'+
  (f?stats([phase==='descent'&&f.alt<1200?'Clearance':'Altitude',f.alt<1200?small(f.agl??f.alt)+' m':km(f.alt)],['Vertical',small(f.vy)+' m/s'],[phase==='descent'&&f.alt<1200?'Drift':'East',small(phase==='descent'&&f.alt<1200?Math.hypot(f.vx,f.vz||0):f.vx)+' m/s'])+fuelGauge(f.fuel,a.design.fuel)+row(tag('Fuel '+small(f.fuel)+' kg'),tag('S'+f.stage+' · '+Math.round(f.pitch)+'° / '+Math.round(f.throttle*100)+'%'),tag('T+'+Math.floor(f.t)+' · '+(active?Math.round(flightRate(f)):1)+'×')):'')+
- controls+camera+'</div>'
+ controls+camera+'</div>'+
+ (f&&mode!=='base'?'<div class="fl-course'+(chart?'':' fl-folded')+'">'+
+  '<button type="button" data-flight="map" aria-expanded="'+chart+'"><span>Flight path</span><span>M &nbsp; '+(chart?'−':'+')+'</span></button>'+
+  (chart?orbitChart(f):'')+'</div>':'')
 }
 export function flightConsole({modal,panel,show,close,cam,state,audio,notify,write}){
  let id='',view='',heard='',mark=-1,lastFrame=-1,seen,heat=0
+ let chart=!window.matchMedia?.('(max-height:560px), (max-width:650px)')?.matches
  const held=new Set(),touches=new Map()
  let activeStick
  function signal(){
@@ -164,6 +172,7 @@ export function flightConsole({modal,panel,show,close,cam,state,audio,notify,wri
   const [op,k,v]=cmd.split('.')
   if(op==='fly'&&k==='auto'&&b.ship.flight?.slew&&b.ship.flight.alt<25)return
   if(op==='fly')release()
+  if(op==='map'){chart=!chart;lastFrame=-1;return}
   if(op==='exit')return exit()
   if(op==='view')return watch(k)
   if(op==='deck')return deck(id)
@@ -221,7 +230,7 @@ export function flightConsole({modal,panel,show,close,cam,state,audio,notify,wri
   document.body.classList.toggle('fl-watch',!!view&&view!=='base')
   document.body.classList.toggle('fl-blueprint',aiming)
   if(view&&now-lastFrame>.05){
-   patch(hud,overlay(o,b,view));syncRanges(hud);lastFrame=now
+   patch(hud,overlay(o,b,view,chart));syncRanges(hud);lastFrame=now
   }
   if(!a){heat=0;return}
   const f=a.flight,sound=a.countdown!=null?Math.ceil(a.countdown):f?.phase||''
@@ -240,6 +249,7 @@ export function flightConsole({modal,panel,show,close,cam,state,audio,notify,wri
   const k=e.key.toLowerCase(),f=padById(state().o,id)?.ship?.flight
   if(e.ctrlKey||e.metaKey||e.altKey||k==='p'||k==='tab'||k==='enter')return false
   if(k==='escape')exit()
+  else if(k==='m'&&!e.repeat)input('map')
   else if(k==='c'&&!e.repeat)watch(view==='cab'?'pad':view==='pad'?'hab':view==='hab'?'chase':'cab')
   else if(k===' '&&f&&!e.repeat)input('fly.auto')
   else if(f&&!e.repeat&&(['a','d','w','s'].includes(k)||

@@ -22,7 +22,7 @@ export const carried=o=>cases(o).filter(p=>p.carrier==='suit'||p.carrier.startsW
 export const countLeft=o=>o.camp.anchors-cases(o).filter(p=>p.carrier==='placed').length
 export function hulls(c){
  const b=c.flight
- return [[b.x,b.z,5.1],...c.cargo.map(p=>[p.x,p.z,6]),...((c.argo??-1)>=20?[[34,13,6]]:[])]
+ return [[b.x,b.z,5.1],...(c.courier?[[c.courier.x,c.courier.z,8.5]]:[]),...c.cargo.map(p=>[p.x,p.z,6]),...((c.argo??-1)>=20?[[34,13,6]]:[])]
 }
 export function campAvailable(o,k){
  return !early(o)||carried(o).some(p=>p.kind===k)

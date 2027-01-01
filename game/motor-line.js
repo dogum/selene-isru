@@ -1,3 +1,4 @@
+import {owns,onDuty} from './vehicle-access.js'
 import {hits} from './shapes.js'
 import {yieldTraffic} from './fleet.js'
 import {movers,sweepGrid} from './solids.js'
@@ -101,6 +102,7 @@ function validTrip(k,a,o){
 }
 export function tripBlocked(o,k){
  if(!isTruck(k)||!o?.crew)return 'No driver link'
+ if(!owns(o,k))return 'Order or assemble '+types[k][0]
  const v=o.motors?.units[k]
  if(!v)return ''
  if(v.trip)return 'Serving '+v.trip.name
@@ -129,7 +131,7 @@ export function loadText(v){
   return v.load?label:v.trip.stage==='return'?'Empty':'Collect '+label
  }
  if(v.pod)return (v.goods==='pod'?goods[v.pod.id].kg+' kg':'Collect')+' · '+manifests[v.pod.id][0]
- if(v.local&&v.kind==='utility')return v.goods==='pallet'?'1.2 kg ice':v.goods==='kits'?'2 ingots':'Empty'
+ if(v.local&&v.kind==='utility')return v.goods==='pallet'?(v.double?'2.4':'1.2')+' kg ice':v.goods==='kits'?(v.double?4:2)+' ingots':'Empty'
  if(v.kind==='utility')return v.goods==='pallet'?'Ice pallet':v.goods==='kits'?'4 kits':'Empty'
  return v.kind==='tanker'?Math.round(400*v.load)+' L':Math.round(cap(v.kind)*1.6*v.load)+' kg'
 }
@@ -147,7 +149,7 @@ export function motorOrder(o,k,cmd){
   m.convoy=true
   for(const [i,key] of ['tanker','hauler','utility','digger'].entries()){
    const unit=m.units[key]
-   if(unit.trip)continue
+   if(unit.trip||!owns(o,key))continue
    if(key==='utility'&&!unit.goods&&!unit.pod&&!o.moon&&!available(o))continue
    if(unit.mode==='idle'||unit.mode==='park'||unit.mode==='hold'){unit.delay=key==='digger'||unit.mode==='hold'?0:i*12;motorOrder(o,key,'dispatch')}
    if(key==='digger')unit.repeat=true
@@ -162,7 +164,7 @@ export function motorOrder(o,k,cmd){
   return true
  }
  if(cmd==='loader'||cmd==='charger'){m[cmd]=!m[cmd];return true}
- if(!v)return false
+ if(!v||!owns(o,k))return false
  if(cmd==='recall'){
   if(v.trip?.stage!=='load'||v.load||v.mode==='manual')return false
   delete v.trip
@@ -321,7 +323,7 @@ export function loadingHold(o,v){
   if(!v.pickup)return 'Build an exchange with space for a bay'
   if(!store)return 'Build a warehouse with a clear loading bay'
   if(v.leg==='home'&&!v.goods&&stock(o,store.id,'ice')<1.2-1e-8)return 'Need 1.2 kg ice at the warehouse'
-  if(v.leg==='home'&&v.goods==='kits'&&roomFor(o,store.id,'metal')<2)return 'Make room for 2 ingots'
+  if(v.leg==='home'&&v.goods==='kits'&&roomFor(o,store.id,'metal')<(v.double?4:2))return 'Make room for '+(v.double?4:2)+' ingots'
   return ''
  }
  if(o.moon&&v.kind==='tanker'&&!v.pickup&&v.leg==='north')return 'Build an exchange with space for a reservoir'
@@ -380,6 +382,7 @@ function transfer(o,v,record){
     if(o.moon){
      const exchange=o.layout.items.find(b=>b.id===v.pickup.id)
      if(!exchange||!tradeIce(o,exchange,1.2)){v.hold='Exchange unavailable';return false}
+     if(v.double)tradeIce(o,exchange,1.2)
     }else{
      const d=depotState(o)
      d.stock.spares--;d.received++
@@ -390,9 +393,14 @@ function transfer(o,v,record){
   v.leg='home'
  }else{
   if(k==='utility'&&!v.goods){
-   if(o.moon)moveStock(o,v.dropoff.id,'ice',-1.2)
+   if(o.moon){
+    // Keep the manifest on the truck, even if a meal is missed or a
+    // different driver takes the return leg after pickup.
+    v.double=!!(onDuty(o,'driver')&&stock(o,v.dropoff.id,'ice')>=2.4&&roomFor(o,v.dropoff.id,'metal')>=4)
+    moveStock(o,v.dropoff.id,'ice',v.double?-2.4:-1.2)
+   }
    else o.exported++
-   v.goods='pallet';v.load=.015;v.leg='north'
+   v.goods='pallet';v.load=v.double?.03:.015;v.leg='north'
   }else{
    if(k==='tanker'){m.ballast+=400;m.pumped+=400;label='400 L added to thermal storage'}
    if(k==='hauler'){
@@ -405,8 +413,9 @@ function transfer(o,v,record){
      if(v.pod.id==='spares')m.spares+=4
      deliverPod(o,v.pod);delete v.pod
     }else if(o.moon){
-     moveStock(o,v.dropoff.id,'metal',2);label='Two ingots delivered'
-     m.traded=(m.traded||0)+2
+     const q=v.double?4:2
+     moveStock(o,v.dropoff.id,'metal',q);label=q+' ingots delivered'
+     m.traded=(m.traded||0)+q;delete v.double
     }else{
      receive(o,'spares');m.spares+=4;label='Four kits delivered'
     }
@@ -451,7 +460,7 @@ export function motorStep(o,h,dt,take,enabled,record,controls=none,surplus=0){
   const ask=Math.min(3,surplus,(heatCap(m)-m.heat)*60/(dt*.96))
   m.heater=ask>0?ask*take(ask):0;m.heat+=m.heater*.96*dt/60
  }
- const all=Object.values(m.units)
+ const all=Object.values(m.units).filter(v=>owns(o,v.kind))
  let obstacles
  for(const v of all){
   const dest=destination(v),d=dist(v,dest)
@@ -582,7 +591,7 @@ export function checkMotors(o){
   if(!Object.hasOwn(manifests,utility.pod.id)||!o.supply?.open.includes(utility.pod.uid))bad()
   if(utility.leg==='north'?utility.goods||utility.load!==0:
      utility.goods!=='pod'||utility.load!==goods[utility.pod.id].kg/motorSpecs.utility.payload)bad()
- }else if(!utility.trip&&(utility.goods==='pallet'?utility.load!==.015||utility.leg!=='north':
+ }else if(!utility.trip&&(utility.goods==='pallet'?utility.load!==(utility.double?.03:.015)||utility.leg!=='north':
     utility.goods==='kits'?utility.load!==1||utility.leg!=='home':utility.load!==0||utility.goods))bad()
  if(!tanker.trip&&(![0,1].includes(tanker.load)||!['north','home'].includes(tanker.leg)))bad()
  if(!utility.trip&&!['north','home'].includes(utility.leg))bad()

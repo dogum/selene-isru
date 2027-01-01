@@ -1,3 +1,4 @@
+import {onDuty,specialists} from './vehicle-access.js'
 // A watch is a game day. The air and water rates are the colony model's
 // original per-pair demand, scaled by actual residents. Food counts meals.
 // A bed restores the whole team together while life support keeps running.
@@ -47,11 +48,13 @@ function gardens(o,l,dt,take){
   const a=b.storage
   b.kw=b.rate=0
   const canteen=o.moon.reserves
+  const trays=onDuty(o,'grower')?2:1
   const full=l.food>=Math.max(24,6*o.crew)&&(!o.camp||l.crops>0)
-  if(!b.off&&!full&&(a.water||0)<perMeal-1e-9&&o.camp&&!attached(o,b.id).some(e=>e.item==='water'&&e.to===b.id)){
+  if(!b.off&&!full&&(a.water||0)<trays*perMeal-1e-9&&o.camp&&!attached(o,b.id).some(e=>e.item==='water'&&e.to===b.id)){
    // Hand-water from stores only while the crew can spare a day's supply.
    const keep=waterRate*dayLength*o.crew
-   if(canteen.water>=keep+perMeal)transfer(o,b.id,'water',draw(canteen,'water',perMeal))
+   const extra=Math.min(roomFor(o,b.id,'water'),trays*perMeal-(a.water||0))
+   if(canteen.water>=keep+extra)transfer(o,b.id,'water',draw(canteen,'water',extra))
   }
   const why=b.off?'Off':full?'Meals stocked':!(a.water>=perMeal-1e-9)?'Needs water':o.shadow?'Dark cycle':''
   if(why){b.why=why;b.state=b.off?'idle':full?'full':'waiting';continue}
@@ -59,10 +62,11 @@ function gardens(o,l,dt,take){
   b.why=b.rate?'Growing':'No power';b.state=b.rate?'running':'waiting'
   b.progress=(b.progress||0)+dt*b.rate/harvest
   if(b.progress>=1){
-   draw(a,'water',perMeal);meter(o,{water:perMeal},{})
+   const meals=trays===2&&a.water>=2*perMeal-1e-9?2:1
+   draw(a,'water',perMeal*meals);meter(o,{water:perMeal*meals},{})
    b.progress--;b.made=(b.made||0)+1
-   l.food++;l.crops++
-   if(l.crops===1)record(o,'First harvest','One fresh meal from the greenhouse.')
+   l.food+=meals;l.crops+=meals
+   if(l.crops===meals)record(o,'First harvest','One fresh meal from the greenhouse.')
   }
  }
 }
@@ -136,11 +140,17 @@ function emergency(o,reason){
  // Rescue uses the next radio slot. All equipment and stock stay where placed.
  l.cool=Math.max(l.cool,dayLength)
  o.refuge=l.rescue
- record(o,'Shelter sealed',reason+'. One radio delivery slot lost. Relief in two minutes.')
+ if(o.growth){
+  const paid=Math.min(12,o.growth.credits)
+  o.growth.credits-=paid
+  l.notice+=' · '+paid+' credits spent'
+  record(o,'Shelter sealed',reason+'. Relief in two minutes. '+paid+' credits spent.')
+ }else record(o,'Shelter sealed',reason+'. One radio delivery slot lost. Relief in two minutes.')
  return l.notice
 }
 function radio(o,k){
  const l=o.life
+ if(o.growth)return 'Open Call Earth to order supplies'
  if(l.order)return 'Relief capsule already on its way'
  if(l.cool>0)return 'One delivery per day · '+Math.ceil(l.cool)+' s until the next slot'
  l.order=k;l.wait=150;l.cool=dayLength;l.orders++
@@ -205,21 +215,23 @@ function crewStores(o,dt){
 function approach(o,dt,v){
  const c=o.camp,l=o.life
  // Count local production and usable reserves, including landed provisions.
- l.ready=l.breath&&!!(l.crops||l.rations)&&v.beds>=4&&v.air>=.5&&v.water>=.5&&l.food>=4
+ const arriving=o.crew+3
+ l.ready=l.breath&&!!(l.crops||l.rations)&&v.beds>=arriving&&v.air>=.5&&v.water>=.5&&l.food>=arriving
  if(c.argo==null&&l.ready&&!o.shadow&&!l.asleep&&!l.rescue){
   c.argo=0
   l.notice='Argo has the beacon · three crew inbound'
   record(o,'Argo on final',l.notice)
  }
  if(c.argo==null)return
+ const crossing=c.argo<28
  c.argo+=dt
- if(c.argo>=28&&o.crew===1){
-  o.crew=4
+ if(crossing&&c.argo>=28){
+  o.crew+=3
   // The three travellers carry their own two-day EVA provisions.
   const pack=o.moon.reserves
   pack.oxygen+=6*dayLength*airRate;pack.water+=6*dayLength*waterRate
   l.food+=18
-  l.notice='Argo down · four on watch · three personal two-day packs unloaded'
+  l.notice='Argo down · '+o.crew+' on watch · three personal two-day packs unloaded'
   record(o,'Welcome to camp',l.notice)
  }
 }
@@ -228,7 +240,11 @@ function changeWatch(o,dt,v){
  const day=w.day>l.day
  const air=v.air,water=v.water,food=l.food/(3*o.crew)
  if(!l.rescue){
-  l.rest=clamp(l.rest+(l.asleep?dt/(l.bed==='lander'?225:150):-dt/dayLength))
+  // A powered bunk per resident lets the watch rotate through shadow
+  // without taking the camera or skipping any work in progress.
+  l.rotation=!!(o.growth&&o.shadow&&!l.asleep&&v.beds>=o.crew&&air>.25&&water>.25&&!l.hunger)
+  l.rest=clamp(l.rest+(l.asleep||l.rotation?dt/(l.bed==='lander'?225:150):-dt/dayLength))
+  if(l.rotation)for(const b of o.layout.items)if(dwelling(b)&&b.rate>=.99&&!b.off)b.slept=(b.slept||0)+dt
   if(l.asleep){
    l.sleepTime+=dt
    const cabin=l.bed!=='lander'&&o.layout.items.find(b=>b.id===l.bed)
@@ -241,7 +257,7 @@ function changeWatch(o,dt,v){
  }
  if(day){
   l.nights++;l.morning=true;l.day=w.day
-  record(o,'Morning '+w.day,l.nights===1?'First night complete. The rest of the workshop is open.':'Sunlight has reached the arrays.')
+  record(o,'Morning '+w.day,l.nights===1?'First night complete. Plan your next shipment from Earth.':'Sunlight has reached the arrays.')
  }
  l.pace=l.rescue?0:Math.max(.46,1-.34*clamp((.33-l.rest)/.33)-.34*clamp(l.hunger)-.14*clamp((.5-food)*2))
  l.alert=l.rescue?'Lander sealed · relief in '+Math.ceil(l.rescue)+' s':
@@ -261,7 +277,7 @@ export function campCrew(s,dt,take,heat=0){
  for(const b of homes){
   const q=b.storage
   // Occupied bunks use a smaller heated volume than the work deck.
-  const power=1.5+Math.max(0,(o.shadow&&!l.asleep?1.5:0)-heat/homes.length)
+  const power=1.5+Math.max(0,(o.shadow&&!l.asleep&&!onDuty(o,'electrician')?1.5:0)-heat/homes.length)
   b.rate=take(power,b.id);b.kw=b.rate*power
   b.state=b.rate>=.99?'running':'power';b.why=b.rate>=.99?'Warm cabin':'On suit power'
   if(!l.breath&&q.oxygen>1e-8&&b.rate>=.99&&attached(o,b.id).some(e=>e.to===b.id&&e.item==='oxygen'&&e.delivered>0)){
@@ -321,5 +337,9 @@ export function checkLife(o){
  if(typeof l.notice!=='string'||typeof l.alert!=='string'||l.asleep&&o.camp&&(!l.bed||!Number.isFinite(l.until)))bad()
  const pack=o.moon.reserves
  if(!pack||![pack.oxygen,pack.water].every(q=>Number.isFinite(q)&&q>=0))bad()
- if(o.camp&&(![1,4].includes(o.crew)||o.camp.argo!=null&&(!Number.isFinite(o.camp.argo)||o.camp.argo<0)))bad()
+ if(o.growth){
+  const ids=o.growth.recruits
+  if(!o.camp||!Array.isArray(ids)||ids.some(id=>!Object.hasOwn(specialists,id))||new Set(ids).size!==ids.length||o.crew!==1+ids.length+(o.camp.argo>=28?3:0))bad()
+ }
+ if(o.camp&&(!o.growth&&![1,4].includes(o.crew)||o.camp.argo!=null&&(!Number.isFinite(o.camp.argo)||o.camp.argo<0)))bad()
 }

@@ -1,3 +1,4 @@
+import {owns} from './vehicle-access.js'
 // Runtime collision records are deliberately outside saves. Rebuild after
 // construction or a line edit, never when another packet enters a belt.
 import {cabinBlock} from './annex.js'
@@ -72,14 +73,20 @@ export function vehicleShape(v){
 export function movers(o,includePilot=false,includeCrawlers=true){
  const out=[]
  if(!o.camp||o.life?.morning){
-  for(const v of Object.values(o.motors?.units||{}))out.push(vehicleShape(v))
+  for(const v of Object.values(o.motors?.units||{}))if(owns(o,v.kind))out.push(vehicleShape(v))
   if(includeCrawlers&&o.moon)for(let i=0;i<2;i++){
    const v=i?o.second:o
-   if(!(v?.route>=0)||!o.sites?.[v.route])continue
+   if(!owns(o,i?'crawler2':'crawler')||!(v?.route>=0)||!o.sites?.[v.route])continue
    const p=transit(vehicle(o,i))
    if(p)out.push(box(p.x,p.z,2.5,4.13,p.yaw,0,2.23,'crawler',0,v))
   }
-  if(includePilot&&pilots.get(o)?.rover)out.push(vehicleShape(pilots.get(o).rover))
+  const g=o.civil?.pose
+  if(g&&o.growth&&owns(o,'grader'))out.push(box(g.x,g.z,6.8,3.2,g.yaw||0,0,3.7,'grader',0,g))
+  if(includePilot&&pilots.get(o)?.rover&&owns(o,'cruiser'))out.push(vehicleShape(pilots.get(o).rover))
+ }
+ if(o.growth)for(const b of o.layout.items){
+  const t=b.ship?.truck
+  if(t)out.push(box(t.x,t.z,1.48,2.66,t.yaw||0,0,1.66,'tender',0,t))
  }
  const add=(v,r,h,label)=>out.push(box(v.x,v.z,r*2,r*2,v.yaw||0,0,h,label,0,v))
  for(const b of o.bots||[])add(b,.38,1.46,'ORBIT')

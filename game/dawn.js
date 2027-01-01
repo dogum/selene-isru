@@ -1,4 +1,6 @@
-// Make room for the equipment released at sunrise. The camp and its
+import {owns} from './vehicle-access.js'
+import {movers} from './solids.js'
+// Make room for landed equipment. The camp and its
 // cables stay where the player built them. Park the incoming fleet around
 // that layout, then keep those berths in the same save as the vehicles.
 import {hulls} from './camp-kit.js'
@@ -29,9 +31,8 @@ function clashes(spans,x,z,r){
  })
 }
 
-export function prepareDawn(o,rover,height){
- const c=o?.camp
- if(!c||!o.life.morning||c.rack)return false
+function parkingSurvey(o,height){
+ const c=o.camp
  const h=height||((x,z)=>elevation(o.moon.site,x,z))
  const occupied=[...hulls(c),...districtObstacles(o),[argoPad.x,argoPad.z,argoPad.r]]
  for(const bay of c.cargo)occupied.push([bay.x,bay.z+6,3.5])
@@ -58,18 +59,35 @@ export function prepareDawn(o,rover,height){
    }
    if(alternate?.penalty<9)break
   }
+  if(!alternate)return null
   const {x,z}=alternate
   occupied.push([x,z,r])
   return [x,z]
  }
+ return {occupied,park}
+}
+export function parkArrival(o,r){
+ const {occupied,park}=parkingSurvey(o)
+ occupied.push(...movers(o,true))
+ const g=o.growth.parkedRover
+ if(g)occupied.push([g.x,g.z,4.35])
+ const rack=o.camp.rack
+ if(rack)occupied.push([rack[0]+1.4,rack[1]+.5,3.55])
+ const b=o.layout.items.find(b=>b.kind==='port')||o.camp.cargo[0]
+ return park(b.x,b.z+13,r)
+}
+export function prepareDawn(o,rover,height){
+ const c=o?.camp
+ if(!c||!o.life.morning||c.rack)return false
+ const {occupied,park}=parkingSurvey(o,height)
  // The ORBIT pathfinder uses metre-grid entrances inside its 129 m
  // operational square. Reserve both slots and the front ramps together.
  const [x,z]=park(dock[0]+1.4,dock[1]+.5,3.55,60)
  c.rack=[Math.round(x-1.4),z-.5]
  for(const b of o.bots)if(b.escort)b.rethink=0
- const fleet=Object.values(motorState(o).units)
+ const fleet=Object.values(motorState(o).units).filter(v=>owns(o,v.kind))
  for(const v of fleet)if(v.mode!=='idle')occupied.push([v.x,v.z,motorSpecs[v.kind].r])
- if(rover)[rover.x,rover.z]=park(rover.x,rover.z,4.35)
+ if(rover&&owns(o,'cruiser'))[rover.x,rover.z]=park(rover.x,rover.z,4.35)
  for(const v of fleet)if(v.mode==='idle'){
   const pos=park(v.x,v.z,motorSpecs[v.kind].r)
   v.x=pos[0];v.z=pos[1];v.berth=pos

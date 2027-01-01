@@ -1,3 +1,4 @@
+import {owns} from './vehicle-access.js'
 import {motorState,motorOrder,types,destination,serviceBays,pathFor,loadText,targetName,heatCap} from './motor-line.js'
 import {motorSpecs} from './motor-drive.js'
 import * as machine from './takeover.js'
@@ -45,7 +46,7 @@ const localTip={
  hauler:'Collect up to 2 m³ at the hopper and tip it into the grading bank at the freight berth. Run EX-01 to keep the hopper supplied.',
  miner:'Hold E to cut at a placed harvester. Release to stop. Hand back to automation to resume feeding the belt.'
 }
-const inPool=(o,id)=>!o.moon||(!['tipper','excavator','kite'].includes(id)&&
+const inPool=(o,id)=>!o.moon||(owns(o,id)&&!['tipper','excavator','kite'].includes(id)&&
  (id!=='miner'||o.layout.items.some(b=>b.kind==='miner'))&&(!id.startsWith('crawler')||o.sites.some(s=>s.well)))
 function chart(el,o,id,h,mini=false){
  const bays=serviceBays(o)
@@ -59,7 +60,7 @@ function chart(el,o,id,h,mini=false){
  let cx=mini?focus.x:near?125:corridor?61:8,cz=mini?focus.z:near?-135:corridor?-58:0
  if(o.moon&&!mini&&!near){
   // Keep both ends of a long freight trip and every active vehicle in view.
-  const pins=[bays.home,bays.north,...fields.map(d=>d.bay),...Object.values(m.units),...(o.civil?.route||[])].filter(Boolean)
+  const pins=[bays.home,bays.north,...fields.map(d=>d.bay),...Object.values(m.units).filter(v=>owns(o,v.kind)),...(o.civil?.route||[])].filter(Boolean)
   if(focus)pins.push(focus)
   const X=pins.map(p=>p.x),Z=pins.map(p=>p.z)
   cx=(Math.min(...X)+Math.max(...X))/2;cz=(Math.min(...Z)+Math.max(...Z))/2
@@ -118,7 +119,7 @@ function chart(el,o,id,h,mini=false){
    g.fillStyle=color;g.fillText(title,tx,ty)
   }
  }
- for(const v of Object.values(m.units))dot(v,mini?5:9,v.kind===id?'#ffad33':'#56d4b8')
+ for(const v of Object.values(m.units))if(owns(o,v.kind))dot(v,mini?5:9,v.kind===id?'#ffad33':'#56d4b8')
  if(focus){
   g.save();g.translate(x(focus.x),z(focus.z));g.rotate(-focus.yaw)
   g.beginPath();g.moveTo(16,0);g.lineTo(-10,10);g.lineTo(-6,0);g.lineTo(-10,-10);g.closePath();g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=3;g.stroke();g.fill();g.restore()
@@ -165,7 +166,8 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
  let redraw
  function showBoard(msg=''){
   redraw=()=>showBoard(msg)
-  if(!inPool(o,selected))selected='tanker'
+  if(!inPool(o,selected))selected=Object.keys(all).find(k=>inPool(o,k))
+  if(!selected)return show('Surface logistics','Fleet operations','<p>Wake an ORBIT at a hold, order a vehicle from Earth or assemble one on site.</p>','motors')
   const m=motorState(o),k=selected,head=all[k],v=m.units[k],p=v||legacyPose(o,k,h)
   const manual=id===k&&hand
   const row=(key)=>{
@@ -177,8 +179,8 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
   const links=button('enter',manual?'Return to cab':k==='kite'&&!p?'Launch & pilot':'Take controls',true)+button('auto',k==='grader'&&!o.civil?.jobs.length?'Survey work':k==='kite'&&!p?'Launch auto':k==='kite'?'Hand off':'Dispatch')+
     (p?button('watch','Follow'):'')
   const extra=!o.moon&&k==='utility'&&!v.trip&&!available(o)&&!v.goods&&!v.pod?button('pallet',o.sealOnce?'Packing pallet':'Seal one pallet',false,!!o.sealOnce):
-    k==='hauler'&&m.soil<400?button('dig','Start excavator'):''
-  const side='<div class="mu-roster"><small>Transport</small>'+Object.keys(types).map(row).join('')+'<small>Site machines</small>'+Object.keys(legacy).filter(i=>inPool(o,i)).filter(i=>!i.startsWith('orbit')||Number(i.at(-1))<=o.bots?.length).map(row).join('')+'</div>'
+    k==='hauler'&&owns(o,'digger')&&m.soil<400?button('dig','Start excavator'):''
+  const side='<div class="mu-roster"><small>Transport</small>'+Object.keys(types).filter(k=>inPool(o,k)).map(row).join('')+'<small>Site machines</small>'+Object.keys(legacy).filter(i=>inPool(o,i)).filter(i=>!i.startsWith('orbit')||Number(i.at(-1))<=o.bots?.length).map(row).join('')+'</div>'
   const address=v?targetName(v):head[2]
   const instructions=o.moon&&v?.trip?(k==='utility'?'Take supplies from the freight berth to ':'Collect water from ')+v.trip.name+' and return to the berth.':o.moon&&localTip[k]?localTip[k]:v?.trip?(k==='utility'?'Load kits at Hab 01, deliver to '+v.trip.name+' and return empty.':'Pump water at '+v.trip.name+' and deliver to Hab 01.')+' Stop at each bay and tap E, or hand off with R.':tip[k]||head[3]
   const r=v?motorSpecs[k]:null
@@ -196,7 +198,7 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
    cells(['Soil bin',num(m.soil/1000)+' m³'],['Water jacket',m.ballast+' L'],['Heat',num(m.heat)+' kWh'])+'</div>'
   show('Surface logistics &nbsp; / &nbsp; 1.7','Fleet operations','<div class="mu-panes">'+side+map+overview+'</div>'+
    '<div class="mu-strip">'+button('convoy','Dispatch convoy',true)+button('group',Object.values(m.units).some(u=>u.savedMode)?'Resume convoy':'Hold convoy')+
-   button('service','Service bay')+'<button data-do="motor">Rovers</button><button data-do="desk">ORBIT</button>'+(o.moon?'':'<button data-do="roverdesk">Auto freight</button><button data-do="desk.port">Kite</button>')+'</div>'+
+   button('service','Service bay')+(owns(o,'cruiser')?'<button data-do="motor">Rovers</button>':'')+'<button data-do="desk">ORBIT</button>'+(o.moon?'':'<button data-do="roverdesk">Auto freight</button><button data-do="desk.port">Kite</button>')+'</div>'+
    '<div class="mu-meta">'+(o.moon?'Dispatch available trucks. EX-01 repeats. Build an exchange to receive ingots and heat storage.':'Dispatch available trucks to North with EX-01 on repeat. UT-01 joins with a sealed pallet.')+' District runs keep their assignments.</div>','motors')
   modal.classList.add('motors')
   const a=$('muMap');if(a)chart(a,o,k,h)
@@ -243,6 +245,7 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
    if(!unit)return showBoard('That harvester has been removed.')
    m.minerId=unit.id;arg='miner'
   }
+  if(arg&&all[arg]&&!inPool(o,arg))return showBoard('Order or assemble this vehicle first.')
   if(cmd==='select'&&all[arg]){selected=arg;return showBoard()}
   if((cmd==='enter'||cmd==='watch')&&Object.hasOwn(all,arg))selected=arg
   const k=selected,v=m.units[k]
@@ -258,13 +261,15 @@ export function motorDesk({world,cam,modal,api,show,close,write,audio}){
    const ok=motorOrder(o,k,cmd);write();return workshop(ok?'Service log updated.':'Stop first and reserve a kit.')
   }
   if(cmd==='pallet'){o.order=o.single=o.sealOnce=true;write();return showBoard('The press needs 1.2 kg of field ice and grid power.')}
-  if(cmd==='dig'){m.units.digger.repeat=true;motorOrder(o,'digger','dispatch');if(id==='digger'){hand=false;keysOff()}write();return showBoard('EX-01 assigned to the hopper.')}
+  if(cmd==='dig'&&owns(o,'digger')){m.units.digger.repeat=true;motorOrder(o,'digger','dispatch');if(id==='digger'){hand=false;keysOff()}write();return showBoard('EX-01 assigned to the hopper.')}
   if(cmd==='convoy'){
    const driving=hand&&types[id]?id:null
    releaseSeat();if(driving)motorOrder(o,driving,'dispatch')
    motorOrder(o,k,'convoy')
    if(m.units.hauler.mode==='idle')motorOrder(o,'hauler','dispatch')
-   audio.event('build');return board(m.water||m.units.tanker.load?'tanker':'hauler',false)
+   audio.event('build')
+   const lead=Object.keys(types).find(key=>m.units[key].mode==='auto')
+   return lead?board(lead,false):showBoard('No vehicles ready for dispatch.')
   }
   if(cmd==='group'){
    motorOrder(o,k,Object.values(m.units).some(u=>u.savedMode)?'resumeAll':'pauseAll')

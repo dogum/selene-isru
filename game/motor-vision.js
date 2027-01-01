@@ -1,3 +1,4 @@
+import {owns} from './vehicle-access.js'
 import {hits,top} from './shapes.js'
 import {revealed} from './scenery.js'
 import * as T from 'three'
@@ -150,7 +151,7 @@ export function motorVision(world){
  }
  function paint(o,id,p,lens,now,readout){
   const m=o?.motors
-  const freight=!!m&&revealed(scene,'WT-01'),soil=!!m&&revealed(scene,'pit')
+  const freight=!!m&&(owns(o,'tanker')||owns(o,'utility'))&&revealed(scene,'WT-01'),soil=!!m&&(owns(o,'digger')||owns(o,'hauler'))&&revealed(scene,'pit')
   const anchor=m&&serviceBays(o)
   if(anchor&&anchor!==stationKey){
    stationKey=anchor;station?.dispose();hopper?.dispose();station=hopper=null
@@ -159,7 +160,7 @@ export function motorVision(world){
   if(soil&&!hopper)hopper=stations(scene,h,true,o)
   station?.(m,freight);hopper?.(m,soil)
   for(const k of Object.keys(types)){
-   if(!m||!revealed(scene,types[k][0])){if(rigs[k])rigs[k].root.visible=false;continue}
+   if(!m||!owns(o,k)||!revealed(scene,types[k][0])){if(rigs[k])rigs[k].root.visible=false;continue}
    if(!rigs[k]){rigs[k]=makeMotorRig(k);scene.add(rigs[k].root)}
    const v=m.units[k],rig=rigs[k],internal=k===id&&lens>0
    rig.root.visible=true;rig.update(v,h,now,camera,internal)

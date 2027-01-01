@@ -1,3 +1,4 @@
+import {marketStep} from './market.js'
 import {crewStep} from './crew-day.js'
 // A resident, a delivery and a sale each belong to one physical place.
 import {watchStep,lifeOrder,lifeCard,campCrew} from './life.js'
@@ -18,7 +19,7 @@ export function tradeIce(o,b,kg){
 }
 
 export function openRun(o,b=receiving(o)){
- if(!o.moon||!b||b.kind!=='port'||!o.layout.items.includes(b))return false
+ if(o.growth||!o.moon||!b||b.kind!=='port'||!o.layout.items.includes(b))return false
  const p=supplyState(o)
  for(const k of ['electronics','seals']){
   setFloor(o,k,2,'hold')
@@ -48,6 +49,7 @@ function exchangeStep(o,b){
 }
 export function communityStep(s,dt,take,heat){
  const o=s.o,m=o.moon
+ if(o.market)marketStep(o)
  if(o.camp&&o.life){
   campCrew(s,dt,take,heat)
   crewStep(o,dt)
@@ -139,6 +141,7 @@ export function communityOrder(o,str){
   return b.off?'Automatic trades paused':'Trading 1.2 kg ice per pair of ingots'
  }
  if(b.kind!=='port')return 'Select the landing site'
+ if(o.growth)return 'Call Earth for paid freight'
  if(cmd==='auto'){
   if(o.supply?.rules.electronics?.port===id){
    for(const k of ['electronics','seals'])setFloor(o,k,0)
@@ -187,7 +190,22 @@ export function communityCard(o,b,p){
   p.reason='Arrivals unload here. Send the cargo onward by belt.'
   p.details=(q.electronics||0)+' controls · '+(q.seals||0)+' seals · '+(q.metal||0)+' ingots · '+(q.kits||0)+' kits'
   if(f)p.actions.push({label:'Track Tern',cmd:'arrival.watch'})
-  p.actions.push(cmd('Order controls · 4 kg','electronics'),cmd('Order seals · 4 kg','seals'),cmd(s.rules.electronics?.port===b.id?'End standing orders':'Keep two pods each','auto'),cmd('Emergency packs · 16 kg','stores'),cmd('Alloy · 40 kg','feed'),cmd('Kits · 32 kg','spares'))
+  if(o.growth||o.visit){
+   const flight=o.market?.flight
+   const serving=flight?.port===b.id
+   if(serving){
+    const wait=Math.ceil(flight.arrival-o.t)
+    p.status=wait>0?'Tern lands in '+wait+' s':flight.paid?'Departing':flight.unloaded&&flight.exports.length?'Loading exports':flight.unloaded?'Departing':'Unloading'
+    p.state='running'
+    p.actions.unshift({label:'Watch Tern',cmd:'market.watch'})
+   }
+   if(o.growth){
+    p.reason='Three bays each way. Cargo becomes available after the table unloads.'
+    p.details=serving?flight.kg+' kg inbound · '+flight.sent+' kg outbound':'240 kg in each direction · 80 s from Earth'
+   }
+   p.actions.unshift({label:'Call Earth',cmd:'market.tab.supplies'},{label:'Sell cargo',cmd:'market.tab.sell'})
+  }
+  if(!o.growth)p.actions.push(cmd('Order controls · 4 kg','electronics'),cmd('Order seals · 4 kg','seals'),cmd(s.rules.electronics?.port===b.id?'End standing orders':'Keep two pods each','auto'),cmd('Emergency packs · 16 kg','stores'),cmd('Alloy · 40 kg','feed'),cmd('Kits · 32 kg','spares'))
  }
  if(o.life)lifeCard(o,b,p)
 }

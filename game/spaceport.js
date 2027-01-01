@@ -1,5 +1,6 @@
 // The pad, not the global mission screen, owns its stack, receipts and flight.
 // Commands re-check live stock, interlocks and proof at the point of use.
+import {recordTrack,trackLimit} from './orbit-chart.js'
 import {landingChart,touchdown} from './landing-physics.js'
 import {hulls} from './camp-kit.js'
 import {projectContact,setStick,defaultDesign,normalize,bill,spec,startFlight,stepFlight,flightRate,beginLanding,checkReturn} from './flight.js'
@@ -44,9 +45,18 @@ function reset(a){
  Object.assign(a,{progress:0,flight:null,crew:false,practice:false,stand:0,countdown:null,building:false,repeat:false,shuttle:false,returning:false,note:''})
  delete a.wreck;delete a.order;delete a.truck;delete a.turnaround
 }
-function queue(a,truck){
+export function launchGate(o){
+ if(!o.growth)return ''
+ if(!o.factory?.research.flight)return 'Complete flight hardware research before stacking'
+ if(!(o.factory.made.stage>=1))return 'Stack a stage in an assembly cell first'
+ return ''
+}
+function queue(o,a,truck){
+ const hold=launchGate(o)
+ if(hold)return a.note=hold
+ delete a.nextPickup
  a.order=bill(a.design);a.building=true;a.dispatch=truck;a.note='Checking the manifest'
- return truck?'Tender dispatched · stock and powered machines':'Receiving on pad inlets'
+ return truck?(o.growth?'Tender dispatched · finished goods only':'Tender dispatched · stock and powered machines'):'Receiving on pad inlets'
 }
 const held='Check pad power and clearance'
 export function shipOrder(o,id,op,k,v){
@@ -86,7 +96,7 @@ export function shipOrder(o,id,op,k,v){
   b.storage.rocket--;addStock(b.storage,{stage:2,electronics:2,propellant:9})
   return 'Stand article separated · both stages, controls and fuel returned'
  }
- if(op==='stack'&&editable(a))return queue(a,k==='truck')
+ if(op==='stack'&&editable(a))return queue(o,a,k==='truck')
  if(op==='dispatch'&&a.order&&!a.truck){a.dispatch=true;return 'Tender dispatched'}
  if(op==='repeat'&&qualified&&d.guidance&&!a.practice&&!a.crew){
   if(!a.repeat&&k==='return'&&!d.legs)return 'Fit landing legs first'
@@ -113,6 +123,8 @@ export function shipOrder(o,id,op,k,v){
   return 'Flight simulator · no hardware at risk'
  }
  if(op==='launch'&&ready(a)&&a.progress===1){
+  const hold=launchGate(o)
+  if(hold)return hold
   if(!allowed(o,b))return held
   const crew=k==='crew'
   if(crew&&(!d.cabin||!qualified||!d.guidance||!o.crew||o.layout.items.some(x=>x.ship?.crew)))return 'Prove this exact guided stack with ballast first. One flight crew available.'
@@ -230,6 +242,7 @@ export function spaceStep(o,dt,take,height){
    const was=f.phase
    const chart=was==='descent'&&o.moon&&f.alt<1350?chartFor(o,b):null
    stepFlight(f,dt*(was==='orbit'?1:flightRate(f)),chart)
+   recordTrack(f)
    if(!chart||f.phase!=='descent'||f.alt>1200){
     if(f.preview)delete f.preview
    }else if(f.t-(lastProjection.get(f)??-Infinity)>.25){
@@ -246,7 +259,7 @@ export function spaceStep(o,dt,take,height){
    }
    continue
   }
-  if(a.repeat&&editable(a))queue(a,a.autoTruck)
+  if(a.repeat&&editable(a))queue(o,a,a.autoTruck)
   if(!a.practice&&!allowed(o,b)){a.note=held;continue}
   if(a.stand){
    a.stand=Math.max(0,a.stand-dt)
@@ -261,7 +274,7 @@ export function spaceStep(o,dt,take,height){
    }else if(a.dispatch)tenderStep(o,b,dt,take)
    else a.note='Deliver '+billText(deficit(b.storage,a.order))
   }else if(a.building){
-   a.progress=Math.min(1,a.progress+take(6)*dt/18)
+   a.progress=Math.min(1,a.progress+take(6,o.growth?b.id:undefined)*dt/18)
    if(a.progress===1){a.building=false;a.note='Stack ready';report(o,'Stack ready','Pad '+b.id+' · '+spec(a.design).wet.toFixed(1)+' kg at ignition')}
   }else if(a.countdown!=null){
    a.countdown-=dt
@@ -292,6 +305,8 @@ export function validateSpace(o){
   const f=a.flight
   if(a.target!==undefined&&!Number.isFinite(a.target)||a.targetZ!==undefined&&!Number.isFinite(a.targetZ))fail()
   if(!f)continue
+  if(f.track!==undefined&&(!Array.isArray(f.track)||!f.track.length||f.track.length>trackLimit||
+   !f.track.every(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))))fail()
   for(const k of ['targetZ','targetY','z','vz','roll','pitchRate','rollRate','commandPitch','commandRoll','origin','agl'])
    if(f[k]!==undefined&&!Number.isFinite(f[k]))fail()
   if(!['ascent','descent','orbit','landed','failed'].includes(f.phase)||![f.x,f.alt,f.vx,f.vy,f.pitch,f.mass,f.fuel,f.t].every(Number.isFinite)||f.mass<=0||f.fuel<0||signature(f.design)!==signature(a.design))fail()
