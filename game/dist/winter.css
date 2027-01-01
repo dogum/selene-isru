@@ -31,3 +31,5 @@ body #weather.winter-ready #nightButton:not([hidden]){display:inline-flex;align-
 .nw summary{cursor:pointer;color:#cae1ed;font-weight:500}
 .nw-warning{border-left:2px solid var(--sun);padding:7px 10px;color:var(--sun);background:#ffc15c0c}
 @media(max-width:690px){#modal.desk[open]:not(:modal):has(.nw){width:100%}.nw-card{padding:9px}.nw-window span{margin-right:4px}.nw-hero small{font-size:11px}body #weather.winter-ready #nightButton:not([hidden]){display:none}}
+#modal.desk .nw button.nw-window{width:100%;margin:2px 0;padding:7px 9px;text-align:left;font-size:14px;height:auto;min-height:36px;white-space:normal}
+.nw .nw-card small,.nw .nw-mode small,.nw>small{letter-spacing:normal;text-transform:none}

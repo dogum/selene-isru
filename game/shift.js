@@ -1020,10 +1020,10 @@ export function shift(world,cam,audio,api){
  }
  function yard(){show('Colony   /   Workshop','Cargo & vehicles',yardPage(o),'yard')}
  function stone(){show('Colony   /   Works','Slag works',masonryPanel(o,cam.getPosition(),world.height),'masonry')}
- let watchTab='calendar'
+ let watchTab='calendar',inspectNight
  function seasonDesk(tab='calendar'){
   watchTab=tab
-  show('Operations   /   Night watch',({calendar:'Shadow calendar',care:'Service bay',power:'Power islands',heat:'Heat reserves',weather:'Space weather'})[tab],winterPanel(o,tab),'winter.'+tab)
+  show('Operations   /   Night watch',({calendar:'Shadow calendar',care:'Service bay',power:'Power islands',heat:'Heat reserves',weather:'Space weather'})[tab],winterPanel(o,tab,inspectNight),'winter.'+tab)
  }
  let marketTab='supplies'
  function freight(tab=marketTab){marketTab=tab;show('Landing site   /   Tern','Call Earth',marketPage(o,tab),'market.'+tab)}
@@ -1067,7 +1067,8 @@ export function shift(world,cam,audio,api){
   }
   if(o?.moon&&!o.growth&&!o.visit&&name==='winter'&&!early(o))return seasonDesk('power')
   if(o?.growth||o?.visit){
-   if(name==='night')return seasonDesk()
+   if(name==='night'){inspectNight=undefined;return seasonDesk()}
+   if(name==='winter'&&arg==='inspect'){inspectNight=Number(port);return seasonDesk()}
    if(name==='winter'||name==='storm'){
     if(name==='winter'&&(!arg||['calendar','heat','power','weather','care'].includes(arg)))return seasonDesk(arg)
     const [x,z]=cam.getPosition()

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {pilot} from './pioneer-pilot.mjs'
 import {RIDGE,MARE,dayLength,lightLength,skyAt} from './site-clock.js'
 import {opening,winterTrain,advanceSeason,passage,seasonWatch} from './season.js'
-import {interruptWatch,winterOrder} from './winter.js'
+import {winterStep,serviceLife,interruptWatch,winterOrder} from './winter.js'
 import {stormOrder} from './storms.js'
 import {gridOrder,gridReport} from './island-power.js'
 import {winterPanel,heatBudget} from './night-desk.js'
@@ -24,6 +24,12 @@ winterOrder(v,'winter.mode.standard')
 advanceSeason(v)
 assert.equal(passage(v).hour,4178)
 assert.equal(v.winter.forecast.at(-1).hour,4251)
+const deepTag=Math.round(v.winter.forecast.at(-1).start*100)
+assert.match(winterPanel(v,'calendar',deepTag),/Deep winter · 10:00 bunk reserve/)
+assert.match(winterPanel(v,'calendar'),/Winter front · 2:48 bunk reserve/)
+const cabin={kind:'home'},pump={kind:'water',trace:true,gridPriority:'vital'}
+const extra=heatBudget({},{nodes:[cabin,pump],stored:0},600)
+assert.equal(extra.need,33.5)
 assert.equal(heatBudget(v,gridReport(v)[0],180).gap>=0,true)
 for(const tab of ['calendar','power','heat','weather','care'])assert.match(winterPanel(v,tab),/winter\.calendar/)
 winterOrder(v,'winter.mode.off')
@@ -146,3 +152,24 @@ assert.deepEqual(routeAudit(o),[])
 capture('back')
 save()
 console.log('Careless camp · warning',Math.round(crossing.cabinWarn-w.start),'s · shelter',failedAt,'s · lost',w.lost,'meals and 12 cr · surveyed for food · cleaned panels, spare wing, second skid and reserve dispatch · following dawn',s.battery.toFixed(2),'kWh')
+
+
+// Boundary tests on a running drive in daylight. These are independent
+// of the end-to-end playthrough and deliberately isolate the wear clock.
+const motor={kind:'water',id:'fixture',rate:1,kw:2}
+const rig={o:{buildings:[motor],layout:{items:[]},records:[],t:0,
+ winter:{mode:'standard',start:0,log:[],serial:0}}}
+for(let i=1;i<=2*serviceLife;i++){
+ rig.o.t+=.5
+ winterStep(rig,.5)
+ if(i===2*serviceLife*.65-1)assert(!motor.warned)
+ if(i===2*serviceLife*.65){
+  assert(motor.warned)
+  assert.equal(motor.derate,1)
+  assert.match(rig.o.winter.alert,/service soon/)
+ }
+ if(i===2*serviceLife*.85)assert.equal(motor.derate,.6)
+}
+assert.equal(motor.stalled,true)
+assert.equal(motor.derate,0)
+assert.equal(rig.o.winter.serial,2)

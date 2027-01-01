@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Selene · From sunrise to orbit</title>
+<title>Selene · From sunrise to deep winter</title>
 <style>
 :root{background:#09121c;color:#eef5fa;--faint:#a6bccb;--rule:#294152;color-scheme:dark;font:14px/1.4 system-ui,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 *{box-sizing:border-box}body{margin:0}main{max-width:1400px;margin:auto;padding:25px 3.3%}h1,h2,h3,p,dl,dd{margin:0}
@@ -27,15 +27,19 @@ article strong{display:block;color:white;font-size:17px}article small{margin-bot
 g[tabindex]:hover,g[tabindex]:focus-visible{stroke:#fff;stroke-width:1.3;outline:none}
 .tip{padding:5px 0 8px;font-size:12px;min-height:30px}.stats{border-block:1px solid var(--rule);padding:7px 0}.stats b{font-size:19px}
 dl{display:grid;grid-template-columns:auto auto;font-size:13px;gap:4px 8px;margin-top:10px}dd{text-align:right}
+.winter{margin-top:14px;padding-top:10px;border-top:1px solid var(--rule)}
+.winter .bar{margin:0;justify-content:space-between}.winter strong{color:var(--tone)}.winter p{font-size:13px}
+.shadows{position:relative;height:12px;background:#ffd382;border-radius:3px;overflow:hidden;margin:9px 0}
+.shadows span{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(120deg,#244760,#244760 4px,#2a516f 4px,#2a516f 6px)}
 .times p{margin:5px 0 10px}table{border-collapse:collapse;width:100%;margin-bottom:12px}th{font-weight:500;text-align:left}td,th{border-bottom:1px solid var(--rule);padding:6px 0}td small{letter-spacing:0}td,thead th:not(:first-child){text-align:right}tr:last-child td{font-weight:bold}
 .legend{display:flex;flex-wrap:wrap;gap:13px}.legend span:before{content:"";display:inline-block;width:12px;height:3px;margin-right:5px;background:var(--ink);vertical-align:middle}
 @media(max-width:1030px){.tree{grid-template-columns:repeat(3,minmax(0,1fr))}.compare{grid-template-columns:1fr 1fr;gap:18px}.times{grid-column:1/-1;grid-row:1}.times th,.times td{padding:6px 0}article:not([hidden]){grid-template-columns:1fr 2fr}.earned{grid-column:1/-1;display:flex;gap:16px;align-items:center}.earned>div+div,.earned small{margin:0}}
 @media(max-width:670px){main{padding:18px 14px}header{align-items:flex-start}header svg{display:none}header>p{max-width:90px}.tree{grid-template-columns:repeat(2,minmax(0,1fr))}button{font-size:12px;padding:7px 5px}.compare,article:not([hidden]){grid-template-columns:1fr}.earned{flex-wrap:wrap}.bar h2{width:100%}.earned small{display:none}.bar>span:first-of-type{width:100%}}
 @page{size:A4 landscape;margin:5mm}
-@media print{body{zoom:.75}main{width:1370px;padding:12px}.tree{grid-template-columns:repeat(6,1fr)}.compare{grid-template-columns:1fr .72fr 1fr}.times{grid-column:auto;grid-row:auto}article:not([hidden]){grid-template-columns:1fr 2.5fr 1fr}.earned{display:block;grid-column:auto}.tip{display:none}.details{margin-bottom:12px}.plot svg{margin-bottom:6px}}
+@media print{body{zoom:.68}main{width:1370px;padding:12px}.tree{grid-template-columns:repeat(6,1fr)}.compare{grid-template-columns:1fr .72fr 1fr}.times{grid-column:auto;grid-row:auto}article:not([hidden]){grid-template-columns:1fr 2.5fr 1fr}.earned{display:block;grid-column:auto}.tip{display:none}.details{margin-bottom:12px}.plot svg{margin-bottom:6px}}
 </style></head><body><main>
 <header><div><svg width="64" height="60" viewBox="0 0 64 60" aria-hidden="true"><circle cx="32" cy="30" r="20" fill="#264660"/><path d="M45 15A20 20 0 0 0 19 45Q37 34 45 15" fill="#9cc3d6"/><ellipse cx="32" cy="30" rx="34" ry="12" transform="rotate(-38 32 30)" fill="none" stroke="#6fe5f3" stroke-width="1.8"/><circle cx="58" cy="8" r="3" fill="#ffbc64"/></svg>
-<div><small>Selene &nbsp; / &nbsp; Campaign log</small><h1>From sunrise to orbit</h1></div></div>
+<div><small>Selene &nbsp; / &nbsp; Campaign log</small><h1>From sunrise to deep winter</h1></div></div>
 <p>Two automated pilots<br><strong>24 of 24</strong> discoveries reached</p></header>
 <div class="bar"><h2>Colony tree</h2><span>Select a discovery. A filled dot marks who reached it.</span><span class="route r0">Packet Bay</span><span class="route r1">Faraday</span></div>
 <div class="tree"><section><h3><em>01</em>Camp</h3><button type="button" data-node="light" aria-pressed="false"><span>First watts</span>
@@ -87,59 +91,59 @@ dl{display:grid;grid-template-columns:auto auto;font-size:13px;gap:4px 8px;margi
  <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>Dawn</b></div><div><span class="route r1">Faraday</span> <b>Dawn</b></div></div></article><article id="node-fields" hidden>
  <div><small>Milestone</small><strong>Field service</strong>Collect a core or return local ice</div>
  <div><small>Opens Field solar · Ice drill · Field purifier · Field tank</small>Stand up a remote district with its own processing train.<div class="prereq">Earlier discoveries <button type="button" data-go="cold">Cold chain</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>—</b></div><div><span class="route r1">Faraday</span> <b>12:23</b></div></div></article><article id="node-soil" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>—</b></div><div><span class="route r1">Faraday</span> <b>12:24</b></div></div></article><article id="node-soil" hidden>
  <div><small>Milestone</small><strong>Break ground</strong>Extract regolith with a drill</div>
  <div><small>Opens Smelter</small>Every molten batch leaves metal, oxygen and slag. Keep all three outlets moving.<div class="prereq">Earlier discoveries <button type="button" data-go="light">First watts</button></div></div>
  <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>1:08</b></div><div><span class="route r1">Faraday</span> <b>1:07</b></div></div></article><article id="node-metal" hidden>
  <div><small>Milestone</small><strong>First stock</strong>Pour, trade for or import an ingot</div>
  <div><small>Opens Frame press · Assembly cell · Research lab</small>Press frames, split ingots into blanks and open a project at a wired lab.</div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>2:56</b></div><div><span class="route r1">Faraday</span> <b>2:56</b></div></div></article><article id="node-frame" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>2:55</b></div><div><span class="route r1">Faraday</span> <b>2:55</b></div></div></article><article id="node-frame" hidden>
  <div><small>Milestone</small><strong>Structural work</strong>Press or import a frame</div>
  <div><small>Opens Propellant refinery</small>Start making fuel early. Run several lines if the pad empties faster than you can refill it.<div class="prereq">Earlier discoveries <button type="button" data-go="metal">First stock</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>3:57</b></div><div><span class="route r1">Faraday</span> <b>5:45</b></div></div></article><article id="node-alloy" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>3:55</b></div><div><span class="route r1">Faraday</span> <b>5:37</b></div></div></article><article id="node-alloy" hidden>
  <div><small>Lab delivery</small><strong>Iron &amp; fission</strong>Lab · 2 Blanks</div>
  <div><small>Opens Surface fission</small>Separate ilmenite and reuse hydrogen. Build a steady fission supply instead of a larger battery bank.<div class="prereq">Earlier discoveries <button type="button" data-go="metal">First stock</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>—</b></div><div><span class="route r1">Faraday</span> <b>9:57</b></div></div></article><article id="node-salvage" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>—</b></div><div><span class="route r1">Faraday</span> <b>9:46</b></div></div></article><article id="node-salvage" hidden>
  <div><small>Lab delivery</small><strong>Slag works</strong>Lab · 2 Blanks</div>
  <div><small>Opens a new option</small>Fuse glass, fire ceramics, press road bricks and make photovoltaic cells.<div class="prereq">Earlier discoveries <button type="button" data-go="metal">First stock</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>13:26</b></div><div><span class="route r1">Faraday</span> <b>9:58</b></div></div></article><article id="node-circuits" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>11:24</b></div><div><span class="route r1">Faraday</span> <b>9:47</b></div></div></article><article id="node-circuits" hidden>
  <div><small>Lab delivery</small><strong>Controls</strong>Lab · 2 Solar cells + 2 Ceramic</div>
  <div><small>Opens a new option</small>Print guidance packages from wire, insulators and glass.<div class="prereq">Earlier discoveries <button type="button" data-go="salvage">Slag works</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>—</b></div><div><span class="route r1">Faraday</span> <b>28:49</b></div></div></article><article id="node-cryo" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>—</b></div><div><span class="route r1">Faraday</span> <b>24:35</b></div></div></article><article id="node-cryo" hidden>
  <div><small>Lab delivery</small><strong>Cryogenics</strong>Lab · 1 Glass + 2 Wire</div>
  <div><small>Opens Cryogenic tank · Fuel cell</small>Weld tank sections, make seals, liquefy gases and run a fuel cell at night.<div class="prereq">Earlier discoveries <button type="button" data-go="salvage">Slag works</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>13:27</b></div><div><span class="route r1">Faraday</span> <b>10:29</b></div></div></article><article id="node-mobility" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>11:25</b></div><div><span class="route r1">Faraday</span> <b>10:18</b></div></div></article><article id="node-mobility" hidden>
  <div><small>Lab delivery</small><strong>Motor works</strong>Lab · 1 Servo + 2 Plates</div>
  <div><small>Opens a new option</small>Build chassis, assemble your own ORBIT workers and fit vehicles locally.<div class="prereq">Earlier discoveries <button type="button" data-go="metal">First stock</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>—</b></div><div><span class="route r1">Faraday</span> <b>30:14</b></div></div></article><article id="node-people" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>—</b></div><div><span class="route r1">Faraday</span> <b>30:00</b></div></div></article><article id="node-people" hidden>
  <div><small>Milestone</small><strong>Second watch</strong>Provide meals, local air and bunks</div>
  <div><small>Opens a new option</small>Call a specialist. A new watch needs power, food, water, air and a spare bed.<div class="prereq">Earlier discoveries <button type="button" data-go="food">Table for four</button><button type="button" data-go="air">First breath</button></div></div>
  <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>Dawn</b></div><div><span class="route r1">Faraday</span> <b>Dawn</b></div></div></article><article id="node-fleet" hidden>
  <div><small>Milestone</small><strong>Road freight</strong>Trade ice or make a frame</div>
  <div><small>Opens a new option</small>Book trucks, a crawler or a survey vehicle on Earth freight.<div class="prereq">Earlier discoveries <button type="button" data-go="metal">First stock</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>33:02</b></div><div><span class="route r1">Faraday</span> <b>5:45</b></div></div></article><article id="node-name" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>32:05</b></div><div><span class="route r1">Faraday</span> <b>5:37</b></div></div></article><article id="node-name" hidden>
  <div><small>Milestone</small><strong>Charter</strong>Make or trade for a frame and supply a home</div>
  <div><small>Opens a new option</small>Choose a name that will travel with your colony.<div class="prereq">Earlier discoveries <button type="button" data-go="home">Shelter</button><button type="button" data-go="frame">Structural work</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>3:57</b></div><div><span class="route r1">Faraday</span> <b>5:45</b></div></div></article><article id="node-kite" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>3:55</b></div><div><span class="route r1">Faraday</span> <b>5:37</b></div></div></article><article id="node-kite" hidden>
  <div><small>Milestone</small><strong>First Kite</strong>Return a cargo hopper</div>
  <div><small>Opens a new option</small>Use a powered pad, trade depot, 9 kg fuel and 1.2 kg ice. Repeat the flight to trade without a road.<div class="prereq">Earlier discoveries <button type="button" data-go="fuel">First fuel</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>33:02</b></div><div><span class="route r1">Faraday</span> <b>37:16</b></div></div></article><article id="node-fuel" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>32:05</b></div><div><span class="route r1">Faraday</span> <b>37:57</b></div></div></article><article id="node-fuel" hidden>
  <div><small>Milestone</small><strong>First fuel</strong>Refine local propellant</div>
  <div><small>Opens Kite pad</small>Lay a launch pad away from the houses. Pipe fuel and belt the flight hardware to it.<div class="prereq">Earlier discoveries <button type="button" data-go="frame">Structural work</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>19:49</b></div><div><span class="route r1">Faraday</span> <b>23:00</b></div></div></article><article id="node-flight" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>19:47</b></div><div><span class="route r1">Faraday</span> <b>22:58</b></div></div></article><article id="node-flight" hidden>
  <div><small>Lab delivery</small><strong>Engines</strong>Lab · 1 Tank section + 1 Controls + 1 Servo</div>
  <div><small>Opens a new option</small>Integrate an engine on an assembly cell. Use another cell or change its recipe to stack a stage.<div class="prereq">Earlier discoveries <button type="button" data-go="cryo">Cryogenics</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>19:26</b></div><div><span class="route r1">Faraday</span> <b>32:50</b></div></div></article><article id="node-stage" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>19:24</b></div><div><span class="route r1">Faraday</span> <b>32:09</b></div></div></article><article id="node-stage" hidden>
  <div><small>Milestone</small><strong>Flight stage</strong>Stack a stage in your own works</div>
  <div><small>Opens a new option</small>The tender hauls finished goods. Your own stage qualifies the pad for orbital assembly.<div class="prereq">Earlier discoveries <button type="button" data-go="flight">Engines</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>30:19</b></div><div><span class="route r1">Faraday</span> <b>35:53</b></div></div></article><article id="node-orbit" hidden>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>29:23</b></div><div><span class="route r1">Faraday</span> <b>36:34</b></div></div></article><article id="node-orbit" hidden>
  <div><small>Milestone</small><strong>Close the orbit</strong>Reach orbit from your pad</div>
  <div><small>Opens a new option</small>Stay on the flight feed for the burn home, or send freight from another pad.<div class="prereq">Earlier discoveries <button type="button" data-go="stage">Flight stage</button><button type="button" data-go="fuel">First fuel</button></div></div>
- <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>54:23</b></div><div><span class="route r1">Faraday</span> <b>63:54</b></div></div></article></div>
+ <div class="earned"><small>Reached at</small><div><span class="route r0">Packet Bay</span> <b>67:32</b></div><div><span class="route r1">Faraday</span> <b>74:08</b></div></div></article></div>
 <div class="bar"><h2>Two settlements at the same scale</h2>
 <div class="legend"><span style="--ink:#dca452">Power</span><span style="--ink:#adbacc">Belts</span><span style="--ink:#5ed2ec">Pipes</span></div></div>
 <div class="compare"><section class="plot r0"><div class="plothead"><div><h2>Packet Bay</h2>Earth imports · Connecting ridge · 5 crew</div>
- <div class="orbit">54:23<small>to orbit</small></div></div>
+ <div class="orbit">67:32<small>to orbit</small></div></div>
  <svg role="group" aria-label="Packet Bay overview" viewBox="-127.75 -17.44166666666667 240 133.33333333333334" xmlns="http://www.w3.org/2000/svg">
  <defs><pattern id="grid0" x="0" y="0" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M0 25V0H25" stroke="#223949" stroke-width=".4" fill="none"/></pattern></defs>
  <rect width="240" height="133.33333333333334" x="-127.75" y="-17.44166666666667" fill="url(#grid0)"/>
@@ -173,15 +177,24 @@ dl{display:grid;grid-template-columns:auto auto;font-size:13px;gap:4px 8px;margi
  <text x="93.05000000000001" y="-1.44166666666667" fill="#b5cbd9" font-size="6.72">N ↑</text></svg>
  <div class="tip" aria-live="polite" data-tip="Point to a building for its location and connections">Point to a building for its location and connections</div>
  <div class="stats"><div><b>23</b><small>Buildings</small></div><div><b>36</b><small>Lines</small></div><div><b>24</b><small>Tern flights</small></div><div><b>0</b><small>Surveys</small></div></div>
- <dl><dt>Earth freight</dt><dd>340 cr spent · 320 cr earned</dd>
+ <dl><dt>Earth freight</dt><dd>346 cr spent · 320 cr earned</dd>
  <dt>Made locally</dt><dd>23 ingots · 0 frames · 1 stage</dd>
  <dt>Imported parts</dt><dd>4 tank sections · 4 controls</dd>
- <dt>Longest gap</dt><dd>Slag works → Stage · 16:53</dd></dl>
+ <dt>Longest gap</dt><dd>Specialist → Orbit · 25:57</dd></dl>
+ <section class="winter">
+ <div class="bar"><h2>Deep winter</h2><strong>101:50 sunrise</strong></div>
+ <div class="shadows" aria-label="Four shadows separated by brief sunlight"><span style="left:0%;width:16.18679042284581%" title="2:48 of shadow · 14.2 kWh low"></span><span style="left:18.499189054680926%;width:7.515295553464126%" title="1:18 of shadow · 14.3 kWh low"></span><span style="left:34.685979477526736%;width:4.0466976057114525%" title="0:42 of shadow · 16.9 kWh low"></span><span style="left:42.201275030990864%;width:57.80996579587789%" title="10:00 of shadow · 7.2 kWh low"></span></div>
+ <p>Costa · two hot water loops · extra battery</p>
+ <dl><dt>Heat lost at bunks</dt><dd>0 s across all four shadows</dd>
+ <dt>Final 10 min</dt><dd>7.23 kWh low · 24 kWh heat drawn</dd>
+ <dt>Frozen ports</dt><dd>4 · drinking pump stayed clear</dd>
+ <dt>By winter dawn</dt><dd>25 flights · 1 repairs · 3 storms</dd></dl>
+ </section>
  </section><section class="times"><h2>First reached</h2><p>Minutes and seconds from first sunrise</p>
  <table><thead><tr><th>Milestone</th><th><span class="route r0">Packet Bay</span></th><th><span class="route r1">Faraday</span></th></tr></thead><tbody>
- <tr><th>Metal</th><td class="r0">2:56 <small>+2:56</small></td><td class="r1">2:56 <small>+2:56</small></td></tr><tr><th>Slag works</th><td class="r0">13:26 <small>+10:30</small></td><td class="r1">9:58 <small>+7:02</small></td></tr><tr><th>Stage</th><td class="r0">30:19 <small>+16:53</small></td><td class="r1">35:53 <small>+25:55</small></td></tr><tr><th>Kite</th><td class="r0">33:02 <small>+2:43</small></td><td class="r1">37:16 <small>+1:23</small></td></tr><tr><th>Specialist</th><td class="r0">38:35 <small>+5:33</small></td><td class="r1">38:20 <small>+1:04</small></td></tr><tr><th>Orbit</th><td class="r0">54:23 <small>+15:48</small></td><td class="r1">63:54 <small>+25:34</small></td></tr>
- </tbody></table><p>The smaller times show the gap since each pilot’s previous milestone or dawn. Branches can overlap.</p></section><section class="plot r1"><div class="plothead"><div><h2>Faraday</h2>Local fabrication · Connecting ridge · 5 crew</div>
- <div class="orbit">63:54<small>to orbit</small></div></div>
+ <tr><th>Metal</th><td class="r0">2:55 <small>+2:55</small></td><td class="r1">2:55 <small>+2:55</small></td></tr><tr><th>Slag works</th><td class="r0">11:24 <small>+8:29</small></td><td class="r1">9:47 <small>+6:52</small></td></tr><tr><th>Stage</th><td class="r0">29:23 <small>+17:59</small></td><td class="r1">36:34 <small>+26:47</small></td></tr><tr><th>Kite</th><td class="r0">32:05 <small>+2:42</small></td><td class="r1">37:57 <small>+1:23</small></td></tr><tr><th>Specialist</th><td class="r0">41:35 <small>+9:30</small></td><td class="r1">39:01 <small>+1:04</small></td></tr><tr><th>Orbit</th><td class="r0">67:32 <small>+25:57</small></td><td class="r1">74:08 <small>+35:07</small></td></tr>
+ </tbody></table><p>The smaller times show the gap since each pilot’s previous milestone or dawn. Branches can overlap. Buildings and freight are measured at orbit.</p><p>The winter strips show 24, 90 and 36 seconds of sunlight between shadows. Heat drawn is from stored hot water. The final shadow lasts ten minutes.</p></section><section class="plot r1"><div class="plothead"><div><h2>Faraday</h2>Local fabrication · Connecting ridge · 5 crew</div>
+ <div class="orbit">74:08<small>to orbit</small></div></div>
  <svg role="group" aria-label="Faraday overview" viewBox="-127.75 -17.44166666666667 240 133.33333333333334" xmlns="http://www.w3.org/2000/svg">
  <defs><pattern id="grid1" x="0" y="0" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M0 25V0H25" stroke="#223949" stroke-width=".4" fill="none"/></pattern></defs>
  <rect width="240" height="133.33333333333334" x="-127.75" y="-17.44166666666667" fill="url(#grid1)"/>
@@ -223,9 +236,18 @@ dl{display:grid;grid-template-columns:auto auto;font-size:13px;gap:4px 8px;margi
  <div class="tip" aria-live="polite" data-tip="Ice field · 7 harvesters · 903–1,003 m east">Ice field · 7 harvesters · 903–1,003 m east</div>
  <div class="stats"><div><b>37</b><small>Buildings</small></div><div><b>64</b><small>Lines</small></div><div><b>5</b><small>Tern flights</small></div><div><b>0</b><small>Surveys</small></div></div>
  <dl><dt>Earth freight</dt><dd>68 cr spent · 32 cr earned</dd>
- <dt>Made locally</dt><dd>76 ingots · 19 frames · 1 stage</dd>
+ <dt>Made locally</dt><dd>77 ingots · 19 frames · 1 stage</dd>
  <dt>Imported parts</dt><dd>0 tank sections · 0 controls</dd>
- <dt>Longest gap</dt><dd>Slag works → Stage · 25:55</dd></dl>
+ <dt>Longest gap</dt><dd>Specialist → Orbit · 35:07</dd></dl>
+ <section class="winter">
+ <div class="bar"><h2>Deep winter</h2><strong>113:42 sunrise</strong></div>
+ <div class="shadows" aria-label="Four shadows separated by brief sunlight"><span style="left:0%;width:16.184971098265898%" title="2:48 of shadow · 5.2 kWh low"></span><span style="left:18.497109826589597%;width:7.514450867052023%" title="1:18 of shadow · 10.1 kWh low"></span><span style="left:34.68208092485549%;width:4.046242774566474%" title="0:42 of shadow · 5.5 kWh low"></span><span style="left:42.19653179190752%;width:57.80346820809248%" title="10:00 of shadow · 0 kWh low"></span></div>
+ <p>Fission · jacketed pump · automatic service</p>
+ <dl><dt>Heat lost at bunks</dt><dd>0 s across all four shadows</dd>
+ <dt>Final 10 min</dt><dd>0.00 kWh low · 0 kWh heat drawn</dd>
+ <dt>Frozen ports</dt><dd>6 · drinking pump stayed clear</dd>
+ <dt>By winter dawn</dt><dd>5 flights · 8 repairs · 3 storms</dd></dl>
+ </section>
  </section></div>
 </main>
 <script>

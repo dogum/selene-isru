@@ -78,6 +78,23 @@ function gap(r){
  const gaps=intervals(r).sort((a,b)=>b.time-a.time)
  return gaps.length?(labels[gaps[0].a]||'Dawn')+' → '+labels[gaps[0].b]+' · '+clock(gaps[0].time):'—'
 }
+function winter(r,i){
+ const w=r.winter
+ if(!w)return ''
+ const cluster=w.crossings.slice(0,4).reverse()
+ const t=cluster[0].start
+ const dark=cluster.map(v=>'<span style="left:'+100*(v.start-t)/(w.dawn-t)+'%;width:'+100*v.span/(w.dawn-t)+'%" title="'+clock(v.span)+' of shadow · '+num(v.low)+' kWh low"></span>').join('')
+ const outage=cluster.reduce((n,c)=>n+c.outage,0)
+ return `<section class="winter">
+ <div class="bar"><h2>Deep winter</h2><strong>${clock(w.dawn)} sunrise</strong></div>
+ <div class="shadows" aria-label="Four shadows separated by brief sunlight">${dark}</div>
+ <p>${i?'Fission · jacketed pump · automatic service':'Costa · two hot water loops · extra battery'}</p>
+ <dl><dt>Heat lost at bunks</dt><dd>${num(outage)} s across all four shadows</dd>
+ <dt>Final 10 min</dt><dd>${w.low.toFixed(2)} kWh low · ${num(w.heat)} kWh heat drawn</dd>
+ <dt>Frozen ports</dt><dd>${w.stops} · drinking pump stayed clear</dd>
+ <dt>By winter dawn</dt><dd>${w.flights} flights · ${w.repairs} repairs · ${w.storms} storms</dd></dl>
+ </section>`
+}
 function chart(r,i){
  const far=r.buildings.filter(remote),h=height,grid=span>220?25:10,tip='Point to a building for its location and connections'
  const distances=far.map(b=>Math.round(Math.hypot(b.x,b.z)))
@@ -101,16 +118,17 @@ function chart(r,i){
  <dt>Made locally</dt><dd>${output}</dd>
  <dt>Imported parts</dt><dd>${num(r.bought.section||0)} tank sections · ${num(r.bought.electronics||0)} controls</dd>
  <dt>Longest gap</dt><dd>${gap(r)}</dd></dl>
+ ${winter(r,i)}
  </section>`
 }
 const compare=`<section class="times"><h2>First reached</h2><p>Minutes and seconds from first sunrise</p>
  <table><thead><tr><th>Milestone</th><th>${key(0)}</th><th>${key(1)}</th></tr></thead><tbody>
  ${stages.map(k=>`<tr><th>${labels[k]}</th>${runs.map((r,i)=>timeCell(r,k,i)).join('')}</tr>`).join('')}
- </tbody></table><p>The smaller times show the gap since each pilot’s previous milestone or dawn. Branches can overlap.</p></section>`
+ </tbody></table><p>The smaller times show the gap since each pilot’s previous milestone or dawn. Branches can overlap. Buildings and freight are measured at orbit.</p><p>The winter strips show 24, 90 and 36 seconds of sunlight between shadows. Heat drawn is from stored hot water. The final shadow lasts ten minutes.</p></section>`
 
 const page=`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Selene · From sunrise to orbit</title>
+<title>Selene · From sunrise to deep winter</title>
 <style>
 :root{background:#09121c;color:#eef5fa;--faint:#a6bccb;--rule:#294152;color-scheme:dark;font:14px/1.4 system-ui,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 *{box-sizing:border-box}body{margin:0}main{max-width:1400px;margin:auto;padding:25px 3.3%}h1,h2,h3,p,dl,dd{margin:0}
@@ -137,15 +155,19 @@ article strong{display:block;color:white;font-size:17px}article small{margin-bot
 g[tabindex]:hover,g[tabindex]:focus-visible{stroke:#fff;stroke-width:1.3;outline:none}
 .tip{padding:5px 0 8px;font-size:12px;min-height:30px}.stats{border-block:1px solid var(--rule);padding:7px 0}.stats b{font-size:19px}
 dl{display:grid;grid-template-columns:auto auto;font-size:13px;gap:4px 8px;margin-top:10px}dd{text-align:right}
+.winter{margin-top:14px;padding-top:10px;border-top:1px solid var(--rule)}
+.winter .bar{margin:0;justify-content:space-between}.winter strong{color:var(--tone)}.winter p{font-size:13px}
+.shadows{position:relative;height:12px;background:#ffd382;border-radius:3px;overflow:hidden;margin:9px 0}
+.shadows span{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(120deg,#244760,#244760 4px,#2a516f 4px,#2a516f 6px)}
 .times p{margin:5px 0 10px}table{border-collapse:collapse;width:100%;margin-bottom:12px}th{font-weight:500;text-align:left}td,th{border-bottom:1px solid var(--rule);padding:6px 0}td small{letter-spacing:0}td,thead th:not(:first-child){text-align:right}tr:last-child td{font-weight:bold}
 .legend{display:flex;flex-wrap:wrap;gap:13px}.legend span:before{content:"";display:inline-block;width:12px;height:3px;margin-right:5px;background:var(--ink);vertical-align:middle}
 @media(max-width:1030px){.tree{grid-template-columns:repeat(3,minmax(0,1fr))}.compare{grid-template-columns:1fr 1fr;gap:18px}.times{grid-column:1/-1;grid-row:1}.times th,.times td{padding:6px 0}article:not([hidden]){grid-template-columns:1fr 2fr}.earned{grid-column:1/-1;display:flex;gap:16px;align-items:center}.earned>div+div,.earned small{margin:0}}
 @media(max-width:670px){main{padding:18px 14px}header{align-items:flex-start}header svg{display:none}header>p{max-width:90px}.tree{grid-template-columns:repeat(2,minmax(0,1fr))}button{font-size:12px;padding:7px 5px}.compare,article:not([hidden]){grid-template-columns:1fr}.earned{flex-wrap:wrap}.bar h2{width:100%}.earned small{display:none}.bar>span:first-of-type{width:100%}}
 @page{size:A4 landscape;margin:5mm}
-@media print{body{zoom:.75}main{width:1370px;padding:12px}.tree{grid-template-columns:repeat(6,1fr)}.compare{grid-template-columns:1fr .72fr 1fr}.times{grid-column:auto;grid-row:auto}article:not([hidden]){grid-template-columns:1fr 2.5fr 1fr}.earned{display:block;grid-column:auto}.tip{display:none}.details{margin-bottom:12px}.plot svg{margin-bottom:6px}}
+@media print{body{zoom:.68}main{width:1370px;padding:12px}.tree{grid-template-columns:repeat(6,1fr)}.compare{grid-template-columns:1fr .72fr 1fr}.times{grid-column:auto;grid-row:auto}article:not([hidden]){grid-template-columns:1fr 2.5fr 1fr}.earned{display:block;grid-column:auto}.tip{display:none}.details{margin-bottom:12px}.plot svg{margin-bottom:6px}}
 </style></head><body><main>
 <header><div><svg width="64" height="60" viewBox="0 0 64 60" aria-hidden="true"><circle cx="32" cy="30" r="20" fill="#264660"/><path d="M45 15A20 20 0 0 0 19 45Q37 34 45 15" fill="#9cc3d6"/><ellipse cx="32" cy="30" rx="34" ry="12" transform="rotate(-38 32 30)" fill="none" stroke="${colour[0]}" stroke-width="1.8"/><circle cx="58" cy="8" r="3" fill="${colour[1]}"/></svg>
-<div><small>Selene &nbsp; / &nbsp; Campaign log</small><h1>From sunrise to orbit</h1></div></div>
+<div><small>Selene &nbsp; / &nbsp; Campaign log</small><h1>From sunrise to deep winter</h1></div></div>
 <p>Two automated pilots<br><strong>${count} of ${tree.length}</strong> discoveries reached</p></header>
 <div class="bar"><h2>Colony tree</h2><span>Select a discovery. A filled dot marks who reached it.</span>${key(0)}${key(1)}</div>
 <div class="tree">${heading}</div>
