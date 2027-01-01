@@ -1,10 +1,18 @@
 # Selene • From Ice to Orbit
 
-A single-player lunar colony game. Release 3.3.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 3.4.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
 From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css, dist/interact.css, dist/story.css, dist/mouse.css, dist/edge-keys.css and dist/build-bar.css, dist/flight.css, dist/winter.css or dist/survey.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Lights on the ridge · 3.4
+
+[Compare four views of Packet Bay](dist/feel.html) · [Night shift and graphics test](FEEL.md) · [Keyboard, gamepad and comfort](ACCESS.md)
+
+Turn on the speaker. At night, follow the darkened street to a cooling machine. Aim from within 12 m and press **E** to heat it, raise power priority or service a worn drive. Press **Esc → Settings** for Ultra, key bindings, text size and reduced motion.
+
+On the title screen choose **Field guide → Graphics & credits → Full detail → Run 36-second graphics test**. The test uses a disposable Meridian. Copy the results from the test tab. On a running server, `/feel.html` opens the comparison and `/?trial=full` starts the test directly.
 
 ## The long night · 3.3
 
@@ -61,7 +69,7 @@ Pick **Connecting ridge** or **Taurus–Littrow** under Free build on the title.
 - **Taurus–Littrow.** Survey for ilmenite. Place a drill where you sampled, power a furnace and compare its output with the same line at the pole. This dry ground rewards metal production.
 - **Returning.** Each site has its own autosave and manual slot under Saves. Older campaigns and Open colony retain their original landscape and save slots.
 
-For the same-machine comparison start at 1× and use **? → Graphics & credits → Run 36-second graphics test**. Copy the result at the end. Keep display size, graphics setting and zoom fixed. Run Original site to compare releases, then ride the same six passes on each survey site. A run on a different landscape tests different scenery.
+For live measurements on this site press **I**. For comparable frame times, run the fixed [winter test](FEEL.md) at the same screen size, graphics mode and browser zoom.
 
 See [SURVEY.md](SURVEY.md) for NASA sources, true scale, compressed distances, time and the fictional ice prospect. [PROCESS.md](PROCESS.md) explains what ore and sunlight do to a working factory.
 

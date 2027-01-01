@@ -1,5 +1,7 @@
 # The long night · 3.3
 
+On foot in 3.4, the [night shift guide](FEEL.md) covers the heater prompt, drive repair, headlamps and the sound of a failing pump. Night watch still works for planning.
+
 At first sunrise, open **Night watch** with **Y** or **Colony → Night watch**. Select a shadow in the **Calendar**. Pick the longest one, then look at the grid that feeds your bunks. If it needs 19 kWh and you have 12, another 6 kWh skid still leaves a gap.
 
 The strip reads left to right. Gold is sun, blue hatching is shadow and a red bar means Tern cannot land. The grid estimate uses today's charge, available propellant, heat and vital loads for the selected shadow alone. It assumes no charging or spending along the way. The bar is a sizing check. Look at how little sunlight separates the last four shadows before you promise the same battery to two different nights.

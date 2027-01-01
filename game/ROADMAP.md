@@ -60,7 +60,7 @@ Follow [the design rules](DESIGN.md). Work in this order. Each step changes what
 | 7d | Walking Meridian · 3.1 | Follow a street, hop a low conveyor, share capacity, watch a resident ride a working truck. |
 | 7e | Grow the colony · 3.2 | Shape the climb from first morning to orbit with research, an economy and equipment from Earth. |
 | 8 | The long night · 3.3 | See darkness coming, choose what keeps running and recover at dawn. Make that choice from the actual state of the base. |
-| 9 | Feel and performance | Walk, drive and change scale in a busy colony without losing control or losing sight of the job. Measure frame times on named hardware and protect the quiet. |
+| 9 | Feel and performance · 3.4 | Walk, drive and change scale in a busy colony without losing control or losing sight of the job. Measure frame times on named hardware and protect the quiet. |
 | 10 | Newcomer playthrough | Watch someone play without coaching. Can they state the goal, automate a job, recover a stalled line, fly and explain their next attempt? Record where they needed help. |
 
 ### Later
@@ -100,7 +100,13 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 3.3 The long night
+## Current release • 3.4 Lights on the ridge
+
+[Four matched views](dist/feel.html) show the same Packet Bay under both builds. Light follows local dispatch. Cold and wear progress on the machine. Nearby operators can start heat, raise priority and restore a drive from the reticle. Pausing freight no longer creates an incident. The pad camera holds the deck through liftoff, and the orbital view locates the colony by its powered lights.
+
+[Controls](ACCESS.md) cover key swaps, standard gamepad, larger text and reduced motion. [Performance notes](FEEL.md) describe the fixed deep winter trial, local lighting, terrain and route budgets. The initial target is 60 fps on a laptop and 30 on a phone. Physical device numbers are outstanding. The next milestone is an uncoached newcomer run.
+
+## 3.3 The long night
 
 **Y** opens a selectable [shadow calendar and island budget](NIGHT.md). The first morning keeps the landed kit, then two longer shadows compete with the first launch. Orbit schedules four more in close succession. Battery and fuel stay on their wired islands. Feeder breakers, load priorities, hot water loops, masonry, a working electrician, fission and fuel cells give different ways through. Chilled ports can stop transfers. Planned service can prevent drive failures. An evacuation spoils food, costs time and spends the last credits. A spectrum sale still buys food. Older campaigns get the remainder of the current watch plus the preparation period.
 
