@@ -2,6 +2,10 @@
 
 A ship that lifts can still fall back. **Climb to clear the ground, then build sideways speed.** Keep burning straight up and the landing site will have a fine view of you coming back down.
 
+## Watch the orbit close
+
+The flight display draws the actual track and the predicted coast if you cut thrust now. Follow the dashed line to its surface intersection. As horizontal speed rises, watch the low point clear the ground. Altitude is exaggerated so you can read the change. Use the flight numbers for precise clearances. The prediction changes with burns and steering.
+
 ## Flying the last stretch
 
 The first lander starts 480 m above the chosen site and 380 m south of camp. Its director aims for a 110-second approach. Moving the cue changes the spot the ship will try to reach. It must tip, accelerate, brake and level again. Leave time to settle. The director can hover for a late correction and keeps the cue clear of parked ships. Contact on a slope or a boulder costs supplies. Everyone still gets out.
@@ -53,11 +57,13 @@ Run `node flight.test.mjs` and `node flight-surface.test.mjs` in the game direct
 
 ## The pad ledger and the shortcuts
 
+**First landing · 3.2.** Refine propellant to open the pad. Supply the lab for Engines, then fabricate and stack a stage locally to qualify for flight. A Scout needs one stage, a control and 110 kg of propellant. The tender can collect finished fuel and hardware. Your machines must do the processing, and your lab needs its own deliveries. Practice flights remain available without spending the manifest. [Grow the colony](GROW.md) covers the full factory route.
+
 **Two ways to pay.** Feed a pad by belt and pipe or send its tender for the missing goods. The pad reserves the complete bill once, then draws 6 kW for 18 seconds to assemble. A five-second static test burns a separate charge from pad stores at the full thrust of the active engines. The 9 kg article still has its old test, or you can separate it at the pad. Rehearsals never debit stock, certify a ship, leave salvage or earn freight.
 
-**Tender.** One pallet per order can carry the entire job. There is no payload ceiling or truck purchase. This lets a small factory order a complicated stack before it has every line. The truck follows surface routes, draws grid power, moves real stock and pays for samples at the lab. A visiting job uses a second fixture on existing hardware so the operator's recipe keeps running. It uses recipe inputs, processing time and power. An unfinished pass returns its pallet on recall.
+**Tender outside the new campaign.** One pallet per order can carry the entire job. There is no payload ceiling or truck purchase. This lets a small factory order a complicated stack before it has every line. The truck follows surface routes, draws grid power, moves real stock and pays for samples at the lab. A visiting job uses a second fixture on existing hardware so the operator's recipe keeps running. It uses recipe inputs, processing time and power. An unfinished pass returns its pallet on recall.
 
-**Cryogens.** The tender can take district water at Hab 01 above a protected 10 L and book a bulk run at a wired refinery. One litre becomes 1 kg of combined propellant. The game compresses the refining cycle to 2 seconds at a 12 kW load per kilogram. The resulting charge for 216 kg works out to just 1.44 kWh on the game clock. It represents competition for grid capacity during play, not the energy needed for physical electrolysis and liquefaction. An ordinary propellant pipe also works.
+**Bulk cryogens outside the new campaign.** The tender can take district water at Hab 01 above a protected 10 L and book a bulk run at a wired refinery. One litre becomes 1 kg of combined propellant. The game compresses the refining cycle to 2 seconds at a 12 kW load per kilogram. The resulting charge for 216 kg works out to just 1.44 kWh on the game clock. It represents competition for grid capacity during play, not the energy needed for physical electrolysis and liquefaction. An ordinary propellant pipe also works.
 
 **Proof and service.** The flight record includes the mount, payload, fuel and every part. A matched empty cabin carries proof ballast. A single pilot can fly at a time. Transferring a ship to orbital service frees the pad and assumes relief staffing. The colony roster does not simulate individual astronaut transfers or casualties. Transfer trades each 20 kg alloy ingot for a controller and a seal at the pad after 90 colony seconds. That return shipment is abstracted. Guided freight repeats reuse the design, paying each new bill. The short Kite depot route retains its original shared ferry and scripted arc.
 

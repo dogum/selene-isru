@@ -28,7 +28,7 @@ the water station takes 5.4 kg. A warehouse can take the whole shipment,
 saving trips at the cost of a foundation. On the ridge you can eventually
 mine ice at a cold deposit. The dry mare depends on cargo. One radio slot
 can bring **either** twelve meals **or** 16.2 kg of ice in 150 seconds.
-Another slot opens one game day after the call.
+This starter radio service ends at the first dawn. After that, use **Call Earth** for paid shipments.
 
 ## Bringing the crew down
 
@@ -36,8 +36,12 @@ A powered habitat receiving its first oxygen through a pipe marks your
 first local breath. Argo can descend in daylight once you also have four
 warm beds, half a day each of air and water, at least four meals and
 evidence of a harvest or a food delivery. This still works if you spend
-the first night alone. Your own first dawn opens free construction at
-your camp.
+the first night alone. At dawn, open **Technology** to plan expansion. A new specialist
+costs 28 credits and an 85 kg bay. Keep a powered bunk and a meal per
+person, plus four hours of air and water. The flight checks those reserves
+again at arrival. The [crew guide](GROW.md#choose-the-next-passenger)
+lists all four jobs. In trouble, a minute of survey work pays for ice or
+meals. Shelter is available even if the freight account is empty.
 
 ## What happens in shadow
 

@@ -4,7 +4,7 @@
 
 ## Two ways in
 
-**Start my colony.** I land on an empty ridge. Terrain and my own decisions shape the settlement, from the first crates to orbit. The campaign tells my story. I choose how to make the first night safe. After sunrise I can build freely toward orbit. Existing chapter saves still play.
+**Start my colony.** I land on an empty ridge. Terrain and my own decisions shape the settlement, from the first crates to orbit. The campaign tells my story. I choose how to make the first night safe. At sunrise I still own what I unpacked and built. I can buy scarce equipment with lunar exports or build up the tools to make it here. Research consumes real samples. Every ship off my pad needs fuel and a stage from my own works. Freight can move the hardware. I design the factory. Existing chapter saves still play.
 
 **Visit the finished colony.** I walk out of an airlock into one possible future. Every line runs on the same rules as my own base. I learn at the machines, in any order, as often as I like. I can ride with a load, take over a vehicle, cut power or crash a ship. No score or loss. One action restores the working colony. Keep bare terrain available for experiments.
 
@@ -18,7 +18,7 @@ I design the rocket. My factory makes its parts and propellant. Mass, thrust, fu
 
 Take the growing factory from *Factorio*, the feeling of standing inside it from *Satisfactory* and the joy of learning through flight from *Kerbal Space Program*. Make lunar engineering readable by eye. Show the numbers when I ask.
 
-## Nine rules
+## Ten rules
 
 1. **Only I pause time.** The colony runs while I plan, build and inspect.
 2. **Use things where they are.** Point at a machine to operate, inspect or delegate it.

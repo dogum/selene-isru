@@ -1,5 +1,7 @@
 # Connecting ridge · shift roster
 
+After first sunrise in your own camp, **Call Earth** can bring ORBIT workers and vehicles. A frame or ice trade opens road freight. Research **Motor works** to assemble the fleet locally from parts in **Cargo & vehicles**. The [campaign guide](GROW.md) includes crew specialties and the freight limits.
+
 Open **Dispatch** at an ORBIT berth to review each carrier, choose a freight order or follow a worker.
 
 Take controls on the machine card or in the Motor pool. In a truck use **WASD** to drive, **Space** to brake and **E** to transfer at a bay. **C** cycles the camera. **R** hands the job back to the controller. The cargo stays aboard.

@@ -58,7 +58,7 @@ Follow [the design rules](DESIGN.md). Work in this order. Each step changes what
 | 7b | Visit Meridian · 2.9 | Drop into a working Connecting ridge colony. Learn in any order and take over its routes. |
 | 7c | First landing · 3.0 | Ride down to real terrain, unload the ships and choose a way through the first night. |
 | 7d | Walking Meridian · 3.1 | Follow a street, hop a low conveyor, share capacity, watch a resident ride a working truck. |
-| 7e | Grow the colony · next | Shape the climb from first morning to orbit with research, an economy and equipment from Earth. |
+| 7e | Grow the colony · 3.2 | Shape the climb from first morning to orbit with research, an economy and equipment from Earth. |
 | 8 | The long night | See darkness coming, choose what keeps running and recover at dawn. Make that choice from the actual state of the base. |
 | 9 | Feel and performance | Walk, drive and change scale in a busy colony without losing control or losing sight of the job. Measure frame times on named hardware and protect the quiet. |
 | 10 | Newcomer playthrough | Watch someone play without coaching. Can they state the goal, automate a job, recover a stalled line, fly and explain their next attempt? Record where they needed help. |
@@ -100,7 +100,15 @@ These are the original Phase III and IV proposals. Their numbers identify the ol
 - **Engineering and simulation.** Account for mass and energy together. Develop soil contact, vehicle dynamics, power, temperature, reliability, resource depletion, routing and scheduling. Explain the consequence first. Make the numbers and simplifying assumptions available for players who want them.
 - **Game design.** Protect First Light, optional campaign goals and open-ended construction. Provide alternative solutions, meaningful automation and an economy with reasons to expand. Preserve save slots, checkpoints, recovery and continued play after dedication.
 
-## Current release • 3.1 Walking Meridian
+## Current release • 3.2 Grow the colony
+
+From first sunrise, every new placement draws on landed cargo or parts. The 24 discoveries include six paid lab projects and choices about power, food and freight. A two-way Tern flight sells surplus or brings equipment, supplies and specialists to a prepared camp. A repeatable survey pays for an emergency shipment. Warehouse slag heaps feed brick presses, roads and insulation. The campaign tender carries finished loads. A local stage earns a real flight, with a live track and motor-cut prediction.
+
+[Campaign guide and measured runs](GROW.md) · [Interactive tree and colony plans](dist/grow.html). From identical ridge mornings Packet Bay reached orbit in 54 min 23 s and Faraday in 63 min 54 s. One bought 24 flights and the other used five. Together they earned every discovery. The tests skip player travel and decision time. Existing First landing saves retain their property. Older chapters, open settlements and visits stay separate.
+
+The four-hour Meridian run produced all 30 recipes, delivered on 109 lines and returned one orbital flight during hour four. Full-scene GPU performance and first-time player pacing still need a human pass.
+
+## 3.1 Walking Meridian
 
 The homes face an open common, water and power are behind them, heavy work runs down the west side and ships fly from the southern apron. **M → Restore colony** opens the new layout. Save an old visit manually first if you want both. [Compare the same views](dist/walks.html).
 
@@ -116,7 +124,7 @@ A new campaign begins with a guided, steerable descent to either real site. Guid
 
 The ladder leads to a crew lander and three prelanded freighters. There are no placed machines, wires or active robots. Every folded machine has a serial number, a location and a carrier. The pilot and each awakened ORBIT can carry a case. Seven reusable foundations force tradeoffs. A short watch shows air, water, food and sleep in days. Local air and four warm beds, food security and minimum stores call Argo. Rest advances the live simulation. Heat loss or depleted reserves interrupt sleep. Rescue costs time and the next relief slot. See [LIFE.md](LIFE.md).
 
-The first sunrise opens free construction around the player's own camp. Incoming vehicles search for clear parking. The original chapters, open settlements and visits use their previous slots. Restore Meridian for the greenhouse and sleeping crew. Its evening test now requires fresh food and occupied bunks in the final hour as well as production, deliveries and flights.
+In 3.0, sunrise opened free construction. Version 3.2 replaces that handoff with paid expansion. Incoming vehicles search for clear parking. The original chapters, open settlements and visits use their previous slots. Restore Meridian for the greenhouse and sleeping crew. Its evening test now requires fresh food and occupied bunks in the final hour as well as production, deliveries and flights.
 
 The two automated first nights use different sites and different equipment. A third watch withholds food for six days, exercises rescue and then lands Argo. The tests move the pilot between stops directly. They do not measure how quickly a newcomer understands the choices. Grow the colony remains open, including sustained research, Earth procurement and the economy through orbit.
 

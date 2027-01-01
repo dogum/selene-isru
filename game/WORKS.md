@@ -18,6 +18,12 @@ point at a route for details. A red warning can still break through.
 Jumping to a place checks the live installations and freight paths before
 placing the camera, including the low crossing at the Machine shop.
 
+## Grow the colony • 3.2
+
+Open **Technology** to explore the same six columns as a first landing. Visit the Earth landing site and open **Call Earth → Sell**. Trade spare oxygen, parts or slag, watch Tern leave, then spend your earnings on supplies. Meridian keeps its fleet and free construction. In your own campaign you also pay for equipment and recruit people at this desk.
+
+At **Slag works**, take 30 kg from the stacker's heap for a batch of six bricks. A powered press or workshop takes ten seconds. Pave the ground under your boots or insulate the habitat. See [the campaign guide](GROW.md) for the trade and construction rules.
+
 ## Walking Meridian • 3.1
 
 A fresh Meridian has 117 installations of 35 kinds, 109 freight routes and

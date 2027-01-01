@@ -1,10 +1,18 @@
 # Selene • From Ice to Orbit
 
-A single-player lunar colony game. Release 3.1.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
+A single-player lunar colony game. Release 3.2.0 includes the complete ES modules, tracked static build, assets, audio, tests and regeneration scripts. See ROADMAP.md for development priorities.
 
 ## Running the game
 
 From the game directory, serve dist/ over HTTP with a WebGL 2 browser and DecompressionStream. No external runtime dependencies. For development use npm ci, npm run build and npm test. The entry point is main.js. Edit dist/index.html, dist/ui.css, dist/shift.css, dist/update.css, dist/guide.css, dist/inventory.css, dist/watch.css, dist/welcome.css, dist/exchange.css, dist/authority.css, dist/civil.css, dist/motors.css, dist/supply.css, dist/region.css, dist/cameras.css, dist/overview-labels.css, dist/dock.css, dist/interact.css, dist/story.css, dist/mouse.css, dist/edge-keys.css and dist/build-bar.css, dist/flight.css or dist/survey.css directly for interface changes. Rebundle JS into dist/game.js with the build script. Keep node_modules out of Git.
+
+## Grow the colony · 3.2
+
+Choose **Start my colony** or resume your own First landing. After your first night, open **Technology** with **G**. Your existing work counts. Each new building needs a case, kits or fabricated parts. Supply a powered lab with samples for the six research projects. Sell oxygen and parts with **9 → Sell**. Use the return credit to order equipment, hire a specialist or stock the galley. Keep a bay for ice if you have no local source.
+
+Press a frame or buy one and get fuel flowing early. The first Scout takes 110 kg. You can import sections, but you must integrate an engine and stack the stage in your own factory. Watch the dashed coast prediction close around the Moon during the insertion burn.
+
+Read the [campaign guide](GROW.md). Open the [interactive tree and two pilot logs](dist/grow.html) at `/grow.html` on the game server. The comparison works without WebGL. Meridian and the sandboxes keep free building.
 
 ## Walking Meridian · 3.1
 
@@ -25,7 +33,7 @@ Choose **Start my colony** and select Connecting ridge for a sunny polar site wi
 - **In the seat** · Guidance flies the two-minute approach. **WASD**, arrows or a drag on the radar steer the touchdown target. **G** holds that target, **C** looks down. A slope, boulder or hard contact can cost two meals. **E** starts or stops the climb down. Hold **S** to descend or **W** to climb back.
 - **At the ships** · Walk up to a hold, aim and press **E**, or check the manifest with **M**. Open it and take a case. Wake an ORBIT in 01 or 03 and hand it a second case. **B** places the equipment you carry. **V** gives a north-up overview. The case must be within 18 m. Use **Repack** to move equipment and reuse one of seven foundations.
 - **Before shadow** · Follow the four numbers above the horizon. Each is time left in days for the people currently here. The radio explains the supplies, crew and relief options. Power a habitat, pipe in local oxygen, unfold four bunks and secure food to invite Argo. You can also spend the first night solo. At dusk rest in the cabin or take the lander cot. A failure can wake you.
-- **After sunrise** · Keep the same camp and continue on the full survey grid, including ships and industry. The wider economy and progression to orbit are future work. Earlier campaigns are still under **Saves** in their original slots. First landing uses its own automatic and manual saves.
+- **After sunrise** · Keep the same camp and continue on the full survey grid, including ships and industry. Research, paid freight and local fabrication take you to orbit. Earlier campaigns are still under **Saves** in their original slots. First landing uses its own automatic and manual saves.
 
 [Life support](LIFE.md) explains the 25-minute light period, 3-minute crossing, supplies and relief costs. [Flight](FLIGHT.md) covers the shared steering and terrain model. Run `node camp.test.mjs` for custody and reach, `node first-landing.test.mjs` for the three watches and `node dawn.test.mjs` for vehicle parking around a player-built camp.
 
@@ -53,10 +61,10 @@ See [SURVEY.md](SURVEY.md) for NASA sources, true scale, compressed distances, t
 
 ## Rockets · 2.7
 
-**Try a flight in a minute.** In Open colony, place a **Kite pad** from **Build → Logistics**. Select the pad and open **Ship designer**. The new campaign opens the designer after the first morning. Older campaigns retain Chapter 8. Try **9 kg test → Rehearse**. Watch the fuel run out before the ship has enough sideways speed. Now choose **Crew** and move the engine mount left. Centre it, add tanks and compare the forecast under **Flight numbers**.
+**Try a flight in a minute.** In Open colony, place a **Kite pad** from **Build → Logistics**. Select the pad and open **Ship designer**. First landing opens the pad once you have refined propellant. Older campaigns retain Chapter 8. Try **9 kg test → Rehearse**. Watch the fuel run out before the ship has enough sideways speed. Now choose **Crew** and move the engine mount left. Centre it, add tanks and compare the forecast under **Flight numbers**.
 
 - **Fly.** Rehearsals run the flight model without risking stock or earning a blueprint. A/D pitch and W/S throttle take manual control. Space follows the guidance cue. C cycles chase, cab, pad and habitat. **Base** keeps telemetry while you look around. Esc leaves flight view. You can follow the flight again from its pad.
-- **Build.** Wire the pad. Feed its manifest by belt and pipe, or choose **Order with tender**. The truck collects stock, delivers research samples and uses working machinery. Keep supplying alloy and district water. If the West mill sends every ingot away, pause that belt for pickup. The stand uses a separate five-second charge from the apron.
+- **Build.** Wire the pad. Feed its manifest by belt and pipe, or choose **Order with tender**. In First landing the truck carries finished cargo only. In Open colony and older chapters it can also deliver research samples and use working machinery. Keep supplying alloy and district water. If the West mill sends every ingot away, pause that belt for pickup. The stand uses a separate five-second charge from the apron.
 - **Prove it.** Fly a guided cabin uncrewed with equal ballast. On the first assisted departure, press **Space** at 25 m to turn east. Going straight up wastes fuel. Transfer the ship to orbital service or land it and recover the hardware. Build that exact design again and **Launch with crew**. Making a stable orbit wins Chapter 8. Keep building afterward.
 - **Return or trade.** Try **Round trip**, choose a signed distance from the pad in orbit, then **Brake & land**. For trade, prove a cargo design and arm repeat on one or more supplied pads. Each ingot transferred in orbit earns a controller and a seal after 90 seconds.
 
@@ -68,7 +76,7 @@ Try **Build → Works**. Put a drill on a deposit, belt soil to a smelter and se
 
 - **Colony → Production** shows rates and stock. Pick an item to trace it back to its ingredients. Follow the amber warning to the machine. Check both outlets if a smelter stops.
 - **Map** shows eight distant seams. Survey one by relay or take a sample in person. Shared pockets run down even if you move the drill.
-- **Lines** lift over obstacles. Use **]** and **[** to adjust a bend by 1.5 m. The first twelve player-laid connections use starter reels. After those, use a blank per belt, a plate per pipe and a wire per cable. Mk II takes a servo. Mk III adds two wire and a control.
+- **Lines** follow the ground around buildings and can tunnel under crossings. Use **]** and **[** to adjust a bend by 1.5 m. The first twelve player-laid connections use starter reels. After those, use a blank per belt, a plate per pipe and a wire per cable. Mk II takes a servo. Mk III adds two wire and a control.
 - **Cryogenics** opens tank sections and gas blending. Pipe propellant into a 72 kg tank. Order controls and seals on Tern or make your own. A finished rocket can ride a belt to a pad for a static fire.
 - **2.5 saves** open as free-play copies. Original slots stay available. Stocks remain local. Slag stays at West mill. Each assembly cell inherits its old order. Existing lines receive clearance without charging for a retrofit.
 

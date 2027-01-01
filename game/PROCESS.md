@@ -2,6 +2,8 @@
 
 Run `npm run tree` from the game directory. It reads the same recipes, lab costs, construction orders and import masses as the game. The fixed point starts with extraction and Earth cargo. An unlock is reachable only if its prerequisite projects and their actual inputs are reachable. A process needs time, power and feed, except for the two ground sources. Each good needs at least two uses. The check rejects broken mass balances in bulk processing and a teardown that returns more parts than assembly spent. It checks the catalogue, not every possible factory layout.
 
+The original rate example below sizes the small rocket recipe. For orbital stages and the new campaign see [Grow the colony](GROW.md). Run `node grow.test.mjs` to exercise both procurement strategies, from landed crates to orbital insertion.
+
 ## Designing for one rocket per ten minutes
 
 At 1× the nominal local route averages **660 kg of soil and 9 kg of ice per rocket**. Share leftover blanks, glass and wire between consecutive articles. Run two nominal harvesters, a drill, three smelters, a press, one refinery and one cell for each of the ten fabrication jobs in the printed plan. The mean process load is 22.83 kW. Size the electrical system for overlapping loads, transport, life support and darkness. Add buffers for long routes. Two harvesters on one small patch share the same reserve.
@@ -26,7 +28,7 @@ At this cadence the example still yields **173.0916 kg oxygen and 301.9084 kg sl
 
 ## Free builds on surveyed terrain
 
-The campaign and Open colony keep the recipes and starter bus above. In the two new settlements there is no permanent source at camp. Choose a factory location from the power and soil you find there.
+The original chapter campaign and Open colony keep the recipes and starter bus above. In the two new settlements there is no permanent source at camp. Choose a factory location from the power and soil you find there.
 
 | Place | What changes the layout |
 |---|---|
